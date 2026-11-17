@@ -1,0 +1,15 @@
+{
+    "recovery":  {
+                     "url":  "https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin.zip",
+                     "board":  "zork",
+                     "chromeMilestone":  154,
+                     "version":  "16805.36.0",
+                     "zipSha256":  "3882e13f9463cb1080f0189e20615ab4a8ce3df4dcb78b76159bd71e365b3bd1",
+                     "rawSha256":  "08fd74a0f6a096f1aea8d488efd023b51335afd59b22bf3931aeaeef17878968"
+                 },
+    "brunch":  {
+                   "url":  "https://github.com/sebanc/brunch/releases/download/r154-stable-20261010/brunch_r154_stable_20261010.tar.gz",
+                   "sha256":  "d599e32613ad2dd941f1467d6d904af058a4f19a990362d35220df0abc250cb1",
+                   "upstreamHashVerified":  true
+               }
+}
