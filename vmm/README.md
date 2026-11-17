@@ -52,6 +52,9 @@ Use `--tpm-create NEW_FILE` for explicit first TPM creation, or `--tpm-state FIL
 to reopen its persistent state. The diagnostic installed-system runner is
 `python vmm/tools/boot_installed_tpm.py --seconds 20`. See
 [TPM storage and lifecycle](../docs/tpm-state.md) before changing state files.
+That runner enables `--tpm-os-handoff`, which executes real TPM startup and
+platform-hierarchy disable commands required by original userspace. It is a
+[diagnostic host-side handoff](../docs/tpm-os-handoff.md), not firmware execution.
 
 The Windows backend includes WHP vCPU/RAM/local APIC, custom dual 8259 PIC,
 basic PIT channels, CMOS clock, UART and the shared NVMe device. PIC priority,

@@ -16,8 +16,10 @@ Neither DesignWare nor GPIO implements TPM commands or persistent security state
 - Each successful NV commit writes and flushes the payload, then writes and flushes
   its checksum-bearing header. Interrupted writes can make the file unusable;
   atomic recovery of the previous generation is not implemented.
-- Reset preserves NV and resets volatile engine state. The original kernel currently
-  sends Startup because the direct loader does not execute Chromebook firmware.
+- Reset preserves NV and resets volatile engine state. With `--tpm-os-handoff`, a
+  separate diagnostic policy sends real Startup, SelfTest, and platform-hierarchy
+  disable commands before guest execution. Otherwise the original kernel sends Startup.
+  Neither mode executes Chromebook firmware. See [handoff evidence](tpm-os-handoff.md).
 - Cr50 registers, engine lifecycle, and storage remain separate layers. The engine
   has process-global state and requires serialized access to one active instance.
 
@@ -73,8 +75,11 @@ creation; it refuses existing files. The script records exact arguments and outp
 in `logs/installed-tpm-command.json` and `logs/cros-box-installed-tpm.log`.
 
 The original startup now proceeds through encrypted-stateful mounting and service
-startup. It reaches `localhost login:`. The observed `ui` process exits with status 2;
-the graphical desktop is not working. Cr50 metrics also exits, and vendor commands
+startup. It reaches `localhost login:`.
+The installed runner's explicit TPM handoff also fixes the previously observed NV
+authorization mismatch, allowing reuse of the populated encrypted-state system key.
+The observed `ui` process exits with status 2; the graphical desktop is not working.
+Cr50 metrics also exits, and vendor commands
 are not yet implemented. The reference engine reports its own vendor/firmware values;
 the Cr50 transport DID/VID does not prove authentic Cr50 firmware execution.
 

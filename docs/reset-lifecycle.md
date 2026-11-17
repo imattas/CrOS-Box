@@ -19,8 +19,10 @@ and flash protection status are preserved. The external NOR chip is not erased
 or reinitialized by the controller reset. No TPM-clear completion is synthesized.
 When a TPM engine is attached, reset reinitializes its volatile state while its
 exclusive NV handle stays open. The Cr50 register/slave state is reset separately.
-The guest performs TPM Startup; no firmware Startup or NVRAM clear-request handling
-is invented. Engine reset failure terminates the VM.
+The guest performs TPM Startup by default. The explicit `--tpm-os-handoff` mode
+instead performs real Startup/SelfTest/platform-disable commands before guest
+execution; it does not execute firmware or handle NVRAM clear requests. Engine or
+handoff failure terminates the VM.
 The original wall-clock deadline covers all boots and reset setup time, so a
 guest reboot loop cannot extend a bounded VM run indefinitely. Transfer counters
 inside reset devices start over; VMM loop/interrupt counters remain cumulative.

@@ -27,7 +27,7 @@ def main():
         raise RuntimeError('Unexpected installed kernel configuration')
     cmd = [str(ROOT / 'vmm/build/cros-box.exe'), '--kernel', str(image), '--target', str(disk),
            '--nvram', str(disk) + '.nvram', '--tpm-create' if args.create_tpm else '--tpm-state',
-           str(args.tpm_file.resolve()), '--append', config.replace('%U', kern['guid']) +
+           str(args.tpm_file.resolve()), '--tpm-os-handoff', '--append', config.replace('%U', kern['guid']) +
            ' console=ttyS0,115200 nokaslr noapic pci=conf1', '--run-seconds', str(args.seconds)]
     logs = ROOT / 'logs'
     logs.mkdir(exist_ok=True)

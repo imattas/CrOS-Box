@@ -34,6 +34,8 @@ encrypted-state initialization. The reference engine defines the observed decima
 329 as TPM_RC_NV_AUTHORIZATION and 328 as TPM_RC_NV_LOCKED. They must be diagnosed
 as real security-state issues, not changed to success responses. Reaching `TPM ready`
 does not establish successful key finalization or all ChromeOS security services.
+The later [TPM OS handoff change](tpm-os-handoff.md) fixes this particular NV
+authorization mismatch and demonstrates key reuse; the graphics failure remains.
 
 ## Exact image inventory
 

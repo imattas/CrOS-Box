@@ -3,6 +3,7 @@
 #include <string.h>
 #include "tpm_engine.h"
 #include "cr50.h"
+#include "tpm_boot.h"
 
 static uint8_t reply[4096];
 static size_t reply_size;
@@ -75,6 +76,44 @@ static void owner(bool expected)
     assert(reply_size == 27 && be32(reply+11) == 6 && be32(reply+15) == 1);
     assert(be32(reply+19) == 0x200 && !!(be32(reply+23)&1) == expected);
 }
+static void platform_enabled(bool expected)
+{
+    const uint8_t flags[] = {0x80,1,0,0,0,22,0,0,1,0x7a,0,0,0,6,0,0,2,1,0,0,0,1};
+    command(flags, sizeof(flags));
+    assert(reply_size == 27 && be32(reply+19) == 0x201);
+    assert(!!(be32(reply+23)&1) == expected);
+    assert((be32(reply+23)&6) == 6); /* owner/endorsement remain enabled */
+}
+static bool reject_handoff(void *ctx, const uint8_t *request, size_t request_size,
+                           uint8_t *response, size_t *response_size)
+{
+    (void)request; (void)request_size;
+    unsigned *calls = ctx;
+    ++*calls;
+    assert(*response_size >= 10);
+    const uint8_t failure[] = {0x80,1,0,0,0,10,0,0,1,1}; /* TPM_RC_FAILURE fixture */
+    memcpy(response, failure, sizeof(failure));
+    *response_size = sizeof(failure);
+    return true;
+}
+static void handoff(bool expected_owner)
+{
+    assert(!tpm_boot_os_handoff(NULL, NULL));
+    unsigned calls = 0;
+    assert(!tpm_boot_os_handoff(reject_handoff, &calls) && calls == 1);
+    assert(tpm_engine_reset());
+    startup(); platform_enabled(true);
+    for (unsigned i = 0; i < 2; ++i) {
+        assert(tpm_engine_reset());
+        assert(tpm_boot_os_handoff(tpm_engine_execute, NULL));
+        cr50_init(&device, tpm_engine_execute, NULL);
+        uint8_t request = 2;
+        assert(cr50_write(&device, 0, &request, 1));
+        platform_enabled(false);
+        owner(expected_owner);
+    }
+    puts("TPM OS handoff disables only platform hierarchy after real Startup");
+}
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -91,6 +130,7 @@ int main(int argc, char **argv)
         assert(tpm_engine_reset());
         startup();
         owner(true);
+        handoff(true);
     } else if (!strcmp(argv[1], "clear")) {
         owner(true); /* persisted across process exit */
         const uint8_t unauthorized[] = {0x80,2,0,0,0,29,0,0,1,0x29,0x40,0,0,1,
@@ -118,6 +158,7 @@ int main(int argc, char **argv)
         tpm_engine_close();
         assert(tpm_engine_open(L"second.tpm", true));
         startup(); owner(false);
+        handoff(false);
         command(shutdown, sizeof(shutdown));
         tpm_engine_close();
     }

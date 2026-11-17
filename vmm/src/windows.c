@@ -18,6 +18,7 @@
 #include "amd_gpio.h"
 #include "cr50.h"
 #include "tpm_engine.h"
+#include "tpm_boot.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -299,11 +300,12 @@ int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
-    bool tpm_create=false,tpm_active=false;
+    bool tpm_create=false,tpm_active=false,tpm_os_handoff=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
+        else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
         else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
@@ -320,9 +322,12 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
+    if(tpm_os_handoff && (!tpm_path || !kernel || smoke)) {
+        fprintf(stderr,"TPM OS handoff requires a kernel and explicit TPM state\n");return 2;
+    }
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
         fprintf(stderr,"Windows Hypervisor Platform is unavailable. Enable the Windows Hypervisor Platform optional feature and hardware virtualization.\n");return 1;
@@ -340,6 +345,7 @@ int main(int argc,char **argv) {
             fprintf(stderr,"Cannot open TPM state (missing, locked, invalid, or engine failure)\n");goto cleanup;
         }
         tpm_active=true;
+        if(tpm_os_handoff && !tpm_boot_os_handoff(tpm_engine_execute,NULL))goto cleanup;
     }
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
@@ -549,6 +555,7 @@ boot_again:
         dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
         amd_gpio_init(&m.gpio,gpio_irq,&m);
         if(tpm_active && !tpm_engine_reset()){fprintf(stderr,"TPM reset failed\n");goto cleanup;}
+        if(tpm_active && tpm_os_handoff && !tpm_boot_os_handoff(tpm_engine_execute,NULL))goto cleanup;
         cr50_init(&m.cr50,tpm_active?tpm_engine_execute:NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
         m.cr50_bus_fault=false;
         m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;

@@ -8,6 +8,18 @@ from test_nvram_guest import guest
 
 
 class TpmDiscovery(unittest.TestCase):
+    def test_os_handoff_stock_nv_authorization(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = ('chroot /mnt /usr/bin/tpmc definespace 0x800010 4 0x40004; echo NV_DEFINE_RC=$?\n'
+                        'chroot /mnt /usr/bin/tpmc write 0x800010 1 2 3 4; echo NV_WRITE_RC=$?\n'
+                        'chroot /mnt /usr/bin/tpmc read 0x800010 4; echo NV_READ_RC=$?\n')
+            rc, data = guest(root / 'nvram', commands, 'tpm-os-handoff',
+                             ['--tpm-create', str(root / 'state.tpm'), '--tpm-os-handoff'])
+            self.assertEqual(rc, 0, data[-2500:])
+            for result in (b'NV_DEFINE_RC=0', b'NV_WRITE_RC=0', b'NV_READ_RC=0'):
+                self.assertIn(result, data)
+
     def test_original_kernel_initializes_real_engine(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
