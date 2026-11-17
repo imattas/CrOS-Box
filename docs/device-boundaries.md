@@ -22,8 +22,10 @@ for the separate device layers and their limitations.
 
 For the separate command engine, Microsoft's TPM reference source has been
 fetched for evaluation at commit `ee21db0a941decd3cac67925ea3310873af60ab3` in
-`downloads/ms-tpm-20-ref`. It is not built, integrated, or a runtime dependency.
-Its native Windows build and per-VM persistence must be verified before use.
+`downloads/ms-tpm-20-ref`. A standalone native build now passes a limited real
+command smoke test; it is not integrated or a runtime dependency. Its simulator
+entropy and persistence defaults must be replaced before guest use. See
+[engine build evidence](tpm-engine-build.md).
 
 ## GPIO subset and sources
 
