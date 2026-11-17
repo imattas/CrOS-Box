@@ -9,7 +9,7 @@ registers, response data, or security state embedded in the controller.
 | `dw_i2c.c` | Controller registers, RX buffering, START/repeated START/STOP, byte transfers, NACKs, interrupt masks | Original kernel driver binds; no slave backend attached |
 | `amd_gpio.c` | Input state, edge/level event capture, per-pin status and interrupt delivery | Original kernel driver binds; input/interrupt subset implemented |
 | `legacy.c` | PIC arbitration, cascade, acknowledgment, EOI and ELCR trigger modes | Native tests and guest integration |
-| Future `cr50` device | I2C slave register selection, locality, status, burst/FIFO transport, readiness signaling | Not implemented |
+| `cr50.c`, `cr50_i2c.c` | Slave register selection, locality, status, burst/FIFO transport, readiness signaling | Standalone tests pass; not guest attached |
 | Future TPM engine | TPM commands, authorization, persistent NV/hierarchy state, startup and clearing | Not implemented |
 
 DesignWare exposes byte-event callbacks with an address and START/read/write/
@@ -17,7 +17,8 @@ STOP/abort events. The Windows platform will route the selected slave address
 to a separate Cr50 instance. Cr50 will signal readiness through a pin callback
 connected to GPIO 3. Neither controller needs to know what a TPM command means.
 An absent slave currently NACKs. No success response or TPM state is synthesized
-by the bus or interrupt models.
+by the bus or interrupt models. See [Cr50 transport scope](cr50-transport.md)
+for the new standalone device layers and their limitations.
 
 For the separate command engine, Microsoft's TPM reference source has been
 fetched for evaluation at commit `ee21db0a941decd3cac67925ea3310873af60ab3` in

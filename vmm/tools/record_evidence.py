@@ -29,6 +29,8 @@ def main():
              'vmm/tools/create_flash.py',
              'vmm/src/dw_i2c.c', 'vmm/include/dw_i2c.h', 'vmm/tests/test_dw_i2c.c',
              'vmm/src/amd_gpio.c', 'vmm/include/amd_gpio.h', 'vmm/tests/test_amd_gpio.c',
+             'vmm/src/cr50.c', 'vmm/src/cr50_i2c.c', 'vmm/include/cr50.h', 'vmm/tests/test_cr50.c',
+             'downloads/pinned-cr50-tpm_registers.c',
              'vmm/src/legacy.c', 'vmm/tests/test_legacy.c',
              'downloads/pinned-drivers-pinctrl-pinctrl-amd.c',
              'downloads/pinned-drivers-pinctrl-pinctrl-amd.h',

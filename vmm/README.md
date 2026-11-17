@@ -160,6 +160,8 @@ tests and separate security claims. There is no passing desktop test.
   See [TPM discovery](../docs/tpm-discovery.md).
 - `src/amd_gpio.c`: separate AMD input/interrupt model used by the board's GPIO
   driver; [controller/device boundaries](../docs/device-boundaries.md).
+- `src/cr50.c`, `src/cr50_i2c.c`: separate, currently unattached register/slave
+  layers with an injected engine interface; [transport scope](../docs/cr50-transport.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
 - `../sources.json`: original recovery source and recorded checksums.

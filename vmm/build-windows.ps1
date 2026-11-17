@@ -42,4 +42,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPIO test build failed' }
     & ./build/test-amd-gpio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPIO tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cr50.c src/cr50.c src/cr50_i2c.c -o build/test-cr50.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Cr50 test build failed' }
+    & ./build/test-cr50.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Cr50 tests failed' }
 } finally { Pop-Location }
