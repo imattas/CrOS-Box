@@ -17,8 +17,8 @@ def install(target: Path, seconds: int):
     log.parent.mkdir(exist_ok=True)
     args = [str(ROOT/'vmm/build/cros-box.exe'), '--kernel', str(ROOT/'images/stock-recovery-vmlinuz'),
             '--disk', str(ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
-            '--target', str(target), '--append',
-            'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh',
+            '--target', str(target), '--nvram', str(target.with_suffix(target.suffix + '.nvram')), '--append',
+            'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1',
             '--serial-stdin', '--run-seconds', str(seconds)]
     script = b'''mount -t sysfs sysfs /sys
 mount -t proc proc /proc
@@ -30,9 +30,10 @@ mount --bind /proc /mnt/proc
 mount --bind /dev /mnt/dev
 mount -t tmpfs tmpfs /mnt/tmp
 mount -t tmpfs tmpfs /mnt/run
+mkdir -p /mnt/run/lock
 mount -t tmpfs tmpfs /mnt/var
 mount -t ext4 -o ro /dev/nvme0n1p1 /mnt/mnt/stateful_partition
-chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes
+chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes --target_bios secure
 status=$?; sync; echo CROSBOX_INSTALL_RESULT=$status
 '''
     print(f'Installing to virtual image {target}; log: {log}', flush=True)

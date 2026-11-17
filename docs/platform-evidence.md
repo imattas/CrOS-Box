@@ -106,7 +106,7 @@ of the source.
 Google's original `/usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes` ran from
 the original ROOT-A in a recovery-shell chroot, with sysfs/proc/dev bind mounts
 and temporary writable run/tmp/var mounts. The guest source was read-only.
-The installer created the target's GPT and journaled stateful filesystem, then
+In the first attempt, the installer created the target's GPT and journaled stateful filesystem, then
 failed setting clear_tpm_owner_request; the kernel logged missing VDAT.
 
 Native host inspection of images/cros-box-installed.img confirms:
@@ -114,7 +114,7 @@ Native host inspection of images/cros-box-installed.img confirms:
 - Primary and backup GPT header and entry-array CRCs are valid.
 - STATE starts at sector 17076224, spans 117141456 sectors, and has ext4 journal.
 - ROOT-A starts at 8687616, ROOT-B at 299008; each reserves 8388608 sectors.
-- Installation has not copied the OS partitions yet; the image is not bootable.
+- At that first attempt, OS partitions had not yet been copied. See the later result below.
 - Original recovery hash remains
   08fd74a0f6a096f1aea8d488efd023b51335afd59b22bf3931aeaeef17878968.
 
@@ -123,3 +123,51 @@ The disk creation helper now uses Windows SetEndOfFile on a sparse handle; Pytho
 truncate initially zero-wrote the full extension, so the new blank image was
 deallocated back to sparse zeros before it was ever attached to the VM.
 The build also now checks generated AML consistency before compiling.
+
+## Installed kernel and verified root diagnostic (2026-11-17)
+
+The later installer passes the persistent NVRAM request, copies both kernel/root
+slots, and completes dm-verity setup. It fails when the original firmware updater
+cannot find an SPI chipset/active firmware. Postinst rolls back GPT boot settings;
+installation remains incomplete. A separate source-STATE read-only marker error
+is also logged and remains to be addressed in recovery runtime setup.
+
+`tools/inspect_installed.py` validates both GPT copies and hashes entire partitions:
+
+| Target partitions | Recovery source | SHA-256 (identical on both sides) |
+| --- | --- | --- |
+| KERN-A, KERN-B | KERN-B | `75b03bfa2f593994a635738caeb8b8a27f60d8793f3a3552df5272a0cc09fa95` |
+| ROOT-A, ROOT-B | ROOT-A | `03a67237fc6edbd0d9268c01ddec79c76148f97df916a23c9a8260892f5d6ca8` |
+
+The diagnostic launcher reconstructs the original bzImage from the installed
+KERN-A keyblock/preamble offsets. It preserves its stored command line and
+dm-verity digest/salt, substitutes the actual kernel partition GUID for `%U`,
+and appends serial/debug/interrupt configuration. It does not use a custom
+initramfs, `rdinit=/bin/sh`, a different root device, or disabled dm-verity.
+This is still a development direct loader, not firmware GPT selection or signature
+enforcement, and is not evidence that the rolled-back slot is firmware-bootable.
+
+Observed with the recovery disk disconnected:
+
+- `device-mapper: verity: sha256 using implementation "sha256-ni"`
+- `VFS: Mounted root (ext2 filesystem) readonly on device 254:0.`
+- `Run /sbin/init as init process`
+- Stateful filesystem mounted read/write, followed by original startup services.
+- `TPM not available`, encrypted-state setup failure, and an attempted reboot.
+
+`tests/test_installed_boot.py` reproduces these first three positive checks using
+the installed KERN-A. It does not count the TPM-induced reboot as desktop success.
+Logs: `logs/cros-box-installed-normal.log`, `logs/installed-boot-inputs.json`,
+`logs/cros-box-install.log`. The VMM's bounded run exits normally.
+
+An installation stress run also exposed WHP InvalidVpRegisterValue while an
+interruption was already pending. The delivery loop now waits for both the
+pending-event and pending-interruption registers to clear before acknowledging
+another PIC interrupt. The subsequent full partition-copy/verity run passed
+that point and reached the genuine firmware-updater failure.
+
+The five user-requested gates remain independent: original-software provenance
+has stronger partition evidence; installed-kernel execution is demonstrated but
+normal completed-install boot is not; desktop, complete security behavior, and
+full functionality remain unproved. See `firmware-contract.md` for board and
+NVRAM semantics, and `logs/reproducibility.json` for artifact hashes.

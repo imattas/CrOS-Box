@@ -1,0 +1,65 @@
+"""Hash inputs, binaries and logs for the current native Windows experiment."""
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        while chunk := f.read(1024 * 1024): h.update(chunk)
+    return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
+
+def main():
+    paths = ['images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
+             'images/stock-vmlinuz', 'images/stock-recovery-vmlinuz',
+             'images/gumboz-stock-ap.bin', 'images/gumboz-stock-ec.bin',
+             'vmm/build/cros-box.exe', 'vmm/include/dsdt.h',
+             'vmm/src/windows.c', 'vmm/tools/generate_dsdt.py',
+             'vmm/tools/install_guest.py', 'vmm/tests/test_nvram_guest.py',
+             'vmm/tools/inspect_installed.py', 'images/installed-kern-a-vmlinuz',
+             'vmm/tests/test_installed_boot.py',
+             'logs/installed-boot-inputs.json', 'logs/installed-boot-command.json',
+             'logs/gumboz-config.raw', 'logs/nvram-write.log', 'logs/nvram-read.log',
+             'logs/cros-box-install-no-bios.log', 'logs/cros-box-install.log',
+             'logs/cros-box-installed-normal.log']
+    record = {
+        'recorded_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+        'working_tree': subprocess.check_output(['git', 'status', '--short'], cwd=ROOT, text=True),
+        'recovery': json.loads((ROOT / 'sources.json').read_text())['recovery'],
+        'board_profile': {'board': 'zork', 'variant': 'gumboz', 'sku': 1518796801,
+                          'crosid_config_index': 230, 'firmware_manifest_key': 'gumboz',
+                          'acpi_hid': 'GOOG0016', 'expected_tpm': 'Cr50 I2C, not implemented',
+                          'bundled_coreboot_revision': 'e6103af7ae',
+                          'bundled_firmware_version': '13434.771.0'},
+        'devices': {'host': 'Windows WHP', 'cpu_count': 1, 'ram_mib': 512,
+                    'note': 'Both NVMe controllers for installation; only writable slot 2 for installed diagnostic boot.',
+                    'nvme': [{'bdf': '00:01.0', 'bar': '0xe0000000', 'irq': 11, 'read_only': True},
+                             {'bdf': '00:02.0', 'bar': '0xe0010000', 'irq': 10, 'read_only': False}],
+                    'vbnv': {'dev_nvram_offset': 42, 'physical_cmos_offset': 56, 'bytes': 16},
+                    'tpm': 'not implemented', 'gpu': 'not implemented'},
+        'installation': {
+            'boot_path': 'direct recovery kernel loader; no firmware execution',
+            'boot_arguments': 'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1',
+            'guest_command': 'chromeos-install --dst /dev/nvme1n1 --yes --target_bios secure',
+            'target': 'images/cros-box-installed.img',
+            'nvram': 'images/cros-box-installed.img.nvram'},
+        'security_claims': {'firmware_interface_compatibility': 'partial; see tests and board evidence',
+                            'installation_complete': False,
+                            'desktop_booted': False,
+                            'verified_boot_signature_enforcement': False,
+                            'hardware_backed_tpm_security': False,
+                            'tpm_clear_lifecycle_complete': False},
+        'artifacts': {p: digest(ROOT / p) for p in paths if (ROOT / p).is_file()},
+        'absent_artifacts': [p for p in paths if not (ROOT / p).is_file()],
+    }
+    path = ROOT / 'logs/reproducibility.json'
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + '\n')
+    print(path)
+
+if __name__ == '__main__': main()

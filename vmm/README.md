@@ -6,9 +6,12 @@ The Windows executable needs no Linux installation or WSL. The runtime does not 
 QEMU, VirtualBox or Brunch. This is an early hardware implementation, **not yet
 a usable ChromeOS desktop**.
 
-Current verified Windows milestone: the original Google zork ChromeOS 154 kernel detects
-our PCI NVMe controller, reads the original recovery image, mounts ROOT-A and
-starts the original `/sbin/init` and produces ChromeOS startup service output.
+Current verified Windows milestone: KERN-A extracted from the installation target
+mounts the copied ROOT-A through its original dm-verity configuration and starts
+Google's `/sbin/init`. Startup then reports a missing TPM and initiates reboot.
+Both installed kernel partitions and both root partitions match their original
+recovery-image source partitions byte-for-byte. This is a diagnostic direct boot;
+installation and normal firmware-selected boot remain incomplete.
 Host-side unit and real WHP integration tests
 verify these behaviors. The recovery image is opened read-only.
 
@@ -41,7 +44,8 @@ SMBIOS 2.8 and ACPI tables now expose a clearly labeled Gumboz development
 profile: PCI resource windows/IRQ routing, a PM timer, and the ChromeOS
 `GOOG0016` device. The untouched guest's `crosid` selects configuration 230 and
 manifest `gumboz`. This is board-configuration compatibility, not certified
-Chromebook identity. Verified-boot shared data (VDAT), suspend and shutdown
+Chromebook identity. VDAT describes the development loader and VBNV implements
+the board-specific CMOS layout. Signature enforcement, suspend and shutdown
 firmware behavior are not implemented.
 
 `--serial-stdin` optionally forwards console keystrokes or a pipe to the guest
@@ -77,11 +81,13 @@ the recovery guest. **It repartitions the specified virtual target:**
 python vmm/tools/install_guest.py --target images/new-target.img
 ```
 
-Current result: original installer creates GPT and a journaled STATE filesystem,
-then stops at `clear_tpm_owner_request` because verified-boot shared data/NVRAM
-interfaces are missing. Installation is **not complete** and this target is not
-yet bootable. The development artifact `images/cros-box-installed.img` is only
-partially prepared despite its filename. Logs are in `logs/cros-box-install.log`.
+Current result: the original installer creates GPT/STATE, copies the OS partitions
+and sets up dm-verity. The firmware updater then fails to probe SPI flash and
+post-install rolls back GPT boot settings. Installation is **not complete**.
+The development artifact `images/cros-box-installed.img` contains the copied OS
+but is not a successfully installed, firmware-bootable disk. Logs are in
+`logs/cros-box-install.log`; read-only partition validation and extraction are
+reproducible with `python vmm/tools/inspect_installed.py`.
 
 Additional tests: `python vmm/tests/test_create_disk.py`. The Windows integration
 suite checks guest writes persist on a temporary target while a write attempt
@@ -116,15 +122,18 @@ stderr. Ctrl+C and the execution time limit stop the VM and release its RAM.
 
 ## Not yet implemented
 
-Chromebook firmware boot, EC/VPD and remaining ACPI platform devices, writable installed disk,
+Chromebook firmware boot, TPM/EC/VPD and remaining ACPI platform devices,
 networking, input and graphics. The stock zork image has AMD graphics drivers,
 not VirtIO graphics support. A valid stock desktop needs an actual supported
 device model; spoofed PCI IDs do not implement a GPU. No production verified
 boot chain, Google security-chip behavior or hardware attestation is claimed.
 
-The stock image currently reaches startup failures for missing verified-boot
-data and a read-only recovery STATE partition. These are recorded
-limitations, not passing desktop tests.
+VDAT and the board-specific CMOS VBNV interface now support the original
+crossystem utility. `--nvram STATE_FILE` persists CMOS across VM launches;
+the installer uses a `.nvram` sidecar beside the target. TPM-clear requests
+remain pending because no TPM or firmware lifecycle exists yet. See
+[firmware-contract.md](../docs/firmware-contract.md) for exact board evidence,
+tests and separate security claims. There is no passing desktop test.
 
 ## Layout
 

@@ -44,6 +44,11 @@ def device(n, body):
 
 chrome = name('_HID', string('GOOG0016')) + name('_UID', integer(0))
 chrome += name('_STA', integer(15))
+# Legacy vboot shared-data ABI, development loader only. No key verification,
+# TPM versions, or completed firmware selection are asserted.
+shared = bytearray(1096)
+struct.pack_into('<IIQQQI', shared, 0, 0x44536256, 3, 1096, 1096, 1096, 0x00000010)
+shared[146] = 0xff
 values = {
     'FRID': package(string('Google_Gumboz.CrOSBox-development')),
     'FWID': package(string('CrOS-Box-development')),
@@ -51,6 +56,10 @@ values = {
     'CHSW': package(integer(0x220)),
     'BINF': package(integer(256), integer(256), integer(0), integer(2), integer(256)),
     'GPIO': package(),
+    'VDAT': package(block(b'\x11', integer(len(shared)) + shared)),
+    # Zork Kconfig VBOOT_VBNV_OFFSET=0x2a; coreboot vbnv_layout.h=16.
+    # /dev/nvram byte zero maps to CMOS byte 14: physical bytes 56..71.
+    'VBNV': package(integer(0x2a), integer(16)),
 }
 for key, value in values.items():
     chrome += method(key, value)

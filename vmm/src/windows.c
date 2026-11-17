@@ -28,6 +28,8 @@ struct machine {
     struct guest_memory memory;
     struct legacy legacy;
     uint8_t rtc_index;
+    uint8_t cmos[128];
+    HANDLE nvram;
     uint32_t pci_address;
     uint16_t pm_enable,pm_control;
     struct nvme_device nvme;
@@ -111,7 +113,19 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction){if(device)nvme_config_write(device,offset,io->AccessSize,io->Data);}
         else io->Data=device?nvme_config_read(device,offset,io->AccessSize):UINT32_MAX;
     } else if(io->Port==0x70 && io->Direction)m->rtc_index=io->Data&0x7f;
-    else if(io->Port==0x71 && !io->Direction)io->Data=rtc(m->rtc_index);
+    else if(io->Port==0x71) {
+        unsigned index=m->rtc_index;
+        if(io->Direction && index>=14 && index!=0x32) {
+            uint8_t value=(uint8_t)io->Data;
+            if(m->nvram) {
+                LARGE_INTEGER offset;offset.QuadPart=16+index;DWORD written=0;
+                if(!SetFilePointerEx(m->nvram,offset,NULL,FILE_BEGIN) ||
+                   !WriteFile(m->nvram,&value,1,&written,NULL) || written!=1 ||
+                   !FlushFileBuffers(m->nvram))return E_FAIL;
+            }
+            m->cmos[index]=value;
+        } else if(!io->Direction)io->Data=index>=14 && index!=0x32?m->cmos[index]:rtc((uint8_t)index);
+    }
     else if(io->Port>=0x3f8 && io->Port<=0x3ff) {
         if(io->Direction)uart_write(&m->uart,io->Port-0x3f8,(uint8_t)io->Data);
         else io->Data=uart_read(&m->uart,io->Port-0x3f8);
@@ -163,7 +177,7 @@ static DWORD WINAPI deadline(void *context) {
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
-    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL;
+    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -171,13 +185,14 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
         else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
+        else if(!strcmp(argv[i],"--nvram") && i+1<argc)nvram_path=argv[++i];
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
         else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
@@ -191,6 +206,30 @@ int main(int argc,char **argv) {
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
     HANDLE timer=NULL;bool created=false;
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    m.cmos[0x15]=0x80;m.cmos[0x16]=2; /* 640 KiB conventional memory. */
+    m.cmos[0x2f]=0x82; /* PC CMOS checksum for bytes 0x10..0x2d. */
+    if(nvram_path) {
+        const uint8_t magic[16]="CrOSBox-NVRAM-1";
+        uint8_t state[144]={0};DWORD count=0;bool fresh=true;
+        m.nvram=CreateFileA(nvram_path,GENERIC_READ|GENERIC_WRITE,0,NULL,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,NULL);
+        if(m.nvram==INVALID_HANDLE_VALUE && GetLastError()==ERROR_FILE_EXISTS) {
+            fresh=false;
+            m.nvram=CreateFileA(nvram_path,GENERIC_READ|GENERIC_WRITE,0,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+        }
+        if(m.nvram==INVALID_HANDLE_VALUE){m.nvram=NULL;fprintf(stderr,"Cannot exclusively open NVRAM state\n");goto cleanup;}
+        if(fresh) {
+            memcpy(state,magic,16);
+            memcpy(state+16,m.cmos,sizeof m.cmos);
+            if(!WriteFile(m.nvram,state,sizeof state,&count,NULL)||count!=sizeof state||!FlushFileBuffers(m.nvram))goto cleanup;
+        } else {
+            LARGE_INTEGER size;
+            if(!GetFileSizeEx(m.nvram,&size)||size.QuadPart!=sizeof state||
+               !ReadFile(m.nvram,state,sizeof state,&count,NULL)||count!=sizeof state||memcmp(state,magic,16)) {
+                fprintf(stderr,"Invalid NVRAM state; refusing to modify file\n");goto cleanup;
+            }
+            memcpy(m.cmos,state+16,sizeof m.cmos);
+        }
+    }
     if(disk_path) {
         m.disk_fd=_open(disk_path,_O_RDONLY|_O_BINARY);
         if(m.disk_fd<0){perror(disk_path);goto cleanup;}
@@ -277,10 +316,14 @@ int main(int argc,char **argv) {
         input(&m);
         legacy_tick(&m.legacy,now_ns());
         if(legacy_pending(&m.legacy)>=0) {
-            WHV_REGISTER_NAME state_names[]={WHvX64RegisterRflags,WHvRegisterInterruptState,WHvRegisterPendingEvent};
-            WHV_REGISTER_VALUE state[3];
-            TRY(WHvGetVirtualProcessorRegisters(m.partition,0,state_names,3,state));
-            if((state[0].Reg64&0x200) && !state[1].InterruptState.InterruptShadow && !state[2].ExtIntEvent.EventPending) {
+            WHV_REGISTER_NAME state_names[]={WHvX64RegisterRflags,WHvRegisterInterruptState,
+                WHvRegisterPendingEvent,WHvRegisterPendingInterruption};
+            WHV_REGISTER_VALUE state[4];
+            TRY(WHvGetVirtualProcessorRegisters(m.partition,0,state_names,4,state));
+            /* An intercept can interrupt delivery itself. Let WHP redeliver
+             * that interruption before acknowledging another PIC request. */
+            if((state[0].Reg64&0x200) && !state[1].InterruptState.InterruptShadow &&
+               !state[2].ExtIntEvent.EventPending && !state[3].PendingInterruption.InterruptionPending) {
                 WHV_REGISTER_VALUE irq={0};irq.ExtIntEvent.EventPending=1;
                 irq.ExtIntEvent.EventType=WHvX64PendingEventExtInt;
                 irq.ExtIntEvent.Vector=(UINT8)legacy_ack(&m.legacy);
@@ -337,6 +380,7 @@ cleanup:
     if(m.emulator)WHvEmulatorDestroyEmulator(m.emulator);
     if(created)WHvDeleteVirtualProcessor(m.partition,0);
     if(m.partition)WHvDeletePartition(m.partition);
+    if(m.nvram)CloseHandle(m.nvram);
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
     VirtualFree(ram,0,MEM_RELEASE);
