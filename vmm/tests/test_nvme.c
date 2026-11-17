@@ -27,6 +27,17 @@ int main(void){
     memset(m.data+0x8ff0,0,16);
     assert(nvme_copy_to_guest(&d,0x8ff0,UINT64_MAX-4095,sector,512)<0);
     assert(m.data[0x8ff0]==0); /* validate all DMA ranges before writing any */
+    uint8_t transfer[8208];memset(transfer,0x6b,sizeof transfer);
+    p64(m.data,0x7100,0xb000);p64(m.data,0x7108,0xd000);
+    assert(nvme_copy_to_guest(&d,0x8ff0,0x7100,transfer,sizeof transfer)==0);
+    assert(m.data[0x8fff]==0x6b && m.data[0xbfff]==0x6b && m.data[0xdfff]==0x6b);
+    memset(m.data+0x8ff0,0,16);p64(m.data,0x7108,UINT64_MAX-4095);
+    assert(nvme_copy_to_guest(&d,0x8ff0,0x7100,transfer,sizeof transfer)<0);
+    assert(m.data[0x8ff0]==0); /* A bad final entry must not partially DMA. */
+    p64(m.data,0x7ff8,0x7000);p64(m.data,0x7000,0xb000);p64(m.data,0x7008,0xd000);
+    assert(nvme_copy_to_guest(&d,0x8ff0,0x7ff8,transfer,sizeof transfer)==0);
+    assert(nvme_copy_to_guest(&d,0x8ff0,0x7101,transfer,sizeof transfer)<0);
+    assert(nvme_copy_to_guest(&d,0x8ff0,0xb100,transfer,32)<0); /* Direct PRP2 still page aligned. */
     nvme_mmio_write(&d,0x24,4,0x00070007);
     nvme_mmio_write(&d,0x28,8,0x1000);nvme_mmio_write(&d,0x30,8,0x2000);
     nvme_mmio_write(&d,0x14,4,0x00460001);

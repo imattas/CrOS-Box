@@ -63,18 +63,34 @@ void nvme_config_write(struct nvme_device *d,unsigned o,unsigned s,uint32_t v) {
 }
 int nvme_copy_to_guest(struct nvme_device *d,uint64_t prp1,uint64_t prp2,
                        const void *data,size_t length) {
-    if(!length || length>131072)return -1;
+    if(!length || length>131072 || (prp1&3))return -1;
     void *dest[34];size_t sizes[34],count=0,left=length;
     size_t first=4096-(prp1&4095);if(first>left)first=left;
     dest[count]=guest_ptr(d->memory,prp1,first);sizes[count++]=first;
     if(!dest[0])return -1;
     left-=first;
-    if(left && (prp2&4095))return -1;
     size_t pages=(left+4095)/4096;
-    uint8_t *list=pages>1?guest_ptr(d->memory,prp2,pages*8):NULL;
-    if(pages>1 && !list)return -1;
+    /* PRP2 is a page-aligned data page for a two-page transfer, but only
+       QWORD-aligned when it points to a list. Lists can begin within a page. */
+    if(left && (prp2&(pages>1?7:4095)))return -1;
+    uint64_t list_address=prp2;unsigned links=0;
     for(size_t i=0;i<pages;i++) {
-        uint64_t address=pages==1?prp2:g64(list+i*8);
+        uint64_t address=prp2;
+        if(pages>1) {
+            uint8_t *entry=guest_ptr(d->memory,list_address,8);
+            if(!entry)return -1;
+            /* The final slot links to another list if data entries remain. */
+            while((list_address&4095)==4088 && pages-i>1) {
+                if(++links>34)return -1;
+                list_address=g64(entry);
+                if(list_address&4095)return -1;
+                entry=guest_ptr(d->memory,list_address,8);
+                if(!entry)return -1;
+            }
+            address=g64(entry);
+            if(list_address>UINT64_MAX-8)return -1;
+            list_address+=8;
+        }
         size_t chunk=left>4096?4096:left;
         if(address&4095)return -1;
         dest[count]=guest_ptr(d->memory,address,chunk);sizes[count++]=chunk;

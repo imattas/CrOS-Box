@@ -52,6 +52,7 @@ class WindowsIntegration(unittest.TestCase):
         self.assertNotIn(b'Kernel panic', p.stdout)
         self.assertIn(b'VFS: Mounted root', p.stdout)
         self.assertRegex(p.stdout, rb'init: |udevd\[')
+        self.assertNotIn(b'op 0x0:(READ)', p.stdout, 'Original image reads must not fail')
 
 if __name__ == '__main__':
     unittest.main(verbosity=2, testRunner=unittest.TextTestRunner(stream=sys.stdout, verbosity=2))
