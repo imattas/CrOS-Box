@@ -15,6 +15,7 @@
 #include "amd_spi.h"
 #include "spi_nor.h"
 #include "dw_i2c.h"
+#include "amd_gpio.h"
 #include <io.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -34,6 +35,7 @@ struct machine {
     struct guest_memory memory;
     struct legacy legacy;
     struct dw_i2c i2c;
+    struct amd_gpio gpio;
     uint8_t rtc_index;
     uint8_t cmos[128];
     HANDLE nvram;
@@ -109,6 +111,7 @@ static void target_irq(void *context,bool level) {legacy_irq(&((struct machine*)
 /* AMDI0010's ACCESS_INTR_MASK driver quirk toggles the mask to retrigger
  * pending completion/error conditions on this board's edge-triggered route. */
 static void i2c_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,11,level);}
+static void gpio_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,7,level);}
 static uint64_t now_ns(void) {
     LARGE_INTEGER counter,frequency;QueryPerformanceCounter(&counter);QueryPerformanceFrequency(&frequency);
     return (uint64_t)(counter.QuadPart/frequency.QuadPart)*1000000000+
@@ -201,6 +204,12 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(memory->GpaAddress>=0xfed81500 && memory->GpaAddress<0xfed81900) {
+        unsigned offset=(unsigned)(memory->GpaAddress-0xfed81500);uint64_t value=0;bool ok;
+        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=amd_gpio_write(&m->gpio,offset,memory->AccessSize,value);}
+        else {ok=amd_gpio_read(&m->gpio,offset,memory->AccessSize,&value);memcpy(memory->Data,&value,memory->AccessSize);}
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(memory->GpaAddress>=0xfedc5000 && memory->GpaAddress<0xfedc6000) {
         unsigned offset=(unsigned)(memory->GpaAddress-0xfedc5000);uint64_t value=0;bool ok;
         if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=dw_i2c_write(&m->i2c,offset,memory->AccessSize,value);}
@@ -298,6 +307,7 @@ int main(int argc,char **argv) {
     HANDLE timer=NULL;bool created=false;
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     dw_i2c_init(&m.i2c,NULL,i2c_irq,&m);
+    amd_gpio_init(&m.gpio,gpio_irq,&m);amd_gpio_input(&m.gpio,3,true);
     if(flash_path || flash_state) {
         m.flash=VirtualAlloc(NULL,SPI_NOR_SIZE,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
         if(!m.flash)goto cleanup;
@@ -499,6 +509,7 @@ boot_again:
         memset(ram,0,m.memory.size);
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
         dw_i2c_init(&m.i2c,NULL,i2c_irq,&m);
+        amd_gpio_init(&m.gpio,gpio_irq,&m);amd_gpio_input(&m.gpio,3,true);
         m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;
         if(m.disk_fd>=0) {
             nvme_init(&m.nvme,&m.memory,m.disk_fd,m.nvme.disk_size,storage_irq,&m);

@@ -84,7 +84,12 @@ i2c += name('_CRS', block(b'\x11', integer(len(ires)) + ires))
 # hold300ns. Our synchronous model selects FS_SPKLEN=0, not a measured chip value.
 i2c += name('SSCN', package(integer(687), integer(791), integer(45)))
 i2c += name('FMCN', package(integer(125), integer(227), integer(45)))
-aml = block(b'\x10', b'\\_SB_' + device('PCI0', pci) + device('CROS', chrome) + device('I2C3', i2c))
+gpio = name('_HID', string('AMD0030')) + name('_UID', integer(0)) + name('_STA', integer(15))
+# Picasso GPIO resource: IRQ7 level/low, 1KiB at fed81500.
+gres = b'\x89\x06\x00' + struct.pack('<BBI', 5, 1, 7)
+gres += b'\x86\x09\x00' + struct.pack('<BII', 1, 0xfed81500, 0x400) + b'\x79\x00'
+gpio += name('_CRS', block(b'\x11', integer(len(gres)) + gres))
+aml = block(b'\x10', b'\\_SB_' + device('PCI0', pci) + device('CROS', chrome) + device('I2C3', i2c) + device('GPIO', gpio))
 header = bytearray(struct.pack('<4sIBB6s8sI4sI', b'DSDT', 36+len(aml), 2, 0,
                                b'CROSBX', b'CROSBOX ', 1, b'CBVM', 1))
 header[9] = (-sum(header + aml)) & 255

@@ -6,6 +6,12 @@ static int pending(struct pic *p) {
     return n>=0 && (active<0 || n<active)?n:-1;
 }
 static void cascade(struct legacy *d) {
+    /* Level inputs remain pending until the device deasserts; ISR priority
+     * still prevents delivery until EOI. Edge inputs retain their latch. */
+    for(unsigned i=0;i<2;i++) {
+        uint8_t mask=(uint8_t)(d->elcr>>(8*i));
+        d->pic[i].irr=(d->pic[i].irr&~mask)|((d->levels>>(8*i))&mask);
+    }
     if(pending(&d->pic[1])>=0)d->pic[0].irr|=4;
     else d->pic[0].irr&=~4;
 }
@@ -33,7 +39,7 @@ int legacy_ack(struct legacy *d) {
     if(n==2)ack(&d->pic[1],pending(&d->pic[1]));
     cascade(d);return vector;
 }
-bool legacy_port(uint16_t p) {return p==0x20||p==0x21||p==0xa0||p==0xa1||(p>=0x40&&p<=0x43)||p==0x61;}
+bool legacy_port(uint16_t p) {return p==0x20||p==0x21||p==0xa0||p==0xa1||(p>=0x40&&p<=0x43)||p==0x61||p==0x4d0||p==0x4d1;}
 static uint64_t ticks(struct pit_channel *c,uint64_t now) {
     uint64_t elapsed=now>=c->started?now-c->started:0;
     return elapsed/1000000000*1193182+(elapsed%1000000000)*1193182/1000000000;
@@ -44,6 +50,7 @@ static uint16_t count(struct pit_channel *c,uint64_t now) {
     return (uint16_t)(t>=c->reload?0:c->reload-t);
 }
 uint8_t legacy_read(struct legacy *d,uint16_t port,uint64_t now) {
+    if(port==0x4d0||port==0x4d1)return (uint8_t)(d->elcr>>(8*(port-0x4d0)));
     if(port==0x20||port==0xa0){struct pic *p=&d->pic[port==0xa0];return p->read_isr?p->isr:p->irr;}
     if(port==0x21||port==0xa1)return d->pic[port==0xa1].mask;
     if(port>=0x40&&port<=0x42) {
@@ -61,6 +68,13 @@ uint8_t legacy_read(struct legacy *d,uint16_t port,uint64_t now) {
     return 0;
 }
 void legacy_write(struct legacy *d,uint16_t port,uint8_t v,uint64_t now) {
+    if(port==0x4d0||port==0x4d1) {
+        unsigned shift=8*(port-0x4d0);
+        /* The original x86 i8259 driver reserves IRQ 0,1,2,8,13. */
+        v&=port==0x4d0?0xf8:0xde;
+        d->elcr=(uint16_t)((d->elcr&~(0xffu<<shift))|((unsigned)v<<shift));
+        cascade(d);return;
+    }
     if(port==0x20||port==0xa0) {
         struct pic *p=&d->pic[port==0xa0];
         if(v&0x10){p->icw1=v;p->step=1;p->mask=0;p->irr=p->isr=0;p->auto_eoi=false;}

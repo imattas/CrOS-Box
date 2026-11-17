@@ -4,7 +4,7 @@
 #include <stdbool.h>
 struct pic {uint8_t mask,irr,isr,base,step,icw1;bool read_isr,auto_eoi;};
 struct pit_channel {uint32_t reload;uint64_t started;uint16_t latch;uint8_t access,mode,write_phase,read_phase;bool latched,enabled,fired;};
-struct legacy {struct pic pic[2];struct pit_channel pit[3];uint16_t levels;uint8_t port61;};
+struct legacy {struct pic pic[2];struct pit_channel pit[3];uint16_t levels,elcr;uint8_t port61;};
 void legacy_init(struct legacy *d);
 void legacy_irq(struct legacy *d,unsigned irq,bool level);
 int legacy_pending(struct legacy *d);

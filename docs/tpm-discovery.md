@@ -72,12 +72,15 @@ original driver's `ACCESS_INTR_MASK` workaround, which toggles the interrupt
 mask to retrigger a pending condition on the edge-triggered IRQ route. A core
 test preserves this behavior.
 
-The next interrupt component is the board's `AMD0030` GPIO controller at
+The board's `AMD0030` GPIO controller is now exposed at
 `0xfed81500`, length `0x400`, IRQ 7. Cr50 uses GPIO 3, edge-low. Definitions are
 in the pinned Picasso `gpio.h`, common `acpimmio_map.h`, and `sb_fch.asl`; the
-exact guest kernel implements it in `drivers/pinctrl/pinctrl-amd.c`. GPIO and
-the Cr50 slave/TPM backend remain unimplemented. No successful TPM operation is
-inferred from the controller binding result.
+exact guest kernel implements it in `drivers/pinctrl/pinctrl-amd.c`. The original
+AMD driver binds, and input/interrupt semantics have native tests. The Cr50
+slave/TPM backend remains unimplemented. No successful TPM operation or Cr50
+readiness exchange is inferred from controller binding. See
+[device boundaries](device-boundaries.md) for the separate controller/device
+responsibilities and incomplete GPIO features.
 
 ## Reboot failure found by regression testing
 

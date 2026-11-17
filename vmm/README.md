@@ -158,6 +158,8 @@ tests and separate security claims. There is no passing desktop test.
 - `src/dw_i2c.c`: DesignWare master transport at the board's I2C3 MMIO/IRQ;
   original driver binding passes, Cr50 slave remains absent.
   See [TPM discovery](../docs/tpm-discovery.md).
+- `src/amd_gpio.c`: separate AMD input/interrupt model used by the board's GPIO
+  driver; [controller/device boundaries](../docs/device-boundaries.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
 - `../sources.json`: original recovery source and recorded checksums.
