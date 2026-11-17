@@ -12,6 +12,8 @@
 #include "legacy.h"
 #include "nvme.h"
 #include "firmware.h"
+#include "amd_spi.h"
+#include "spi_nor.h"
 #include <io.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -38,7 +40,35 @@ struct machine {
     int target_fd;
     uint64_t iterations,interrupts,cancellations;
     bool serial_stdin;
+    uint8_t *flash;
+    uint8_t lpc_config[256],smbus_config[256];
+    struct amd_spi spi;
+    struct spi_nor nor;
+    uint8_t fch_pm_index;
 };
+static uint8_t *flash_pci(struct machine *m) {
+    if(!m->flash || !(m->pci_address&0x80000000))return NULL;
+    switch(m->pci_address&0x00ffff00) {
+    case 0xa000:return m->smbus_config;
+    case 0xa300:return m->lpc_config;
+    default:return NULL;
+    }
+}
+static bool flash_transfer(void *context,uint8_t opcode,const uint8_t *tx,size_t nt,uint8_t *rx,size_t nr) {
+    struct machine *m=context;
+    if(opcode==0x9f && !nt) {
+        const uint8_t id[]={0xef,0x40,0x18};
+        for(size_t i=0;i<nr;i++)rx[i]=i<sizeof id?id[i]:0xff;
+        return true;
+    }
+    if(opcode==0x35 && !nt){if(nr)memset(rx,0,nr);return true;}
+    if(opcode==5 && !nt) {
+        /* This experimental attachment is entirely protected and read-only. */
+        if(nr)memset(rx,0x9c|(m->nor.write_enable?2:0)|(m->nor.busy?1:0),nr);
+        return true;
+    }
+    return spi_nor_transfer(&m->nor,opcode,tx,nt,rx,nr);
+}
 static void input(struct machine *m) {
     if(!m->serial_stdin || m->uart.count==sizeof m->uart.rx)return;
     HANDLE handle=GetStdHandle(STD_INPUT_HANDLE);DWORD type=GetFileType(handle);
@@ -102,6 +132,11 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
             else if(io->Port==0x402)io->Data=m->pm_enable;
             else io->Data=0;
         }
+    } else if(m->flash && (io->Port==0xcd6 || io->Port==0xcd7)) {
+        if(io->Port==0xcd6) {
+            if(io->Direction)m->fch_pm_index=(uint8_t)io->Data;
+            else io->Data=m->fch_pm_index;
+        } else if(!io->Direction)io->Data=m->fch_pm_index==0x8f?0x0e:0;
     } else if(legacy_port(io->Port)) {
         if(io->Direction)legacy_write(&m->legacy,io->Port,(uint8_t)io->Data,now_ns());
         else io->Data=legacy_read(&m->legacy,io->Port,now_ns());
@@ -109,6 +144,17 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        uint8_t *config=flash_pci(m);
+        if(config) {
+            if(offset+io->AccessSize>256)return E_INVALIDARG;
+            if(io->Direction) {
+                /* Unimplemented BARs stay zero; SPI decode is fixed at fec10000. */
+                for(unsigned i=0;i<io->AccessSize;i++)
+                    if(offset+i>=0x40 && (offset+i<0xa0 || offset+i>=0xa4))
+                        config[offset+i]=(uint8_t)(io->Data>>(8*i));
+            } else {io->Data=0;memcpy(&io->Data,config+offset,io->AccessSize);}
+            return S_OK;
+        }
         struct nvme_device *device=nvme_selected(m);
         if(io->Direction){if(device)nvme_config_write(device,offset,io->AccessSize,io->Data);}
         else io->Data=device?nvme_config_read(device,offset,io->AccessSize):UINT32_MAX;
@@ -135,6 +181,22 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->flash && memory->GpaAddress>=0xfed80300 && memory->GpaAddress<=0xfed80400-memory->AccessSize) {
+        /* The experimental FCH profile keeps watchdog and SMBus decode disabled.
+         * Readback remains disabled if a driver attempts to enable them. */
+        if(!memory->Direction) {
+            memset(memory->Data,0,memory->AccessSize);
+            if(memory->GpaAddress<=0xfed8038f && memory->GpaAddress+memory->AccessSize>0xfed8038f)
+                memory->Data[0xfed8038f-memory->GpaAddress]=0x0e;
+        }
+        return S_OK;
+    }
+    if(m->flash && memory->GpaAddress>=0xfec10000 && memory->GpaAddress<0xfec10100) {
+        unsigned offset=(unsigned)(memory->GpaAddress-0xfec10000);uint64_t value=0;bool ok;
+        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=amd_spi_write(&m->spi,offset,memory->AccessSize,value);}
+        else {ok=amd_spi_read(&m->spi,offset,memory->AccessSize,&value);memcpy(memory->Data,&value,memory->AccessSize);}
+        return ok?S_OK:E_INVALIDARG;
+    }
     struct nvme_device *devices[]={m->disk_fd>=0?&m->nvme:NULL,m->target_fd>=0?&m->target:NULL};
     for(unsigned i=0;i<2;i++) {
         struct nvme_device *device=devices[i];
@@ -177,7 +239,7 @@ static DWORD WINAPI deadline(void *context) {
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
-    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL;
+    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -186,13 +248,14 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
         else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
         else if(!strcmp(argv[i],"--nvram") && i+1<argc)nvram_path=argv[++i];
+        else if(!strcmp(argv[i],"--flash-readonly") && i+1<argc)flash_path=argv[++i];
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
         else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
@@ -206,6 +269,20 @@ int main(int argc,char **argv) {
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
     HANDLE timer=NULL;bool created=false;
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    if(flash_path) {
+        FILE *f=fopen(flash_path,"rb");
+        if(!f){perror(flash_path);goto cleanup;}
+        m.flash=VirtualAlloc(NULL,SPI_NOR_SIZE,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+        if(!m.flash){fclose(f);goto cleanup;}
+        size_t got=fread(m.flash,1,SPI_NOR_SIZE,f);int extra=fgetc(f);bool bad=ferror(f)!=0;fclose(f);
+        if(got!=SPI_NOR_SIZE || extra!=EOF || bad){fprintf(stderr,"Read-only AP flash must be exactly 16 MiB\n");goto cleanup;}
+        spi_nor_init(&m.nor,m.flash,NULL,NULL);amd_spi_init(&m.spi,flash_transfer,&m);
+        const uint8_t lpc[]={0x22,0x10,0x0e,0x79,3,0,0,0,0x51,0,1,6,0,0,0,0};
+        const uint8_t smbus[]={0x22,0x10,0x0b,0x79,3,0,0,0,0x59,0,5,0x0c,0,0,0x80,0};
+        memcpy(m.lpc_config,lpc,sizeof lpc);memcpy(m.smbus_config,smbus,sizeof smbus);
+        uint32_t base=0xfec10002;memcpy(m.lpc_config+0xa0,&base,4);
+        m.lpc_config[0xbb]=1;
+    }
     m.cmos[0x15]=0x80;m.cmos[0x16]=2; /* 640 KiB conventional memory. */
     m.cmos[0x2f]=0x82; /* PC CMOS checksum for bytes 0x10..0x2d. */
     if(nvram_path) {
@@ -278,6 +355,7 @@ int main(int argc,char **argv) {
     }
     TRY(WHvSetupPartition(m.partition));
     TRY(WHvMapGpaRange(m.partition,ram,0,m.memory.size,WHvMapGpaRangeFlagRead|WHvMapGpaRangeFlagWrite|WHvMapGpaRangeFlagExecute));
+    if(m.flash)TRY(WHvMapGpaRange(m.partition,m.flash,0xff000000,SPI_NOR_SIZE,WHvMapGpaRangeFlagRead));
     TRY(WHvCreateVirtualProcessor(m.partition,0,0));created=true;
     WHV_REGISTER_NAME names[]={WHvX64RegisterCs,WHvX64RegisterRip,WHvX64RegisterRflags};
     WHV_REGISTER_VALUE regs[3]={0};
@@ -381,6 +459,11 @@ cleanup:
     if(created)WHvDeleteVirtualProcessor(m.partition,0);
     if(m.partition)WHvDeletePartition(m.partition);
     if(m.nvram)CloseHandle(m.nvram);
+    if(m.flash) {
+        fprintf(stderr,"SPI100: %llu commands, %llu rejected; AP flash read-only\n",
+            (unsigned long long)m.spi.commands,(unsigned long long)m.spi.errors);
+        VirtualFree(m.flash,0,MEM_RELEASE);
+    }
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
     VirtualFree(ram,0,MEM_RELEASE);

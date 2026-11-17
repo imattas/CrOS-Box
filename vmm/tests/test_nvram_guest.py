@@ -9,13 +9,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / 'vmm/build/cros-box.exe'
 IMAGE = ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
 
-def guest(state, commands, label):
+def guest(state, commands, label, extra_args=()):
     log = ROOT / 'logs' / ('nvram-' + label + '.log')
     log.parent.mkdir(exist_ok=True)
     with log.open('wb') as out:
         p = subprocess.Popen([str(EXE), '--kernel', str(ROOT / 'images/stock-recovery-vmlinuz'),
             '--disk', str(IMAGE), '--nvram', str(state), '--serial-stdin', '--run-seconds', '12',
-            '--append', 'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh'],
+            '--append', 'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh', *extra_args],
             stdin=subprocess.PIPE, stdout=out, stderr=out)
         try:
             deadline = time.monotonic() + 8
@@ -27,6 +27,7 @@ def guest(state, commands, label):
                     'mount -t devtmpfs devtmpfs /dev\nmkdir -p /mnt\n'
                     'mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n'
                     'mount --bind /sys /mnt/sys\nmount --bind /dev /mnt/dev\n'
+                    'mount --bind /proc /mnt/proc\nmount -t tmpfs tmpfs /mnt/tmp\n'
                     'mount -t tmpfs tmpfs /mnt/run\nmkdir -p /mnt/run/lock\n')
                 p.stdin.write((setup + commands).encode()); p.stdin.flush()
             p.wait(timeout=15)
