@@ -26,4 +26,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware test build failed' }
     & ./build/test-firmware.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_spi.c src/amd_spi.c -o build/test-amd-spi.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SPI test build failed' }
+    & ./build/test-amd-spi.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SPI tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_spi_nor.c src/spi_nor.c src/amd_spi.c -o build/test-spi-nor.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SPI NOR test build failed' }
+    & ./build/test-spi-nor.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SPI NOR tests failed' }
 } finally { Pop-Location }

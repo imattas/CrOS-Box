@@ -144,6 +144,8 @@ tests and separate security claims. There is no passing desktop test.
   checked-in `include/dsdt.h` AML namespace.
 - `src/boot.c`: bounds checking and stock kernel loader.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
+- `src/amd_spi.c`, `src/spi_nor.c`: tested SPI100/NOR cores, not yet guest-attached;
+  see [SPI flash status](../docs/spi-flash.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
 - `../sources.json`: original recovery source and recorded checksums.
