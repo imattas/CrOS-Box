@@ -84,6 +84,7 @@ are not yet implemented. The reference engine reports its own vendor/firmware va
 the Cr50 transport DID/VID does not prove authentic Cr50 firmware execution.
 
 Firmware NVRAM TPM-clear requests still remain pending: tested TPM2_Clear commands
-are not firmware request processing. Installation finalization, GPT-selected firmware
+are not firmware request processing. The original [post-install retry](postinstall-retry.md)
+now succeeds, but GPT-selected firmware
 boot, actual Verified Boot signatures, rollback handling, graphics, networking,
 input, and complete ChromeOS security services remain separate unfinished work.

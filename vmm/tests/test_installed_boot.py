@@ -2,14 +2,33 @@
 import hashlib
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import unittest
+import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'vmm/tools'))
 from inspect_installed import extract_kernel, gpt, read_at
 
 class InstalledBoot(unittest.TestCase):
+    def test_installed_gpt_enables_original_kernel_slot(self):
+        disk = ROOT / 'images/cros-box-installed.img'
+        with disk.open('rb') as f:
+            size = disk.stat().st_size
+            parts = gpt(f, size, 1)
+            self.assertEqual(parts, gpt(f, size, size // 512 - 1))
+            a = next(p for p in parts if p['name'] == 'KERN-A')
+            header = read_at(f, 512, 512)
+            entries_lba, _, width = struct.unpack_from('<QII', header, 72)
+            entry_type = read_at(f, entries_lba * 512 + (a['index'] - 1) * width, 16)
+            self.assertEqual(str(uuid.UUID(bytes_le=entry_type)),
+                             'fe3a2a5d-4f32-41a7-b725-accc3285a309')
+        attrs = a['attributes']
+        self.assertGreater((attrs >> 48) & 15, 0, 'KERN-A is disabled in GPT')
+        self.assertTrue((attrs >> 56) & 1 or (attrs >> 52) & 15,
+                        'KERN-A is neither successful nor has remaining tries')
+
     def test_installed_original_userspace_with_tpm(self):
         p = subprocess.run([sys.executable, str(ROOT / 'vmm/tools/boot_installed_tpm.py'),
                             '--seconds', '15'], capture_output=True, timeout=40)

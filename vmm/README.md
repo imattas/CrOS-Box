@@ -16,7 +16,8 @@ diagnostic direct boot within the same time limit; persistent VM state survives.
 See [reset lifecycle](../docs/reset-lifecycle.md) for its scope and tests.
 Both installed kernel partitions and both root partitions match their original
 recovery-image source partitions byte-for-byte. This is a diagnostic direct boot;
-installation and normal firmware-selected boot remain incomplete.
+the original post-install retry now succeeds and enables KERN-A in GPT, but normal
+firmware-selected boot remains incomplete. See [post-install evidence](../docs/postinstall-retry.md).
 Host-side unit and real WHP integration tests
 verify these behaviors. The recovery image is opened read-only.
 
@@ -105,13 +106,14 @@ the recovery guest. **It repartitions the specified virtual target:**
 python vmm/tools/install_guest.py --target images/new-target.img
 ```
 
-Current result: the original installer creates GPT/STATE, copies the OS partitions
-and sets up dm-verity. The firmware updater then fails to probe SPI flash and
-post-install rolls back GPT boot settings. Installation is **not complete**.
-The development artifact `images/cros-box-installed.img` contains the copied OS
-but is not a successfully installed, firmware-bootable disk. Logs are in
-`logs/cros-box-install.log`; read-only partition validation and extraction are
-reproducible with `python vmm/tools/inspect_installed.py`.
+The initial run created GPT/STATE and copied the OS, but rolled back GPT boot
+settings after firmware probing failed. With virtual SPI attached, a later retry
+of Google's original post-install stage returned zero and enabled KERN-A in GPT.
+The preserved target now has completed post-install metadata; firmware-selected
+boot is still unimplemented. The runner above does not yet attach flash, so a fresh
+end-to-end installation is not established. See [retry details and logs](../docs/postinstall-retry.md).
+Read-only partition validation and extraction are reproducible with
+`python vmm/tools/inspect_installed.py`.
 
 Additional tests: `python vmm/tests/test_create_disk.py`. The Windows integration
 suite checks guest writes persist on a temporary target while a write attempt
