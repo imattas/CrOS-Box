@@ -1,5 +1,6 @@
 #include "crosvm.h"
 #include "nvme.h"
+#include "uart.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/kvm.h>
@@ -15,16 +16,28 @@
 #include <unistd.h>
 
 static volatile sig_atomic_t stopping;
-static void stop_signal(int signal_number) { (void)signal_number; stopping=1; }
+static struct kvm_run *volatile active_run;
+static void stop_signal(int signal_number) {
+    (void)signal_number;stopping=1;
+    if(active_run)*(volatile uint8_t *)&active_run->immediate_exit=1;
+}
 static void die(const char *what) { perror(what);exit(1); }
 static void checked(int rc,const char *what) { if(rc<0)die(what); }
-static uint8_t uart[8], rtc_index, port61;
+static uint8_t rtc_index, port61;
+static struct uart_device serial;
 static uint32_t pci_address;
 static struct nvme_device *storage;
 static bool nvme_selected(void) {return (pci_address&0x80000000) && (pci_address&0x00ffff00)==0x800 && storage;}
 static void storage_irq(void *context,bool level) {
     struct kvm_irq_level irq={.irq=11,.level=level};
     checked(ioctl(*(int*)context,KVM_IRQ_LINE,&irq),"KVM_IRQ_LINE NVMe");
+}
+static void serial_irq(void *context,bool level) {
+    struct kvm_irq_level irq={.irq=4,.level=level};
+    checked(ioctl(*(int*)context,KVM_IRQ_LINE,&irq),"KVM_IRQ_LINE serial");
+}
+static void serial_output(void *context,uint8_t value) {
+    (void)context;fputc(value,stdout);fflush(stdout);
 }
 
 static uint8_t bcd(int n) { return (uint8_t)((n/10)*16+n%10); }
@@ -42,17 +55,7 @@ static uint8_t rtc_read(void) {
 }
 static uint32_t io_read(uint16_t port,unsigned size) {
     (void)size;
-    if(port>=0x3f8 && port<=0x3ff) {
-        unsigned r=port-0x3f8;
-        if((uart[3]&0x80) && r<2)return uart[r];
-        switch(r) {
-        case 0:return 0;case 2:return 1;case 5:return 0x60;
-        case 6:return uart[4]&0x10 ?
-            ((uart[4]&2)?0x10:0)|((uart[4]&1)?0x20:0)|
-            ((uart[4]&4)?0x40:0)|((uart[4]&8)?0x80:0):0xb0;
-        default:return uart[r];
-        }
-    }
+    if(port>=0x3f8 && port<=0x3ff)return uart_read(&serial,port-0x3f8);
     if(port==0x71)return rtc_read();
     if(port==0x61){port61^=0x20;return port61;}
     if(port==0xcf8)return pci_address;
@@ -63,11 +66,8 @@ static uint32_t io_read(uint16_t port,unsigned size) {
 }
 static void io_write(uint16_t port,unsigned size,uint32_t value) {
     (void)size;
-    if(port>=0x3f8 && port<=0x3ff) {
-        unsigned r=port-0x3f8;
-        if(r==0 && !(uart[3]&0x80)) { fputc(value&255,stdout);fflush(stdout); }
-        else uart[r]=(uint8_t)value;
-    } else if(port==0xe9) { fputc(value&255,stdout);fflush(stdout); }
+    if(port>=0x3f8 && port<=0x3ff)uart_write(&serial,port-0x3f8,value);
+    else if(port==0xe9) { fputc(value&255,stdout);fflush(stdout); }
     else if(port==0x70)rtc_index=value&0x7f;
     else if(port==0x61)port61=value;
     else if(port==0xcf8)pci_address=value;
@@ -144,6 +144,7 @@ int main(int argc,char **argv) {
     }
     int kvm=open("/dev/kvm",O_RDWR|O_CLOEXEC);if(kvm<0)die("/dev/kvm");
     if(ioctl(kvm,KVM_GET_API_VERSION,0)!=12){fprintf(stderr,"Unsupported KVM API\n");return 1;}
+    if(ioctl(kvm,KVM_CHECK_EXTENSION,KVM_CAP_IMMEDIATE_EXIT)<1){fprintf(stderr,"KVM immediate-exit support is required\n");return 1;}
     int vm=ioctl(kvm,KVM_CREATE_VM,0);checked(vm,"KVM_CREATE_VM");
     checked(ioctl(vm,KVM_SET_TSS_ADDR,0xfffbd000UL),"KVM_SET_TSS_ADDR");
     if(!smoke) {
@@ -151,6 +152,7 @@ int main(int argc,char **argv) {
         struct kvm_pit_config pit={.flags=KVM_PIT_SPEAKER_DUMMY};
         checked(ioctl(vm,KVM_CREATE_PIT2,&pit),"KVM_CREATE_PIT2");
     }
+    uart_init(&serial,smoke?NULL:serial_irq,serial_output,&vm);
     struct nvme_device nvme;int disk_fd=-1;
     if(disk_path) {
         disk_fd=open(disk_path,O_RDONLY|O_CLOEXEC);if(disk_fd<0)die(disk_path);
@@ -166,6 +168,7 @@ int main(int argc,char **argv) {
     int run_size=ioctl(kvm,KVM_GET_VCPU_MMAP_SIZE,0);checked(run_size,"KVM_GET_VCPU_MMAP_SIZE");
     struct kvm_run *run=mmap(NULL,run_size,PROT_READ|PROT_WRITE,MAP_SHARED,vcpu,0);
     if(run==MAP_FAILED)die("mmap kvm_run");
+    active_run=run;
     struct sigaction action={.sa_handler=stop_signal};sigemptyset(&action.sa_mask);
     sigaction(SIGINT,&action,NULL);sigaction(SIGTERM,&action,NULL);sigaction(SIGALRM,&action,NULL);alarm(seconds);
     fprintf(stderr,"CrOS-Box: KVM CPU, 512 MiB RAM, custom boot loader and device bus\n");
@@ -205,5 +208,5 @@ int main(int argc,char **argv) {
     if(stopping)fprintf(stderr,"CrOS-Box: execution stopped by signal/time limit\n");
     if(storage)fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)storage->commands,(unsigned long long)storage->reads);
     if(disk_fd>=0)close(disk_fd);
-    alarm(0);munmap(run,run_size);close(vcpu);close(vm);close(kvm);munmap(mem.data,mem.size);return result;
+    alarm(0);active_run=NULL;munmap(run,run_size);close(vcpu);close(vm);close(kvm);munmap(mem.data,mem.size);return result;
 }

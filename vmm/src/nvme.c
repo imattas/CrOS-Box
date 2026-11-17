@@ -4,6 +4,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <io.h>
+/* The device runs on one vCPU thread; no other thread uses this descriptor. */
+static ssize_t disk_read_at(int fd,void *buffer,size_t size,uint64_t offset) {
+    if(offset>INT64_MAX || _lseeki64(fd,(__int64)offset,SEEK_SET)<0)return -1;
+    return _read(fd,buffer,(unsigned)size);
+}
+#else
+static ssize_t disk_read_at(int fd,void *buffer,size_t size,uint64_t offset) {
+    return pread(fd,buffer,size,(off_t)offset);
+}
+#endif
 
 static uint16_t g16(const void *p){uint16_t v;memcpy(&v,p,2);return v;}
 static uint32_t g32(const void *p){uint32_t v;memcpy(&v,p,4);return v;}
@@ -106,8 +118,10 @@ static unsigned admin(struct nvme_device *d,const uint8_t *c,uint32_t *result) {
         if(!qid||qid>=NVME_QUEUES||depth<2||depth>64||!(flags&1)||flags>>16!=qid ||
            !d->queues[qid].cq_size||d->queues[qid].sq_size||(g64(c+24)&4095)||
            !guest_ptr(d->memory,g64(c+24),depth*64))return 2;
-        d->queues[qid].sq=g64(c+24);d->queues[qid].sq_size=depth;return 0;
-    case 0:if(!qid||qid>=NVME_QUEUES)return 2;d->queues[qid].sq_size=0;return 0;
+        d->queues[qid].sq=g64(c+24);d->queues[qid].sq_size=depth;
+        d->queues[qid].head=d->queues[qid].tail=0;return 0;
+    case 0:if(!qid||qid>=NVME_QUEUES)return 2;
+        d->queues[qid].sq_size=0;d->queues[qid].head=d->queues[qid].tail=0;return 0;
     case 4:if(!qid||qid>=NVME_QUEUES||d->queues[qid].sq_size)return 2;
         memset(&d->queues[qid],0,sizeof d->queues[qid]);update_irq(d);return 0;
     case 9:case 10:
@@ -134,7 +148,7 @@ static unsigned io_command(struct nvme_device *d,const uint8_t *c) {
     if(lba>d->disk_size/512 || blocks>d->disk_size/512-lba)return 0x80;
     if(blocks>256)return 2;
     size_t bytes=blocks*512;uint8_t data[131072];ssize_t n;
-    do { n=pread(d->disk_fd,data,bytes,(off_t)(lba*512)); } while(n<0&&errno==EINTR);
+    do { n=disk_read_at(d->disk_fd,data,bytes,lba*512); } while(n<0&&errno==EINTR);
     if(n<0||(size_t)n!=bytes)return 4;
     if(nvme_copy_to_guest(d,g64(c+24),g64(c+32),data,bytes)<0)return 2;
     d->reads++;return 0;
@@ -169,14 +183,15 @@ void nvme_mmio_write(struct nvme_device *d,uint64_t o,unsigned s,uint64_t v) {
     if(o>=0x1000) {
         if(s!=4||o>=0x1000+NVME_QUEUES*8||o%4||!(g32(d->registers+0x1c)&1))return;
         unsigned qid=(o-0x1000)/8;struct nvme_queue *q=&d->queues[qid];
-        if(!q->sq_size||!q->cq_size){fatal(d);return;}
+        if(!q->cq_size||(!(o&4)&&!q->sq_size)){fatal(d);return;}
         if(o&4) {
             if(v>=q->cq_size){fatal(d);return;}
             unsigned consumed=(v+q->cq_size-q->cq_head)%q->cq_size;
             if(consumed>q->pending){fatal(d);return;}
             q->pending-=consumed;q->cq_head=v;update_irq(d);
         } else {if(v>=q->sq_size){fatal(d);return;}q->tail=v;}
-        process(d,qid);return;
+        if(q->sq_size)process(d,qid);
+        return;
     }
     if(o==0xc){d->mask|=(uint32_t)v;update_irq(d);return;}
     if(o==0x10){d->mask&=~(uint32_t)v;update_irq(d);return;}

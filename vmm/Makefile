@@ -1,18 +1,25 @@
 CC ?= cc
 CFLAGS = -std=c17 -O2 -g -Wall -Wextra -Werror -D_GNU_SOURCE -Iinclude
 BUILD = build
-.PHONY: all test clean
+.PHONY: all test integration clean
 all: $(BUILD)/cros-vmm
-$(BUILD)/cros-vmm: src/main.c src/boot.c src/nvme.c include/crosvm.h include/nvme.h | $(BUILD)
-	$(CC) $(CFLAGS) src/main.c src/boot.c src/nvme.c -o $@
+$(BUILD)/stop-boundary.so: tests/stop_boundary.c | $(BUILD)
+	$(CC) $(CFLAGS) -fPIC -shared $< -ldl -o $@
+$(BUILD)/cros-vmm: src/main.c src/boot.c src/nvme.c src/uart.c include/crosvm.h include/nvme.h include/uart.h | $(BUILD)
+	$(CC) $(CFLAGS) src/main.c src/boot.c src/nvme.c src/uart.c -o $@
 $(BUILD):
 	mkdir -p $@
 $(BUILD)/test-boot: tests/test_boot.c src/boot.c include/crosvm.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_boot.c src/boot.c -o $@
 $(BUILD)/test-nvme: tests/test_nvme.c src/nvme.c src/boot.c include/nvme.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_nvme.c src/nvme.c src/boot.c -o $@
-test: $(BUILD)/test-boot $(BUILD)/test-nvme
+$(BUILD)/test-uart: tests/test_uart.c src/uart.c include/uart.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_uart.c src/uart.c -o $@
+test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart
 	./$(BUILD)/test-boot
 	./$(BUILD)/test-nvme
+	./$(BUILD)/test-uart
 clean:
-	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot
+	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/stop-boundary.so
+integration: all $(BUILD)/stop-boundary.so
+	python3 tests/integration.py

@@ -1,0 +1,23 @@
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }
+    & ./build/test-boot.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Boot tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_uart.c src/uart.c -o build/test-uart.exe
+    if ($LASTEXITCODE -ne 0) { throw 'UART test build failed' }
+    & ./build/test-uart.exe
+    if ($LASTEXITCODE -ne 0) { throw 'UART tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_legacy.c src/legacy.c -o build/test-legacy.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy device test build failed' }
+    & ./build/test-legacy.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy device tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_nvme.c src/nvme.c src/boot.c -o build/test-nvme.exe
+    if ($LASTEXITCODE -ne 0) { throw 'NVMe test build failed' }
+    & ./build/test-nvme.exe
+    if ($LASTEXITCODE -ne 0) { throw 'NVMe tests failed' }
+} finally { Pop-Location }

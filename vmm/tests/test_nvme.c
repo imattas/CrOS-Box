@@ -49,8 +49,15 @@ int main(void){
     nvme_mmio_write(&d,0x100c,4,3);
     p64(c,40,0);p64(c,24,UINT64_MAX-255);submit(&d,c,3,1);
     assert((g16(m.data+0x5030,14)>>1)==2);
+    nvme_mmio_write(&d,0x100c,4,4);
+    memset(c,0,64);p32(c,40,1);submit(&d,c,3,0);
+    nvme_mmio_write(&d,0x1004,4,4);
+    c[0]=1;p64(c,24,0x4000);p32(c,40,0x00010001);p32(c,44,0x00010001);
+    submit(&d,c,4,0);nvme_mmio_write(&d,0x1004,4,5);
+    memset(c,0,64);c[0]=2;p16(c,2,123);p32(c,4,1);p64(c,24,0x9000);
+    submit(&d,c,0,1);
+    assert(g16(m.data+0x5040,12)==123 && g16(m.data+0x5040,14)==1);
     nvme_mmio_write(&d,0x1008,4,9999);assert(nvme_mmio_read(&d,0x1c,4)&2);
     nvme_mmio_write(&d,0x14,4,0);assert(nvme_mmio_read(&d,0x1c,4)==0);
-    p64(m.data,0,0); /* keep test allocator live until all device accesses finish */
     fclose(disk);free(m.data);puts("NVMe protocol, read-only and DMA tests passed");
 }

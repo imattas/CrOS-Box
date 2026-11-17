@@ -1,22 +1,55 @@
 # CrOS-Box
 
-An independent, experimental ChromeOS-focused virtual machine monitor. Runs on
-Linux KVM (including this machine's Ubuntu WSL2). The runtime does not invoke
+An independent, experimental ChromeOS-focused virtual machine monitor. The primary
+target is **native Windows x64**, using Windows Hypervisor Platform (WHP).
+The Windows executable needs no Linux installation or WSL. The runtime does not invoke
 QEMU, VirtualBox or Brunch. This is an early hardware implementation, **not yet
 a usable ChromeOS desktop**.
 
-Current verified milestone: the original Google zork ChromeOS 154 kernel detects
+Current verified Windows milestone: the original Google zork ChromeOS 154 kernel detects
 our PCI NVMe controller, reads the original recovery image, mounts ROOT-A and
-starts the original `/sbin/init`. Host-side unit and real KVM integration tests
+starts the original `/sbin/init` and produces ChromeOS startup service output.
+Host-side unit and real WHP integration tests
 verify these behaviors. The recovery image is opened read-only.
 
-## Build and test
+## Windows build and test
+
+From PowerShell in the repository root, with LLVM-MinGW `clang` and Python installed:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
+python vmm/tests/windows_integration.py
+.\vmm\build\cros-box.exe --probe
+.\Start-CrOS-Box.ps1 -RunSeconds 30
+```
+
+Windows Hypervisor Platform and hardware virtualization must be available.
+They are already available on the development PC. No reboot or host feature
+change is performed by these scripts. The launcher opens the image read-only
+and runs for a bounded time. It shows a serial console, not a graphical desktop.
+`--run-seconds` accepts 1 through 86400; the default executable runtime is 5 seconds.
+
+The Windows backend includes WHP vCPU/RAM/local APIC, custom dual 8259 PIC,
+basic PIT channels, CMOS clock, UART and the shared NVMe device. PIC priority,
+cascading, IRQ windows and waking a halted processor are handled explicitly.
+Legacy device models remain incomplete (for example PIT read-back and PIC
+rotating priorities are not implemented, and interleaved PIT count-latch/reload
+operations are not supported correctly). Kernel boot is direct bzImage loading;
+this does not yet reproduce Chromebook firmware verified boot.
+
+Evidence: `logs/cros-box-windows-kernel.log`. The integration test requires root
+mount and actual userspace output; kernel banners alone do not pass.
+For a fresh checkout, provision the original images and create `logs/` before
+running integration tests. WHP system DLLs are required at process load time;
+a missing DLL is reported by Windows before the program's capability check.
+
+## Earlier Linux development backend
 
 From Ubuntu/WSL in this directory:
 
 ```sh
 make all test
-python3 tests/integration.py
+make integration
 ./build/cros-vmm --self-test
 ./build/cros-vmm --kernel ../images/stock-vmlinuz \
   --disk ../images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin \
@@ -30,7 +63,7 @@ stderr. Ctrl+C and the execution time limit stop the VM and release its RAM.
 
 ## Implemented
 
-- KVM vCPU, RAM, interrupt controller and PIT integration.
+- Native Windows WHP backend; retained KVM development backend.
 - Linux protected-mode boot protocol, E820 map and validated kernel loading.
 - Serial console, minimal RTC, PCI configuration mechanism #1.
 - Custom NVMe controller: admin queue, one I/O queue pair, identify, bounded PRP
@@ -52,6 +85,8 @@ limitations, not passing desktop tests.
 ## Layout
 
 - `src/main.c`: KVM lifecycle, CPU setup and initial device bus.
+- `src/windows.c`: native WHP lifecycle, Windows file access and device bus.
+- `src/legacy.c`: userspace PIC/PIT devices needed by the Windows backend.
 - `src/boot.c`: bounds checking and stock kernel loader.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
 - `tests/`: protocol/boundary tests and real guest execution checks.
@@ -59,6 +94,7 @@ limitations, not passing desktop tests.
 - `../sources.json`: original recovery source and recorded checksums.
 
 Protocol references: [Linux KVM API](https://docs.kernel.org/virt/kvm/api.html),
+[Windows Hypervisor Platform](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/hypervisor-platform),
 [Linux x86 boot protocol](https://docs.kernel.org/arch/x86/boot.html), and
 [Linux NVMe definitions](https://github.com/torvalds/linux/blob/v6.6/include/linux/nvme.h).
 The separate parent `scripts/` and Brunch artifacts belong to the earlier,

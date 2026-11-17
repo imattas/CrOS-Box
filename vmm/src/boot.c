@@ -1,5 +1,4 @@
 #include "crosvm.h"
-#include <asm/bootparam.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -9,6 +8,12 @@ void *guest_ptr(struct guest_memory *m, uint64_t a, size_t n) {
 }
 static uint16_t rd16(const uint8_t *p) { uint16_t v; memcpy(&v,p,2);return v; }
 static uint32_t rd32(const uint8_t *p) { uint32_t v; memcpy(&v,p,4);return v; }
+static void wr16(uint8_t *p,uint16_t v) {memcpy(p,&v,2);}
+static void wr32(uint8_t *p,uint32_t v) {memcpy(p,&v,4);}
+static void wr64(uint8_t *p,uint64_t v) {memcpy(p,&v,8);}
+static void e820(uint8_t *p,uint64_t start,uint64_t length,uint32_t type) {
+    wr64(p,start);wr64(p+8,length);wr32(p+16,type);
+}
 int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
                  const char *c, char *e, size_t z) {
 #define REJECT(message) do { snprintf(e,z,"%s",message);return -1; } while(0)
@@ -26,22 +31,20 @@ int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
     size_t command_size=strlen(c)+1;
     if (!limit || command_size>limit || command_size>65536)
         REJECT("kernel command line is too long");
-    struct boot_params *bp=guest_ptr(m,0x10000,sizeof(*bp));
+    /* Linux x86 boot protocol wire offsets, independent of host OS headers. */
+    uint8_t *bp=guest_ptr(m,0x10000,4096);
     void *command=guest_ptr(m,0x20000,command_size);
     if (!bp || !command || m->size<=0x100000) REJECT("insufficient guest memory");
-    memset(bp,0,sizeof(*bp));
-    memcpy(&bp->hdr,b+0x1f1,sizeof(bp->hdr));
-    bp->hdr.type_of_loader=0xff;
-    bp->hdr.loadflags|=0x80;
-    bp->hdr.heap_end_ptr=0xfe00;
-    bp->hdr.code32_start=0x100000;
-    bp->hdr.cmd_line_ptr=0x20000;
-    bp->hdr.ramdisk_image=0; bp->hdr.ramdisk_size=0;
-    bp->hdr.setup_data=0;
-    bp->e820_entries=3;
-    bp->e820_table[0]=(struct boot_e820_entry){0,0x9fc00,1};
-    bp->e820_table[1]=(struct boot_e820_entry){0x9fc00,0x60400,2};
-    bp->e820_table[2]=(struct boot_e820_entry){0x100000,m->size-0x100000,1};
+    memset(bp,0,4096);
+    memcpy(bp+0x1f1,b+0x1f1,0x7b);
+    bp[0x210]=0xff;bp[0x211]|=0x80;
+    wr16(bp+0x224,0xfe00);wr32(bp+0x214,0x100000);
+    wr32(bp+0x228,0x20000);
+    wr32(bp+0x218,0);wr32(bp+0x21c,0);wr64(bp+0x250,0);
+    bp[0x1e8]=3;
+    e820(bp+0x2d0,0,0x9fc00,1);
+    e820(bp+0x2e4,0x9fc00,0x60400,2);
+    e820(bp+0x2f8,0x100000,m->size-0x100000,1);
     memcpy(command,c,command_size);
     memcpy(m->data+0x100000,b+offset,n-offset);
     return 0;

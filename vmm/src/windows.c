@@ -1,0 +1,282 @@
+/* Native Windows CPU backend. No Linux or external VM process is used. */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <winhvplatform.h>
+#include <winhvemulation.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "uart.h"
+#include "crosvm.h"
+#include "legacy.h"
+#include "nvme.h"
+#include <io.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+
+struct machine {
+    WHV_PARTITION_HANDLE partition;
+    WHV_EMULATOR_HANDLE emulator;
+    HANDLE finished;
+    volatile LONG stopping;
+    unsigned seconds;
+    struct uart_device uart;
+    struct guest_memory memory;
+    struct legacy legacy;
+    uint8_t rtc_index;
+    uint32_t pci_address;
+    struct nvme_device nvme;
+    int disk_fd;
+    uint64_t iterations,interrupts,cancellations;
+};
+static bool nvme_selected(struct machine *m) {
+    return m->disk_fd>=0 && (m->pci_address&0x80000000) && (m->pci_address&0x00ffff00)==0x800;
+}
+static void storage_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,11,level);}
+static uint64_t now_ns(void) {
+    LARGE_INTEGER counter,frequency;QueryPerformanceCounter(&counter);QueryPerformanceFrequency(&frequency);
+    return (uint64_t)(counter.QuadPart/frequency.QuadPart)*1000000000+
+        (uint64_t)(counter.QuadPart%frequency.QuadPart)*1000000000/frequency.QuadPart;
+}
+static uint8_t bcd(unsigned n){return (uint8_t)((n/10)*16+n%10);}
+static uint8_t rtc(uint8_t index) {
+    SYSTEMTIME t;GetSystemTime(&t);
+    switch(index) {
+    case 0:return bcd(t.wSecond);case 2:return bcd(t.wMinute);case 4:return bcd(t.wHour);
+    case 6:return bcd(t.wDayOfWeek+1);case 7:return bcd(t.wDay);case 8:return bcd(t.wMonth);
+    case 9:return bcd(t.wYear%100);case 0x32:return bcd(t.wYear/100);
+    case 0xa:return 0x26;case 0xb:return 2;case 0xd:return 0x80;
+    case 0x15:return 0x80;case 0x16:return 2;default:return 0;
+    }
+}
+static void serial_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,4,level);}
+static int report(HRESULT hr,const char *operation) {
+    if(SUCCEEDED(hr))return 0;
+    fprintf(stderr,"%s failed: HRESULT 0x%08lx\n",operation,(unsigned long)hr);
+    return -1;
+}
+static void output(void *context,uint8_t value) {
+    (void)context;putchar(value);fflush(stdout);
+}
+static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io) {
+    struct machine *m=context;
+    if(io->AccessSize!=1 && io->AccessSize!=2 && io->AccessSize!=4)return E_INVALIDARG;
+    if(legacy_port(io->Port)) {
+        if(io->Direction)legacy_write(&m->legacy,io->Port,(uint8_t)io->Data,now_ns());
+        else io->Data=legacy_read(&m->legacy,io->Port,now_ns());
+    } else if(io->Port==0xcf8) {
+        if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
+    } else if(io->Port>=0xcfc && io->Port<=0xcff) {
+        unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        if(io->Direction){if(nvme_selected(m))nvme_config_write(&m->nvme,offset,io->AccessSize,io->Data);}
+        else io->Data=nvme_selected(m)?nvme_config_read(&m->nvme,offset,io->AccessSize):UINT32_MAX;
+    } else if(io->Port==0x70 && io->Direction)m->rtc_index=io->Data&0x7f;
+    else if(io->Port==0x71 && !io->Direction)io->Data=rtc(m->rtc_index);
+    else if(io->Port>=0x3f8 && io->Port<=0x3ff) {
+        if(io->Direction)uart_write(&m->uart,io->Port-0x3f8,(uint8_t)io->Data);
+        else io->Data=uart_read(&m->uart,io->Port-0x3f8);
+    } else if(!io->Direction)io->Data=UINT32_MAX;
+    return S_OK;
+}
+static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
+    struct machine *m=context;
+    if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->disk_fd>=0 && memory->GpaAddress>=m->nvme.bar && memory->GpaAddress-m->nvme.bar<NVME_BAR_SIZE) {
+        uint64_t value=0;unsigned offset=(unsigned)(memory->GpaAddress-m->nvme.bar);
+        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);nvme_mmio_write(&m->nvme,offset,memory->AccessSize,value);}
+        else {value=nvme_mmio_read(&m->nvme,offset,memory->AccessSize);memcpy(memory->Data,&value,memory->AccessSize);}
+        return S_OK;
+    }
+    void *p=guest_ptr(&m->memory,memory->GpaAddress,memory->AccessSize);
+    if(memory->AccessSize>8 || !p)return E_NOTIMPL;
+    if(memory->Direction)memcpy(p,memory->Data,memory->AccessSize);
+    else memcpy(memory->Data,p,memory->AccessSize);
+    return S_OK;
+}
+static HRESULT CALLBACK get_registers(void *context,const WHV_REGISTER_NAME *names,UINT32 count,WHV_REGISTER_VALUE *values) {
+    return WHvGetVirtualProcessorRegisters(((struct machine*)context)->partition,0,names,count,values);
+}
+static HRESULT CALLBACK set_registers(void *context,const WHV_REGISTER_NAME *names,UINT32 count,const WHV_REGISTER_VALUE *values) {
+    return WHvSetVirtualProcessorRegisters(((struct machine*)context)->partition,0,names,count,values);
+}
+static HRESULT CALLBACK translate(void *context,WHV_GUEST_VIRTUAL_ADDRESS address,WHV_TRANSLATE_GVA_FLAGS flags,
+                                  WHV_TRANSLATE_GVA_RESULT_CODE *code,WHV_GUEST_PHYSICAL_ADDRESS *physical) {
+    WHV_TRANSLATE_GVA_RESULT result;
+    HRESULT hr=WHvTranslateGva(((struct machine*)context)->partition,0,address,flags,&result,physical);
+    if(SUCCEEDED(hr))*code=result.ResultCode;
+    return hr;
+}
+static DWORD WINAPI deadline(void *context) {
+    struct machine *m=context;
+    ULONGLONG end=GetTickCount64()+m->seconds*1000ULL;
+    while(WaitForSingleObject(m->finished,1)==WAIT_TIMEOUT) {
+        if(GetTickCount64()>=end)InterlockedExchange(&m->stopping,1);
+        /* Wake for PIT service; repetition also covers the Run boundary race. */
+        WHvCancelRunVirtualProcessor(m->partition,0,0);
+    }
+    return 0;
+}
+int main(int argc,char **argv) {
+    int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
+    const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr acpi=off noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
+    struct machine m={.seconds=5,.disk_fd=-1};const char *disk_path=NULL;
+    for(int i=1;i<argc;i++) {
+        if(!strcmp(argv[i],"--self-test"))smoke=true;
+        else if(!strcmp(argv[i],"--probe"))probe=true;
+        else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
+        else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
+        else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
+        else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
+            char *end;unsigned long n=strtoul(argv[++i],&end,10);
+            if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
+            m.seconds=(unsigned)n;
+        }
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk IMAGE] [--append CMDLINE] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
+    if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
+        fprintf(stderr,"Windows Hypervisor Platform is unavailable. Enable the Windows Hypervisor Platform optional feature and hardware virtualization.\n");return 1;
+    }
+    puts("CrOS-Box: native Windows Hypervisor Platform available");
+    if(probe && !smoke && !kernel)return 0;
+    m.memory.size=smoke?2*1024*1024:512*1024*1024;
+    void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+    m.memory.data=ram;
+    if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
+    HANDLE timer=NULL;bool created=false;
+    legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    if(disk_path) {
+        m.disk_fd=_open(disk_path,_O_RDONLY|_O_BINARY);
+        if(m.disk_fd<0){perror(disk_path);goto cleanup;}
+        struct _stat64 st;BY_HANDLE_FILE_INFORMATION info;
+        if(_fstat64(m.disk_fd,&st) || (st.st_mode&_S_IFMT)!=_S_IFREG || st.st_size<512 || st.st_size%512 ||
+           !GetFileInformationByHandle((HANDLE)_get_osfhandle(m.disk_fd),&info)) {
+            fprintf(stderr,"Disk must be a regular sector-aligned image file\n");goto cleanup;
+        }
+        nvme_init(&m.nvme,&m.memory,m.disk_fd,(uint64_t)st.st_size,storage_irq,&m);
+    }
+    if(kernel) {
+        FILE *f=fopen(kernel,"rb");
+        if(!f){perror(kernel);goto cleanup;}
+        if(fseek(f,0,SEEK_END)){fclose(f);goto cleanup;}
+        long length=ftell(f);
+        if(length<1 || length>128*1024*1024){fprintf(stderr,"Kernel size must be 1..128 MiB\n");fclose(f);goto cleanup;}
+        rewind(f);uint8_t *image=malloc((size_t)length);
+        if(!image){fclose(f);goto cleanup;}
+        size_t got=fread(image,1,(size_t)length,f);fclose(f);char error[256];
+        if(got!=(size_t)length){free(image);fprintf(stderr,"Incomplete kernel read\n");goto cleanup;}
+        int rc=boot_prepare(&m.memory,image,got,command,error,sizeof error);free(image);
+        if(rc){fprintf(stderr,"%s\n",error);goto cleanup;}
+    }
+#define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
+    TRY(WHvCreatePartition(&m.partition));
+    UINT32 cpus=1;
+    TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeProcessorCount,&cpus,sizeof cpus));
+    if(!smoke) {
+        WHV_X64_LOCAL_APIC_EMULATION_MODE apic=WHvX64LocalApicEmulationModeXApic;
+        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeLocalApicEmulationMode,&apic,sizeof apic));
+    }
+    TRY(WHvSetupPartition(m.partition));
+    TRY(WHvMapGpaRange(m.partition,ram,0,m.memory.size,WHvMapGpaRangeFlagRead|WHvMapGpaRangeFlagWrite|WHvMapGpaRangeFlagExecute));
+    TRY(WHvCreateVirtualProcessor(m.partition,0,0));created=true;
+    WHV_REGISTER_NAME names[]={WHvX64RegisterCs,WHvX64RegisterRip,WHvX64RegisterRflags};
+    WHV_REGISTER_VALUE regs[3]={0};
+    regs[0].Segment.Limit=0xffff;regs[0].Segment.Attributes=0x9b;
+    regs[1].Reg64=0x1000;regs[2].Reg64=2;
+    TRY(WHvSetVirtualProcessorRegisters(m.partition,0,names,3,regs));
+    if(kernel) {
+        WHV_REGISTER_NAME kn[]={WHvX64RegisterCs,WHvX64RegisterDs,WHvX64RegisterEs,WHvX64RegisterFs,
+            WHvX64RegisterGs,WHvX64RegisterSs,WHvX64RegisterCr0,WHvX64RegisterCr3,WHvX64RegisterCr4,
+            WHvX64RegisterEfer,WHvX64RegisterRip,WHvX64RegisterRsi,WHvX64RegisterRsp};
+        WHV_REGISTER_VALUE kv[13]={0};
+        for(unsigned i=0;i<6;i++) {
+            kv[i].Segment.Limit=0xffffffff;kv[i].Segment.Selector=i?16:8;
+            kv[i].Segment.Attributes=i?0xc093:0xc09b;
+        }
+        kv[6].Reg64=0x11;kv[10].Reg64=0x100000;kv[11].Reg64=0x10000;kv[12].Reg64=0x90000;
+        TRY(WHvSetVirtualProcessorRegisters(m.partition,0,kn,13,kv));
+    }
+    if(smoke) {
+    uint8_t *bytes=ram;size_t p=0x1000;
+    bytes[p++]=0xba;bytes[p++]=0xf8;bytes[p++]=3;
+    for(const char *c="CROS BOX WINDOWS CPU OK\n";*c;c++) {
+        bytes[p++]=0xb0;bytes[p++]=(uint8_t)*c;bytes[p++]=0xee;
+    }
+    bytes[p]=0xf4;
+    }
+    WHV_EMULATOR_CALLBACKS callbacks={.Size=sizeof callbacks,.WHvEmulatorIoPortCallback=io_access,
+        .WHvEmulatorMemoryCallback=memory_access,.WHvEmulatorGetVirtualProcessorRegisters=get_registers,
+        .WHvEmulatorSetVirtualProcessorRegisters=set_registers,.WHvEmulatorTranslateGvaPage=translate};
+    TRY(WHvEmulatorCreateEmulator(&callbacks,&m.emulator));
+    m.finished=CreateEventW(NULL,TRUE,FALSE,NULL);
+    if(!m.finished)goto cleanup;
+    timer=CreateThread(NULL,0,deadline,&m,0,NULL);if(!timer)goto cleanup;
+    while(!InterlockedCompareExchange(&m.stopping,0,0)) {
+        m.iterations++;
+        legacy_tick(&m.legacy,now_ns());
+        if(legacy_pending(&m.legacy)>=0) {
+            WHV_REGISTER_NAME state_names[]={WHvX64RegisterRflags,WHvRegisterInterruptState,WHvRegisterPendingEvent};
+            WHV_REGISTER_VALUE state[3];
+            TRY(WHvGetVirtualProcessorRegisters(m.partition,0,state_names,3,state));
+            if((state[0].Reg64&0x200) && !state[1].InterruptState.InterruptShadow && !state[2].ExtIntEvent.EventPending) {
+                WHV_REGISTER_VALUE irq={0};irq.ExtIntEvent.EventPending=1;
+                irq.ExtIntEvent.EventType=WHvX64PendingEventExtInt;
+                irq.ExtIntEvent.Vector=(UINT8)legacy_ack(&m.legacy);
+                m.interrupts++;
+                WHV_REGISTER_NAME pending_name=WHvRegisterPendingEvent;
+                TRY(WHvSetVirtualProcessorRegisters(m.partition,0,&pending_name,1,&irq));
+                WHV_REGISTER_NAME activity_name=WHvRegisterInternalActivityState;
+                WHV_REGISTER_VALUE activity;
+                TRY(WHvGetVirtualProcessorRegisters(m.partition,0,&activity_name,1,&activity));
+                activity.InternalActivity.HaltSuspend=0;
+                TRY(WHvSetVirtualProcessorRegisters(m.partition,0,&activity_name,1,&activity));
+            } else {
+                WHV_REGISTER_NAME notification_name=WHvX64RegisterDeliverabilityNotifications;
+                WHV_REGISTER_VALUE notification={0};notification.DeliverabilityNotifications.InterruptNotification=1;
+                TRY(WHvSetVirtualProcessorRegisters(m.partition,0,&notification_name,1,&notification));
+            }
+        }
+        WHV_RUN_VP_EXIT_CONTEXT exit_context;
+        TRY(WHvRunVirtualProcessor(m.partition,0,&exit_context,sizeof exit_context));
+        if(exit_context.ExitReason==WHvRunVpExitReasonX64IoPortAccess) {
+            WHV_EMULATOR_STATUS status;
+            TRY(WHvEmulatorTryIoEmulation(m.emulator,&m,&exit_context.VpContext,&exit_context.IoPortAccess,&status));
+            if(!status.EmulationSuccessful){fprintf(stderr,"I/O emulation failed: 0x%x\n",status.AsUINT32);goto cleanup;}
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonMemoryAccess) {
+            WHV_EMULATOR_STATUS status;
+            TRY(WHvEmulatorTryMmioEmulation(m.emulator,&m,&exit_context.VpContext,&exit_context.MemoryAccess,&status));
+            if(!status.EmulationSuccessful){fprintf(stderr,"MMIO emulation failed at GPA 0x%llx: 0x%x\n",(unsigned long long)exit_context.MemoryAccess.Gpa,status.AsUINT32);goto cleanup;}
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonX64Halt) {
+            if(smoke){puts("Guest halted");result=0;break;}
+            Sleep(1);
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonX64InterruptWindow) {
+            /* Retry pending PIC delivery now that the guest can accept it. */
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonCanceled)m.cancellations++;
+        else {
+            fprintf(stderr,"Unhandled guest exit 0x%x at RIP 0x%llx\n",exit_context.ExitReason,(unsigned long long)exit_context.VpContext.Rip);goto cleanup;
+        }
+    }
+    if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
+cleanup:
+    if(kernel)fprintf(stderr,"VM exits: %llu iterations, %llu interrupts, %llu cancellations\n",(unsigned long long)m.iterations,(unsigned long long)m.interrupts,(unsigned long long)m.cancellations);
+    if(kernel && created) {
+        WHV_REGISTER_NAME debug_names[]={WHvX64RegisterRip,WHvX64RegisterRflags,WHvRegisterPendingEvent,WHvRegisterInternalActivityState,WHvRegisterPendingInterruption,WHvRegisterInterruptState};
+        WHV_REGISTER_VALUE debug[6];
+        if(SUCCEEDED(WHvGetVirtualProcessorRegisters(m.partition,0,debug_names,6,debug)))
+            fprintf(stderr,"CPU RIP=%llx flags=%llx event=%llx activity=%llx pending=%llx interrupt-state=%llx\n",
+                (unsigned long long)debug[0].Reg64,(unsigned long long)debug[1].Reg64,(unsigned long long)debug[2].Reg64,
+                (unsigned long long)debug[3].Reg64,(unsigned long long)debug[4].Reg64,(unsigned long long)debug[5].Reg64);
+    }
+    if(kernel)fprintf(stderr,"PIC master: mask=%02x irr=%02x isr=%02x; slave: mask=%02x irr=%02x isr=%02x\n",
+        m.legacy.pic[0].mask,m.legacy.pic[0].irr,m.legacy.pic[0].isr,m.legacy.pic[1].mask,m.legacy.pic[1].irr,m.legacy.pic[1].isr);
+    if(m.finished)SetEvent(m.finished);
+    if(timer){WaitForSingleObject(timer,INFINITE);CloseHandle(timer);}
+    if(m.finished)CloseHandle(m.finished);
+    if(m.emulator)WHvEmulatorDestroyEmulator(m.emulator);
+    if(created)WHvDeleteVirtualProcessor(m.partition,0);
+    if(m.partition)WHvDeletePartition(m.partition);
+    if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
+    VirtualFree(ram,0,MEM_RELEASE);
+    return result;
+}
