@@ -18,18 +18,20 @@ def guest(state, commands, label, extra_args=()):
             '--append', 'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh', *extra_args],
             stdin=subprocess.PIPE, stdout=out, stderr=out)
         try:
-            deadline = time.monotonic() + 8
-            while p.poll() is None and time.monotonic() < deadline:
-                if b'job control' in log.read_bytes(): break
-                time.sleep(.1)
-            if p.poll() is None:
+            stages = [commands] if isinstance(commands, str) else commands
+            for index, stage in enumerate(stages):
+                deadline = time.monotonic() + 8
+                while p.poll() is None and time.monotonic() < deadline:
+                    if log.read_bytes().count(b'job control') >= index + 1: break
+                    time.sleep(.1)
+                if p.poll() is not None or log.read_bytes().count(b'job control') < index + 1: break
                 setup = ('mount -t sysfs sysfs /sys\nmount -t proc proc /proc\n'
                     'mount -t devtmpfs devtmpfs /dev\nmkdir -p /mnt\n'
                     'mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n'
                     'mount --bind /sys /mnt/sys\nmount --bind /dev /mnt/dev\n'
                     'mount --bind /proc /mnt/proc\nmount -t tmpfs tmpfs /mnt/tmp\n'
                     'mount -t tmpfs tmpfs /mnt/run\nmkdir -p /mnt/run/lock\n')
-                p.stdin.write((setup + commands).encode()); p.stdin.flush()
+                p.stdin.write((setup + stage).encode()); p.stdin.flush()
             p.wait(timeout=15)
         finally:
             if p.poll() is None: p.kill(); p.wait()

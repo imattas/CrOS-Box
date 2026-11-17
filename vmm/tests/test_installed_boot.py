@@ -35,5 +35,7 @@ class InstalledBoot(unittest.TestCase):
         self.assertIn(b'chromeos_startup:', p.stdout)
         self.assertNotIn(b'Kernel panic', p.stdout)
         self.assertNotIn(b'Unhandled guest exit', p.stderr)
+        self.assertIn(b'Diagnostic platform reset', p.stderr)
+        self.assertGreaterEqual(p.stdout.count(b'Run /sbin/init as init process'), 2)
 
 if __name__ == '__main__': unittest.main()

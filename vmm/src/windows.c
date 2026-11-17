@@ -26,6 +26,9 @@ struct machine {
     HANDLE finished;
     volatile LONG stopping;
     unsigned seconds;
+    ULONGLONG deadline_ms;
+    bool reset_requested;
+    unsigned resets;
     struct uart_device uart;
     struct guest_memory memory;
     struct legacy legacy;
@@ -127,9 +130,13 @@ static void output(void *context,uint8_t value) {
     (void)context;putchar(value);fflush(stdout);
 }
 static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io) {
+    if(io->Direction && (io->Port==0x64 || io->Port==0xcf9))
+        fprintf(stderr,"Reset-port write: port=0x%x width=%u value=0x%x\n",io->Port,io->AccessSize,io->Data);
     struct machine *m=context;
     if(io->AccessSize!=1 && io->AccessSize!=2 && io->AccessSize!=4)return E_INVALIDARG;
-    if(io->Port>=0x400 && io->Port<0x40c) {
+    if(io->Port==0x64 && io->AccessSize==1 && io->Direction && (uint8_t)io->Data==0xfe) {
+        m->reset_requested=true;
+    } else if(io->Port>=0x400 && io->Port<0x40c) {
         if(io->Direction) {
             if(io->Port==0x402)m->pm_enable=(uint16_t)io->Data;
             if(io->Port==0x404)m->pm_control=(uint16_t)io->Data;
@@ -237,9 +244,8 @@ static HRESULT CALLBACK translate(void *context,WHV_GUEST_VIRTUAL_ADDRESS addres
 }
 static DWORD WINAPI deadline(void *context) {
     struct machine *m=context;
-    ULONGLONG end=GetTickCount64()+m->seconds*1000ULL;
     while(WaitForSingleObject(m->finished,1)==WAIT_TIMEOUT) {
-        if(GetTickCount64()>=end)InterlockedExchange(&m->stopping,1);
+        if(GetTickCount64()>=m->deadline_ms)InterlockedExchange(&m->stopping,1);
         /* Wake for PIT service; repetition also covers the Run boundary race. */
         WHvCancelRunVirtualProcessor(m->partition,0,0);
     }
@@ -357,6 +363,7 @@ int main(int argc,char **argv) {
         nvme_init(&m.target,&m.memory,m.target_fd,(uint64_t)st.st_size,target_irq,&m);
         m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=10;
     }
+boot_again:
     if(kernel) {
         FILE *f=fopen(kernel,"rb");
         if(!f){perror(kernel);goto cleanup;}
@@ -414,8 +421,9 @@ int main(int argc,char **argv) {
     TRY(WHvEmulatorCreateEmulator(&callbacks,&m.emulator));
     m.finished=CreateEventW(NULL,TRUE,FALSE,NULL);
     if(!m.finished)goto cleanup;
+    if(!m.deadline_ms)m.deadline_ms=GetTickCount64()+m.seconds*1000ULL;
     timer=CreateThread(NULL,0,deadline,&m,0,NULL);if(!timer)goto cleanup;
-    while(!InterlockedCompareExchange(&m.stopping,0,0)) {
+    while(!m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
         m.iterations++;
         input(&m);
         legacy_tick(&m.legacy,now_ns());
@@ -464,6 +472,36 @@ int main(int argc,char **argv) {
         else {
             fprintf(stderr,"Unhandled guest exit 0x%x at RIP 0x%llx\n",exit_context.ExitReason,(unsigned long long)exit_context.VpContext.Rip);goto cleanup;
         }
+    }
+    if(m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
+        if(!kernel){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
+        /* Stop cancellation before deleting the partition it accesses. Keep the
+         * original wall-clock deadline across resets, including setup time. */
+        SetEvent(m.finished);WaitForSingleObject(timer,INFINITE);CloseHandle(timer);timer=NULL;
+        CloseHandle(m.finished);m.finished=NULL;
+        WHvEmulatorDestroyEmulator(m.emulator);m.emulator=NULL;
+        TRY(WHvDeleteVirtualProcessor(m.partition,0));created=false;
+        TRY(WHvDeletePartition(m.partition));m.partition=NULL;
+        if(m.target_fd>=0 && _commit(m.target_fd)){perror("Reset disk flush");goto cleanup;}
+        fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and direct kernel boot (no firmware execution)\n",++m.resets);
+        memset(ram,0,m.memory.size);
+        legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+        m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;
+        if(m.disk_fd>=0)nvme_init(&m.nvme,&m.memory,m.disk_fd,m.nvme.disk_size,storage_irq,&m);
+        if(m.target_fd>=0) {
+            nvme_init(&m.target,&m.memory,m.target_fd,m.target.disk_size,target_irq,&m);
+            m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=10;
+        }
+        if(m.flash) {
+            amd_spi_init(&m.spi,flash_transfer,&m);
+            memset(m.lpc_config,0,sizeof m.lpc_config);memset(m.smbus_config,0,sizeof m.smbus_config);
+            const uint8_t lpc[]={0x22,0x10,0x0e,0x79,3,0,0,0,0x51,0,1,6,0,0,0,0};
+            const uint8_t smbus[]={0x22,0x10,0x0b,0x79,3,0,0,0,0x59,0,5,0x0c,0,0,0x80,0};
+            memcpy(m.lpc_config,lpc,sizeof lpc);memcpy(m.smbus_config,smbus,sizeof smbus);
+            uint32_t base=0xfec10002;memcpy(m.lpc_config+0xa0,&base,4);m.lpc_config[0xbb]=1;
+        }
+        m.reset_requested=false;
+        goto boot_again;
     }
     if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
 cleanup:

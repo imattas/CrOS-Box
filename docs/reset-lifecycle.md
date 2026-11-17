@@ -1,0 +1,43 @@
+# Diagnostic platform reset
+
+The original installed kernel requests reboot after startup reports that no TPM
+is available. Instrumentation showed repeated byte writes of `0xfe` to port
+`0x64`. Previously these writes were ignored. Depending on timing, the test
+deadline stopped the VM before the fallback, or WHP returned unrecoverable exit
+`0x4`. The first failure remains in
+`logs/cros-box-installed-reboot-failure.log`.
+
+The Windows backend now recognizes that reset request and exits its vCPU loop.
+It stops and joins the cancellation thread before deleting the emulator, vCPU,
+and partition. It flushes the writable disk, clears guest RAM, reinitializes
+PIC/PIT/UART, NVMe queues and PCI configuration, and the SPI controller. It then
+creates a fresh partition and CPU and runs the configured direct kernel loader
+again. Failure in teardown, disk flush, or boot preparation remains an error.
+
+Disk files remain exclusively open, and disk contents, CMOS/NVRAM, flash bytes,
+and flash protection status are preserved. The external NOR chip is not erased
+or reinitialized by the controller reset. No TPM-clear completion is synthesized.
+The original wall-clock deadline covers all boots and reset setup time, so a
+guest reboot loop cannot extend a bounded VM run indefinitely. Transfer counters
+inside reset devices start over; VMM loop/interrupt counters remain cumulative.
+
+This is a **diagnostic direct-loader lifecycle**, not execution of Chromebook
+firmware, GPT kernel selection, Verified Boot, or a TPM clearing procedure.
+Only the observed keyboard-controller `0xfe` reset command is supported. A full
+keyboard controller, other chipset reset modes, shutdown and suspend remain
+separate device-model work. Future firmware boot must replace the direct-loader
+restart while retaining the persistent-state guarantees.
+
+## Regression evidence
+
+- `test_installed_boot.py` now requires at least two executions of original
+  `/sbin/init` in the same bounded run, as well as the existing original
+  dm-verity/root checks and absence of an unhandled WHP exit.
+- `test_flash_guest.py` programs and protects a separate VM flash file using
+  original flashrom, sets the TPM-clear request through original crossystem,
+  and invokes the original reboot utility. After the next recovery boot in the
+  same VM process, it verifies flash protection, request `1`, and completion `0`.
+  A subsequent process verifies the expected entire flash image and unchanged
+  preserved AP source.
+- Run the full native suite with
+  `powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`.

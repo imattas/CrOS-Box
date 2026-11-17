@@ -9,6 +9,9 @@ a usable ChromeOS desktop**.
 Current verified Windows milestone: KERN-A extracted from the installation target
 mounts the copied ROOT-A through its original dm-verity configuration and starts
 Google's `/sbin/init`. Startup then reports a missing TPM and initiates reboot.
+The observed reset request now recreates virtual hardware and repeats the
+diagnostic direct boot within the same time limit; persistent VM state survives.
+See [reset lifecycle](../docs/reset-lifecycle.md) for its scope and tests.
 Both installed kernel partitions and both root partitions match their original
 recovery-image source partitions byte-for-byte. This is a diagnostic direct boot;
 installation and normal firmware-selected boot remain incomplete.

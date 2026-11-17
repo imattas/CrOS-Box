@@ -51,6 +51,7 @@ def main():
                           'bundled_coreboot_revision': 'e6103af7ae',
                           'bundled_firmware_version': '13434.771.0'},
         'devices': {'host': 'Windows WHP', 'cpu_count': 1, 'ram_mib': 512,
+                    'reset': 'Port 0x64 byte 0xfe: recreate hardware and direct-loader boot; no firmware execution',
                     'note': 'Both NVMe controllers for installation; only writable slot 2 for installed diagnostic boot.',
                     'nvme': [{'bdf': '00:01.0', 'bar': '0xe0000000', 'irq': 11, 'read_only': True},
                              {'bdf': '00:02.0', 'bar': '0xe0010000', 'irq': 10, 'read_only': False}],

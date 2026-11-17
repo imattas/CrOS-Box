@@ -8,8 +8,8 @@
  * range before returning true. A failure latches a fatal backing-store fault:
  * callers must stop the VM and reload storage before reinitializing this core.
  * A missing backend leaves the flash read-only.
- * Identification, SFDP, protection/status writes and board wiring are not yet
- * implemented. Unsupported commands return false, never synthesized success.
+ * The Windows wrapper supplies identification. SFDP and security-register
+ * operations are absent. Unsupported commands return false, never success.
  */
 typedef bool (*spi_nor_commit)(void *,size_t,const uint8_t *,size_t);
 typedef bool (*spi_nor_status_commit)(void *,uint8_t,uint8_t);

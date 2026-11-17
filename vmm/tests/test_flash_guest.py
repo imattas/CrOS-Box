@@ -27,15 +27,25 @@ class FlashGuest(unittest.TestCase):
             source = ROOT / 'images/gumboz-stock-ap.bin'
             original = source.read_bytes()
             create_flash(source, state)
-            rc, data = guest(nvram,
+            rc, data = guest(nvram, [
                 'chroot /mnt /usr/sbin/flashrom -p internal -r /tmp/ap.bin\n'
                 'printf CROSBOX | dd of=/mnt/tmp/ap.bin bs=1 seek=4096 conv=notrunc\n'
                 'chroot /mnt /usr/sbin/flashrom -p internal -w /tmp/ap.bin; echo FLASH_WRITE_RC=$?\n'
-                'chroot /mnt /usr/sbin/flashrom -p internal --wp-range=0,0x40000 --wp-enable; echo FLASH_PROTECT_RC=$?\n',
+                'chroot /mnt /usr/sbin/flashrom -p internal --wp-range=0,0x40000 --wp-enable; echo FLASH_PROTECT_RC=$?\n'
+                'chroot /mnt /usr/bin/crossystem clear_tpm_owner_request=1\n'
+                'chroot /mnt /sbin/reboot -f\n',
+                'chroot /mnt /usr/sbin/flashrom -p internal --wp-status; echo RESET_FLASH_RC=$?\n'
+                'printf RESET_REQUEST=; chroot /mnt /usr/bin/crossystem clear_tpm_owner_request; echo\n'
+                'printf RESET_DONE=; chroot /mnt /usr/bin/crossystem clear_tpm_owner_done; echo\n'],
                 'flash-write', ['--flash-state', str(state)])
             self.assertEqual(rc, 0, data[-2000:])
             self.assertIn(b'FLASH_WRITE_RC=0', data)
             self.assertIn(b'FLASH_PROTECT_RC=0', data)
+            self.assertIn(b'Diagnostic platform reset', data)
+            self.assertIn(b'RESET_FLASH_RC=0', data)
+            self.assertIn(b'Protection range: start=0x00000000 length=0x00040000', data)
+            self.assertIn(b'RESET_REQUEST=1', data)
+            self.assertIn(b'RESET_DONE=0', data)
             expected = bytearray(original); expected[4096:4103] = b'CROSBOX'
             self.assertEqual(state.read_bytes()[32:], expected)
             self.assertEqual(state.read_bytes()[16] & 0xbc, 0xa4)

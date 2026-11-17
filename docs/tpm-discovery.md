@@ -58,7 +58,7 @@ and master driver. The selected FIFO depth and component version are compatible
 model choices, not measured physical Gumboz values. Real bus timing, DMA, slave
 mode, 10-bit addressing, and RX-full clock stretching are not implemented.
 
-## Current regression failure
+## Reboot failure found by regression testing
 
 The first full suite after adding the standalone controller passed its eight C
 test groups and recovery integrations, but the installed-boot check failed.
@@ -70,11 +70,12 @@ and this change did not modify its runtime code. The earlier green installed
 check therefore did not establish reliable reboot handling.
 
 The first failure is preserved in `logs/cros-box-installed-reboot-failure.log`.
-The native backend has no chipset/keyboard reset-port handler or firmware
-restart path. Trace the guest's reset request and implement that lifecycle;
-do not suppress the WHP exit, shorten the test to avoid reboot, or treat
-unsupported reset as successful firmware execution. The suite remains failing
-until the installed-boot/reset issue is resolved and checked again.
+Tracing showed that the backend ignored the kernel's `0xfe` writes to reset
+port `0x64`. The [diagnostic reset lifecycle](reset-lifecycle.md) now recreates
+the virtual hardware and restarts the configured direct loader. The installed
+test has been strengthened to require a second execution of original init;
+the timeout and unhandled-exit checks remain in place. This repairs the observed
+reset path without claiming firmware execution or successful TPM initialization.
 
 ## Required progression
 
