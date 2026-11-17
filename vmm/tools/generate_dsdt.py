@@ -84,6 +84,18 @@ i2c += name('_CRS', block(b'\x11', integer(len(ires)) + ires))
 # hold300ns. Our synchronous model selects FS_SPKLEN=0, not a measured chip value.
 i2c += name('SSCN', package(integer(687), integer(791), integer(45)))
 i2c += name('FMCN', package(integer(125), integer(227), integer(45)))
+# Pinned coreboot drivers/i2c/tpm/chip.c and acpi/device.c descriptors.
+# I2cSerialBus revision1: controller-initiated, 7-bit, 400kHz.
+serial_body = struct.pack('<BBBBHBHIH', 1, 0, 1, 2, 0, 1, 6, 400000, 0x50) + b'\\_SB.I2C3\0'
+tres = b'\x8e' + struct.pack('<H', len(serial_body)) + serial_body
+# GpioInt: consumer, edge-low, exclusive, default pull, pin3.
+gpio_source = b'\\_SB.GPIO\0'
+gpio_body = struct.pack('<BBHHBHHHBHHH', 1, 0, 1, 3, 0, 0, 0, 23, 0, 25, 25+len(gpio_source), 0)
+gpio_body += struct.pack('<H', 3) + gpio_source
+tres += b'\x8c' + struct.pack('<H', len(gpio_body)) + gpio_body + b'\x79\0'
+tpm = name('_HID', string('GOOG0005')) + name('_UID', integer(0)) + name('_STA', integer(15))
+tpm += name('_CRS', block(b'\x11', integer(len(tres)) + tres))
+i2c += device('TPMI', tpm)
 gpio = name('_HID', string('AMD0030')) + name('_UID', integer(0)) + name('_STA', integer(15))
 # Picasso GPIO resource: IRQ7 level/low, 1KiB at fed81500.
 gres = b'\x89\x06\x00' + struct.pack('<BBI', 5, 1, 7)

@@ -4,7 +4,7 @@ try {
     New-Item -ItemType Directory -Force build | Out-Null
     & python tools/generate_dsdt.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Generated firmware header is stale' }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe
     if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }

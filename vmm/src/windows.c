@@ -16,6 +16,7 @@
 #include "spi_nor.h"
 #include "dw_i2c.h"
 #include "amd_gpio.h"
+#include "cr50.h"
 #include <io.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -36,6 +37,9 @@ struct machine {
     struct legacy legacy;
     struct dw_i2c i2c;
     struct amd_gpio gpio;
+    struct cr50 cr50;
+    struct cr50_i2c cr50_bus;
+    bool cr50_bus_fault;
     uint8_t rtc_index;
     uint8_t cmos[128];
     HANDLE nvram;
@@ -112,6 +116,23 @@ static void target_irq(void *context,bool level) {legacy_irq(&((struct machine*)
  * pending completion/error conditions on this board's edge-triggered route. */
 static void i2c_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,11,level);}
 static void gpio_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,7,level);}
+static void cr50_ready(void *context,bool high) {amd_gpio_input(&((struct machine*)context)->gpio,3,high);}
+/* Board routing only; controller and slave semantics remain in separate files. */
+static bool board_i2c(void *context,enum dw_i2c_event event,uint8_t address,uint8_t *byte) {
+    struct machine *m=context;
+    if(address!=0x50)return false;
+    switch(event) {
+    case DW_I2C_START_WRITE:return cr50_i2c_begin(&m->cr50_bus,false);
+    case DW_I2C_START_READ:return cr50_i2c_begin(&m->cr50_bus,true);
+    case DW_I2C_WRITE:return cr50_i2c_put(&m->cr50_bus,*byte);
+    case DW_I2C_READ:return cr50_i2c_get(&m->cr50_bus,byte);
+    case DW_I2C_STOP:
+        if(!cr50_i2c_end(&m->cr50_bus))m->cr50_bus_fault=true;
+        return true;
+    case DW_I2C_ABORT:cr50_i2c_abort(&m->cr50_bus);return true;
+    }
+    return false;
+}
 static uint64_t now_ns(void) {
     LARGE_INTEGER counter,frequency;QueryPerformanceCounter(&counter);QueryPerformanceFrequency(&frequency);
     return (uint64_t)(counter.QuadPart/frequency.QuadPart)*1000000000+
@@ -214,6 +235,7 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
         unsigned offset=(unsigned)(memory->GpaAddress-0xfedc5000);uint64_t value=0;bool ok;
         if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=dw_i2c_write(&m->i2c,offset,memory->AccessSize,value);}
         else {ok=dw_i2c_read(&m->i2c,offset,memory->AccessSize,&value);memcpy(memory->Data,&value,memory->AccessSize);}
+        if(m->cr50_bus_fault || m->cr50.fault){fprintf(stderr,"Fatal Cr50 transport/engine fault\n");return E_FAIL;}
         return ok?S_OK:E_INVALIDARG;
     }
     if(m->flash && memory->GpaAddress>=0xfed80300 && memory->GpaAddress<=0xfed80400-memory->AccessSize) {
@@ -306,8 +328,10 @@ int main(int argc,char **argv) {
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
     HANDLE timer=NULL;bool created=false;
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
-    dw_i2c_init(&m.i2c,NULL,i2c_irq,&m);
-    amd_gpio_init(&m.gpio,gpio_irq,&m);amd_gpio_input(&m.gpio,3,true);
+    dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
+    amd_gpio_init(&m.gpio,gpio_irq,&m);
+    cr50_init(&m.cr50,NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
+    m.cr50_bus_fault=false;
     if(flash_path || flash_state) {
         m.flash=VirtualAlloc(NULL,SPI_NOR_SIZE,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
         if(!m.flash)goto cleanup;
@@ -508,8 +532,10 @@ boot_again:
         fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and direct kernel boot (no firmware execution)\n",++m.resets);
         memset(ram,0,m.memory.size);
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
-        dw_i2c_init(&m.i2c,NULL,i2c_irq,&m);
-        amd_gpio_init(&m.gpio,gpio_irq,&m);amd_gpio_input(&m.gpio,3,true);
+        dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
+        amd_gpio_init(&m.gpio,gpio_irq,&m);
+        cr50_init(&m.cr50,NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
+        m.cr50_bus_fault=false;
         m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;
         if(m.disk_fd>=0) {
             nvme_init(&m.nvme,&m.memory,m.disk_fd,m.nvme.disk_size,storage_irq,&m);

@@ -1,15 +1,21 @@
 # Cr50 discovery evidence and next implementation boundary
 
 The unchanged recovery kernel registers the `cr50_i2c` driver and now binds its
-original DesignWare driver to the virtual `AMDI0010` I2C3 controller. No
-`GOOG0005` slave is attached yet and the TPM class remains empty. The installed original kernel reaches `/sbin/init` through its
+original DesignWare driver to the virtual `AMDI0010` I2C3 controller. The
+`GOOG0005` slave is attached at address 0x50 with GPIO 3 readiness signaling.
+The driver reports `cr50 TPM 2.0 (i2c 0x50 irq 16 id 0x28)` and receives readiness
+interrupts. Command execution then fails because no TPM engine is attached;
+the TPM class remains empty. The installed original kernel reaches `/sbin/init` through its
 original dm-verity root configuration, then startup reports TPM unavailable.
-The immediate missing interface is therefore device discovery and transport;
+The immediate missing component is therefore the command engine;
 there is no evidence yet of a working TPM command processor.
 
 `vmm/tests/test_tpm_discovery.py` preserves the positive stock Cr50-driver check,
 requires the original DesignWare driver to bind and register an adapter, and
-records ACPI/TPM inventories in `logs/nvram-tpm-discovery.log`. It deliberately
+requires the Cr50 identity report and a nonzero GPIO 3 interrupt count, rejects
+readiness timeouts or polling fallback, and records ACPI/TPM inventories in
+`logs/nvram-tpm-discovery.log`. The attachment test observed 23 GPIO 3 interrupts
+and 90 I2C controller interrupts; exact counts are not fixed assertions. It deliberately
 does not require an empty TPM class, so future working hardware can pass it.
 This is a recovery diagnostic with `rdinit=/bin/sh`, not a normal-boot test.
 The separate installed-boot test exercises original init without that argument.
@@ -22,8 +28,9 @@ selects TPM I2C bus 3 and address `0x50`. Gumboz selects the Dalboz baseboard in
 [Kconfig.name](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/mainboard/google/zork/Kconfig.name). The
 [Dalboz baseboard device tree](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/mainboard/google/zork/variants/baseboard/devicetree_dalboz.cb)
 places `GOOG0005` under controller MMIO `0xfedc5000`, with an edge-low
-interrupt on GPIO 3. The exact generated controller ACPI resources and GPIO
-controller behavior still need to be implemented before wiring the guest interface.
+interrupt on GPIO 3. The virtual ACPI resources use these assignments, with
+I2cSerialBus and GpioInt descriptors derived from the pinned coreboot TPM
+driver and ACPI resource emitter. GPIO implements the required input/interrupt subset.
 These resources must not be replaced by a generic PC TPM merely to get a node.
 
 Further resource tracing confirms that
@@ -56,8 +63,8 @@ as part of the permanent Windows suite.
 
 The core is connected to Windows guest MMIO and ACPI. The original recovery
 kernel binds `i2c_designware` and registers a `Synopsys DesignWare I2C adapter`.
-This proves controller discovery/initialization, not a completed bus transaction
-or Cr50 communication. The register contract follows the
+The Cr50 probe additionally exercises locality, identity reads and readiness
+interrupts over this controller. The register contract follows the
 [exact kernel controller header](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/i2c/busses/i2c-designware-core.h)
 and master driver. The selected FIFO depth and component version are compatible
 model choices, not measured physical Gumboz values. Real bus timing, DMA, slave
@@ -76,9 +83,10 @@ The board's `AMD0030` GPIO controller is now exposed at
 `0xfed81500`, length `0x400`, IRQ 7. Cr50 uses GPIO 3, edge-low. Definitions are
 in the pinned Picasso `gpio.h`, common `acpimmio_map.h`, and `sb_fch.asl`; the
 exact guest kernel implements it in `drivers/pinctrl/pinctrl-amd.c`. The original
-AMD driver binds, and input/interrupt semantics have native tests. Standalone Cr50 register/slave layers now exist, but are not attached to the
-guest; the TPM command engine remains unimplemented. No successful TPM operation or Cr50
-readiness exchange is inferred from controller binding. See
+AMD driver binds, and input/interrupt semantics have native tests. Separate Cr50
+register/slave layers are attached through Windows board callbacks; the TPM
+command engine remains unimplemented. Readiness exchange is observed in the
+original driver's probe, but no successful TPM command operation is claimed. See
 [device boundaries](device-boundaries.md) for the separate controller/device
 responsibilities and incomplete GPIO features.
 
@@ -89,8 +97,8 @@ test groups and recovery integrations, but the installed-boot check failed.
 An immediate repeat reproduced it: ChromeOS mounted the verified root, started
 original init, reported the missing TPM, unmounted STATE, and requested reboot;
 WHP then returned unrecoverable exit `0x4` (RIP `0x10000` on the first run,
-`0x4c29` on repeat). The controller core is not linked into the VMM executable,
-and this change did not modify its runtime code. The earlier green installed
+`0x4c29` on repeat). At that stage the controller core was not linked into the VMM executable,
+and that change did not modify its runtime code. The earlier green installed
 check therefore did not establish reliable reboot handling.
 
 The first failure is preserved in `logs/cros-box-installed-reboot-failure.log`.
@@ -103,9 +111,8 @@ reset path without claiming firmware execution or successful TPM initialization.
 
 ## Required progression
 
-1. Connect the Cr50 slave transport to the board's GPIO readiness interrupt;
-   verify actual transactions using the original driver. I2C controller binding
-   is established, but is not a substitute for this transfer test.
+1. Preserve the passing original-driver transport and GPIO readiness regression
+   while extending device semantics.
 2. Connect the Cr50 transport to a real Windows-native TPM 2.0 command engine
    with persistent state. Unsupported operations must fail explicitly.
 3. Prove original userspace communication and installed startup progression.

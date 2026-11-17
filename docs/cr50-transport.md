@@ -36,14 +36,17 @@ START releases it high. Fixed registers are snapshotted at the first read byte;
 FIFO reads advance as bytes are delivered. The current slave supports the
 driver's separate write/STOP/wait/read transactions. Combined repeated-START
 transactions are rejected. Malformed completed writes increment a rejection
-counter and do not assert readiness. The eventual bus adapter must handle those
-rejections and propagate sticky engine faults, rather than silently proceed.
+counter and do not assert readiness. The Windows board adapter propagates these
+rejections and sticky engine faults as fatal VM errors.
 
 These are synchronous host-side models, not execution of Cr50 firmware. Vendor
 extensions, firmware/version interfaces, startup persistence, cryptography,
 ownership clearing, and physical security guarantees remain incomplete.
-The transport is not yet attached to guest ACPI/I2C/GPIO. Passing its unit tests
-does not establish original-driver TPM initialization or guest command success.
+The board adapter attaches address 0x50 to I2C3 and the readiness callback to
+GPIO 3. ACPI exposes GOOG0005 with the pinned board's I2C and GPIO resources.
+The original guest driver reads the Cr50 identity and receives readiness
+interrupts. It then fails at command execution because no engine is attached;
+the TPM class remains empty. This is transport discovery, not TPM initialization.
 
 `vmm/tests/test_cr50.c` runs in the permanent Windows suite. It covers locality,
 partial/full-capacity frames, burst accounting, retry, cancelled writes,

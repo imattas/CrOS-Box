@@ -21,8 +21,8 @@ verify these behaviors. The recovery image is opened read-only.
 The permanent regression suite requires the preserved recovery/AP images and
 installation target; missing artifacts fail the run. It checks original-kernel
 boot, installed partition hashes and dm-verity, NVRAM request persistence, flash
-read/write/protection persistence, and availability of the stock Cr50 driver.
-Driver availability alone does not establish TPM initialization or communication.
+read/write/protection persistence, and stock Cr50 identity/readiness exchanges.
+The Cr50 command engine is absent; TPM initialization still fails.
 See [TPM discovery evidence](../docs/tpm-discovery.md).
 
 ## Windows build and test
@@ -156,11 +156,11 @@ tests and separate security claims. There is no passing desktop test.
 - `src/amd_spi.c`, `src/spi_nor.c`: SPI100/NOR cores with read-only and persistent VM-state attachments;
   see [SPI flash status](../docs/spi-flash.md).
 - `src/dw_i2c.c`: DesignWare master transport at the board's I2C3 MMIO/IRQ;
-  original driver binding passes, Cr50 slave remains absent.
+  original driver binding and Cr50 transport discovery pass.
   See [TPM discovery](../docs/tpm-discovery.md).
 - `src/amd_gpio.c`: separate AMD input/interrupt model used by the board's GPIO
   driver; [controller/device boundaries](../docs/device-boundaries.md).
-- `src/cr50.c`, `src/cr50_i2c.c`: separate, currently unattached register/slave
+- `src/cr50.c`, `src/cr50_i2c.c`: separate, board-attached register/slave
   layers with an injected engine interface; [transport scope](../docs/cr50-transport.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
