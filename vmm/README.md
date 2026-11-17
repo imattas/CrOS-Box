@@ -37,6 +37,19 @@ rotating priorities are not implemented, and interleaved PIT count-latch/reload
 operations are not supported correctly). Kernel boot is direct bzImage loading;
 this does not yet reproduce Chromebook firmware verified boot.
 
+SMBIOS 2.8 and ACPI tables now expose a clearly labeled Gumboz development
+profile: PCI resource windows/IRQ routing, a PM timer, and the ChromeOS
+`GOOG0016` device. The untouched guest's `crosid` selects configuration 230 and
+manifest `gumboz`. This is board-configuration compatibility, not certified
+Chromebook identity. Verified-boot shared data (VDAT), suspend and shutdown
+firmware behavior are not implemented.
+
+`--serial-stdin` optionally forwards console keystrokes or a pipe to the guest
+UART. The integration test uses the unmodified recovery kernel's `/bin/sh`
+with `rdinit=/bin/sh` to read the firmware sysfs values and run the original
+`crosid` from the original image mounted read-only. No diagnostic guest files
+are installed or patched.
+
 Evidence: `logs/cros-box-windows-kernel.log`. The integration test requires root
 mount and actual userspace output; kernel banners alone do not pass.
 For a fresh checkout, provision the original images and create `logs/` before
@@ -72,14 +85,14 @@ stderr. Ctrl+C and the execution time limit stop the VM and release its RAM.
 
 ## Not yet implemented
 
-Chromebook firmware boot, ACPI/EC/VPD platform, writable installed disk,
+Chromebook firmware boot, EC/VPD and remaining ACPI platform devices, writable installed disk,
 networking, input and graphics. The stock zork image has AMD graphics drivers,
 not VirtIO graphics support. A valid stock desktop needs an actual supported
 device model; spoofed PCI IDs do not implement a GPU. No production verified
 boot chain, Google security-chip behavior or hardware attestation is claimed.
 
-The stock image currently reaches startup failures for missing Chromebook
-configuration and a read-only recovery STATE partition. These are recorded
+The stock image currently reaches startup failures for missing verified-boot
+data and a read-only recovery STATE partition. These are recorded
 limitations, not passing desktop tests.
 
 ## Layout
@@ -87,6 +100,8 @@ limitations, not passing desktop tests.
 - `src/main.c`: KVM lifecycle, CPU setup and initial device bus.
 - `src/windows.c`: native WHP lifecycle, Windows file access and device bus.
 - `src/legacy.c`: userspace PIC/PIT devices needed by the Windows backend.
+- `src/firmware.c`: SMBIOS/ACPI tables; `tools/generate_dsdt.py` produces the
+  checked-in `include/dsdt.h` AML namespace.
 - `src/boot.c`: bounds checking and stock kernel loader.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
 - `tests/`: protocol/boundary tests and real guest execution checks.

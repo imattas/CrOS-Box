@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe
     if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }
@@ -20,4 +20,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'NVMe test build failed' }
     & ./build/test-nvme.exe
     if ($LASTEXITCODE -ne 0) { throw 'NVMe tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware.c src/firmware.c src/boot.c -o build/test-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware test build failed' }
+    & ./build/test-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware tests failed' }
 } finally { Pop-Location }

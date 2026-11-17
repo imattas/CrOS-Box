@@ -11,9 +11,11 @@
 #include "crosvm.h"
 #include "legacy.h"
 #include "nvme.h"
+#include "firmware.h"
 #include <io.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <conio.h>
 
 struct machine {
     WHV_PARTITION_HANDLE partition;
@@ -26,10 +28,27 @@ struct machine {
     struct legacy legacy;
     uint8_t rtc_index;
     uint32_t pci_address;
+    uint16_t pm_enable,pm_control;
     struct nvme_device nvme;
     int disk_fd;
     uint64_t iterations,interrupts,cancellations;
+    bool serial_stdin;
 };
+static void input(struct machine *m) {
+    if(!m->serial_stdin || m->uart.count==sizeof m->uart.rx)return;
+    HANDLE handle=GetStdHandle(STD_INPUT_HANDLE);DWORD type=GetFileType(handle);
+    uint8_t bytes[256];DWORD count=0,room=(DWORD)(sizeof m->uart.rx-m->uart.count);
+    if(type==FILE_TYPE_PIPE) {
+        DWORD available;
+        if(!PeekNamedPipe(handle,NULL,0,NULL,&available,NULL)||!available)return;
+        if(room>available)room=available;
+        if(!ReadFile(handle,bytes,room,&count,NULL))return;
+    } else if(type==FILE_TYPE_CHAR && _kbhit()) {
+        int c=_getch();if(c==0||c==0xe0){if(_kbhit())(void)_getch();return;}
+        bytes[0]=(uint8_t)c;count=1;
+    }
+    if(count)uart_receive(&m->uart,bytes,count);
+}
 static bool nvme_selected(struct machine *m) {
     return m->disk_fd>=0 && (m->pci_address&0x80000000) && (m->pci_address&0x00ffff00)==0x800;
 }
@@ -62,7 +81,18 @@ static void output(void *context,uint8_t value) {
 static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io) {
     struct machine *m=context;
     if(io->AccessSize!=1 && io->AccessSize!=2 && io->AccessSize!=4)return E_INVALIDARG;
-    if(legacy_port(io->Port)) {
+    if(io->Port>=0x400 && io->Port<0x40c) {
+        if(io->Direction) {
+            if(io->Port==0x402)m->pm_enable=(uint16_t)io->Data;
+            if(io->Port==0x404)m->pm_control=(uint16_t)io->Data;
+        } else {
+            uint64_t ns=now_ns();uint32_t ticks=(uint32_t)((ns/1000000000)*3579545+(ns%1000000000)*3579545/1000000000)&0xffffff;
+            if(io->Port>=0x408)io->Data=ticks>>((io->Port-0x408)*8);
+            else if(io->Port==0x404)io->Data=m->pm_control|1; /* Already in ACPI mode. */
+            else if(io->Port==0x402)io->Data=m->pm_enable;
+            else io->Data=0;
+        }
+    } else if(legacy_port(io->Port)) {
         if(io->Direction)legacy_write(&m->legacy,io->Port,(uint8_t)io->Data,now_ns());
         else io->Data=legacy_read(&m->legacy,io->Port,now_ns());
     } else if(io->Port==0xcf8) {
@@ -119,11 +149,12 @@ static DWORD WINAPI deadline(void *context) {
 }
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
-    const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr acpi=off noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
+    const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1};const char *disk_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
+        else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
@@ -132,7 +163,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk IMAGE] [--append CMDLINE] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk IMAGE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
@@ -168,6 +199,7 @@ int main(int argc,char **argv) {
         if(got!=(size_t)length){free(image);fprintf(stderr,"Incomplete kernel read\n");goto cleanup;}
         int rc=boot_prepare(&m.memory,image,got,command,error,sizeof error);free(image);
         if(rc){fprintf(stderr,"%s\n",error);goto cleanup;}
+        if(firmware_prepare(&m.memory)){fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;}
     }
 #define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
     TRY(WHvCreatePartition(&m.partition));
@@ -214,6 +246,7 @@ int main(int argc,char **argv) {
     timer=CreateThread(NULL,0,deadline,&m,0,NULL);if(!timer)goto cleanup;
     while(!InterlockedCompareExchange(&m.stopping,0,0)) {
         m.iterations++;
+        input(&m);
         legacy_tick(&m.legacy,now_ns());
         if(legacy_pending(&m.legacy)>=0) {
             WHV_REGISTER_NAME state_names[]={WHvX64RegisterRflags,WHvRegisterInterruptState,WHvRegisterPendingEvent};

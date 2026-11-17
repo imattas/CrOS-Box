@@ -5,11 +5,50 @@ import unittest
 import tempfile
 import struct
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / 'vmm/build/cros-box.exe'
 
 class WindowsIntegration(unittest.TestCase):
+    def test_guest_reads_board_identity(self):
+        command = ('console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep '
+                   'nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh')
+        log = ROOT / 'logs/cros-box-windows-identity.log'
+        with log.open('wb') as output:
+            p = subprocess.Popen([str(EXE), '--kernel', str(ROOT / 'images/stock-recovery-vmlinuz'),
+                                  '--disk', str(ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
+                                  '--append', command, '--serial-stdin', '--run-seconds', '12'],
+                                 stdin=subprocess.PIPE, stdout=output, stderr=output)
+            try:
+                deadline = time.monotonic() + 8
+                while time.monotonic() < deadline and p.poll() is None:
+                    if b'job control' in log.read_bytes():
+                        break
+                    time.sleep(0.1)
+                if p.poll() is None:
+                    p.stdin.write(b'mount -t sysfs sysfs /sys\n'
+                                  b'printf "GUEST_FRID="; cat /sys/devices/platform/GOOG0016:00/FRID\n'
+                                  b'printf "GUEST_SKU="; cat /sys/class/dmi/id/product_sku\n'
+                                  b'mount -t devtmpfs devtmpfs /dev\n'
+                                  b'mount -t proc proc /proc\n'
+                                  b'mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n'
+                                  b'mount --bind /sys /mnt/sys\n'
+                                  b'chroot /mnt /usr/bin/crosid\n')
+                    p.stdin.flush()
+                p.wait(timeout=15)
+            finally:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+                p.stdin.close()
+        data = log.read_bytes()
+        self.assertEqual(p.returncode, 0, data[-1500:])
+        self.assertIn(b'GUEST_FRID=Google_Gumboz.CrOSBox-development', data)
+        self.assertIn(b'GUEST_SKU=sku1518796801', data)
+        self.assertIn(b"CONFIG_INDEX='230'", data)
+        self.assertIn(b"FIRMWARE_MANIFEST_KEY='gumboz'", data)
+
     def test_deadline_cancels_non_exiting_guest(self):
         # A valid synthetic bzImage whose payload never performs I/O or HLT.
         image = bytearray(4096)
@@ -53,6 +92,10 @@ class WindowsIntegration(unittest.TestCase):
         self.assertIn(b'VFS: Mounted root', p.stdout)
         self.assertRegex(p.stdout, rb'init: |udevd\[')
         self.assertNotIn(b'op 0x0:(READ)', p.stdout, 'Original image reads must not fail')
+        self.assertIn(b'ACPI: Interpreter enabled', p.stdout)
+        self.assertIn(b'DMI: CrOS-Box CrOS-Box Gumboz profile', p.stdout)
+        self.assertNotIn(b'cros_configfs pre-start process', p.stdout)
+        self.assertNotIn(b'no compatible bridge window', p.stdout)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2, testRunner=unittest.TextTestRunner(stream=sys.stdout, verbosity=2))

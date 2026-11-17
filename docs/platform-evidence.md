@@ -55,3 +55,42 @@ ChromeOS startup still enters self_repair: the recovery STATE partition is tiny,
 read-only, and not an installed journaled stateful filesystem. Implement a separate
 writable virtual installation target, preserving recovery media. Networking,
 graphics, input, firmware boot and remaining Chromebook devices are unfinished.
+
+## Firmware implementation and guest verification
+
+2026-11-17: Added native SMBIOS 2.8 and ACPI RSDP/RSDT/FADT/FACS/DSDT in the
+reserved low-memory region. Boot parameters point to RSDP; the default Windows
+command line now enables ACPI. The FADT exposes a 24-bit 3.579545 MHz PM timer;
+the DSDT contains a PCI root with bus/I/O/MMIO windows and NVMe legacy IRQ 11.
+The ChromeOS ACPI device exposes FRID/FWID/HWID/CHSW/BINF/GPIO/MLST. All identity
+strings explicitly identify CrOS-Box development, except the required FRID
+board prefix used by the original matcher. No VDAT verification claims are made.
+
+Five native unit-test groups and five Windows integration tests pass. The new
+integration test boots the original recovery kernel with `rdinit=/bin/sh`, uses
+opt-in serial stdin, mounts sysfs and ROOT-A read-only, and runs the untouched
+Google `/usr/bin/crosid` in a chroot. Actual output:
+
+```
+GUEST_FRID=Google_Gumboz.CrOSBox-development
+GUEST_SKU=sku1518796801
+SKU='1518796801'
+CONFIG_INDEX='230'
+FIRMWARE_MANIFEST_KEY='gumboz'
+```
+
+Evidence: logs/cros-box-windows-identity.log. Normal startup no longer fails
+`cros_configfs` and has no incompatible PCI bridge-window warnings. Native
+Windows remains the only runtime used for these tests. Missing VDAT and writable
+installed stateful storage remain visible guest errors; graphics is not present.
+
+Independent firmware review found no critical/important issue. Deferred minor:
+the build consumes checked-in AML without automatically checking regeneration;
+manual regeneration produced the same SHA256 during this milestone. Add an
+automated reproducibility check when extending the namespace.
+
+Next storage investigation: the genuine ROOT-A contains
+`/usr/sbin/chromeos-install` (ELF), `/usr/sbin/chromeos-install.sh`,
+`/usr/bin/cros_installer`, `/usr/bin/cgpt` and `/sbin/mkfs.ext4`. These can be
+investigated inside the existing recovery shell for an original-tools installation
+to a separate writable virtual target, without a Linux host or guest OS patches.
