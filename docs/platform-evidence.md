@@ -94,3 +94,32 @@ Next storage investigation: the genuine ROOT-A contains
 `/usr/bin/cros_installer`, `/usr/bin/cgpt` and `/sbin/mkfs.ext4`. These can be
 investigated inside the existing recovery shell for an original-tools installation
 to a separate writable virtual target, without a Linux host or guest OS patches.
+
+## Writable target and original installer attempt
+
+2026-11-17: a second NVMe controller supports bounded, validated, persisted writes.
+The guest wrote `CROSBOX_PERSISTED` into a temporary target; host readback after
+VM exit verified it. A guest write attempt on the read-only source left every
+source byte unchanged. Exclusive target opening also rejects a hard-link alias
+of the source.
+
+Google's original `/usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes` ran from
+the original ROOT-A in a recovery-shell chroot, with sysfs/proc/dev bind mounts
+and temporary writable run/tmp/var mounts. The guest source was read-only.
+The installer created the target's GPT and journaled stateful filesystem, then
+failed setting clear_tpm_owner_request; the kernel logged missing VDAT.
+
+Native host inspection of images/cros-box-installed.img confirms:
+- Size: 68719476736 bytes (64 GiB).
+- Primary and backup GPT header and entry-array CRCs are valid.
+- STATE starts at sector 17076224, spans 117141456 sectors, and has ext4 journal.
+- ROOT-A starts at 8687616, ROOT-B at 299008; each reserves 8388608 sectors.
+- Installation has not copied the OS partitions yet; the image is not bootable.
+- Original recovery hash remains
+  08fd74a0f6a096f1aea8d488efd023b51335afd59b22bf3931aeaeef17878968.
+
+Evidence: logs/cros-box-install.log and logs/installed-disk-inspection.json.
+The disk creation helper now uses Windows SetEndOfFile on a sparse handle; Python
+truncate initially zero-wrote the full extension, so the new blank image was
+deallocated back to sparse zeros before it was ever attached to the VM.
+The build also now checks generated AML consistency before compiling.

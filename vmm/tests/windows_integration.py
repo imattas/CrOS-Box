@@ -11,6 +11,56 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / 'vmm/build/cros-box.exe'
 
 class WindowsIntegration(unittest.TestCase):
+    def test_guest_writes_only_separate_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = pathlib.Path(directory) / 'source.img'
+            target = pathlib.Path(directory) / 'target.img'
+            original = bytes([0x5a]) * (4*1024*1024)
+            source.write_bytes(original)
+            with target.open('wb') as f:
+                f.truncate(16*1024*1024)
+            log = ROOT / 'logs/cros-box-target-write.log'
+            command = 'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh'
+            with log.open('wb') as output:
+                p = subprocess.Popen([str(EXE), '--kernel', str(ROOT / 'images/stock-recovery-vmlinuz'),
+                                      '--disk', str(source), '--target', str(target), '--append', command,
+                                      '--serial-stdin', '--run-seconds', '12'],
+                                     stdin=subprocess.PIPE, stdout=output, stderr=output)
+                try:
+                    deadline = time.monotonic()+8
+                    while time.monotonic()<deadline and p.poll() is None:
+                        if b'job control' in log.read_bytes():
+                            break
+                        time.sleep(0.1)
+                    if p.poll() is None:
+                        p.stdin.write(b'mount -t devtmpfs devtmpfs /dev\n'
+                                      b'mount -t proc proc /proc\n'
+                                      b'printf CROSBOX_PERSISTED | dd of=/dev/nvme1n1 bs=512 seek=2 conv=notrunc\n'
+                                      b'printf MUST_NOT_WRITE | dd of=/dev/nvme0n1 bs=512 seek=2 conv=notrunc\n'
+                                      b'sync\n')
+                        p.stdin.flush()
+                    p.wait(timeout=15)
+                finally:
+                    if p.poll() is None:
+                        p.kill();p.wait()
+                    p.stdin.close()
+            self.assertEqual(p.returncode, 0, log.read_bytes()[-2000:])
+            with target.open('rb') as f:
+                f.seek(1024)
+                self.assertEqual(f.read(17), b'CROSBOX_PERSISTED')
+            self.assertEqual(source.read_bytes(), original)
+
+    def test_target_rejects_recovery_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            disk = pathlib.Path(directory) / 'source.img'
+            disk.write_bytes(bytes(4096))
+            alias = pathlib.Path(directory) / 'alias.img'
+            alias.hardlink_to(disk)
+            p = subprocess.run([str(EXE), '--self-test', '--disk', str(disk), '--target', str(alias)],
+                               capture_output=True, timeout=5)
+            self.assertEqual(p.returncode, 1, p.stderr)
+            self.assertEqual(disk.read_bytes(), bytes(4096))
+
     def test_guest_reads_board_identity(self):
         command = ('console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep '
                    'nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh')

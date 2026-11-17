@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & python tools/generate_dsdt.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Generated firmware header is stale' }
     & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe

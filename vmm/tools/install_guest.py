@@ -1,0 +1,75 @@
+"""Run Google's original installer inside CrOS-Box against a separate virtual disk.
+
+The named target image WILL be repartitioned. The source stays read-only. This
+tool only attaches regular image files through CrOS-Box; no host disks are used.
+"""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+
+def install(target: Path, seconds: int):
+    target = target.resolve(strict=True)
+    log = ROOT / 'logs/cros-box-install.log'
+    log.parent.mkdir(exist_ok=True)
+    args = [str(ROOT/'vmm/build/cros-box.exe'), '--kernel', str(ROOT/'images/stock-recovery-vmlinuz'),
+            '--disk', str(ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
+            '--target', str(target), '--append',
+            'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh',
+            '--serial-stdin', '--run-seconds', str(seconds)]
+    script = b'''mount -t sysfs sysfs /sys
+mount -t proc proc /proc
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /mnt
+mount -t ext4 -o ro /dev/nvme0n1p3 /mnt
+mount --bind /sys /mnt/sys
+mount --bind /proc /mnt/proc
+mount --bind /dev /mnt/dev
+mount -t tmpfs tmpfs /mnt/tmp
+mount -t tmpfs tmpfs /mnt/run
+mount -t tmpfs tmpfs /mnt/var
+mount -t ext4 -o ro /dev/nvme0n1p1 /mnt/mnt/stateful_partition
+chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes
+status=$?; sync; echo CROSBOX_INSTALL_RESULT=$status
+'''
+    print(f'Installing to virtual image {target}; log: {log}', flush=True)
+    with log.open('wb') as output:
+        process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=output, stderr=output)
+        try:
+            ready_by = time.monotonic()+20
+            while process.poll() is None and time.monotonic()<ready_by:
+                if b'job control' in log.read_bytes():
+                    break
+                time.sleep(.1)
+            else:
+                raise RuntimeError('Recovery shell did not become ready')
+            process.stdin.write(script)
+            process.stdin.flush()
+            while process.poll() is None:
+                data = log.read_bytes()
+                result = re.search(rb'[\r\n]CROSBOX_INSTALL_RESULT=(\d+)[\r\n]', data)
+                if result:
+                    code = int(result[1])
+                    print(f'Original installer exit status: {code}', flush=True)
+                    return code
+                time.sleep(1)
+            raise RuntimeError('VM ended before installer result; inspect log')
+        finally:
+            # Only after the guest sync/result, a failure, or external interrupt.
+            # NVMe write completions are persisted and OS teardown closes handles.
+            if process.poll() is None:
+                process.terminate()
+            process.wait(timeout=10)
+            process.stdin.close()
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--target', required=True, type=Path)
+    parser.add_argument('--seconds', type=int, default=1800)
+    args = parser.parse_args()
+    if not 30 <= args.seconds <= 86400:
+        parser.error('--seconds must be between 30 and 86400')
+    raise SystemExit(install(args.target, args.seconds))

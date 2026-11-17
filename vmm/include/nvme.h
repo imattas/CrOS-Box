@@ -16,11 +16,11 @@ struct nvme_device {
     uint64_t disk_size;
     uint8_t config[256], registers[4096];
     uint32_t bar,mask;
-    bool bar_probe,irq_asserted;
+    bool bar_probe,irq_asserted,writable;
     struct nvme_queue queues[NVME_QUEUES];
     void (*irq)(void *,bool);
     void *irq_context;
-    uint64_t commands,reads;
+    uint64_t commands,reads,writes;
 };
 void nvme_init(struct nvme_device *,struct guest_memory *,int,uint64_t,void (*)(void *,bool),void *);
 uint32_t nvme_config_read(struct nvme_device *,unsigned,unsigned);

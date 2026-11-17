@@ -56,6 +56,37 @@ For a fresh checkout, provision the original images and create `logs/` before
 running integration tests. WHP system DLLs are required at process load time;
 a missing DLL is reported by Windows before the program's capability check.
 
+## Separate writable installation target
+
+`--disk IMAGE` remains read-only. `--target IMAGE` attaches an additional writable
+NVMe controller at PCI slot 2, using a distinct MMIO BAR and IRQ 10. It opens an
+existing regular file exclusively and refuses aliases of the open recovery disk.
+Writes validate every PRP/LBA before reaching the host file and persist before
+reporting completion. Physical host disks are not supported.
+
+Create a new sparse disk without overwriting any existing file:
+
+```powershell
+python vmm/tools/create_disk.py images/new-target.img --gib 64
+```
+
+The experimental installer runner executes Google's original installer inside
+the recovery guest. **It repartitions the specified virtual target:**
+
+```powershell
+python vmm/tools/install_guest.py --target images/new-target.img
+```
+
+Current result: original installer creates GPT and a journaled STATE filesystem,
+then stops at `clear_tpm_owner_request` because verified-boot shared data/NVRAM
+interfaces are missing. Installation is **not complete** and this target is not
+yet bootable. The development artifact `images/cros-box-installed.img` is only
+partially prepared despite its filename. Logs are in `logs/cros-box-install.log`.
+
+Additional tests: `python vmm/tests/test_create_disk.py`. The Windows integration
+suite checks guest writes persist on a temporary target while a write attempt
+leaves a separate read-only source byte-for-byte unchanged.
+
 ## Earlier Linux development backend
 
 From Ubuntu/WSL in this directory:

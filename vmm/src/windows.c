@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <conio.h>
+#include <share.h>
 
 struct machine {
     WHV_PARTITION_HANDLE partition;
@@ -31,6 +32,8 @@ struct machine {
     uint16_t pm_enable,pm_control;
     struct nvme_device nvme;
     int disk_fd;
+    struct nvme_device target;
+    int target_fd;
     uint64_t iterations,interrupts,cancellations;
     bool serial_stdin;
 };
@@ -49,10 +52,15 @@ static void input(struct machine *m) {
     }
     if(count)uart_receive(&m->uart,bytes,count);
 }
-static bool nvme_selected(struct machine *m) {
-    return m->disk_fd>=0 && (m->pci_address&0x80000000) && (m->pci_address&0x00ffff00)==0x800;
+static struct nvme_device *nvme_selected(struct machine *m) {
+    if(!(m->pci_address&0x80000000))return NULL;
+    unsigned device=m->pci_address&0x00ffff00;
+    if(device==0x800 && m->disk_fd>=0)return &m->nvme;
+    if(device==0x1000 && m->target_fd>=0)return &m->target;
+    return NULL;
 }
 static void storage_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,11,level);}
+static void target_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,10,level);}
 static uint64_t now_ns(void) {
     LARGE_INTEGER counter,frequency;QueryPerformanceCounter(&counter);QueryPerformanceFrequency(&frequency);
     return (uint64_t)(counter.QuadPart/frequency.QuadPart)*1000000000+
@@ -99,8 +107,9 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
-        if(io->Direction){if(nvme_selected(m))nvme_config_write(&m->nvme,offset,io->AccessSize,io->Data);}
-        else io->Data=nvme_selected(m)?nvme_config_read(&m->nvme,offset,io->AccessSize):UINT32_MAX;
+        struct nvme_device *device=nvme_selected(m);
+        if(io->Direction){if(device)nvme_config_write(device,offset,io->AccessSize,io->Data);}
+        else io->Data=device?nvme_config_read(device,offset,io->AccessSize):UINT32_MAX;
     } else if(io->Port==0x70 && io->Direction)m->rtc_index=io->Data&0x7f;
     else if(io->Port==0x71 && !io->Direction)io->Data=rtc(m->rtc_index);
     else if(io->Port>=0x3f8 && io->Port<=0x3ff) {
@@ -112,11 +121,15 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
-    if(m->disk_fd>=0 && memory->GpaAddress>=m->nvme.bar && memory->GpaAddress-m->nvme.bar<NVME_BAR_SIZE) {
-        uint64_t value=0;unsigned offset=(unsigned)(memory->GpaAddress-m->nvme.bar);
-        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);nvme_mmio_write(&m->nvme,offset,memory->AccessSize,value);}
-        else {value=nvme_mmio_read(&m->nvme,offset,memory->AccessSize);memcpy(memory->Data,&value,memory->AccessSize);}
-        return S_OK;
+    struct nvme_device *devices[]={m->disk_fd>=0?&m->nvme:NULL,m->target_fd>=0?&m->target:NULL};
+    for(unsigned i=0;i<2;i++) {
+        struct nvme_device *device=devices[i];
+        if(device && memory->GpaAddress>=device->bar && memory->GpaAddress-device->bar<NVME_BAR_SIZE) {
+            uint64_t value=0;unsigned offset=(unsigned)(memory->GpaAddress-device->bar);
+            if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);nvme_mmio_write(device,offset,memory->AccessSize,value);}
+            else {value=nvme_mmio_read(device,offset,memory->AccessSize);memcpy(memory->Data,&value,memory->AccessSize);}
+            return S_OK;
+        }
     }
     void *p=guest_ptr(&m->memory,memory->GpaAddress,memory->AccessSize);
     if(memory->AccessSize>8 || !p)return E_NOTIMPL;
@@ -150,20 +163,21 @@ static DWORD WINAPI deadline(void *context) {
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
-    struct machine m={.seconds=5,.disk_fd=-1};const char *disk_path=NULL;
+    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
+        else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
         else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk IMAGE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
@@ -186,6 +200,20 @@ int main(int argc,char **argv) {
             fprintf(stderr,"Disk must be a regular sector-aligned image file\n");goto cleanup;
         }
         nvme_init(&m.nvme,&m.memory,m.disk_fd,(uint64_t)st.st_size,storage_irq,&m);
+    }
+    if(target_path) {
+        /* Exclusive sharing prevents simultaneous use, including hard-link aliases
+           of the already-open read-only recovery disk. Never create/truncate here. */
+        if(_sopen_s(&m.target_fd,target_path,_O_RDWR|_O_BINARY,_SH_DENYRW,0)) {
+            fprintf(stderr,"Cannot exclusively open writable target: %s\n",target_path);goto cleanup;
+        }
+        struct _stat64 st;BY_HANDLE_FILE_INFORMATION info;
+        if(_fstat64(m.target_fd,&st) || (st.st_mode&_S_IFMT)!=_S_IFREG || st.st_size<512 || st.st_size%512 ||
+           !GetFileInformationByHandle((HANDLE)_get_osfhandle(m.target_fd),&info)) {
+            fprintf(stderr,"Target must be a regular sector-aligned image file\n");goto cleanup;
+        }
+        nvme_init(&m.target,&m.memory,m.target_fd,(uint64_t)st.st_size,target_irq,&m);
+        m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=10;
     }
     if(kernel) {
         FILE *f=fopen(kernel,"rb");
@@ -310,6 +338,7 @@ cleanup:
     if(created)WHvDeleteVirtualProcessor(m.partition,0);
     if(m.partition)WHvDeletePartition(m.partition);
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
+    if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
     VirtualFree(ram,0,MEM_RELEASE);
     return result;
 }

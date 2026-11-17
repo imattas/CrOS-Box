@@ -11,10 +11,19 @@ static ssize_t disk_read_at(int fd,void *buffer,size_t size,uint64_t offset) {
     if(offset>INT64_MAX || _lseeki64(fd,(__int64)offset,SEEK_SET)<0)return -1;
     return _read(fd,buffer,(unsigned)size);
 }
+static ssize_t disk_write_at(int fd,const void *buffer,size_t size,uint64_t offset) {
+    if(offset>INT64_MAX || _lseeki64(fd,(__int64)offset,SEEK_SET)<0)return -1;
+    return _write(fd,buffer,(unsigned)size);
+}
+static int disk_flush(int fd){return _commit(fd);}
 #else
 static ssize_t disk_read_at(int fd,void *buffer,size_t size,uint64_t offset) {
     return pread(fd,buffer,size,(off_t)offset);
 }
+static ssize_t disk_write_at(int fd,const void *buffer,size_t size,uint64_t offset) {
+    return pwrite(fd,buffer,size,(off_t)offset);
+}
+static int disk_flush(int fd){return fsync(fd);}
 #endif
 
 static uint16_t g16(const void *p){uint16_t v;memcpy(&v,p,2);return v;}
@@ -61,8 +70,8 @@ void nvme_config_write(struct nvme_device *d,unsigned o,unsigned s,uint32_t v) {
     } else if(o==4 && (s==2||s==4)) {p16(d->config+4,v&0x407);update_irq(d);}
     else if(o==0x3c)d->config[o]=v;
 }
-int nvme_copy_to_guest(struct nvme_device *d,uint64_t prp1,uint64_t prp2,
-                       const void *data,size_t length) {
+static int transfer(struct nvme_device *d,uint64_t prp1,uint64_t prp2,
+                    void *data,size_t length,bool to_guest) {
     if(!length || length>131072 || (prp1&3))return -1;
     void *dest[34];size_t sizes[34],count=0,left=length;
     size_t first=4096-(prp1&4095);if(first>left)first=left;
@@ -97,16 +106,23 @@ int nvme_copy_to_guest(struct nvme_device *d,uint64_t prp1,uint64_t prp2,
         if(!dest[count-1])return -1;
         left-=chunk;
     }
-    const uint8_t *source=data;
-    for(size_t i=0;i<count;i++){memcpy(dest[i],source,sizes[i]);source+=sizes[i];}
+    uint8_t *buffer=data;
+    for(size_t i=0;i<count;i++) {
+        if(to_guest)memcpy(dest[i],buffer,sizes[i]);else memcpy(buffer,dest[i],sizes[i]);
+        buffer+=sizes[i];
+    }
     return 0;
+}
+int nvme_copy_to_guest(struct nvme_device *d,uint64_t prp1,uint64_t prp2,const void *data,size_t length) {
+    return transfer(d,prp1,prp2,(void *)data,length,true);
 }
 static unsigned identify(struct nvme_device *d,const uint8_t *c) {
     uint8_t data[4096]={0};unsigned cns=g32(c+40)&255;
     if(cns==1) {
         p16(data,0x1b36);p16(data+2,0x1b36);
         memset(data+4,' ',20);memcpy(data+4,"CROSBOX00000001",14);
-        memset(data+24,' ',40);memcpy(data+24,"CrOS-Box read-only NVMe",22);
+        const char *model=d->writable?"CrOS-Box writable NVMe":"CrOS-Box read-only NVMe";
+        memset(data+24,' ',40);memcpy(data+24,model,strlen(model));
         memcpy(data+64,"0.1     ",8);data[77]=5;p16(data+78,1);
         p32(data+80,0x00010200);data[512]=0x66;data[513]=0x44;
         p32(data+516,1);p16(data+2048,1000);
@@ -157,13 +173,20 @@ static unsigned admin(struct nvme_device *d,const uint8_t *c,uint32_t *result) {
 }
 static unsigned io_command(struct nvme_device *d,const uint8_t *c) {
     if(g32(c+4)!=1)return 0xb;
-    if(c[0]==0)return 0;
-    if(c[0]==1)return 0x20;
-    if(c[0]!=2)return 1;
+    if(c[0]==0)return !d->writable || disk_flush(d->disk_fd)==0?0:4;
+    if(c[0]==1 && !d->writable)return 0x20;
+    if(c[0]!=1 && c[0]!=2)return 1;
     uint64_t lba=g64(c+40),blocks=(g32(c+48)&0xffff)+1ULL;
     if(lba>d->disk_size/512 || blocks>d->disk_size/512-lba)return 0x80;
     if(blocks>256)return 2;
     size_t bytes=blocks*512;uint8_t data[131072];ssize_t n;
+    if(c[0]==1) {
+        if(transfer(d,g64(c+24),g64(c+32),data,bytes,false)<0)return 2;
+        do {n=disk_write_at(d->disk_fd,data,bytes,lba*512);}while(n<0&&errno==EINTR);
+        /* No volatile write cache is advertised: persist before completion. */
+        if(n<0 || (size_t)n!=bytes || disk_flush(d->disk_fd)<0)return 4;
+        d->writes++;return 0;
+    }
     do { n=disk_read_at(d->disk_fd,data,bytes,lba*512); } while(n<0&&errno==EINTR);
     if(n<0||(size_t)n!=bytes)return 4;
     if(nvme_copy_to_guest(d,g64(c+24),g64(c+32),data,bytes)<0)return 2;
