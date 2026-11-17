@@ -72,7 +72,7 @@ a missing DLL is reported by Windows before the program's capability check.
 ## Separate writable installation target
 
 `--disk IMAGE` remains read-only. `--target IMAGE` attaches an additional writable
-NVMe controller at PCI slot 2, using a distinct MMIO BAR and IRQ 10. It opens an
+NVMe controller at PCI slot 2, using a distinct MMIO BAR and IRQ 13. It opens an
 existing regular file exclusively and refuses aliases of the open recovery disk.
 Writes validate every PRP/LBA before reaching the host file and persist before
 reporting completion. Physical host disks are not supported.
@@ -155,8 +155,9 @@ tests and separate security claims. There is no passing desktop test.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
 - `src/amd_spi.c`, `src/spi_nor.c`: SPI100/NOR cores with read-only and persistent VM-state attachments;
   see [SPI flash status](../docs/spi-flash.md).
-- `src/dw_i2c.c`: standalone DesignWare master transport core; not yet attached
-  to guest MMIO/ACPI. See [TPM discovery](../docs/tpm-discovery.md).
+- `src/dw_i2c.c`: DesignWare master transport at the board's I2C3 MMIO/IRQ;
+  original driver binding passes, Cr50 slave remains absent.
+  See [TPM discovery](../docs/tpm-discovery.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
 - `../sources.json`: original recovery source and recorded checksums.

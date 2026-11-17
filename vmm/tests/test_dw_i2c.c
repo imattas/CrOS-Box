@@ -55,6 +55,11 @@ int main(void){
     rd(&d,0x10);assert(!b.irq);
     /* Disabled-only configuration writes cannot retarget an active transfer. */
     wr(&d,4,0x51);assert(rd(&d,4)==0x50);
+    /* AMDI0010 ACCESS_INTR_MASK workaround: a synchronous error can arise
+     * under TX_EMPTY's existing IRQ. Mask-toggle must create a fresh edge. */
+    setup(&d,&b);assert(b.irq);b.nack=true;wr(&d,0x10,0x200);
+    assert(b.irq && (rd(&d,0x2c)&0x40));
+    wr(&d,0x30,0);assert(!b.irq);wr(&d,0x30,0x254);assert(b.irq);
     puts("DesignWare I2C transfers, repeated START, NACK, IRQ and FIFO tests passed");
     return 0;
 }

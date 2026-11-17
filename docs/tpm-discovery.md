@@ -1,13 +1,14 @@
 # Cr50 discovery evidence and next implementation boundary
 
-The unchanged recovery kernel registers the `cr50_i2c` driver, but the current
-virtual ACPI namespace exposes no I2C controller or `GOOG0005` device. The TPM
-class is empty. The installed original kernel reaches `/sbin/init` through its
+The unchanged recovery kernel registers the `cr50_i2c` driver and now binds its
+original DesignWare driver to the virtual `AMDI0010` I2C3 controller. No
+`GOOG0005` slave is attached yet and the TPM class remains empty. The installed original kernel reaches `/sbin/init` through its
 original dm-verity root configuration, then startup reports TPM unavailable.
 The immediate missing interface is therefore device discovery and transport;
 there is no evidence yet of a working TPM command processor.
 
-`vmm/tests/test_tpm_discovery.py` preserves the positive stock-driver check and
+`vmm/tests/test_tpm_discovery.py` preserves the positive stock Cr50-driver check,
+requires the original DesignWare driver to bind and register an adapter, and
 records ACPI/TPM inventories in `logs/nvram-tpm-discovery.log`. It deliberately
 does not require an empty TPM class, so future working hardware can pass it.
 This is a recovery diagnostic with `rdinit=/bin/sh`, not a normal-boot test.
@@ -30,9 +31,11 @@ Further resource tracing confirms that
 defines I2C3 as `AMDI0010`, UID 3, with a 4 KiB MMIO window and an edge/high
 interrupt selected from the PIC/APIC route. The
 [Zork routing table](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/mainboard/google/zork/mainboard.c)
-assigns I2C3 IRQ 11 and GPIO IRQ 7 in both modes. The VM currently routes its
-recovery NVMe controller to IRQ 11; that collision must be resolved when wiring
-I2C3. Do not silently share incompatible interrupt trigger modes.
+assigns I2C3 IRQ 11 and GPIO IRQ 7 in both modes. The VM now reserves IRQ 11 for
+I2C3 and routes its experimental NVMe devices to separate IRQs 6 and 13, the
+board's PIC PIRQ A/B numbers. PCI interrupt-line fields, ACPI _PRT entries, and
+host PIC callbacks agree, including after diagnostic reset. These are virtual
+NVMe assignments, not a claim about physical Gumboz SSD routing.
 
 The [ChromeOS 6.6 Cr50 driver](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/char/tpm/tpm_tis_i2c_cr50.c)
 matches `GOOG0005` and expects Cr50 DID/VID `0x00281ae0`. Locality-relative I2C
@@ -51,12 +54,30 @@ independent of TPM commands. An absent backend NACKs rather than returning
 invented bytes. Native tests cover these behaviors in `test_dw_i2c.c` and run
 as part of the permanent Windows suite.
 
-This core is not yet connected to guest MMIO or ACPI. Passing its tests does not
-prove that the stock driver initializes. The register contract follows the
+The core is connected to Windows guest MMIO and ACPI. The original recovery
+kernel binds `i2c_designware` and registers a `Synopsys DesignWare I2C adapter`.
+This proves controller discovery/initialization, not a completed bus transaction
+or Cr50 communication. The register contract follows the
 [exact kernel controller header](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/i2c/busses/i2c-designware-core.h)
 and master driver. The selected FIFO depth and component version are compatible
 model choices, not measured physical Gumboz values. Real bus timing, DMA, slave
 mode, 10-bit addressing, and RX-full clock stretching are not implemented.
+
+ACPI timing packages follow the pinned coreboot DesignWare equations with
+Gumboz's 150 MHz input clock, 98 ns rise, 17 ns fall, and default 300 ns hold.
+For the model's selected zero spike-suppression count, SSCN is 687/791/45 and
+FMCN is 125/227/45 (high/low/hold counts). Transactions are synchronous; these
+values do not establish measured physical bus timing. AMDI0010 selects the
+original driver's `ACCESS_INTR_MASK` workaround, which toggles the interrupt
+mask to retrigger a pending condition on the edge-triggered IRQ route. A core
+test preserves this behavior.
+
+The next interrupt component is the board's `AMD0030` GPIO controller at
+`0xfed81500`, length `0x400`, IRQ 7. Cr50 uses GPIO 3, edge-low. Definitions are
+in the pinned Picasso `gpio.h`, common `acpimmio_map.h`, and `sb_fch.asl`; the
+exact guest kernel implements it in `drivers/pinctrl/pinctrl-amd.c`. GPIO and
+the Cr50 slave/TPM backend remain unimplemented. No successful TPM operation is
+inferred from the controller binding result.
 
 ## Reboot failure found by regression testing
 
@@ -79,8 +100,9 @@ reset path without claiming firmware execution or successful TPM initialization.
 
 ## Required progression
 
-1. Derive and implement the board's DesignWare I2C and GPIO/interrupt resources;
-   test discovery and actual register transfers using the original driver.
+1. Implement the board's GPIO readiness interrupt and Cr50 slave transport;
+   verify actual transactions using the original driver. I2C controller binding
+   is established, but is not a substitute for this transfer test.
 2. Connect the Cr50 transport to a real Windows-native TPM 2.0 command engine
    with persistent state. Unsupported operations must fail explicitly.
 3. Prove original userspace communication and installed startup progression.

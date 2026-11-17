@@ -61,7 +61,9 @@ graphics, input, firmware boot and remaining Chromebook devices are unfinished.
 2026-11-17: Added native SMBIOS 2.8 and ACPI RSDP/RSDT/FADT/FACS/DSDT in the
 reserved low-memory region. Boot parameters point to RSDP; the default Windows
 command line now enables ACPI. The FADT exposes a 24-bit 3.579545 MHz PM timer;
-the DSDT contains a PCI root with bus/I/O/MMIO windows and NVMe legacy IRQ 11.
+the initial DSDT contained a PCI root with bus/I/O/MMIO windows and NVMe IRQ 11.
+The current I2C3 integration reserves IRQ 11 for the board controller and moves
+the experimental NVMe devices to IRQs 6/13; see [TPM discovery](tpm-discovery.md).
 The ChromeOS ACPI device exposes FRID/FWID/HWID/CHSW/BINF/GPIO/MLST. All identity
 strings explicitly identify CrOS-Box development, except the required FRID
 board prefix used by the original matcher. No VDAT verification claims are made.

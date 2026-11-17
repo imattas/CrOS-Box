@@ -53,9 +53,11 @@ def main():
         'devices': {'host': 'Windows WHP', 'cpu_count': 1, 'ram_mib': 512,
                     'reset': 'Port 0x64 byte 0xfe: recreate hardware and direct-loader boot; no firmware execution',
                     'note': 'Both NVMe controllers for installation; only writable slot 2 for installed diagnostic boot.',
-                    'nvme': [{'bdf': '00:01.0', 'bar': '0xe0000000', 'irq': 11, 'read_only': True},
-                             {'bdf': '00:02.0', 'bar': '0xe0010000', 'irq': 10, 'read_only': False}],
+                    'nvme': [{'bdf': '00:01.0', 'bar': '0xe0000000', 'irq': 6, 'read_only': True},
+                             {'bdf': '00:02.0', 'bar': '0xe0010000', 'irq': 13, 'read_only': False}],
                     'vbnv': {'dev_nvram_offset': 42, 'physical_cmos_offset': 56, 'bytes': 16},
+                    'i2c3': {'hid': 'AMDI0010', 'uid': 3, 'mmio': '0xfedc5000', 'irq': 11,
+                             'original_driver_bound': True, 'slave_backend': None},
                     'tpm': 'not implemented', 'gpu': 'not implemented'},
         'installation': {
             'boot_path': 'direct recovery kernel loader; no firmware execution',

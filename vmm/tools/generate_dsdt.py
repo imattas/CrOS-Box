@@ -72,9 +72,19 @@ resources += b'\x87\x17\x00' + struct.pack('<BBB5I', 1, 12, 3, 0, 0, 65535, 0, 6
 resources += b'\x87\x17\x00' + struct.pack('<BBB5I', 0, 12, 1, 0, 0x20000000, 0xfebfffff, 0, 0xdec00000)
 resources += b'\x79\x00'
 pci += name('_CRS', block(b'\x11', integer(len(resources)) + resources))
-pci += name('_PRT', package(package(integer(0x1ffff), integer(0), integer(0), integer(11)),
-                            package(integer(0x2ffff), integer(0), integer(0), integer(10))))
-aml = block(b'\x10', b'\\_SB_' + device('PCI0', pci) + device('CROS', chrome))
+pci += name('_PRT', package(package(integer(0x1ffff), integer(0), integer(0), integer(6)),
+                            package(integer(0x2ffff), integer(0), integer(0), integer(13))))
+# Gumboz/Dalboz: Picasso I2C3, AMDI0010 UID3, fedc5000/4KiB, IRQ11 edge/high.
+# The experimental PCI NVMe devices use separate PIC lines 6/13 (PIRQ A/B).
+i2c = name('_HID', string('AMDI0010')) + name('_UID', integer(3)) + name('_STA', integer(15))
+ires = b'\x89\x06\x00' + struct.pack('<BBI', 3, 1, 11)
+ires += b'\x86\x09\x00' + struct.pack('<BII', 1, 0xfedc5000, 0x1000) + b'\x79\x00'
+i2c += name('_CRS', block(b'\x11', integer(len(ires)) + ires))
+# Coreboot e6103af7ae DesignWare equations: 150MHz, rise98ns/fall17ns,
+# hold300ns. Our synchronous model selects FS_SPKLEN=0, not a measured chip value.
+i2c += name('SSCN', package(integer(687), integer(791), integer(45)))
+i2c += name('FMCN', package(integer(125), integer(227), integer(45)))
+aml = block(b'\x10', b'\\_SB_' + device('PCI0', pci) + device('CROS', chrome) + device('I2C3', i2c))
 header = bytearray(struct.pack('<4sIBB6s8sI4sI', b'DSDT', 36+len(aml), 2, 0,
                                b'CROSBX', b'CROSBOX ', 1, b'CBVM', 1))
 header[9] = (-sum(header + aml)) & 255
