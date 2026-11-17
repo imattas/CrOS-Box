@@ -27,6 +27,11 @@ def main():
              'logs/nvram-flash-persisted.log', 'logs/nvram-tpm-discovery.log',
              'vmm/test-windows.ps1', 'vmm/tests/test_tpm_discovery.py',
              'vmm/tools/create_flash.py',
+             'vmm/src/dw_i2c.c', 'vmm/include/dw_i2c.h', 'vmm/tests/test_dw_i2c.c',
+             'downloads/pinned-i2c-designware-core.h',
+             'downloads/pinned-i2c-designware-master.c',
+             'downloads/pinned-src-soc-amd-picasso-acpi-sb_fch.asl',
+             'downloads/pinned-src-mainboard-google-zork-mainboard.c',
              'logs/installed-boot-inputs.json', 'logs/installed-boot-command.json',
              'downloads/pinned-kernel-tpm_tis_i2c_cr50.c',
              'downloads/pinned-src-mainboard-google-zork-Kconfig.name',
@@ -34,6 +39,7 @@ def main():
              'logs/gumboz-config.raw', 'logs/nvram-write.log', 'logs/nvram-read.log',
              'logs/cros-box-install-no-bios.log', 'logs/cros-box-install.log',
              'logs/cros-box-installed-normal.log']
+    paths.append('logs/cros-box-installed-reboot-failure.log')
     record = {
         'recorded_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),

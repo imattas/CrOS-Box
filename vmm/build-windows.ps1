@@ -34,4 +34,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'SPI NOR test build failed' }
     & ./build/test-spi-nor.exe
     if ($LASTEXITCODE -ne 0) { throw 'SPI NOR tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_dw_i2c.c src/dw_i2c.c -o build/test-dw-i2c.exe
+    if ($LASTEXITCODE -ne 0) { throw 'DesignWare I2C test build failed' }
+    & ./build/test-dw-i2c.exe
+    if ($LASTEXITCODE -ne 0) { throw 'DesignWare I2C tests failed' }
 } finally { Pop-Location }

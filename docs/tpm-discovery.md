@@ -22,8 +22,17 @@ selects TPM I2C bus 3 and address `0x50`. Gumboz selects the Dalboz baseboard in
 [Dalboz baseboard device tree](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/mainboard/google/zork/variants/baseboard/devicetree_dalboz.cb)
 places `GOOG0005` under controller MMIO `0xfedc5000`, with an edge-low
 interrupt on GPIO 3. The exact generated controller ACPI resources and GPIO
-controller behavior still need to be traced before wiring the guest interface.
+controller behavior still need to be implemented before wiring the guest interface.
 These resources must not be replaced by a generic PC TPM merely to get a node.
+
+Further resource tracing confirms that
+[Picasso sb_fch.asl](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/acpi/sb_fch.asl)
+defines I2C3 as `AMDI0010`, UID 3, with a 4 KiB MMIO window and an edge/high
+interrupt selected from the PIC/APIC route. The
+[Zork routing table](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/mainboard/google/zork/mainboard.c)
+assigns I2C3 IRQ 11 and GPIO IRQ 7 in both modes. The VM currently routes its
+recovery NVMe controller to IRQ 11; that collision must be resolved when wiring
+I2C3. Do not silently share incompatible interrupt trigger modes.
 
 The [ChromeOS 6.6 Cr50 driver](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/char/tpm/tpm_tis_i2c_cr50.c)
 matches `GOOG0005` and expects Cr50 DID/VID `0x00281ae0`. Locality-relative I2C
@@ -31,6 +40,41 @@ registers are ACCESS `0`, STS `1`, FIFO `5`, DID_VID `6`, with locality shifted
 left four bits. Status accesses use four bytes; the maximum burst is 63 bytes.
 Reads use write-register, wait-ready, read-data transactions. The source was retrieved at the guest kernel revision `f1167629f209`; its
 SHA-256 is `479d6304674d2d9c7741184a26526c031850d32cb41e8b2ec3909672af6eaa3f`.
+
+## Controller core
+
+`vmm/src/dw_i2c.c` implements a standalone synchronous master controller with
+64-byte RX capacity, 7-bit slave addressing, repeated START, STOP, address/data
+NACK distinction, abort flushing, interrupt masking/clearing, FIFO thresholds,
+and disabled-only target configuration. Its byte-event backend is deliberately
+independent of TPM commands. An absent backend NACKs rather than returning
+invented bytes. Native tests cover these behaviors in `test_dw_i2c.c` and run
+as part of the permanent Windows suite.
+
+This core is not yet connected to guest MMIO or ACPI. Passing its tests does not
+prove that the stock driver initializes. The register contract follows the
+[exact kernel controller header](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/i2c/busses/i2c-designware-core.h)
+and master driver. The selected FIFO depth and component version are compatible
+model choices, not measured physical Gumboz values. Real bus timing, DMA, slave
+mode, 10-bit addressing, and RX-full clock stretching are not implemented.
+
+## Current regression failure
+
+The first full suite after adding the standalone controller passed its eight C
+test groups and recovery integrations, but the installed-boot check failed.
+An immediate repeat reproduced it: ChromeOS mounted the verified root, started
+original init, reported the missing TPM, unmounted STATE, and requested reboot;
+WHP then returned unrecoverable exit `0x4` (RIP `0x10000` on the first run,
+`0x4c29` on repeat). The controller core is not linked into the VMM executable,
+and this change did not modify its runtime code. The earlier green installed
+check therefore did not establish reliable reboot handling.
+
+The first failure is preserved in `logs/cros-box-installed-reboot-failure.log`.
+The native backend has no chipset/keyboard reset-port handler or firmware
+restart path. Trace the guest's reset request and implement that lifecycle;
+do not suppress the WHP exit, shorten the test to avoid reboot, or treat
+unsupported reset as successful firmware execution. The suite remains failing
+until the installed-boot/reset issue is resolved and checked again.
 
 ## Required progression
 

@@ -152,6 +152,8 @@ tests and separate security claims. There is no passing desktop test.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
 - `src/amd_spi.c`, `src/spi_nor.c`: SPI100/NOR cores with read-only and persistent VM-state attachments;
   see [SPI flash status](../docs/spi-flash.md).
+- `src/dw_i2c.c`: standalone DesignWare master transport core; not yet attached
+  to guest MMIO/ACPI. See [TPM discovery](../docs/tpm-discovery.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.
 - `../sources.json`: original recovery source and recorded checksums.
