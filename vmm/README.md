@@ -28,6 +28,9 @@ read/write/protection persistence, and stock Cr50 identity/readiness exchanges.
 The attached reference engine initializes through the stock driver; original
 `tpmc` version, self-test, and random commands pass. Full Cr50 compatibility is incomplete.
 See [TPM discovery evidence](../docs/tpm-discovery.md).
+Original guest `futility` and a native Windows harness now verify the AP-to-kernel
+signature chain and reject altered copies. These are offline regression checks;
+the VM boot path does not yet enforce them. See [signature evidence](../docs/signature-verification.md).
 The original Chrome log now identifies the UI failure as an inability to open a
 primary graphics device; `/dev/dri` is absent. Stock driver inventory and unchanged
 AMD option-ROM extraction are recorded in [graphics evidence](../docs/graphics-discovery.md).
