@@ -117,6 +117,8 @@ def inspect(disk):
         (ROOT / 'logs').mkdir(exist_ok=True)
         (ROOT / 'logs/installed-boot-inputs.json').write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps(comparisons, indent=2))
+        if not all(item['matches'] for item in comparisons.values()):
+            raise ValueError('Installed kernel/root partitions differ from original Google sources')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)

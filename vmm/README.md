@@ -15,13 +15,19 @@ installation and normal firmware-selected boot remain incomplete.
 Host-side unit and real WHP integration tests
 verify these behaviors. The recovery image is opened read-only.
 
+The permanent regression suite requires the preserved recovery/AP images and
+installation target; missing artifacts fail the run. It checks original-kernel
+boot, installed partition hashes and dm-verity, NVRAM request persistence, flash
+read/write/protection persistence, and availability of the stock Cr50 driver.
+Driver availability alone does not establish TPM initialization or communication.
+See [TPM discovery evidence](../docs/tpm-discovery.md).
+
 ## Windows build and test
 
 From PowerShell in the repository root, with LLVM-MinGW `clang` and Python installed:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
-python vmm/tests/windows_integration.py
+powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1
 .\vmm\build\cros-box.exe --probe
 .\Start-CrOS-Box.ps1 -RunSeconds 30
 ```
@@ -144,7 +150,7 @@ tests and separate security claims. There is no passing desktop test.
   checked-in `include/dsdt.h` AML namespace.
 - `src/boot.c`: bounds checking and stock kernel loader.
 - `src/nvme.c`: PCI-visible NVMe device and DMA.
-- `src/amd_spi.c`, `src/spi_nor.c`: SPI100/NOR cores with optional read-only guest attachment;
+- `src/amd_spi.c`, `src/spi_nor.c`: SPI100/NOR cores with read-only and persistent VM-state attachments;
   see [SPI flash status](../docs/spi-flash.md).
 - `tests/`: protocol/boundary tests and real guest execution checks.
 - `../logs/cros-box-stock-boot.log`: captured integration boot evidence.

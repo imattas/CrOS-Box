@@ -3,8 +3,9 @@
 The original installer's last run failed because flashrom could not find a
 chipset and read active AP firmware. An optional **read-only** SPI attachment now
 lets the unchanged guest flashrom automatically probe and read the full AP image.
-The installer has not been retried with this attachment; writable firmware state
-and actual update support remain incomplete.
+A separate persistent writable attachment now passes original flashrom write,
+verify, and protection-persistence tests. The installer has not been retried
+with either attachment; complete firmware-update support is not established.
 
 ## Native read-only attachment
 
@@ -22,7 +23,7 @@ Winbond W25Q128.V, and reports full-array status-register protection. This is a
 deliberately selected compatible virtual part identity, not identification of
 the actual physical board's flash chip. Protection cannot be disabled in this
 mode; the NOR core has no persistence callback and guest ROM writes cannot alter
-the copied flash buffer or source file. Writable flash state is not implemented.
+the copied flash buffer or source file. Writable state uses the separate attachment described below.
 
 `python vmm/tests/test_flash_guest.py` runs the unchanged binary with automatic
 chip detection (`flashrom -p internal -r /tmp/ap.bin`), without `-c` or forced
@@ -52,7 +53,7 @@ buffer, matching the AP firmware component's size. Instruction semantics are
 consistent with the [Winbond W25Q128FV datasheet](https://media.digikey.com/pdf/data%20sheets/winbond%20pdfs/w25q128fv_rev_jun_2013.pdf).
 This does not establish that a physical Gumboz has that particular part. The
 Windows read-only attachment supplies the limited identity/protection interface
-above; full status-register, SFDP and writable-part behavior still need work.
+above; SFDP and full part behavior remain incomplete.
 
 ## Implemented behavior
 
@@ -73,10 +74,10 @@ above; full status-register, SFDP and writable-part behavior still need work.
 Operations complete synchronously; real chip programming/erase delays and power
 loss behavior are not emulated. The standalone NOR core lacks identification;
 the Windows attachment supplies JEDEC/status reads as described above.
-Protection/status writes, SFDP, reset/deep powerdown, suspended operations,
-and security registers remain unsupported. The
-caller owns the fixed-size backing buffer. No persistent host file backend is
-included yet, and no firmware updater success or flash durability is claimed.
+Status writes support BP/TB/SEC/CMP protection, SRP0 and QE with an explicit WP
+pin. Unsupported OTP/security bits and reserved protection combinations fail.
+SFDP, reset/deep powerdown, suspended operations, and security registers remain
+unsupported. No complete firmware updater success is claimed.
 
 ## Validation and next work
 
@@ -86,10 +87,31 @@ missing/failed backends, write-enable consumption, page wrapping, bit programmin
 sector erasure, read wrapping, and an end-to-end MMIO program/read transaction
 through both cores. These tests do not execute flashrom.
 
-Next: complete a compatible NOR part's writable protection contract; add an exclusively
-opened, validated persistent flash file copied from the preserved Gumboz AP
-component, then require original guest flashrom write/erase/protection changes
-to persist across VM launches. Discovery and matching readback have passed for
-the experimental read-only profile. Only after write-state checks should the
-installer be retried. Preserve original
-firmware package components and keep all updater writes confined to VM state.
+## Persistent writable attachment
+
+Create a separate VM-owned copy, then pass it to `--flash-state`:
+
+```powershell
+python vmm/tools/create_flash.py images/gumboz-stock-ap.bin images/gumboz-vm-flash.bin
+# Add --flash-state images/gumboz-vm-flash.bin to the normal VMM arguments.
+```
+
+Creation refuses to overwrite an existing file. The state format has a 32-byte
+header (magic `CrOSBox-FLASH-1` plus NUL, status bytes at offsets 16/17), followed
+by the 16 MiB AP bytes. Windows opens it exclusively, validates its format, and
+flushes each mutation before making it visible to the guest. A backing write
+failure stops guest operation; reload storage before resuming. Power-loss
+atomicity and physical flash timing are not modeled. Initial state is an
+unprotected development profile with the physical WP pin deasserted.
+
+The original guest flashrom reads the AP, changes seven test bytes in a temporary
+copy, programs and verifies the virtual flash, then enables lower-256-KiB
+protection. A separate VM launch observes the persisted protection and reads
+back the complete expected image. Both data and status persist; the preserved
+Google AP source remains unchanged. Logs: `logs/nvram-flash-write.log` and
+`logs/nvram-flash-persisted.log`. Flashrom can legitimately clear software
+protection while the physical WP pin is deasserted.
+
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`
+for all native regressions. The current next priority is the missing Cr50
+transport and TPM engine, documented in [TPM discovery](tpm-discovery.md).

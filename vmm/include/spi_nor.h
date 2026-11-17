@@ -12,10 +12,14 @@
  * implemented. Unsupported commands return false, never synthesized success.
  */
 typedef bool (*spi_nor_commit)(void *,size_t,const uint8_t *,size_t);
+typedef bool (*spi_nor_status_commit)(void *,uint8_t,uint8_t);
 struct spi_nor {
     uint8_t *bytes;
     bool write_enable,busy,backing_fault;
+    bool wp_asserted;
+    uint8_t status1,status2;
     spi_nor_commit commit;
+    spi_nor_status_commit commit_status;
     void *context;
 };
 void spi_nor_init(struct spi_nor *,uint8_t *,spi_nor_commit,void *);
