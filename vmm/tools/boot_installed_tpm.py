@@ -1,0 +1,40 @@
+"""Diagnostic direct boot of installed original kernel/root with persistent TPM."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+from inspect_installed import extract_kernel, gpt, read_at
+
+ROOT = Path(__file__).resolve().parents[2]
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--create-tpm', action='store_true', help='explicit first manufacture; refuses existing file')
+    parser.add_argument('--seconds', type=int, default=30)
+    parser.add_argument('--tpm-file', type=Path, default=ROOT / 'images/cros-box-installed.img.tpm-v2')
+    args = parser.parse_args()
+    if not 1 <= args.seconds <= 86400: parser.error('seconds must be 1..86400')
+    disk = ROOT / 'images/cros-box-installed.img'
+    with disk.open('rb') as f:
+        parts = gpt(f, disk.stat().st_size, 1)
+        kern = next(p for p in parts if p['name'] == 'KERN-A')
+        kernel, config = extract_kernel(read_at(f, kern['start'] * 512, kern['sectors'] * 512))
+    image = ROOT / 'images/installed-kern-a-vmlinuz'
+    if hashlib.sha256(image.read_bytes()).digest() != hashlib.sha256(kernel).digest():
+        raise RuntimeError('Extracted installed kernel differs from original partition')
+    if 'rdinit=' in config or 'init=/sbin/init' not in config or 'root_hexdigest=' not in config:
+        raise RuntimeError('Unexpected installed kernel configuration')
+    cmd = [str(ROOT / 'vmm/build/cros-box.exe'), '--kernel', str(image), '--target', str(disk),
+           '--nvram', str(disk) + '.nvram', '--tpm-create' if args.create_tpm else '--tpm-state',
+           str(args.tpm_file.resolve()), '--append', config.replace('%U', kern['guid']) +
+           ' console=ttyS0,115200 nokaslr noapic pci=conf1', '--run-seconds', str(args.seconds)]
+    logs = ROOT / 'logs'
+    logs.mkdir(exist_ok=True)
+    (logs / 'installed-tpm-command.json').write_text(json.dumps(cmd, indent=2) + '\n')
+    with (logs / 'cros-box-installed-tpm.log').open('wb') as log:
+        result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=args.seconds + 20)
+    print(logs / 'cros-box-installed-tpm.log')
+    return result.returncode
+
+if __name__ == '__main__': raise SystemExit(main())

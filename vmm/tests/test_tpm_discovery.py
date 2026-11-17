@@ -8,6 +8,24 @@ from test_nvram_guest import guest
 
 
 class TpmDiscovery(unittest.TestCase):
+    def test_original_kernel_initializes_real_engine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = ('test -c /dev/tpm0; echo TPM_DEVICE_RC=$?\n'
+                        'printf TPM_VERSION=; cat /sys/class/tpm/tpm0/tpm_version_major\n'
+                        'chroot /mnt /usr/bin/tpmc getversion; echo TPM_GETVERSION_RC=$?\n'
+                        'chroot /mnt /usr/bin/tpmc selftestfull; echo TPM_SELFTEST_RC=$?\n'
+                        'chroot /mnt /usr/bin/tpmc getrandom 16; echo TPM_RANDOM_RC=$?\n')
+            rc, data = guest(root / 'nvram', commands, 'tpm-engine',
+                             ['--tpm-create', str(root / 'state.tpm')])
+            self.assertEqual(rc, 0, data[-2500:])
+            self.assertIn(b'TPM_DEVICE_RC=0', data)
+            self.assertIn(b'TPM_VERSION=2', data)
+            for result in (b'TPM_GETVERSION_RC=0', b'TPM_SELFTEST_RC=0', b'TPM_RANDOM_RC=0'):
+                self.assertIn(result, data)
+            self.assertNotIn(b'probe of i2c-GOOG0005:00 failed', data)
+            self.assertNotIn(b'Kernel panic', data)
+
     def test_original_kernel_has_cr50_driver(self):
         with tempfile.TemporaryDirectory() as directory:
             rc, data = guest(Path(directory) / 'nvram',

@@ -10,7 +10,8 @@ registers, response data, or security state embedded in the controller.
 | `amd_gpio.c` | Input state, edge/level event capture, per-pin status and interrupt delivery | Original kernel driver binds; input/interrupt subset implemented |
 | `legacy.c` | PIC arbitration, cascade, acknowledgment, EOI and ELCR trigger modes | Native tests and guest integration |
 | `cr50.c`, `cr50_i2c.c` | Slave register selection, locality, status, burst/FIFO transport, readiness signaling | Standalone tests pass; original guest driver discovers identity and receives readiness interrupts |
-| Future TPM engine | TPM commands, authorization, persistent NV/hierarchy state, startup and clearing | Not implemented |
+| `tpm_engine.c`, reference core | TPM commands, authorization, startup/reset/clearing | Real commands, ownership persistence/clear tests, original userspace communication |
+| `tpm_store.c` | Exclusive host storage, checksum validation, durable commits, Windows entropy | Native failure/persistence tests; no atomic power-loss recovery or host-resistant security |
 
 DesignWare exposes byte-event callbacks with an address and START/read/write/
 STOP/abort events. The Windows platform routes slave address 0x50
@@ -22,10 +23,10 @@ for the separate device layers and their limitations.
 
 For the separate command engine, Microsoft's TPM reference source has been
 fetched for evaluation at commit `ee21db0a941decd3cac67925ea3310873af60ab3` in
-`downloads/ms-tpm-20-ref`. A standalone native build now passes a limited real
-command smoke test; it is not integrated or a runtime dependency. Its simulator
-entropy and persistence defaults must be replaced before guest use. See
-[engine build evidence](tpm-engine-build.md).
+`downloads/ms-tpm-20-ref`. It is statically linked into the VMM, with custom
+Windows entropy and persistent NV hooks replacing simulator defaults. Attaching
+a state file is explicit. See [engine build evidence](tpm-engine-build.md) and
+[state/lifecycle evidence](tpm-state.md).
 
 ## GPIO subset and sources
 

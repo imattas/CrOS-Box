@@ -4,7 +4,12 @@ try {
     New-Item -ItemType Directory -Force build | Out-Null
     & python tools/generate_dsdt.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Generated firmware header is stale' }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
+    & python tools/prepare_tpm_profile.py
+    if ($LASTEXITCODE -ne 0) { throw 'TPM profile preparation failed' }
+    & ../.venv-tools/Scripts/cmake.exe --build ../downloads/tpm-native-build --target Tpm_CoreLib Tpm_PlatformLib -j 8
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
+    $t = '../downloads/ms-tpm-20-ref/TPMCmd'
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/uart.c src/boot.c src/legacy.c src/nvme.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe
     if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }
@@ -46,4 +51,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cr50 test build failed' }
     & ./build/test-cr50.exe
     if ($LASTEXITCODE -ne 0) { throw 'Cr50 tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_tpm_store.c src/tpm_store.c -lbcrypt -o build/test-tpm-store.exe
+    if ($LASTEXITCODE -ne 0) { throw 'TPM storage test build failed' }
+    & ./build/test-tpm-store.exe
+    if ($LASTEXITCODE -ne 0) { throw 'TPM storage tests failed' }
 } finally { Pop-Location }

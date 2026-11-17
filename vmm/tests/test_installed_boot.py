@@ -10,6 +10,19 @@ sys.path.insert(0, str(ROOT / 'vmm/tools'))
 from inspect_installed import extract_kernel, gpt, read_at
 
 class InstalledBoot(unittest.TestCase):
+    def test_installed_original_userspace_with_tpm(self):
+        p = subprocess.run([sys.executable, str(ROOT / 'vmm/tools/boot_installed_tpm.py'),
+                            '--seconds', '15'], capture_output=True, timeout=40)
+        data = (ROOT / 'logs/cros-box-installed-tpm.log').read_bytes()
+        self.assertEqual(p.returncode, 0, data[-3000:] + p.stderr)
+        self.assertIn(b'device-mapper: verity: sha256', data)
+        self.assertIn(b'Run /sbin/init as init process', data)
+        self.assertIn(b'TPM ready', data)
+        self.assertIn(b'localhost login:', data)
+        self.assertNotIn(b'Fatal Cr50', data)
+        self.assertNotIn(b'Kernel panic', data)
+        self.assertNotIn(b'Unhandled guest exit', data)
+
     def test_installed_kernel_mounts_original_verity_root(self):
         disk = ROOT / 'images/cros-box-installed.img'
         if not disk.exists(): self.skipTest('Provision the separate installation target first')

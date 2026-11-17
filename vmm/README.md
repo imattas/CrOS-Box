@@ -8,7 +8,9 @@ a usable ChromeOS desktop**.
 
 Current verified Windows milestone: KERN-A extracted from the installation target
 mounts the copied ROOT-A through its original dm-verity configuration and starts
-Google's `/sbin/init`. Startup then reports a missing TPM and initiates reboot.
+Google's `/sbin/init`. With persistent TPM state attached, startup reports `TPM ready`,
+starts services, and reaches a serial login prompt. The graphical UI exits;
+there is no working desktop yet. Without TPM attachment, startup still reboots.
 The observed reset request now recreates virtual hardware and repeats the
 diagnostic direct boot within the same time limit; persistent VM state survives.
 See [reset lifecycle](../docs/reset-lifecycle.md) for its scope and tests.
@@ -19,15 +21,18 @@ Host-side unit and real WHP integration tests
 verify these behaviors. The recovery image is opened read-only.
 
 The permanent regression suite requires the preserved recovery/AP images and
-installation target; missing artifacts fail the run. It checks original-kernel
+installation target with its matching `.tpm-v2` state; missing artifacts fail the run. It checks original-kernel
 boot, installed partition hashes and dm-verity, NVRAM request persistence, flash
 read/write/protection persistence, and stock Cr50 identity/readiness exchanges.
-The Cr50 command engine is absent; TPM initialization still fails.
+The attached reference engine initializes through the stock driver; original
+`tpmc` version, self-test, and random commands pass. Full Cr50 compatibility is incomplete.
 See [TPM discovery evidence](../docs/tpm-discovery.md).
 
 ## Windows build and test
 
-From PowerShell in the repository root, with LLVM-MinGW `clang` and Python installed:
+Prepare the pinned TPM/OpenSSL libraries using [the native dependency recipe](../docs/tpm-engine-build.md).
+From PowerShell in the repository root, with LLVM-MinGW `clang`, Python, and the
+workspace CMake/Ninja tools installed:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1
@@ -40,6 +45,10 @@ They are already available on the development PC. No reboot or host feature
 change is performed by these scripts. The launcher opens the image read-only
 and runs for a bounded time. It shows a serial console, not a graphical desktop.
 `--run-seconds` accepts 1 through 86400; the default executable runtime is 5 seconds.
+Use `--tpm-create NEW_FILE` for explicit first TPM creation, or `--tpm-state FILE`
+to reopen its persistent state. The diagnostic installed-system runner is
+`python vmm/tools/boot_installed_tpm.py --seconds 20`. See
+[TPM storage and lifecycle](../docs/tpm-state.md) before changing state files.
 
 The Windows backend includes WHP vCPU/RAM/local APIC, custom dual 8259 PIC,
 basic PIT channels, CMOS clock, UART and the shared NVMe device. PIC priority,
@@ -140,7 +149,8 @@ boot chain, Google security-chip behavior or hardware attestation is claimed.
 VDAT and the board-specific CMOS VBNV interface now support the original
 crossystem utility. `--nvram STATE_FILE` persists CMOS across VM launches;
 the installer uses a `.nvram` sidecar beside the target. TPM-clear requests
-remain pending because no TPM or firmware lifecycle exists yet. See
+remain pending because firmware clear-request processing is not implemented.
+Explicit TPM2_Clear is tested independently against real persistent engine state. See
 [firmware-contract.md](../docs/firmware-contract.md) for exact board evidence,
 tests and separate security claims. There is no passing desktop test.
 

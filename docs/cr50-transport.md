@@ -40,13 +40,15 @@ counter and do not assert readiness. The Windows board adapter propagates these
 rejections and sticky engine faults as fatal VM errors.
 
 These are synchronous host-side models, not execution of Cr50 firmware. Vendor
-extensions, firmware/version interfaces, startup persistence, cryptography,
-ownership clearing, and physical security guarantees remain incomplete.
+extensions and physical security guarantees remain incomplete. The separate
+reference TPM engine now provides real commands, Windows entropy, persistent
+NV state, and tested ownership-clear transitions; see [engine state](tpm-state.md).
 The board adapter attaches address 0x50 to I2C3 and the readiness callback to
 GPIO 3. ACPI exposes GOOG0005 with the pinned board's I2C and GPIO resources.
 The original guest driver reads the Cr50 identity and receives readiness
-interrupts. It then fails at command execution because no engine is attached;
-the TPM class remains empty. This is transport discovery, not TPM initialization.
+interrupts. With an explicit `--tpm-state` or `--tpm-create` attachment, the
+original kernel initializes TPM 2.0 and original `tpmc` executes commands.
+Without an engine attachment, GO still fails and the TPM class remains empty.
 
 `vmm/tests/test_cr50.c` runs in the permanent Windows suite. It covers locality,
 partial/full-capacity frames, burst accounting, retry, cancelled writes,

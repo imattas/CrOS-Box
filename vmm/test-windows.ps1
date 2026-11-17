@@ -4,7 +4,7 @@ try {
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'stock-vmlinuz', 'stock-recovery-vmlinuz', 'gumboz-stock-ap.bin',
-        'cros-box-installed.img'
+        'cros-box-installed.img', 'cros-box-installed.img.tpm-v2'
     )
     foreach ($name in $requiredImages) {
         if (-not (Test-Path -LiteralPath (Join-Path 'images' $name) -PathType Leaf)) {
@@ -14,6 +14,8 @@ try {
     New-Item -ItemType Directory -Force logs | Out-Null
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native build or C tests failed' }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-tpm-engine.ps1
+    if ($LASTEXITCODE -ne 0) { throw 'Native TPM engine lifecycle tests failed' }
     & python vmm/tools/inspect_installed.py
     if ($LASTEXITCODE -ne 0) { throw 'Installed partition inspection failed' }
     foreach ($test in @('test_create_disk.py', 'windows_integration.py', 'test_nvram_guest.py',

@@ -4,11 +4,13 @@ The unchanged recovery kernel registers the `cr50_i2c` driver and now binds its
 original DesignWare driver to the virtual `AMDI0010` I2C3 controller. The
 `GOOG0005` slave is attached at address 0x50 with GPIO 3 readiness signaling.
 The driver reports `cr50 TPM 2.0 (i2c 0x50 irq 16 id 0x28)` and receives readiness
-interrupts. Command execution then fails because no TPM engine is attached;
-the TPM class remains empty. The installed original kernel reaches `/sbin/init` through its
-original dm-verity root configuration, then startup reports TPM unavailable.
-The immediate missing component is therefore the command engine;
-there is no evidence yet of a working TPM command processor.
+interrupts. With the explicit persistent engine attachment, the original kernel
+initializes TPM 2.0 and exposes `/dev/tpm0`. Original `tpmc` getversion,
+selftestfull, and getrandom commands succeed. Without an attachment, command
+execution still fails explicitly. The installed original kernel reaches
+`/sbin/init` through its original dm-verity root configuration, reports `TPM ready`,
+starts normal services, and reaches the serial login prompt. The graphical UI
+exits; no desktop is claimed. See [TPM state and limits](tpm-state.md).
 
 `vmm/tests/test_tpm_discovery.py` preserves the positive stock Cr50-driver check,
 requires the original DesignWare driver to bind and register an adapter, and
@@ -84,9 +86,9 @@ The board's `AMD0030` GPIO controller is now exposed at
 in the pinned Picasso `gpio.h`, common `acpimmio_map.h`, and `sb_fch.asl`; the
 exact guest kernel implements it in `drivers/pinctrl/pinctrl-amd.c`. The original
 AMD driver binds, and input/interrupt semantics have native tests. Separate Cr50
-register/slave layers are attached through Windows board callbacks; the TPM
-command engine remains unimplemented. Readiness exchange is observed in the
-original driver's probe, but no successful TPM command operation is claimed. See
+register/slave layers are attached through Windows board callbacks. The separate
+reference engine has optional persistent state attachment and tested commands.
+Readiness exchange is observed in the original driver's probe. See
 [device boundaries](device-boundaries.md) for the separate controller/device
 responsibilities and incomplete GPIO features.
 
@@ -113,13 +115,14 @@ reset path without claiming firmware execution or successful TPM initialization.
 
 1. Preserve the passing original-driver transport and GPIO readiness regression
    while extending device semantics.
-2. Connect the Cr50 transport to a real Windows-native TPM 2.0 command engine
-   with persistent state. Unsupported operations must fail explicitly.
-3. Prove original userspace communication and installed startup progression.
+2. Preserve real command, persistence, and original userspace regressions while
+   implementing missing Cr50 vendor/security-controller behavior.
+3. Diagnose services that block the desktop after installed startup progression.
 4. Exercise ownership clearing across real emulator firmware/reset transitions,
    including persistent TPM state before and after. The existing NVRAM request
    test must continue to leave completion unset until clearing actually occurs.
 
 Firmware-interface compatibility, executed Verified Boot signature checks, and
-hardware-backed security remain separate claims. No TPM compatibility or
-physical security-chip resistance is claimed by this discovery result.
+hardware-backed security remain separate claims. Limited command compatibility
+is demonstrated; full Cr50 compatibility and physical security-chip resistance
+are not established.

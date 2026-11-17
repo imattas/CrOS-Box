@@ -17,6 +17,8 @@
 #include "dw_i2c.h"
 #include "amd_gpio.h"
 #include "cr50.h"
+#include "tpm_engine.h"
+_Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -296,7 +298,8 @@ static DWORD WINAPI deadline(void *context) {
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
-    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL;
+    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
+    bool tpm_create=false,tpm_active=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -307,13 +310,17 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--nvram") && i+1<argc)nvram_path=argv[++i];
         else if(!strcmp(argv[i],"--flash-readonly") && i+1<argc)flash_path=argv[++i];
         else if(!strcmp(argv[i],"--flash-state") && i+1<argc)flash_state=argv[++i];
+        else if((!strcmp(argv[i],"--tpm-state") || !strcmp(argv[i],"--tpm-create")) && i+1<argc) {
+            if(tpm_path){fprintf(stderr,"Choose one TPM state attachment\n");return 2;}
+            tpm_create=!strcmp(argv[i],"--tpm-create");tpm_path=argv[++i];
+        }
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
         else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
@@ -327,10 +334,17 @@ int main(int argc,char **argv) {
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
     HANDLE timer=NULL;bool created=false;
+    if(tpm_path) {
+        wchar_t path[32768];
+        if(!MultiByteToWideChar(CP_ACP,0,tpm_path,-1,path,32768) || !tpm_engine_open(path,tpm_create)) {
+            fprintf(stderr,"Cannot open TPM state (missing, locked, invalid, or engine failure)\n");goto cleanup;
+        }
+        tpm_active=true;
+    }
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);
-    cr50_init(&m.cr50,NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
+    cr50_init(&m.cr50,tpm_active?tpm_engine_execute:NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
     m.cr50_bus_fault=false;
     if(flash_path || flash_state) {
         m.flash=VirtualAlloc(NULL,SPI_NOR_SIZE,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
@@ -534,7 +548,8 @@ boot_again:
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
         dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
         amd_gpio_init(&m.gpio,gpio_irq,&m);
-        cr50_init(&m.cr50,NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
+        if(tpm_active && !tpm_engine_reset()){fprintf(stderr,"TPM reset failed\n");goto cleanup;}
+        cr50_init(&m.cr50,tpm_active?tpm_engine_execute:NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
         m.cr50_bus_fault=false;
         m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;
         if(m.disk_fd>=0) {
@@ -582,6 +597,7 @@ cleanup:
         VirtualFree(m.flash,0,MEM_RELEASE);
     }
     if(m.flash_file)CloseHandle(m.flash_file);
+    if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
     VirtualFree(ram,0,MEM_RELEASE);

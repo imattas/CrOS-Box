@@ -1,7 +1,7 @@
 # Diagnostic platform reset
 
-The original installed kernel requests reboot after startup reports that no TPM
-is available. Instrumentation showed repeated byte writes of `0xfe` to port
+With no TPM engine attached, the original installed kernel requests reboot after
+startup reports that no TPM is available. Instrumentation showed repeated byte writes of `0xfe` to port
 `0x64`. Previously these writes were ignored. Depending on timing, the test
 deadline stopped the VM before the fallback, or WHP returned unrecoverable exit
 `0x4`. The first failure remains in
@@ -17,6 +17,10 @@ again. Failure in teardown, disk flush, or boot preparation remains an error.
 Disk files remain exclusively open, and disk contents, CMOS/NVRAM, flash bytes,
 and flash protection status are preserved. The external NOR chip is not erased
 or reinitialized by the controller reset. No TPM-clear completion is synthesized.
+When a TPM engine is attached, reset reinitializes its volatile state while its
+exclusive NV handle stays open. The Cr50 register/slave state is reset separately.
+The guest performs TPM Startup; no firmware Startup or NVRAM clear-request handling
+is invented. Engine reset failure terminates the VM.
 The original wall-clock deadline covers all boots and reset setup time, so a
 guest reboot loop cannot extend a bounded VM run indefinitely. Transfer counters
 inside reset devices start over; VMM loop/interrupt counters remain cumulative.
