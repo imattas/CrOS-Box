@@ -4,6 +4,11 @@
 #include <string.h>
 static uint8_t memory[65536];
 static unsigned posts;
+static bool timestamp(void *ctx,uint64_t *value) {(void)ctx;*value=UINT64_C(0x123456789abcdef0);return true;}
+static bool write_memory(void *ctx,uint32_t a,const void *p,size_t n) {
+    (void)ctx;if(a>sizeof memory || n>sizeof memory-a)return false;
+    memcpy(memory+a,p,n);return true;
+}
 static bool read_memory(void *ctx,uint32_t a,void *p,size_t n) {
     (void)ctx;if(a>sizeof memory || n>sizeof memory-a)return false;
     memcpy(p,memory+a,n);return true;
@@ -31,7 +36,7 @@ static void arithmetic_oracle(const struct x86_fw_bus *bus) {
     }
 }
 int main(void) {
-    struct x86_fw_cpu s;struct x86_fw_bus bus={NULL,read_memory,out};
+    struct x86_fw_cpu s;struct x86_fw_bus bus={.read=read_memory,.out=out};
     x86_fw_reset(&s,0);assert(s.ip==0xfff0 && s.seg[X86_CS].selector==0xf000);
     memory[0xfff0]=0xe9;memory[0xfff1]=0x0d;memory[0xfff2]=0;
     step(&s,&bus);assert(s.ip==0);
@@ -49,6 +54,25 @@ int main(void) {
     step(&s,&bus);step(&s,&bus);assert(s.r[3]==0x48);
     struct x86_fw_cpu before=s;memory[s.ip]=0xf4;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    x86_fw_reset(&s,0);s.ip=0;s.r[1]=0x8003;
+    memory[0]=0xc1;memory[1]=0xe9;memory[2]=1;step(&s,&bus);
+    assert(s.r[1]==0x4001 && (s.flags&0x801)==0x801);
+    x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.r[0]=0x12345678;s.r[1]=2;s.r[7]=0x100;
+    memory[0]=0xf3;memory[1]=0xab;memset(memory+0x100,0xa5,8);bus.write=write_memory;
+    step(&s,&bus);assert(s.ip==0 && s.r[1]==1 && s.r[7]==0x104);
+    const uint8_t expected[]={0x78,0x56,0x34,0x12};assert(!memcmp(memory+0x100,expected,4));
+    s.seg[X86_ES].limit=0x103;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    assert(memory[0x104]==0xa5);s.seg[X86_ES].limit=0xffff;
+    step(&s,&bus);assert(s.ip==2 && s.r[1]==0 && s.r[7]==0x108);
+    assert(!memcmp(memory+0x104,expected,4));
+    s.ip=0;s.r[1]=0;s.r[7]=0xffffffff;before=s;
+    step(&s,&bus);assert(s.ip==2 && s.r[7]==before.r[7]); /* Zero count never accesses ES. */
+    x86_fw_reset(&s,0);s.ip=0;s.r[1]=0x12340001;s.r[7]=0x56780104;s.r[0]=0xbeef;s.flags|=0x400;
+    step(&s,&bus);assert(s.ip==2 && s.r[1]==0x12340000 && s.r[7]==0x56780102);
+    assert(memory[0x104]==0xef && memory[0x105]==0xbe);
+    s.ip=0;s.seg[X86_CS].db=true;s.seg[X86_ES].limit=UINT32_MAX;s.r[1]=1;s.r[7]=sizeof memory;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
     /* Failed fetch is distinguishable from unsupported instruction. */
     s.seg[X86_CS].base=0x10000;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
@@ -77,5 +101,28 @@ int main(void) {
         assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
     }
     arithmetic_oracle(&bus);
+    x86_fw_reset(&s,0);s.ip=0;s.r[0]=0x89abcdef;s.fp_status=0x7800;s.fp[2].significand=UINT64_MAX;
+    memory[0]=0x0f;memory[1]=0x6e;memory[2]=0xd0; /* EAX -> MM2 */
+    step(&s,&bus);assert(s.fp[2].significand==0x89abcdef && s.fp[2].sign_exponent==0xffff);
+    assert(s.fp_tag==0 && s.fp_status==0x4000);
+    s.ip=0;memory[1]=0x7e;memory[2]=0xd3; /* MM2 -> EBX */
+    step(&s,&bus);assert(s.r[3]==0x89abcdef);
+    s.ip=0;s.cr0|=8;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    s.cr0=(s.cr0&~8u)|4;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    s.cr0&=~4u;s.fp_status=1;s.fp_control&=~1u;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    x86_fw_reset(&s,0);s.ip=0;memory[0]=0x66;memory[1]=0x0f;memory[2]=0x6e;memory[3]=0xc0;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    x86_fw_reset(&s,0);s.ip=0;memory[0]=0x0f;memory[1]=0x31;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    bus.tsc=timestamp;step(&s,&bus);
+    assert(s.r[0]==0x9abcdef0 && s.r[2]==0x12345678 && s.ip==2 && s.flags==2);
+    x86_fw_reset(&s,0);s.ip=0;memory[0]=0x0f;memory[1]=0x20;memory[2]=0xe0;
+    step(&s,&bus);assert(s.r[0]==0);
+    s.ip=0;memory[1]=0x22;s.r[0]=0x200;step(&s,&bus);assert(s.cr4==0x200);
+    s.ip=0;s.r[0]=0x20;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

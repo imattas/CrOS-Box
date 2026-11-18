@@ -15,29 +15,46 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 33 instructions.
-It emits POST `01` and `10`, loads the original GDT at `0x02030058`, sets CR0.PE,
+the same diagnostic x86 entry used by the WHP loader, and executes 134 steps
+(including individual repeated-store iterations).
+It emits POST `01`, `10`, and `A0`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
 is CS `0008`, base zero, limit `ffffffff`, D/B=1, CR0 `60000011`.
 
-Execution then stops, without advancing CPU state, at unsupported `MOVD` bytes
-`0f 6e c0`, address `0x02030092`. Exit code 2 means a diagnostic CPU stop, not
-successful firmware boot. A 100,000-instruction budget bounds the runner; the
+It also executes the original MMX timestamp-save sequence, CR4 update, and
+repeated stores that clear BSS. Execution then stops, without advancing CPU state,
+at unsupported stack-alignment `AND` bytes `83 e4 f0`, address `0x020300d5`.
+Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
+A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
 bootblock SHA-256 and checks its file bytes remain unchanged.
 
 ## Implementation boundary
 
-`x86_firmware.c` keeps general registers, flags, CR0/CR3, segment hidden state,
-GDTR, and IDTR explicit. It implements the reset near jump, selected register
+`x86_firmware.c` keeps general registers, flags, CR0/CR3/CR4, segment hidden state,
+GDTR, IDTR, and MMX/x87 aliased register state explicit. It implements the reset near jump, selected register
 MOV/ALU/shift instructions, CLI/CLD, immediate byte OUT, 16-bit descriptor-table
 memory operands, and ring-zero GDT code/data segment loads. Descriptor bases,
 limits, attributes, and far-jump targets come from guest bytes. Unsupported
 addressing forms or operations fail rather than being ignored. CPU state is
-committed only after the instruction succeeds. Descriptors that would require
-setting an accessed bit are currently refused because memory writes are absent.
+committed only after the instruction succeeds. REP STOS commits one element per
+step: a failed element leaves CPU state unchanged, while earlier completed writes
+remain visible. Zero counts perform no memory access. Descriptors requiring an
+accessed-bit update remain unsupported; that write path has not been implemented.
 
-This is not a complete x86 processor. MMX/SSE, CR4, TSC, MSRs, general memory
+Register MOVD implements the physical MMX/x87 alias, zero-extension of the
+doubleword, the destination's exponent bits, tag-word validation, and TOP reset.
+EM/TS and pending unmasked x87 exceptions stop execution; exception delivery is
+not implemented. The `66`-prefixed XMM form and memory forms remain unsupported.
+These state effects follow the
+[MMX system-programming specification](https://www.intel.com/content/dam/support/us/en/documents/processors/pentium4/sb/25366821.pdf).
+CR4 currently accepts only OSFXSR and TSD; the interpreter still supports only
+ring zero. RDTSC reads an explicit clock callback. The runner supplies a virtual
+1 GHz counter derived from elapsed Windows QueryPerformanceCounter time; it is
+not a claim about the physical Chromebook's clock or a cycle-accurate CPU model.
+
+This is not a complete x86 processor. Other MMX/SSE operations, other CR4 features,
+TSC writes, MSRs, general memory
 instructions, stack operations, paging, interrupts, guest exception delivery,
 privilege transitions, and many other instructions remain to be implemented.
 Reserved/unsupported control-register configurations stop execution. Logical
@@ -52,6 +69,6 @@ Instruction semantics follow the AMD architecture manuals, including
 The runner's zeroed register/RAM initialization is an explicit diagnostic setup,
 not reproduction of the PSP or the full physical reset state. No PSP code,
 firmware signature verification, TPM operation, or installed OS runs on this path.
-The existing WHP boot path remains unchanged. The next execution work is MMX/TSC,
-CR4, memory/stack instructions, and then connecting MSRs to the AMD memory model.
+The existing WHP boot path remains unchanged. The next execution work is
+immediate arithmetic and memory/stack instructions, then connecting MSRs to the AMD memory model.
 Only actual execution beyond each checkpoint will establish further progress.

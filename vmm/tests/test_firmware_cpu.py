@@ -20,9 +20,10 @@ class FirmwareCpu(unittest.TestCase):
         (ROOT/'logs/firmware-cpu.log').write_bytes(p.stdout+p.stderr)
         self.assertEqual(p.returncode,2,p.stderr)
         self.assertIn(b'POST 01',p.stdout);self.assertIn(b'POST 10',p.stdout)
+        self.assertIn(b'POST a0',p.stdout)
         self.assertIn(b'CS=0008 base=00000000 limit=ffffffff db=1',p.stdout)
-        self.assertIn(b'IP=02030092',p.stdout)
-        self.assertIn(b'bytes=0f6ec0',p.stdout)
+        self.assertIn(b'IP=020300d5',p.stdout)
+        self.assertIn(b'bytes=83e4f0',p.stdout)
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()
