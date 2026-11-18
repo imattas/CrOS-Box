@@ -4,6 +4,56 @@
 #include <string.h>
 static uint8_t memory[65536];
 static unsigned posts;
+static bool read_memory(void *,uint32_t,void *,size_t);
+static bool cpuid(void *ctx,uint32_t leaf,uint32_t subleaf,uint32_t result[4]) {
+    (void)ctx;result[0]=0x87654321;result[1]=0x12345678;result[2]=0xabcdef01;result[3]=0xfedcba98;
+    return leaf==0x80000008 && subleaf==0x12345678;
+}
+static void cpuid_tests(void) {
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.flags=0x8d7;
+    struct x86_fw_bus bus={.read=read_memory};
+    memory[0]=0x0f;memory[1]=0xa2;s.seg[X86_CS].limit=1;
+    s.r[0]=0x80000008;s.r[1]=0x12345678;s.r[4]=0x100;
+    struct x86_fw_cpu before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    bus.cpuid=cpuid;assert(x86_fw_step(&s,&bus)==X86_FW_OK);
+    assert(s.r[0]==0x87654321 && s.r[3]==0x12345678 && s.r[1]==0xabcdef01 && s.r[2]==0xfedcba98);
+    assert(s.ip==2 && s.flags==before.flags && s.r[4]==before.r[4]);
+    s.ip=0;s.r[0]=1;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+}
+static void extension_tests(const struct x86_fw_bus *bus) {
+    for(unsigned wide=0;wide<2;wide++)for(unsigned word=0;word<2;word++)for(unsigned src=0;src<8;src++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.flags=0x8d7;s.seg[X86_CS].db=wide;
+        for(unsigned r=0;r<8;r++)s.r[r]=0xaabb80feu + r;
+        uint32_t original=s.r[2],value=word?s.r[src]&0xffff:src<4?s.r[src]&255:(s.r[src-4]>>8)&255;
+        memory[0]=0x0f;memory[1]=word?0xb7:0xb6;memory[2]=(uint8_t)(0xd0|src);
+        assert(x86_fw_step(&s,bus)==X86_FW_OK);
+        assert(s.r[2]==(wide?value:(original&0xffff0000)|value) && s.flags==0x8d7 && s.ip==3);
+    }
+}
+static void variable_shift_tests(const struct x86_fw_bus *bus) {
+    for(unsigned wide=0;wide<2;wide++)for(unsigned right=0;right<2;right++)for(unsigned count=0;count<64;count++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=wide;s.r[0]=0xfedc89ab;s.r[1]=count;s.flags=2;
+        uint32_t expected=s.r[0];uint64_t flags;
+        if(wide) {
+            if(right)__asm__ volatile("shrl %%cl,%0; pushfq; popq %1":"+r"(expected),"=r"(flags):"c"(count):"cc","memory");
+            else __asm__ volatile("shll %%cl,%0; pushfq; popq %1":"+r"(expected),"=r"(flags):"c"(count):"cc","memory");
+        } else {
+            if(right)__asm__ volatile("shrw %%cl,%w0; pushfq; popq %1":"+r"(expected),"=r"(flags):"c"(count):"cc","memory");
+            else __asm__ volatile("shlw %%cl,%w0; pushfq; popq %1":"+r"(expected),"=r"(flags):"c"(count):"cc","memory");
+        }
+        memory[0]=0xd3;memory[1]=right?0xe8:0xe0;
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==expected);
+        unsigned n=count&31,defined=n?0xc4:0;if(n && n<(wide?32:16))defined|=1;if(n==1)defined|=0x800;
+        assert((s.flags&defined)==(flags&defined));if(!n)assert(s.flags==2);
+    }
+    for(unsigned carry=0;carry<2;carry++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[2]=0xffff8000;s.flags=2|carry;
+        memory[0]=0x4a;assert(x86_fw_step(&s,bus)==X86_FW_OK);
+        assert(s.r[2]==0xffff7fff && (s.flags&0x811)==(0x810|carry));
+    }
+}
 static bool timestamp(void *ctx,uint64_t *value) {(void)ctx;*value=UINT64_C(0x123456789abcdef0);return true;}
 static bool write_memory(void *ctx,uint32_t a,const void *p,size_t n) {
     (void)ctx;if(a>sizeof memory || n>sizeof memory-a)return false;
@@ -80,10 +130,10 @@ static void immediate_oracle(const struct x86_fw_bus *bus) {
     const uint32_t inputs[]={0,1,0x7f,0x80,0x7fff,0x8000,0x7fffffff,0xffffffff};
     const unsigned operations[]={0,1,4,5,6,7};
     const uint8_t immediates[]={0,1,0x7f,0x80,0xff};
-    for(unsigned form=0;form<5;form++)for(unsigned o=0;o<6;o++)
+    for(unsigned form=0;form<8;form++)for(unsigned o=0;o<6;o++)
     for(unsigned i=0;i<8;i++)for(unsigned j=0;j<5;j++) {
-        unsigned width=form==0?1:(form==1 || form==3)?2:4;
-        uint8_t opcode=form==0?0x80:form<3?0x81:0x83;
+        unsigned width=(form==0 || form==5)?1:(form==1 || form==3 || form==6)?2:4;
+        uint8_t opcode=form>=5?(uint8_t)((operations[o]<<3)|(width==1?4:5)):form==0?0x80:form<3?0x81:0x83;
         uint32_t native=inputs[i],b=opcode==0x83?(uint32_t)(int32_t)(int8_t)immediates[j]:immediates[j];
         uint64_t flags;
 #define NATIVE(name) do { \
@@ -97,8 +147,9 @@ static void immediate_oracle(const struct x86_fw_bus *bus) {
         }
 #undef NATIVE
         struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[0]=inputs[i];unsigned p=0;
-        if(width==4)memory[p++]=0x66;memory[p++]=opcode;memory[p++]=(uint8_t)(0xc0|(operations[o]<<3));
-        unsigned n=opcode==0x81?width:1;for(unsigned k=0;k<n;k++)memory[p++]=(uint8_t)(b>>(k*8));
+        if(width==4)memory[p++]=0x66;memory[p++]=opcode;
+        if(form<5)memory[p++]=(uint8_t)(0xc0|(operations[o]<<3));
+        unsigned n=(opcode==0x81 || form>=5)?width:1;for(unsigned k=0;k<n;k++)memory[p++]=(uint8_t)(b>>(k*8));
         step(&s,bus);assert(s.r[0]==native);
         unsigned defined=(operations[o]==0 || operations[o]==5 || operations[o]==7)?0x8d5:0x8c5;
         assert((s.flags&defined)==(flags&defined));
@@ -259,5 +310,8 @@ int main(void) {
     immediate_oracle(&bus);
     flag_stack_tests(&bus);
     branch_tests(&bus);
+    cpuid_tests();
+    extension_tests(&bus);
+    variable_shift_tests(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

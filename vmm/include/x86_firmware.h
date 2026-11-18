@@ -22,6 +22,8 @@ struct x86_fw_bus {
     bool (*tsc)(void *,uint64_t *);
     /* A rejected write must have no side effects. */
     bool (*write)(void *,uint32_t,const void *,size_t);
+    /* Results in EAX, EBX, ECX, EDX order. False stops an unmodeled leaf. */
+    bool (*cpuid)(void *,uint32_t,uint32_t,uint32_t[4]);
 };
 void x86_fw_reset(struct x86_fw_cpu *,uint32_t cs_base);
 /* Partial instruction interpreter. Failure leaves CPU state unchanged.

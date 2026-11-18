@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 181 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 202 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -23,9 +23,10 @@ is CS `0008`, base zero, limit `ffffffff`, D/B=1, CR0 `60000011`.
 
 It also executes the original MMX timestamp-save sequence, CR4 update, and
 repeated stores that clear BSS, stack alignment, and nested calls into cache setup
-and the flag-stack ID-bit toggle used for CPU-feature detection. Execution then
-stops, without advancing CPU state, at unsupported `CPUID` bytes `0f a2`,
-address `0x020304d3`.
+and the flag-stack ID-bit toggle used for CPU-feature detection. Original firmware
+queries CPUID, extracts the 48-bit physical address width, and constructs its
+high-address mask. Execution stops, without advancing CPU state, at unsupported
+`RDMSR` bytes `0f 32`, address `0x020316bd`, reading MTRRcap (`0xfe`).
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -65,7 +66,7 @@ ring zero. RDTSC reads an explicit clock callback. The runner supplies a virtual
 not a claim about the physical Chromebook's clock or a cycle-accurate CPU model.
 
 This is not a complete x86 processor. Other MMX/SSE operations, other CR4 features,
-TSC writes, CPUID, MSRs, other memory and stack instructions,
+TSC writes, most CPUID leaves, MSRs, other memory and stack instructions,
 paging, interrupts, guest exception delivery,
 privilege transitions, and many other instructions remain to be implemented.
 Reserved/unsupported control-register configurations stop execution. Logical
@@ -74,8 +75,12 @@ undefined OF. Tests cover partial-register preservation, arithmetic flags,
 descriptor decoding, failed-transition atomicity, and fetch/unsupported failures.
 For XOR and SUB, 256 operand/width combinations also compare results and defined
 flags against actual host x86 instruction execution, including overflow boundaries.
-Another 1,200 comparisons cover immediate arithmetic/logical operations and CMP,
+Another 1,920 comparisons cover immediate arithmetic/logical operations and CMP,
 including signed imm8, partial-register preservation, and byte/word/dword flags.
+Accumulator immediate forms share the arithmetic implementation. Register MOVZX
+handles byte (including AH through BH) and word sources. CL-counted SHL/SHR have
+256 host comparisons covering masked counts, zero counts, and defined flags;
+register DEC preserves CF.
 PUSHF/POPF implement the real-mode/ring-zero writable flag masks; incoming RF,
 VM, VIF, and VIP bits cannot be set through POPF. TF/NT states remain unsupported.
 All 16 short conditional branches and their near 16/32-bit forms have 1,536
@@ -88,5 +93,29 @@ The runner's zeroed register/RAM initialization is an explicit diagnostic setup,
 not reproduction of the PSP or the full physical reset state. No PSP code,
 firmware signature verification, TPM operation, or installed OS runs on this path.
 The existing WHP boot path remains unchanged. The next execution work is
-a documented virtual CPU profile for CPUID, then connecting MSRs to the AMD memory model.
+connecting MSRs to the AMD memory model.
 Only actual execution beyond each checkpoint will establish further progress.
+
+## Partial CPU target profile
+
+CPUID execution uses a callback separate from the instruction decoder. Rejected
+queries leave CPU state unchanged. The diagnostic runner supplies these tuples
+in EAX, EBX, ECX, EDX order, independent of the host CPU:
+
+| Leaf | Tuple | Basis |
+| --- | --- | --- |
+| `80000000` | `8000001f 68747541 444d4163 69746e65` | Extended maximum and AuthenticAMD vendor |
+| `80000008` | `00003030 00000007 00000000 00000000` | 48-bit physical/linear widths, target feature bits, one virtual thread |
+
+The fixed fields follow AMD's [Family 17h Models 00h–2Fh OSRR 56255 rev 3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf),
+printed pages 57 and 68. ECX's topology fields are an explicit single-thread
+diagnostic configuration, not a measured Gumboz CPU SKU. EDX is zero for this leaf.
+Other leaves stop with their leaf/subleaf logged, even below the target's maximum;
+there is no all-zero fallback for missing implementations.
+
+This profile specifies hardware being modeled, not completed CPU capabilities.
+In particular, 48-bit translation, the remaining extended leaves, CLZERO, IRPerf,
+extended-state save/restore, and AP startup are not implemented. Their advertised
+target values must not be treated as successful execution evidence. A complete
+board profile must reconcile CPU identity and topology across CPUID, APIC, ACPI,
+and firmware before this interpreter can replace the normal VM CPU path.

@@ -23,8 +23,10 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'POST a0',p.stdout)
         self.assertIn(b'POST a2',p.stdout)
         self.assertIn(b'CS=0008 base=00000000 limit=ffffffff db=1',p.stdout)
-        self.assertIn(b'IP=020304d3',p.stdout)
-        self.assertIn(b'bytes=0fa289',p.stdout)
+        self.assertIn(b'CPUID 80000000: 8000001f 68747541 444d4163 69746e65',p.stdout)
+        self.assertIn(b'CPUID 80000008: 00003030 00000007 00000000 00000000',p.stdout)
+        self.assertIn(b'after 202 steps IP=020316bd',p.stdout)
+        self.assertIn(b'bytes=0f32c7',p.stdout)
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()
