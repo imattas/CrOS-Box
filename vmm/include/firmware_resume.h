@@ -2,8 +2,8 @@
 #define CROS_BOX_FIRMWARE_RESUME_H
 #include "firmware_memory.h"
 #include "x86_firmware.h"
-/* Diagnostic lifecycle for currently modeled state, NOT a CC6 save-area layout
- * or a guest-visible implementation of S3_RESUME_EIP_MSR. Single quiesced CPU.
+/* Snapshot lifecycle for currently modeled state, NOT a CC6 save-area layout.
+ * firmware_platform composes this with the guest MSR/PM1 lifecycle. Single CPU.
  * Referenced CPU/memory objects and RAM must outlive this object. */
 struct firmware_resume {
     bool captured,suspended;

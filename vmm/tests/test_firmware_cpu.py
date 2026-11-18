@@ -9,6 +9,29 @@ import unittest
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 
 class FirmwareCpu(unittest.TestCase):
+    def test_original_s3_resume_entry(self):
+        path=ROOT/'images/gumboz-stock-bootblock.bin'
+        before=path.read_bytes()
+        self.assertEqual(hashlib.sha256(before).hexdigest(),
+                         '39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369')
+        p=subprocess.run([str(ROOT/'vmm/build/firmware-cpu.exe'),str(path),'--test-s3-wake'],
+                         capture_output=True,timeout=10)
+        (ROOT/'logs/firmware-s3-entry.log').write_bytes(p.stdout+p.stderr)
+        self.assertEqual(p.returncode,2,p.stderr)
+        self.assertEqual(p.stdout.count(b'WRMSR c00110e0: 00000000020300ac'),1)
+        self.assertIn(b'Host-triggered S3 test wake: restored IP=020300ac',p.stdout)
+        self.assertIn(b'POST b0',p.stdout)
+        self.assertEqual(p.stdout.count(b'POST a0'),2)
+        self.assertEqual(p.stdout.count(b'POST a2'),2)
+        self.assertIn(b'PM1 read address=fed80804 size=2 value=0c00',p.stdout)
+        self.assertNotIn(b'Rejected WRMSR index=c00110e0',p.stdout)
+        self.assertIn(b'Rejected WRMSR index=c0010058 value=00000000f8000019',p.stdout)
+        self.assertIn(b'Stopped result=1 after 1062 steps IP=020351bd',p.stdout)
+        state=json.loads(next(line.removeprefix(b'FIRMWARE_STATE ') for line in p.stdout.splitlines()
+                              if line.startswith(b'FIRMWARE_STATE ')))
+        self.assertEqual(state['pm1'],{'control':'0c00','status':'8000','sleep_type':0})
+        self.assertEqual(path.read_bytes(),before)
+
     def test_original_reset_reaches_protected_mode(self):
         subprocess.run([sys.executable,str(ROOT/'vmm/tools/extract_picasso_bootblock.py')],
                        check=True,capture_output=True,timeout=10)
@@ -44,20 +67,21 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'WRMSR c0010010: 00000000007c0000',p.stdout)
         self.assertIn(b'PM1 read address=fed80804 size=2 value=0000',p.stdout)
         self.assertNotIn(b'Memory read rejected address=fed80804',p.stdout)
-        self.assertIn(b'Rejected WRMSR index=c00110e0 value=00000000020300ac',p.stdout)
-        self.assertIn(b'Stopped result=1 after 545 steps IP=02034403',p.stdout)
-        self.assertIn(b'bytes=0f3083',p.stdout)
+        self.assertIn(b'WRMSR c00110e0: 00000000020300ac',p.stdout)
+        self.assertIn(b'Rejected WRMSR index=c0010058 value=00000000f8000019',p.stdout)
+        self.assertIn(b'Stopped result=1 after 556 steps IP=020351bd',p.stdout)
+        self.assertIn(b'bytes=0f30c3',p.stdout)
         states=[line.removeprefix(b'FIRMWARE_STATE ') for line in p.stdout.splitlines()
                 if line.startswith(b'FIRMWARE_STATE ')]
         self.assertEqual(len(states),1)
         state=json.loads(states[0])
         self.assertEqual(state['schema'],1)
-        self.assertEqual(state['completed_steps'],545)
+        self.assertEqual(state['completed_steps'],556)
         self.assertEqual(state['result'],1)
         self.assertFalse(state['replayable'])
-        self.assertEqual(state['cpu']['ip'],'02034403')
-        self.assertEqual(state['cpu']['gpr']['eax'],'020300ac')
-        self.assertEqual(state['cpu']['gpr']['ecx'],'c00110e0')
+        self.assertEqual(state['cpu']['ip'],'020351bd')
+        self.assertEqual(state['cpu']['gpr']['eax'],'f8000019')
+        self.assertEqual(state['cpu']['gpr']['ecx'],'c0010058')
         self.assertEqual(state['cpu']['gpr']['edx'],'00000000')
         self.assertEqual(state['cpu']['cr0'],'00000011')
         self.assertEqual(state['memory']['top_mem'],'0000000020000000')

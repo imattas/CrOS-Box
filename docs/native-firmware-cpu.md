@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 545 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 556 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -35,15 +35,24 @@ writes all fixed-MTRR banks, sets MTRRdefType to `0xc00`, writes SYS_CFG
 `0x7c0000`, and enables caching. It reads PM1 control through a 16-bit MMIO
 load at `0xfed80804`, obtaining the declared diagnostic cold-S0 value zero.
 It executes the memory-source MOVSX sleep-type lookup and returns to the caller.
-Execution then stops without advancing CPU state at `0x02034403`, bytes
-`0f 30 83`, rejecting WRMSR `0xc00110e0` with value `0x020300ac`. This register
-is not yet modeled; its write is not acknowledged merely to advance execution.
-The pinned `cpu/amd/msr.h` names it `S3_RESUME_EIP_MSR`.
+The original WRMSR `0xc00110e0` captures modeled CPU and memory-mapping state
+with resume entry `0x020300ac`. The pinned `cpu/amd/msr.h` names this register
+`S3_RESUME_EIP_MSR`.
 [The board's common resume-entry code](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/noncar/write_resume_eip.c)
 describes a write-once operation that triggers a microcode CPU-state save to the
 CC6 save area, with state restoration and execution at that entry on resume.
-That lifecycle, including repeated-write faults, must be modeled before accepting
-the operation; storing an address alone would not establish its semantics.
+The platform now implements a functional lifecycle for its represented state,
+described below; this does not establish physical CC6 layout or fault delivery.
+Execution continues into `enable_pci_mmconf` and stops at `0x020351bd`, bytes
+`0f 30 c3`, rejecting WRMSR `0xc0010058` with value `0xf8000019`.
+The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
+writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping. This next
+register and its routing effects remain unimplemented.
+The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
+and enable=1. [AMD OSRR 56255, printed pages 27 and 129](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf)
+defines those fields and requires UC configuration accesses. The next model
+must route the resulting 64 MiB window to PCI configuration transactions;
+simply retaining this MSR value would not implement its effect.
 CPU/platform initialization and the next-stage transfer remain unfinished.
 
 Each rejected instruction emits a `FIRMWARE_STATE` JSON record before the
@@ -59,9 +68,8 @@ SHA-256 to `logs/firmware-stop-state.json`.
 This is inspection evidence, not a replayable snapshot or AMD CC6 save-area
 format. RAM, cache-line contents, device internals, and unimplemented CPU state
 are not serialized. Timestamp-derived MMX values can differ between runs.
-The stop still rejects the original S3-resume MSR write: the record makes its
-EAX/EDX value, ECX index, and surrounding modeled state inspectable without
-acknowledging the operation or advancing the firmware.
+The record makes the rejected MMIO configuration write's EAX/EDX value, ECX
+index, and surrounding modeled state inspectable without acknowledging it.
 Input errors and instruction-budget exhaustion do not emit this record.
 The pinned board map places standard ACPI registers at offset `0x800`;
 [the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
@@ -74,7 +82,7 @@ A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
 bootblock SHA-256 and checks its file bytes remain unchanged.
 
-## Diagnostic resume snapshot groundwork
+## Functional CPU S3 lifecycle
 
 `firmware_resume.c` tests a write-once snapshot lifecycle for the state currently
 represented in `x86_fw_cpu`, MTRRs, and TOP_MEM. Capture is limited to flat,
@@ -86,18 +94,44 @@ is rejected even after restore. Changed backing bindings and live cache lines
 at restore reject instead of silently losing data. The caller must stop guest
 execution; these APIs do not independently stop a CPU.
 
-This is standalone groundwork, not an implementation of AMD's physical
-save-area layout, which has not been established here. It is deliberately not attached to the guest MSR or PM1 sleep
-handler. Missing CPU state, CC6 save-area visibility, precise reset retention,
-PSP coordination, device power transitions, and fault delivery still require
-evidence and implementation. Reinitializing the snapshot object is not a
-validated platform warm-reset operation. The original bootblock still stops
-at the same MSR write.
+`firmware_platform.c` composes this snapshot with the CPU, memory, and PM1
+models. The first supported S3-resume MSR write captures actual modeled state;
+it does not merely store the entry address. Repeated writes stop without changing
+CPU or captured state, including after wake. Read semantics have not been
+established, so reads remain unsupported. No guest #GP is delivered yet.
+
+A guest PM1 S3 request requires a captured state and successful cache flush.
+The requesting instruction commits, then further CPU steps and bus operations
+are blocked. An explicit platform wake restores saved CPU/mapping state,
+retains RAM, leaves the capture latch set, sets PM1 WAK_STS, and resumes at the
+captured entry. S1/S4/S5 requests reject. Failed capture, flush, or restore does
+not report a completed transition. Native tests execute the WRMSR and PM1 store,
+verify parking, deliberately lose CPU state, and verify restoration and RAM
+retention. The snapshot unit tests additionally cover invalid bindings and live
+cache lines at restore.
+
+Save storage is internal to this emulator, not an implementation of AMD's
+physical CC6 save-area layout. Unrepresented CPU state, physical save-area
+visibility, reset retention, PSP coordination, other-device transitions, and
+fault delivery still require evidence and implementation. This profile has only
+CPU/memory/PM1 attached. Its constructor is not a warm-reset operation. These
+limits prevent claiming stock-equivalent platform suspend/resume.
 
 The pinned [resume-entry assembly](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/noncar/pre_c.S)
 emits POST B0, refreshes its timestamp, clears BSS, and rebuilds the stack before
-calling the bootblock C entry. That is a future original-firmware resume test
-target, not an observed successful S3 resume.
+calling the bootblock C entry. The regression now executes these original bytes:
+
+```powershell
+vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin --test-s3-wake
+```
+
+After the original capture write succeeds, this explicit test requests S3
+through PM1 and delivers a host wake event. It does not patch instructions or
+skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
+skips the repeated capture, and reaches the same MMIO configuration stop after
+1,062 total steps (cold prefix plus resumed execution). The log is
+`logs/firmware-s3-entry.log`. This host-triggered contract test is not a
+ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
 
 ## Partial AMD PM1 device
 
@@ -116,9 +150,9 @@ Other register widths, addresses, control bits, and status sources reject
 atomically. SCI_EN storage does not imply SCI delivery. Timer, event enables,
 GPE, BM_RLD, GBL_RLS, SMI delivery, and I/O-port aliases remain unimplemented.
 
-An SLP_EN write requires an accepting platform sleep handler. No handler is
-attached in the runner, so a sleep request stops rather than pretending the VM
-suspended. Acceptance records the request and blocks further register writes;
+An SLP_EN write requires an accepting platform sleep handler. The runner's
+handler supports the CPU S3 lifecycle described above. Acceptance records the
+request and blocks further register writes;
 the platform must stop guest execution and implement the transition. A separate
 platform notification records S1/S3 wake and sets WAK_STS. S4/S5 cannot use that
 resume operation. Their reboot/resume paths and warm-reset retention remain
@@ -127,8 +161,8 @@ not be substituted for a warm reset or S4/S5 wake.
 
 Tests cover handler acceptance/rejection, readback, wake status, W1C behavior,
 invalid accesses, and preserved state after rejection. The original-firmware
-test verifies only its cold-S0 PM1 read and following instruction checkpoint,
-not a full firmware power-management sequence or platform suspend/resume.
+tests verify its cold-S0 PM1 read and its resume-entry S3 read after the explicit
+host-triggered transition, not a full firmware power-management sequence.
 
 ## Implementation boundary
 
