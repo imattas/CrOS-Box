@@ -85,3 +85,53 @@ Next device-model work must implement the selected AMDGPU driver's actual PCI/BA
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.
 No GPU device or graphical desktop has been implemented by this investigation.
+
+## ATOM data-table contract
+
+`python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
+writes `logs/stock-atom-inventory.json`. Table layouts are taken from
+[atomfirmware.h at kernel commit f1167629f209](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/atomfirmware.h),
+matching the commit suffix of the installed kernel release. This is source
+correlation, not a reproduced source-to-binary build.
+
+Both ROMs have ATOM ROM-header revision 2.2 and master-data revision 2.1.
+The inventory records all 35 master slots, including absent tables, and hashes
+each present table. It decodes selected fields only for recognized revisions;
+unknown child revisions retain raw metadata rather than borrowing another layout.
+Bounds checks cover headers, table extents, and display-path arrays. Record
+offsets inside paths are reported, not traversed or semantically validated.
+
+| Table | Revision | 15d8/c1 | 15dd/c4 |
+| --- | --- | --- | --- |
+| Firmware info | 3.1 | 72 bytes at `0x9538` | Identical table |
+| Integrated system info | 1.11 | 1024 bytes at `0x98ec` | Identical table |
+| Display object info | 1.4 | 173 bytes, five paths | 141 bytes, four paths |
+| Display engine info | 4.2 | 56 bytes at `0xa28c` | Identical contents at `0xa26c` |
+
+The firmware-info fields record boot SCLK/MCLK as 20,000 units of 10 kHz and
+scratch-register start as dword index `0x4c`. Integrated-system info records memory
+type code 26 and two UMA channels. These are preserved ROM values, not verified
+runtime clocks, fitted memory, or initialized register contents. Platform firmware
+may adjust data at runtime; those changes have not been observed here.
+
+The differing display-path arrays are concrete evidence that the two bundled ROMs
+must not be treated as interchangeable board topologies. PCI identity remains
+unselected. The next graphics work must trace these tables through the original
+driver's probe and initialization path, then implement the corresponding hardware.
+Parsing these tables does not execute ATOM commands, initialize a GPU, or establish
+a functioning framebuffer. Unit tests cover malformed offsets/revisions, truncated
+path arrays, preserved input hashes, and both original table inventories.
+
+The pinned [amdgpu_get_bios implementation](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c)
+tries ATRM, ACPI VFCT, the VRAM BAR, ROM BAR, ASIC ROM access, disabled-ROM
+access, then platform BIOS. Its VRAM helper copies 256 KiB from BAR0's start
+and validates the ATOM image; an APU is not excluded by its discrete-card
+needs-post check. A zero-length BAR0 resource rejects that path. This order
+must inform BIOS placement and BAR modeling rather than assuming an option-ROM
+BAR is the only input. The same source's SOC15 ROM-register helper explicitly
+declines APUs because their VBIOS is part of system firmware.
+
+The pinned [ATOM firmware helper](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_atomfirmware.c)
+loads its scratch-register base from the firmware-info field decoded above.
+These source paths identify concrete future device contracts; they have not
+yet been observed executing against a virtual AMD GPU.
