@@ -345,6 +345,94 @@ and normal userspace startup; separate existing tests establish those without
 GPU attachment. The next probe step needs an evidence-backed revision/register
 profile and subsequent hardware semantics, not a guessed read value to advance.
 
+## Revision-strap evidence follow-up (2026-11-18)
+
+AMD's published upstream change
+[`7e4545d372b560df10fa47281ef0783a479ce435`](https://lists.openwall.net/linux-kernel/2019/03/12/920)
+establishes that Raven2 internal revision IDs start at `0x8`; the corresponding
+external revision starts at `0x81`, using internal revision plus `0x79`.
+This is a family-level mapping, not a Gumboz register dump.
+
+The matching kernel's
+[NBIO reader](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/nbio_v7_0.c)
+extracts internal revision using mask `0x0f000000`, shifted by 24. Its
+[SOC15 initialization](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/soc15.c)
+sets the Raven2 flag for internal revisions at least eight and applies that
+external-revision mapping. Other branches use Picasso revision plus `0x41`,
+Raven revision one plus `0x20`, or revision plus one. These values must not be
+confused with the PCI configuration-space revision byte or a coreboot ROM suffix.
+
+The matching generated
+[NBIO field definitions](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_sh_mask.h)
+describe the complete register:
+
+| Bits | STRAP0 field |
+| --- | --- |
+| 15:0 | Device ID |
+| 19:16 | Major revision |
+| 23:20 | Minor revision |
+| 27:24 | Internal ATI revision |
+| 28 | Function enable |
+| 29 | Legacy device type enable |
+| 30 | D1 support |
+| 31 | D2 support |
+
+The generated
+[default header](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_default.h)
+contains `0x300015dd`. It does not establish the strapped/fused value on Gumboz,
+and its device-ID field differs from the experimental PCI device's `0x15d8`.
+Neither that constant nor a composite made from an assumed Raven2 revision is
+accepted as board evidence. The related Vilboz360 PCI revision previously recorded
+also does not supply this register's internal revision or remaining fields.
+
+Result: the published evidence explains the reader and revision mapping but does
+not resolve a coherent Gumboz STRAP0 value. `strap_known` remains false. No device
+behavior, guest binary, boot argument, ROM selection, or success condition changed
+as a result of this research.
+
+## GFX9 depth-zero GART translation component
+
+`vmm/src/amd_gpu_gart.c` implements the flat-table address translation used by
+the non-XGMI path in the matching kernel's
+[gmc_v9_0_gart_init](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/gmc_v9_0.c).
+That path selects depth zero, block size zero and eight bytes per GPU page.
+The table producer
+[amdgpu_gmc_set_pte_pde](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_gmc.c)
+writes a little-endian entry containing the address masked by
+`0x0000fffffffff000`, combined with flags defined in
+[amdgpu_vm.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h).
+
+Downloaded source SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| amdgpu_vm.h | `fbcc825ed0d3357605b9162083a99a44abf414859e95fab807d077211fccd012` |
+| amdgpu_gmc.c | `dd1830b366251c5f62a9857400992473fbdbcbacc33be6400368f927e804404b` |
+| gmc_v9_0.c | `d5f59b20bc8e79cdf3b26f8bb4e2fadbd60f56605b23cbc8d7e532035c3f6751` |
+
+The caller supplies the aperture and physical table base; the component reads
+the actual eight entry bytes through a callback and translates within one 4 KiB
+page. It enforces valid/read/write/execute permissions and returns system/local,
+snoop and GFX9 memory-type attributes to the eventual memory executor. A failed
+translation preserves the caller's output. Unaligned configuration, address
+overflow, cross-page requests and unreadable entries reject explicitly.
+Encryption, fragments, PRT, translate-further and other unimplemented entry bits
+also reject; diagnostics are host statuses, not fabricated GPU fault registers.
+
+This component is not yet connected to guest MMIO or a command engine. It does
+not implement memory transfers, cache coherence, a TLB/invalidation protocol,
+multi-level GPUVM, interrupts or completion fences. It rereads table memory for
+each request. Returning cache attributes does not establish their execution
+semantics. The runtime strap boundary remains unchanged. These limitations must
+be resolved at integration rather than bypassed by treating translation success
+as successful GPU execution.
+
+`test_amd_gpu_gart.c`, included in the native Windows suite, uses literal
+little-endian entries in a real byte buffer. It checks remapping after table
+mutation, distinct system/local mappings, upper physical-address bits, all three
+permissions, end-of-page access, unchanged output on rejection, and invalid
+configuration without table reads.
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and

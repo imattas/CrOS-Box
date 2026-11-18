@@ -32,6 +32,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU NBIO memory test build failed' }
     & ./build/test-amd-gpu-nbio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU NBIO memory tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_gart.c src/amd_gpu_gart.c -o build/test-amd-gpu-gart.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU GART test build failed' }
+    & ./build/test-amd-gpu-gart.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU GART translation tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_pci_memory_bar.c src/pci_memory_bar.c -o build/test-pci-memory-bar.exe
     if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR test build failed' }
     & ./build/test-pci-memory-bar.exe

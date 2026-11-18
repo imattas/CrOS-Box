@@ -15,7 +15,14 @@ demonstrates an original firmware stage transition or integrated Verified Boot.
 `python vmm/tools/probe_installed_services.py` completed successfully using the
 recorded installed boot configuration and persistent TPM. The serial command
 completion marker is present. Chrome still reports `Failed to open primary
-graphics device.` No GPU model was added during this investigation.
+graphics device.` This baseline boots without the experimental GPU.
+
+The subsequent opt-in `--gpu-probe` attaches a partial AMD PCI device. Google's
+original driver enters Raven initialization and maps BAR5, then stops explicitly
+at the unresolved NBIO strap read at `0xD10034BC`, before root mounting. It has
+not registered a usable DRM device. See the [probe evidence](graphics-discovery.md)
+and `test_gpu_probe_guest.py`; the successful serial-login baseline and this
+early GPU-probe run are separate observations.
 
 Evidence: `logs/installed-service-probe-command.json` and
 `logs/installed-service-probe.log`. These are mutable run artifacts; the existing
@@ -31,7 +38,7 @@ driver nor a usable primary-rendering fallback through udl/evdi. A generic
 framebuffer alone does not satisfy this target. GPU passthrough is not an
 implemented or verified capability of this WHP backend.
 
-Before exposing a GPU, establish one coherent PCI identity, revision, SoC register
+Before promoting the diagnostic GPU to a supported profile, establish one coherent PCI identity, revision, SoC register
 profile and ROM/display topology. The two bundled ROMs are not proof of which GPU
 the selected Gumboz SKU contains. Preserve `selected_board_gpu` as unset until
 published evidence supports that pairing. Do not use a conveniently chosen
