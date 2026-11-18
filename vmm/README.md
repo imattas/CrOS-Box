@@ -14,6 +14,10 @@ there is no working desktop yet. Without TPM attachment, startup still reboots.
 The observed reset request now recreates virtual hardware and repeats the
 diagnostic direct boot within the same time limit; persistent VM state survives.
 See [reset lifecycle](../docs/reset-lifecycle.md) for its scope and tests.
+The original installer has also completed on a separate freshly created disk;
+its original installed kernel/root reach serial login with newly created and then
+reused software TPM state. See [fresh installation evidence](../docs/fresh-installation.md).
+This does not yet demonstrate firmware-selected boot or a graphical desktop.
 Both installed kernel partitions and both root partitions match their original
 recovery-image source partitions byte-for-byte. This is a diagnostic direct boot;
 the original post-install retry now succeeds and enables KERN-A in GPT, but normal

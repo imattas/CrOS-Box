@@ -46,5 +46,6 @@ Evidence files:
 This completes the previously failed post-install stage on the preserved target.
 It does not establish a fresh end-to-end installer run, real firmware execution,
 kernel signature enforcement, GSC firmware compatibility, or a working desktop.
-The original `install_guest.py` runner still lacks a flash attachment and should
-not yet be described as a complete reproducible installation path.
+The subsequent [fresh installation experiment](fresh-installation.md) adds the
+read-only flash attachment and completes the original installer on a new target.
+Its first and repeat boots are still diagnostic direct kernel boots.

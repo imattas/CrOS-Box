@@ -10,6 +10,7 @@ from pathlib import Path
 import struct
 import uuid
 import zlib
+from output_paths import validate_outputs
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
@@ -83,7 +84,8 @@ def partition_hash(f, part):
         h.update(data); remaining -= len(data)
     return h.hexdigest()
 
-def inspect(disk):
+def inspect(disk, output=ROOT/'images/installed-kern-a-vmlinuz', report_path=ROOT/'logs/installed-boot-inputs.json'):
+    validate_outputs([output, report_path], [disk, SOURCE])
     with disk.open('rb') as f, SOURCE.open('rb') as source:
         size = disk.stat().st_size
         parts = gpt(f, size, 1)
@@ -106,7 +108,6 @@ def inspect(disk):
         if 'root=/dev/dm-0' not in config or 'verity' not in config or 'init=/sbin/init' not in config:
             raise ValueError('Expected stock dm-verity boot configuration missing')
         command = config.replace('%U', part['guid']) + ' console=ttyS0,115200 nokaslr noapic pci=conf1'
-        output = ROOT / 'images/installed-kern-a-vmlinuz'
         output.write_bytes(kernel)
         report = {'disk': str(disk.resolve()), 'gpt_crc_valid_both_copies': True,
                   'partitions': parts, 'comparisons': comparisons,
@@ -115,7 +116,7 @@ def inspect(disk):
                   'original_kernel_config': config, 'boot_arguments': command,
                   'warning': 'Diagnostic direct boot only. No signature enforcement or GPT slot selection.'}
         (ROOT / 'logs').mkdir(exist_ok=True)
-        (ROOT / 'logs/installed-boot-inputs.json').write_text(json.dumps(report, indent=2) + '\n')
+        report_path.write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps(comparisons, indent=2))
         if not all(item['matches'] for item in comparisons.values()):
             raise ValueError('Installed kernel/root partitions differ from original Google sources')
@@ -123,4 +124,7 @@ def inspect(disk):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--disk', type=Path, default=ROOT / 'images/cros-box-installed.img')
-    inspect(parser.parse_args().disk)
+    parser.add_argument('--kernel-output', type=Path, default=ROOT/'images/installed-kern-a-vmlinuz')
+    parser.add_argument('--report', type=Path, default=ROOT/'logs/installed-boot-inputs.json')
+    args = parser.parse_args()
+    inspect(args.disk, args.kernel_output, args.report)

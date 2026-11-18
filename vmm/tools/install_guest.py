@@ -4,22 +4,36 @@ The named target image WILL be repartitioned. The source stays read-only. This
 tool only attaches regular image files through CrOS-Box; no host disks are used.
 """
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
 import time
+from output_paths import validate_outputs
 
 ROOT = Path(__file__).resolve().parents[2]
 
-def install(target: Path, seconds: int):
+def command(target: Path, seconds: int):
     target = target.resolve(strict=True)
-    log = ROOT / 'logs/cros-box-install.log'
-    log.parent.mkdir(exist_ok=True)
-    args = [str(ROOT/'vmm/build/cros-box.exe'), '--kernel', str(ROOT/'images/stock-recovery-vmlinuz'),
+    if not target.is_file(): raise ValueError('Target must be an existing image file')
+    flash = (ROOT/'images/gumboz-stock-ap.bin').resolve(strict=True)
+    recovery = ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
+    if target.samefile(flash) or target.samefile(recovery):
+        raise ValueError('Target aliases a preserved source image')
+    return [str(ROOT/'vmm/build/cros-box.exe'), '--kernel', str(ROOT/'images/stock-recovery-vmlinuz'),
             '--disk', str(ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
+            '--flash-readonly', str(flash),
             '--target', str(target), '--nvram', str(target.with_suffix(target.suffix + '.nvram')), '--append',
             'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1',
             '--serial-stdin', '--run-seconds', str(seconds)]
+def install(target: Path, seconds: int, prefix: Path = ROOT/'logs/cros-box-install'):
+    target = target.resolve(strict=True)
+    args = command(target, seconds)
+    log = Path(str(prefix)+'.log')
+    outputs = [log, Path(str(prefix)+'-command.json'), Path(str(prefix)+'-commands.sh')]
+    protected = [args[args.index(option)+1] for option in ('--kernel','--disk','--target','--nvram','--flash-readonly')]
+    validate_outputs(outputs, protected)
+    log.parent.mkdir(parents=True, exist_ok=True)
     script = b'''mount -t sysfs sysfs /sys
 mount -t proc proc /proc
 mount -t devtmpfs devtmpfs /dev
@@ -37,6 +51,8 @@ chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes --target_bios se
 status=$?; sync; echo CROSBOX_INSTALL_RESULT=$status
 '''
     print(f'Installing to virtual image {target}; log: {log}', flush=True)
+    Path(str(prefix)+'-command.json').write_text(json.dumps(args, indent=2)+'\n')
+    Path(str(prefix)+'-commands.sh').write_bytes(script)
     with log.open('wb') as output:
         process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=output, stderr=output)
         try:
@@ -70,7 +86,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', required=True, type=Path)
     parser.add_argument('--seconds', type=int, default=1800)
+    parser.add_argument('--log-prefix', type=Path, default=ROOT/'logs/cros-box-install')
     args = parser.parse_args()
     if not 30 <= args.seconds <= 86400:
         parser.error('--seconds must be between 30 and 86400')
-    raise SystemExit(install(args.target, args.seconds))
+    raise SystemExit(install(args.target, args.seconds, args.log_prefix))
