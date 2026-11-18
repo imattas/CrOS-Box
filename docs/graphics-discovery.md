@@ -433,6 +433,57 @@ mutation, distinct system/local mappings, upper physical-address bits, all three
 permissions, end-of-page access, unchanged output on rejection, and invalid
 configuration without table reads.
 
+## SDMA memory-packet execution component
+
+`vmm/src/amd_sdma.c` executes a deliberately limited synchronous packet stream,
+using the original matching driver's
+[sdma_v4_0.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/sdma_v4_0.c)
+emitters and AMD's
+[vega10_sdma_pkt_open.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/vega10_sdma_pkt_open.h).
+
+| Operation | Supported packet contract |
+| --- | --- |
+| COPY_LINEAR, opcode 1 | Seven dwords; byte count minus one, up to 4 MiB; zero endian-swap/options; 64-bit source and destination |
+| WRITE_LINEAR, opcode 2 | Four header dwords, then count-plus-one data dwords; aligned destination; zero options |
+| FENCE, opcode 5 | Four dwords; aligned destination and an actual little-endian 32-bit memory write |
+
+These layouts are evidenced by `sdma_v4_0_emit_copy_buffer`,
+`sdma_v4_0_ring_test_ring`, and `sdma_v4_0_ring_emit_fence`. The original driver
+emits a separate TRAP packet after fences; TRAP is unsupported here, rather than
+silently acknowledging an interrupt. Encrypted, swapped, broadcast and other
+packet forms also stop explicitly. Virtual-address overlap in copies rejects;
+physical aliases and MMIO destinations are outside the backend contract.
+
+Packets execute in order through synchronous GPU-address-space read/write
+callbacks. Transfers split at 4 KiB boundaries so the backend can enforce page
+translation and permissions. Copies snapshot their source before writing the
+destination. A memory failure retains writes already performed, reports only
+fully executed packets as consumed, and latches a host stop. Later calls cannot
+execute a subsequent fence after that failure. No fabricated completion value
+is returned in place of a write. This functional ordering does not specify the
+hardware's bus transaction granularity or exact partial-fault side effects.
+
+This is not yet attached to the WHP GPU. Ring fetching, pointers, doorbells,
+VMID selection, microcode, GPU fault registers, interrupts and cache/coherence
+semantics remain unimplemented. The stop latch is a host diagnostic, not a
+claim about hardware fault recovery or reset. The caller must supply immutable
+packet bytes separate from DMA memory and enforce the memory backend contract.
+
+`test_amd_sdma.c` runs packets through the existing GART translator and real
+byte-buffer page tables/data. It covers cross-page copies and writes, little-endian
+fence data, permission faults before and during a copy, preserved prior writes,
+blocked later fences, truncated input, invalid options, overlapping copies and
+address overflow. It is part of `vmm/build-windows.ps1` and the full Windows suite.
+The test backend only accepts local, unsnooped memory type zero and does not
+claim to execute cache attributes or model a physical board's memory topology.
+
+Source SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| sdma_v4_0.c | `26fabc51a9925945dfa2332888b81dd59046b144b4433cabb9c2319c6dd5d7a9` |
+| vega10_sdma_pkt_open.h | `67b76881b8dac15c02e073f6a9a7d8970ce9a5a03c52949d46198dbb06a24168` |
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
