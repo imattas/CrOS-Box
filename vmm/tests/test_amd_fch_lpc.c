@@ -24,6 +24,12 @@ int main(void) {
     uint32_t control=1;assert(!amd_fch_lpc_mmio_write(&d,0xfed80304,&control,4)); /* BIOSRAM absent. */
     control=2;assert(!amd_fch_lpc_mmio_write(&d,0xfed80305,&control,2));
     assert(!amd_fch_lpc_mmio_read(&d,0xfed80304,&value,3));
+    struct amd_fch_lpc preserved=d;
+    control=3;assert(!amd_fch_lpc_mmio_write(&d,0xfed80304,&control,1));
+    assert(!memcmp(&d,&preserved,sizeof d));
+    uint16_t half=2;assert(amd_fch_lpc_mmio_write(&d,0xfed80304,&half,2));
+    byte=2;assert(amd_fch_lpc_mmio_write(&d,0xfed80304,&byte,1));
+    assert(d.acpi_mmio_decode==2);
     control=0;assert(amd_fch_lpc_mmio_write(&d,0xfed80304,&control,4));
     value=99;assert(!amd_fch_lpc_mmio_read(&d,0xfed80304,&value,4) && value==99);
     assert(!amd_fch_lpc_mmio_read(&d,0xfed803ec,&byte,1));

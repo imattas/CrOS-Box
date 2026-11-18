@@ -6,6 +6,7 @@
 #include "amd_lapic.h"
 #include "amd_fch_lpc.h"
 #include "amd_spi.h"
+#include "amd_smbus.h"
 #include "spi_nor.h"
 #include "firmware_rom.h"
 /* Single CPU diagnostic platform. Internal S3 save storage models the state
@@ -21,6 +22,7 @@ struct firmware_platform {
     struct amd_lapic lapic;
     struct amd_fch_lpc lpc;
     struct amd_spi spi;
+    struct amd_smbus smbus;
     struct spi_nor nor;
     struct firmware_rom rom;
     bool spi_touched;

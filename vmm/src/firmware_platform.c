@@ -2,6 +2,18 @@
 #include "amd_pstate.h"
 #include <string.h>
 
+static bool configure_pm_decode(void *context,uint32_t value) {
+    struct firmware_platform *p=context;
+    /* Reset, legacy IO, clocking and other PM00 functions need real backends. */
+    return !p->paused && !(value&~UINT32_C(0xff10));
+}
+static bool smbus_mmio(uint32_t address) {
+    return address>=0xfed80900 && address<0xfed80b00;
+}
+static bool smbus_io(const struct firmware_platform *p,uint16_t port) {
+    uint32_t base=p->lpc.pm_decode&0xff00;
+    return (p->lpc.pm_decode&0x10) && port>=base && port-base<0x40;
+}
 static bool spi_contains(const struct firmware_platform *p,uint32_t address) {
     uint32_t base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
     return p->nor.bytes && base && address>=base && address-base<256;
@@ -34,6 +46,11 @@ static bool configure_spi(void *context,uint32_t value) {
 static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_platform *p=context;
     if(address>=0xfed80000 && address<0xfed90000 && !(p->lpc.acpi_mmio_decode&2))return false;
+    if(smbus_mmio(address)) {
+        uint32_t value;
+        if(!bytes || size!=1 || !amd_smbus_read(&p->smbus,address<0xfed80a00,address&255,1,&value))return false;
+        *(uint8_t *)bytes=(uint8_t)value;return true;
+    }
     if(spi_contains(p,address)) {
         uint64_t value;
         if(!bytes || size>8 || !amd_spi_read(&p->spi,address-(p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK),(unsigned)size,&value))return false;
@@ -48,6 +65,9 @@ static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
 static bool mmio_write(void *context,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
     if(address>=0xfed80000 && address<0xfed90000 && !(p->lpc.acpi_mmio_decode&2))return false;
+    if(smbus_mmio(address)) {
+        return bytes && size==1 && amd_smbus_write(&p->smbus,address<0xfed80a00,address&255,1,*(const uint8_t *)bytes);
+    }
     if(spi_contains(p,address)) {
         if(!bytes || size>8)return false;
         uint64_t value=0;for(size_t i=0;i<size;i++)value|=(uint64_t)((const uint8_t *)bytes)[i]<<(8*i);
@@ -75,7 +95,7 @@ static bool rom_enabled(void *context) {
 static bool sleep_request(void *context,unsigned type) {
     struct firmware_platform *p=context;
     if(type!=3 || p->paused || !amd_lapic_resume_ready(&p->lapic) ||
-       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched || !firmware_resume_suspend(&p->resume))return false;
+       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched || p->smbus.touched || !firmware_resume_suspend(&p->resume))return false;
     p->paused=true;return true;
 }
 bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size,uint32_t base) {
@@ -87,6 +107,8 @@ bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size
     amd_mmconf_init(&p->mmconf);
     amd_lapic_init(&p->lapic,0,true);
     amd_fch_lpc_init(&p->lpc);
+    amd_smbus_init(&p->smbus);
+    p->lpc.pm_context=p;p->lpc.configure_pm_decode=configure_pm_decode;
     p->mmconf.context=&p->lpc;p->mmconf.read=amd_fch_lpc_config_read;p->mmconf.write=amd_fch_lpc_config_write;
     p->pm.context=p;p->pm.sleep_request=sleep_request;
     p->memory.mmio_context=p;p->memory.mmio_read=mmio_read;p->memory.mmio_write=mmio_write;
@@ -124,10 +146,12 @@ static bool load_fence(void *context) {
 }
 static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
     struct firmware_platform *p=context;
+    if(!p->paused && smbus_io(p,port))return amd_smbus_read(&p->smbus,(port&0x20)!=0,port&0x1f,width,value);
     return !p->paused && amd_fch_lpc_in(&p->lpc,port,width,value);
 }
 static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
     struct firmware_platform *p=context;
+    if(!p->paused && smbus_io(p,port))return amd_smbus_write(&p->smbus,(port&0x20)!=0,port&0x1f,width,value);
     return !p->paused && amd_fch_lpc_out(&p->lpc,port,width,value);
 }
 bool firmware_platform_rdmsr(void *context,uint32_t index,uint64_t *value) {
@@ -170,7 +194,7 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
      * writes reject; the interpreter still cannot deliver the hardware fault.
      * Capture precedes WRMSR's IP commit, but replaces the saved IP with entry. */
     if(index==0xc00110e0) {
-        if(!amd_lapic_resume_ready(&p->lapic) || !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched)return false;
+        if(!amd_lapic_resume_ready(&p->lapic) || !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched || p->smbus.touched)return false;
         if(!firmware_resume_capture(&p->resume,&p->cpu,&p->memory,value))return false;
         p->saved_mmconf=p->mmconf.value;p->saved_apic_bar=p->lapic.bar;p->saved_pm_index=p->lpc.pm_index;return true;
     }
@@ -187,7 +211,7 @@ enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const stru
 }
 bool firmware_platform_wake(struct firmware_platform *p) {
     if(!p->paused || p->pm.sleep_type!=3 || !p->resume.suspended || !amd_lapic_resume_ready(&p->lapic) ||
-       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched)return false;
+       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched || p->smbus.touched)return false;
     if(!firmware_resume_restore(&p->resume))return false;
     p->mmconf.value=p->saved_mmconf;
     p->lapic.bar=p->saved_apic_bar;

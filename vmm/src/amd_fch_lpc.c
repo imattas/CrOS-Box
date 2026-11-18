@@ -12,6 +12,10 @@ static bool pm04_span(unsigned index,unsigned size) {
 }
 static bool pm_read(const struct amd_fch_lpc *d,unsigned index,unsigned size,uint32_t *value) {
     if(!value)return false;
+    if(index<4 && pm04_span(index+4,size) && d->configure_pm_decode) {
+        uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
+        *value=(d->pm_decode>>(index*8))&mask;return true;
+    }
     if(pm04_span(index,size)) {
         uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
         *value=(d->acpi_mmio_decode>>((index-4)*8))&mask;return true;
@@ -20,6 +24,13 @@ static bool pm_read(const struct amd_fch_lpc *d,unsigned index,unsigned size,uin
     *value=d->lpc_enable;return true;
 }
 static bool pm_write(struct amd_fch_lpc *d,unsigned index,unsigned size,uint32_t value) {
+    if(index<4 && pm04_span(index+4,size) && d->configure_pm_decode) {
+        unsigned shift=index*8;uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
+        if(value&~mask)return false;
+        uint32_t next=(d->pm_decode&~(mask<<shift))|(value<<shift);
+        if(!d->configure_pm_decode(d->pm_context,next))return false;
+        d->pm_decode=next;return true;
+    }
     if(pm04_span(index,size)) {
         unsigned shift=(index-4)*8;uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
         if(value&~mask)return false;
@@ -97,5 +108,5 @@ bool amd_fch_lpc_config_write(void *ctx,unsigned bus,unsigned dev,unsigned fn,un
     return true;
 }
 bool amd_fch_lpc_resume_ready(const struct amd_fch_lpc *d) {
-    return !d->lpc_enable && !d->decode && !d->spi_bar && !d->prefetch && d->acpi_mmio_decode==2 && d->rom_range2==UINT32_C(0xffffff00);
+    return !d->pm_decode && !d->lpc_enable && !d->decode && !d->spi_bar && !d->prefetch && d->acpi_mmio_decode==2 && d->rom_range2==UINT32_C(0xffffff00);
 }

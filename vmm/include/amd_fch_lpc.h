@@ -9,6 +9,9 @@
 struct amd_fch_lpc {
     uint8_t pm_index,lpc_enable;
     uint32_t acpi_mmio_decode;
+    uint32_t pm_decode;
+    void *pm_context;
+    bool (*configure_pm_decode)(void *,uint32_t);
     uint32_t decode;
     uint32_t spi_bar;
     uint32_t rom_range2; /* D14F3x6C start/end in 64KiB units. */

@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 1316 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 1326 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -50,8 +50,8 @@ then reads APIC base `0x1b` as `0xfee00100` and tests its bootstrap-core bit.
 It executes LFENCE/RDTSC and carry/borrow arithmetic, enables the LPC controller
 through indexed PM register EC, and clears the LPC decode registers through
 MMCONF. It sets SPI MMIO base FEC10000, enables chip select 0 and host/USB
-prefetch, and programs the SPI mode/speed registers. It completes the indexed PM04 decode sequence, then stops at
-`0x020351c6`, bytes `8b 02 30`, reading the unmodeled PM00 register at `0xfed80300`.
+prefetch, and programs the SPI mode/speed registers. It completes the indexed PM04 decode sequence, then configures SMBus and clears its status. It stops at
+`0x020351e9`, bytes `c6 40 01`, writing unmodeled ASF offset01 at `0xfed80901`.
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
 writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
@@ -461,7 +461,7 @@ This diagnostic post-DRAM entry selects LPC disabled, represented decode/range r
 
 The MMCONF endpoint is PCI 00:14.3. Register 48 bit21 routes port80 only when PMxEC bit0 also enables the controller and an endpoint is attached. Both bits therefore affect actual transaction delivery. Registers 44, 4C, 60 and 90 represent disabled decodes/ranges and currently accept only zero; nonzero configuration, unsupported activation bits, unknown PCI registers and unsupported widths reject. Read/write subword lanes share the same decode word. There is no invented full PCI identity, generic zero-filled configuration space, LPC bus timing, DMA, A20 input or AB-bypass model.
 
-The unmodified firmware enables LPC, then clears offsets 44, 48, 4C, 60 and 90 as observed in both cold and host-triggered resume traces. It next programs SPI base A0 and enables chip select 0; it then completes PM04 and reaches an unsupported PM00 MMIO read. The original firmware has not yet enabled port80 decode; delivery gating is covered by device tests, not claimed from this firmware trace.
+The unmodified firmware enables LPC, then clears offsets 44, 48, 4C, 60 and 90 as observed in both cold and host-triggered resume traces. It next programs SPI base A0 and enables chip select 0; it then completes PM04 and reaches SMBus initialization and an unsupported ASF01 write. The original firmware has not yet enabled port80 decode; delivery gating is covered by device tests, not claimed from this firmware trace.
 
 The existing S3 test remains an early CPU snapshot contract: capture/sleep/wake reject while controller or decode state is active. The PM index latch is captured and restored. Full chipset suspend/retention is not implemented. The WHP adapter has not yet been migrated to this module; its narrower flash-probe behavior remains separate and is still regression-tested.
 
@@ -475,7 +475,7 @@ ROM access additionally requires D14F3x48 bit4 and range2 at x6C/x6E, matching t
 
 The immutable ROM read path accepts UC or WP memory types, honors decode/range bounds and rejects paging, DRAM routing, cached aliases and writes. WP reads do not allocate modeled cache lines: with immutable backing they return identical data, but CPU cache occupancy and physical timing are not reproduced. Functional controller read-ahead is described below. Mutable flash would require a separate cache-coherence design before being enabled here. SPI command reads return actual backing bytes; attempted program/erase operations report controller errors and cannot modify the original image.
 
-Tests verify real SPI transactions across relocation, readonly erase failure, ROM range gates, UC/WP reads and instruction fetch, and collision checks. The original bootblock has only configured SPI so far: its stop state records zero SPI commands and no guest ROM fetch is claimed. It now executes the prefetch setup and SPI mode register writes, completes PM04, then stops at an unmodeled PM00 MMIO read. S3 capture/sleep/wake reject changed SPI state and noninitial ROM configuration; no full device suspend support is claimed.
+Tests verify real SPI transactions across relocation, readonly erase failure, ROM range gates, UC/WP reads and instruction fetch, and collision checks. The original bootblock has only configured SPI so far: its stop state records zero SPI commands and no guest ROM fetch is claimed. It now executes the prefetch setup and SPI mode register writes, completes PM04, then enters SMBus initialization (details below). S3 capture/sleep/wake reject changed SPI state and noninitial ROM configuration; no full device suspend support is claimed.
 
 ## Host/USB prefetch controls and subsequent SPI setup
 
@@ -502,11 +502,44 @@ already accessible. It is not evidence of physical reset or PSP initialization.
 The limited S3 contract requires this initial decode state; tests reject capture
 with decoding disabled and retain the existing early capture/wake coverage.
 
-The unmodified bootblock completes its full PM04 read/modify/write and reaches
-PM00 at FED80300 after 1316 cold steps or 1822 host-triggered S3 steps. Both
-stop at IP020351C6 with result2 (unmodeled memory access). The pinned
+At the earlier PM04 checkpoint, the unmodified bootblock completed its full
+PM04 read/modify/write and reached PM00 at FED80300 after 1316 cold steps or
+1822 host-triggered S3 steps, stopping at IP020351C6 with result2. The pinned
 [SMBus initializer](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/smbus/smbus_early_fch.c)
 first reads PM00 to configure SMBus/ASF I/O decode, then programs timing and
-clears host/slave status. These controls and controller behavior remain unmodeled.
+clears host/slave status. The implemented subset and current stop are described below.
 The JSON evidence records acpi_mmio_decode=00000002. The bootblock has not
 completed, and there is still no original firmware-to-kernel handoff.
+
+
+## PM00 and SMBus/ASF initialization
+
+PM00 bits15:8 and bit4 now map the SMBus and ASF I/O windows (base and
+base+20h). Indexed and MMIO PM00 accesses share state; unsupported PM00
+controls reject atomically. CF9 reset and legacy I/O enable remain unsupported.
+The fixed MMIO banks at FED80A00 (SMBus) and FED80900 (ASF) use PM04 gating
+independently of I/O decode. Changing the I/O base immediately removes its old
+alias. The controller model is separate from the LPC/PM decode model.
+
+The partial amd_smbus model implements byte status reads, host W1C flags with
+busy preserved, SMBus slave W1C flags, SlaveInit returning its represented
+receive state to idle, and a nonzero timing divisor. ASF host status has a
+separate mask including LastByte; ASF01 is deliberately unsupported. Reserved
+status bits ignore writes; unimplemented registers and transfer commands reject.
+No transactions, slave devices, interrupts or physical timing are claimed.
+Idle status, PM00=0 and timing=B0 are declared diagnostic entry values, not
+captured Picasso reset state. Any controller write blocks the limited S3 path.
+
+The pinned initializer and header establish the accessed offsets. Common FCH
+semantics are corroborated by [AMD55072](https://www.amd.com/content/dam/amd/en/documents/archived-tech-docs/programmer-references/55072_AMD_Family_15h_Models_70h-7Fh_BKDG.pdf),
+sections 3.26.6.2/3.26.6.3 and PMx00: independent address decoding, W1C status,
+and the 66MHz/(4*divisor) timing relationship. This older-family document does
+not prove every Picasso field. In particular its ASF register list has no
+ASF01 definition, despite the pinned initializer writing it; that discrepancy
+must be resolved before accepting the access.
+
+Original cold/resume execution now stops at IP020351E9 after 1326/1832 steps,
+result2, on that ASF01 byte write. Accepted writes recorded in both tests are
+PM00=B10, timing=29h, SMBus host status=FF, slave status=1F, ASF host status=FF.
+The firmware and AP hashes remain unchanged. Completing these initialization
+writes is not a completed SMBus controller, bootblock or firmware handoff.
