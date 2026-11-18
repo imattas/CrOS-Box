@@ -24,6 +24,9 @@ struct x86_fw_bus {
     bool (*write)(void *,uint32_t,const void *,size_t);
     /* Results in EAX, EBX, ECX, EDX order. False stops an unmodeled leaf. */
     bool (*cpuid)(void *,uint32_t,uint32_t,uint32_t[4]);
+    bool (*rdmsr)(void *,uint32_t,uint64_t *);
+    /* Rejected writes must leave backend state unchanged. */
+    bool (*wrmsr)(void *,uint32_t,uint64_t);
 };
 void x86_fw_reset(struct x86_fw_cpu *,uint32_t cs_base);
 /* Partial instruction interpreter. Failure leaves CPU state unchanged.

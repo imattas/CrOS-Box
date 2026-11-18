@@ -5,6 +5,46 @@
 static uint8_t memory[65536];
 static unsigned posts;
 static bool read_memory(void *,uint32_t,void *,size_t);
+static bool rdmsr(void *ctx,uint32_t index,uint64_t *value) {
+    *value=*(uint64_t *)ctx;return index==0x250;
+}
+static bool wrmsr(void *ctx,uint32_t index,uint64_t value) {
+    if(index!=0x250)return false;*(uint64_t *)ctx=value;return true;
+}
+static void msr_tests(void) {
+    uint64_t state=UINT64_C(0xfedcba9876543210);
+    struct x86_fw_bus bus={.context=&state,.read=read_memory,.rdmsr=rdmsr,.wrmsr=wrmsr};
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[1]=0x250;s.flags=0x8d7;s.seg[X86_CS].limit=1;
+    memory[0]=0x0f;memory[1]=0x32;
+    assert(x86_fw_step(&s,&bus)==X86_FW_OK && s.r[0]==0x76543210 && s.r[2]==0xfedcba98 && s.ip==2);
+    assert(s.flags==0x8d7 && s.r[1]==0x250);
+    s.ip=0;s.r[0]=0x12345678;s.r[2]=0x9abcdef0;memory[1]=0x30;
+    assert(x86_fw_step(&s,&bus)==X86_FW_OK && state==UINT64_C(0x9abcdef012345678));
+    for(unsigned read=0;read<2;read++)for(unsigned absent=0;absent<2;absent++) {
+        s.ip=0;s.r[1]=0x251;memory[1]=read?0x32:0x30;
+        bus.rdmsr=absent?NULL:rdmsr;bus.wrmsr=absent?NULL:wrmsr;
+        struct x86_fw_cpu before=s;
+        assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+        assert(state==UINT64_C(0x9abcdef012345678));
+    }
+}
+static void immediate_store_tests(const struct x86_fw_bus *bus) {
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.r[3]=0x100;s.flags=0x8d7;
+    const uint8_t bytes[]={0xc7,0x43,8,0x78,0x56,0x34,0x12};memcpy(memory,bytes,sizeof bytes);
+    memset(memory+0x108,0xa5,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.ip==7 && s.flags==0x8d7);
+    assert(!memcmp(memory+0x108,bytes+3,4));
+    s.ip=0;s.seg[X86_DS].limit=0x10a;struct x86_fw_cpu before=s;memset(memory+0x108,0xa5,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s) && memory[0x108]==0xa5);
+    s.seg[X86_DS].limit=0xffff;s.ip=0;memory[1]=0x4b;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    s.ip=0;memory[0]=0xc6;memory[1]=0xc4;memory[2]=0x80;s.r[0]=0x12345678;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==0x12348078);
+    s.ip=0;memory[0]=0x66;memory[1]=0xc7;memory[2]=0xc0;memory[3]=0x34;memory[4]=0x12;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==0x12341234);
+    s.ip=0;memcpy(memory,bytes,sizeof bytes);s.r[3]=sizeof memory;s.seg[X86_DS].limit=UINT32_MAX;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+}
 static bool cpuid(void *ctx,uint32_t leaf,uint32_t subleaf,uint32_t result[4]) {
     (void)ctx;result[0]=0x87654321;result[1]=0x12345678;result[2]=0xabcdef01;result[3]=0xfedcba98;
     return leaf==0x80000008 && subleaf==0x12345678;
@@ -313,5 +353,7 @@ int main(void) {
     cpuid_tests();
     extension_tests(&bus);
     variable_shift_tests(&bus);
+    msr_tests();
+    immediate_store_tests(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

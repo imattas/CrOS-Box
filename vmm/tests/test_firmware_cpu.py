@@ -25,8 +25,10 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'CS=0008 base=00000000 limit=ffffffff db=1',p.stdout)
         self.assertIn(b'CPUID 80000000: 8000001f 68747541 444d4163 69746e65',p.stdout)
         self.assertIn(b'CPUID 80000008: 00003030 00000007 00000000 00000000',p.stdout)
-        self.assertIn(b'after 202 steps IP=020316bd',p.stdout)
-        self.assertIn(b'bytes=0f32c7',p.stdout)
+        self.assertIn(b'RDMSR 000000fe: 0000000000000508',p.stdout)
+        self.assertIn(b'Unmodeled RDMSR index=c001001a',p.stdout)
+        self.assertIn(b'after 212 steps IP=020359e6',p.stdout)
+        self.assertIn(b'bytes=0f32b9',p.stdout)
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()

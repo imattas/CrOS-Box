@@ -2,11 +2,20 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "x86_firmware.h"
+#include "amd_mtrr.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define RAM_SIZE 0x2040000u
 static uint64_t clock_start,clock_frequency;
+static struct amd_mtrr memory_config;
+static bool rdmsr(void *context,uint32_t index,uint64_t *value) {
+    (void)context;
+    if(!amd_mtrr_read(&memory_config,index,value)) {
+        printf("Unmodeled RDMSR index=%08x\n",index);return false;
+    }
+    printf("RDMSR %08x: %016llx\n",index,(unsigned long long)*value);return true;
+}
 /* Partial Family 17h target, AMD OSRR 56255 rev 3.03 pp. 57, 68.
  * Single-thread diagnostic topology, not a claim of a complete physical SKU.
  * Other leaves stop instead of returning invented zero-filled answers. */
@@ -53,7 +62,8 @@ int main(int argc,char **argv) {
     size_t got=fread(ram+0x2030000,1,65536,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(got!=65536 || extra!=EOF || bad){fprintf(stderr,"Bootblock must be exactly 65536 bytes\n");free(ram);return 1;}
     struct x86_fw_cpu s;x86_fw_reset(&s,0x2030000);
-    struct x86_fw_bus bus={.context=ram,.read=read_memory,.out=out,.tsc=timestamp,.write=write_memory,.cpuid=cpuid};
+    amd_mtrr_reset(&memory_config);
+    struct x86_fw_bus bus={.context=ram,.read=read_memory,.out=out,.tsc=timestamp,.write=write_memory,.cpuid=cpuid,.rdmsr=rdmsr};
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     puts("Virtual TSC: 1000000000 ticks/second, elapsed Windows performance-counter time");
     for(unsigned step=0;step<100000;step++) {

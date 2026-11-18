@@ -249,6 +249,23 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(!address32)return X86_FW_UNSUPPORTED;
         uint32_t offset;DO(operand32(&d,modrm,&segment,&offset));set_reg(s,(modrm>>3)&7,width,offset);break;
     }
+    case 0xc6:case 0xc7: {
+        GET(1,modrm);if(modrm&0x38)return X86_FW_UNSUPPORTED;
+        unsigned w=op==0xc6?1:width;uint32_t offset=0,address;
+        if((modrm>>6)!=3) {
+            if(!address32)return X86_FW_UNSUPPORTED;
+            DO(operand32(&d,modrm,&segment,&offset));
+        }
+        GET(w,value);
+        if((modrm>>6)==3)set_reg(s,modrm&7,w,value);
+        else {
+            DO(memory_address(s,segment,offset,w,true,&address));
+            uint8_t bytes[4];for(unsigned i=0;i<w;i++)bytes[i]=(uint8_t)(value>>(8*i));
+            if(!bus->write)return X86_FW_UNSUPPORTED;
+            if(!bus->write(bus->context,address,bytes,w))return X86_FW_MEMORY;
+        }
+        break;
+    }
     case 0x84:case 0x85:
         GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
         {unsigned w=op==0x84?1:width;logic_flags(s,reg(s,modrm&7,w)&reg(s,(modrm>>3)&7,w),w);}
@@ -318,6 +335,17 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     }
     case 0x0f:
         GET(1,op);
+        if(op==0x30 || op==0x32) {
+            uint64_t msr_value;
+            if(op==0x32) {
+                if(!bus->rdmsr || !bus->rdmsr(bus->context,s->r[1],&msr_value))return X86_FW_UNSUPPORTED;
+                s->r[0]=(uint32_t)msr_value;s->r[2]=(uint32_t)(msr_value>>32);
+            } else {
+                msr_value=((uint64_t)s->r[2]<<32)|s->r[0];
+                if(!bus->wrmsr || !bus->wrmsr(bus->context,s->r[1],msr_value))return X86_FW_UNSUPPORTED;
+            }
+            break;
+        }
         if(op==0xa2) {
             uint32_t result[4];
             if(!bus->cpuid || !bus->cpuid(bus->context,s->r[0],s->r[1],result))return X86_FW_UNSUPPORTED;

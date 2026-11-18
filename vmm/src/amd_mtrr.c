@@ -23,6 +23,9 @@ static unsigned index_of(uint32_t msr) {
 }
 bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
     if(!value)return false;
+    if(msr==0xfe){*value=0x508;return true;} /* OSRR p. 78: eight pairs, fixed, WC. */
+    if(msr==0x2ff){*value=s->def_type;return true;}
+    if(msr>=0x200 && msr<=0x20f){*value=s->variable[msr-0x200];return true;}
     if(msr==AMD_SYSCFG){*value=s->syscfg;return true;}
     unsigned bank=index_of(msr);
     if(bank==AMD_FIXED_BANKS)return false;
@@ -31,6 +34,16 @@ bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
     return true;
 }
 bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
+    /* OSRR pp. 80-81,119: reserved bits are error-on-write-one. */
+    if(msr==0x2ff || (msr>=0x200 && msr<=0x20f)) {
+        bool mask_register=msr!=0x2ff && (msr&1);
+        uint64_t allowed=msr==0x2ff?UINT64_C(0xc07):
+            mask_register?UINT64_C(0xfffffffff800):UINT64_C(0xfffffffff007);
+        unsigned type=(unsigned)value&7;
+        if((value&~allowed) || (!mask_register && (type==2 || type==3 || type==7)))return false;
+        if(msr==0x2ff)s->def_type=value;else s->variable[msr-0x200]=value;
+        return true;
+    }
     if(msr==AMD_SYSCFG) {
         if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY|AMD_VAR_ENABLE))return false;
         s->syscfg=value;return true;

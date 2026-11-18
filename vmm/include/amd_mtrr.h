@@ -14,8 +14,9 @@
 
 /* Fixed-range extension and low-DRAM decoder, not a complete CPU memory-map model.
  * Other SYSCFG features are rejected until their semantics are implemented.
- * Reset chooses zero for architecturally unspecified fixed-bank contents. */
-struct amd_mtrr { uint64_t syscfg, fixed[AMD_FIXED_BANKS]; };
+ * Reset chooses zero for architecturally unspecified fixed/variable contents.
+ * Cache attributes are stored, not yet applied to a cache implementation. */
+struct amd_mtrr { uint64_t syscfg, fixed[AMD_FIXED_BANKS], variable[16], def_type; };
 void amd_mtrr_reset(struct amd_mtrr *);
 bool amd_mtrr_bank(unsigned, uint32_t *, unsigned *, unsigned *);
 bool amd_mtrr_read(const struct amd_mtrr *, uint32_t, uint64_t *);

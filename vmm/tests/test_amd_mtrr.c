@@ -70,5 +70,35 @@ int main(void)
     assert(amd_mtrr_destination(&s,0x800,0x20000000,0)==0x18);
     assert(amd_mtrr_write(&s,AMD_SYSCFG,0));
     assert(amd_mtrr_destination(&s,0,0x20000000,0x2030000)==0);
-    puts("AMD fixed-MTRR masking, routing, boundaries and rejection tests passed");
+    amd_mtrr_reset(&s);
+    assert(amd_mtrr_read(&s,0xfe,&value) && value==0x508);
+    assert(!amd_mtrr_write(&s,0xfe,0x508));
+    assert(amd_mtrr_read(&s,0x2ff,&value) && value==0);
+    assert(amd_mtrr_write(&s,0x2ff,0xc06));
+    assert(amd_mtrr_read(&s,0x2ff,&value) && value==0xc06);
+    before=s;
+    for(unsigned bit=0;bit<64;bit++)if(!(UINT64_C(0xc07)&(UINT64_C(1)<<bit)))
+        assert(!amd_mtrr_write(&s,0x2ff,UINT64_C(1)<<bit));
+    assert(!amd_mtrr_write(&s,0x2ff,2));assert(!amd_mtrr_write(&s,0x2ff,3));assert(!amd_mtrr_write(&s,0x2ff,7));
+    assert(!memcmp(&s,&before,sizeof s));
+    for(unsigned bank=0;bank<8;bank++) {
+        uint32_t base=0x200+bank*2;
+        uint64_t address=UINT64_C(0x800000000000)+(bank<<20);
+        assert(amd_mtrr_read(&s,base,&value) && value==0);
+        assert(amd_mtrr_read(&s,base+1,&value) && value==0);
+        assert(amd_mtrr_write(&s,base,address|6));
+        assert(amd_mtrr_write(&s,base+1,UINT64_C(0xffffff000800)));
+        assert(amd_mtrr_read(&s,base,&value) && value==(address|6));
+        assert(amd_mtrr_read(&s,base+1,&value) && value==UINT64_C(0xffffff000800));
+        before=s;
+        for(unsigned bit=0;bit<64;bit++) {
+            uint64_t v=UINT64_C(1)<<bit;
+            if(!(UINT64_C(0xfffffffff007)&v))assert(!amd_mtrr_write(&s,base,v));
+            if(!(UINT64_C(0xfffffffff800)&v))assert(!amd_mtrr_write(&s,base+1,v));
+        }
+        assert(!amd_mtrr_write(&s,base,2));assert(!amd_mtrr_write(&s,base,3));assert(!amd_mtrr_write(&s,base,7));
+        assert(!memcmp(&s,&before,sizeof s));
+    }
+    assert(!amd_mtrr_read(&s,0x210,&value));assert(!amd_mtrr_write(&s,0x210,0));
+    puts("AMD MTRR registers, masking, routing, boundaries and rejection tests passed");
 }

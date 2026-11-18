@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 202 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 212 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -25,8 +25,10 @@ It also executes the original MMX timestamp-save sequence, CR4 update, and
 repeated stores that clear BSS, stack alignment, and nested calls into cache setup
 and the flag-stack ID-bit toggle used for CPU-feature detection. Original firmware
 queries CPUID, extracts the 48-bit physical address width, and constructs its
-high-address mask. Execution stops, without advancing CPU state, at unsupported
-`RDMSR` bytes `0f 32`, address `0x020316bd`, reading MTRRcap (`0xfe`).
+high-address mask. It reads MTRRcap (`0xfe`) as `0x508`, stores the variable-range
+count, and returns to the cache-initialization caller. Execution stops, without
+advancing CPU state, at `RDMSR` bytes `0f 32`, address `0x020359e6`, because the
+diagnostic runner does not yet model TOP_MEM (`0xc001001a`).
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -66,7 +68,7 @@ ring zero. RDTSC reads an explicit clock callback. The runner supplies a virtual
 not a claim about the physical Chromebook's clock or a cycle-accurate CPU model.
 
 This is not a complete x86 processor. Other MMX/SSE operations, other CR4 features,
-TSC writes, most CPUID leaves, MSRs, other memory and stack instructions,
+TSC writes, most CPUID leaves and MSRs, other memory and stack instructions,
 paging, interrupts, guest exception delivery,
 privilege transitions, and many other instructions remain to be implemented.
 Reserved/unsupported control-register configurations stop execution. Logical
@@ -81,6 +83,8 @@ Accumulator immediate forms share the arithmetic implementation. Register MOVZX
 handles byte (including AH through BH) and word sources. CL-counted SHL/SHR have
 256 host comparisons covering masked counts, zero counts, and defined flags;
 register DEC preserves CF.
+MOV immediate-to-register/memory forms C6/C7 preserve flags, support 32-bit
+ModRM/SIB addressing, and validate the complete destination before writing.
 PUSHF/POPF implement the real-mode/ring-zero writable flag masks; incoming RF,
 VM, VIF, and VIP bits cannot be set through POPF. TF/NT states remain unsupported.
 All 16 short conditional branches and their near 16/32-bit forms have 1,536
@@ -93,8 +97,24 @@ The runner's zeroed register/RAM initialization is an explicit diagnostic setup,
 not reproduction of the PSP or the full physical reset state. No PSP code,
 firmware signature verification, TPM operation, or installed OS runs on this path.
 The existing WHP boot path remains unchanged. The next execution work is
-connecting MSRs to the AMD memory model.
+connecting TOP_MEM and MSR writes to the runtime memory model.
 Only actual execution beyond each checkpoint will establish further progress.
+
+RDMSR/WRMSR use explicit backend callbacks, ECX as the full index, and EDX:EAX
+as the 64-bit value even with 16-bit operand size. Missing/rejected callbacks
+stop execution without changing CPU state. A rejected write must also leave
+backend state unchanged. This is diagnostic failure handling, not delivered
+guest #GP exceptions; exception delivery remains necessary work.
+
+The AMD model now stores eight variable MTRR pairs and MTRRdefType, validates
+48-bit base/mask fields, rejects reserved bits and memory types, and exposes
+read-only MTRRcap. These follow OSRR 56255 printed pages 78, 80–81, and 119.
+Unspecified reset contents are explicitly initialized to zero. Only its read
+callback is connected to this runner. Writes remain disconnected until changes
+can affect runtime routing and memory semantics. Register storage and readback
+do not establish cache behavior: variable-range precedence, cache maintenance,
+MMIO dispatch, and runtime destination enforcement remain unfinished. The
+existing low-DRAM routing helper is still tested separately from execution.
 
 ## Partial CPU target profile
 
