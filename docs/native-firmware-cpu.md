@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 676 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 723 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -46,8 +46,9 @@ described below; this does not establish physical CC6 layout or fault delivery.
 Execution continues into `enable_pci_mmconf`, writes `0xf8000019` to
 `0xc0010058`, and returns. It reads P-state limit `0xc0010061` as zero and P0
 definition `0xc0010064` as `0x8000000000000828`, calculates and stores 1000 MHz,
-then continues to an unmodeled RDMSR `0x1b` (APIC base) at `0x0203163e`,
-bytes `0f 32 c1`.
+then reads APIC base `0x1b` as `0xfee00100` and tests its bootstrap-core bit.
+It executes LFENCE and RDTSC before stopping at unsupported `ADC EDI, EDX`
+at `0x0203441d`, bytes `11 d7 e8`.
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
 writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
@@ -137,7 +138,7 @@ After the original capture write succeeds, this explicit test requests S3
 through PM1 and delivers a host wake event. It does not patch instructions or
 skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
 skips the repeated capture, enables MMIO configuration, and reaches the same
-APIC-base register stop after 1,182 total steps (cold prefix plus resumed execution). The log is
+ADC instruction stop after 1,229 total steps (cold prefix plus resumed execution). The log is
 `logs/firmware-s3-entry.log`. This host-triggered contract test is not a
 ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
 
@@ -427,3 +428,11 @@ extended-state save/restore, and AP startup are not implemented. Their advertise
 target values must not be treated as successful execution evidence. A complete
 board profile must reconcile CPU identity and topology across CPUID, APIC, ACPI,
 and firmware before this interpreter can replace the normal VM CPU path.
+
+## Partial local APIC and load fencing
+
+The independent `amd_lapic` model follows [AMD OSRR 56255 rev3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf), pages 36–42 and 77: hardware-disabled reset at FEE00000, writable bootstrap-core bit 8, enable bit 11, and base bits 47:12. Bootstrap identity and ID zero are explicit single-CPU diagnostic inputs; this does not reproduce PSP initialization. Enabling the base register maps a UC-only 4 KiB window. Only read-only ID, TPR low eight bits, and software-disabled SVR vector storage are modeled. Reserved values, unsupported widths, version/LVT capability reads, software activation, and interrupt operations reject. No timer, IPI, interrupt delivery, INIT, SMI/NMI, or x2APIC support is claimed.
+
+The platform rejects mappings overlapping RAM, FCH/PM1, or active PCI configuration space, and mappings above its 32-bit address space. Those are supported-profile restrictions, not silicon fault claims. S3 capture, sleep and wake require the APIC hardware disabled with initial TPR/SVR; only base/bootstrap MSR state is restored. Device suspend state remains unimplemented.
+
+[AMD APM volume 3, publication 24594 rev3.14, page 148](https://www.phatcode.net/res/248/files/24594.pdf) defines the load-ordering contract. LFENCE's `0f ae e8` encoding invokes an explicit load-ordering callback. All current platform loads complete synchronously; there is no speculative load queue or outstanding read transaction. This satisfies load ordering without flushing or discarding dirty cache lines. Missing/rejected callbacks stop execution without CPU-state commitment. Alternate encodings and other fence operations remain unsupported. The test suite checks load/fence/RDTSC ordering, register/flag preservation, failure atomicity, and retained dirty WB data. This is not a model of speculative execution or its security properties.

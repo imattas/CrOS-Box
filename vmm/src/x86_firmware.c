@@ -448,6 +448,11 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
             s->r[0]=(uint32_t)ticks;s->r[2]=(uint32_t)(ticks>>32);break;
         }
         GET(1,modrm);
+        if(op==0xae) {
+            if(modrm!=0xe8 || !bus->load_fence || !bus->load_fence(bus->context))
+                return X86_FW_UNSUPPORTED;
+            break;
+        }
         if(op==0xbc || op==0xbd) {
             struct operand operand;DO(decode_operand(&d,modrm,address32,segment,width,false,&operand));
             DO(read_operand(&d,&operand,&value));

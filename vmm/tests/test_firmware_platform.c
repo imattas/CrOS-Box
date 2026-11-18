@@ -20,6 +20,9 @@ int main(void) {
     struct firmware_platform *p=calloc(1,sizeof *p);assert(p);
     assert(firmware_platform_init(p,ram,0x1000000,0));
     struct x86_fw_bus bus=firmware_platform_bus(p);
+    uint64_t apic_bar=0;uint32_t apic_value=99;
+    assert(bus.rdmsr(p,0x1b,&apic_bar) && apic_bar==0xfee00100);
+    assert(!bus.read(p,0xfee00020,&apic_value,4) && apic_value==99);
     uint64_t timing=99;
     assert(bus.rdmsr(p,0xc0010061,&timing) && timing==0);
     assert(bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
@@ -32,12 +35,24 @@ int main(void) {
     assert(bus.wrmsr(p,0x200,6));
     assert(bus.wrmsr(p,0x201,UINT64_C(0xffffff000800)));
     assert(bus.wrmsr(p,0x2ff,0x800));
+    assert(bus.wrmsr(p,0x1b,0xfee00900));
+    assert(bus.read(p,0xfee00020,&apic_value,4) && apic_value==0);
+    assert(!bus.wrmsr(p,0x1b,0x900)); /* RAM overlap. */
+    assert(!bus.wrmsr(p,0x1b,0xfed80900)); /* PM1 overlap. */
+    assert(!bus.wrmsr(p,0x1b,UINT64_C(0x100000900))); /* Outside 32-bit platform. */
+    assert(!bus.wrmsr(p,0xc0010058,0xfee00001)); /* ECAM cannot cover active APIC. */
+    assert(bus.wrmsr(p,0x2ff,0x806));
+    assert(!bus.read(p,0xfee00020,&apic_value,4)); /* UC required. */
+    assert(bus.wrmsr(p,0x2ff,0x800));
     struct config_endpoint endpoint={.value=0x12345678};
     p->mmconf.context=&endpoint;p->mmconf.read=config_read;p->mmconf.write=config_write;
     uint32_t config=0;uint64_t msr=99;
     assert(bus.rdmsr(p,0xc0010058,&msr) && msr==0);
     assert(!bus.read(p,0xf912babc,&config,4));
     assert(bus.wrmsr(p,0xc0010058,0xf8000019));
+    assert(!bus.wrmsr(p,0x1b,0xf912b900)); /* Active ECAM cannot be shadowed. */
+    assert(p->lapic.bar==0xfee00900);
+    assert(bus.wrmsr(p,0x1b,0xfee00100));
     assert(bus.rdmsr(p,0xc0010058,&msr) && msr==0xf8000019);
     assert(bus.read(p,0xf912babc,&config,4) && config==0x12345678);
     config=0xdeadbeef;assert(bus.write(p,0xf912babc,&config,4) && endpoint.value==config);
@@ -66,9 +81,15 @@ int main(void) {
     p->cpu.r[0]=0x300;p->cpu.r[1]=0xc00110e0;p->cpu.r[2]=0;
     p->cpu.r[4]=0x9000;p->cpu.fp[2].significand=UINT64_C(0x123456789abcdef0);
     struct x86_fw_cpu saved=p->cpu;
+    assert(bus.wrmsr(p,0x1b,0xfee00900));
+    assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !p->resume.captured);
+    assert(bus.wrmsr(p,0x1b,0xfee00100));
     assert(firmware_platform_step(p,&bus)==X86_FW_OK);
     assert(p->cpu.ip==0x102 && p->resume.captured && p->resume.saved_cpu.ip==0x300);
     struct firmware_resume snapshot=p->resume;
+    assert(bus.wrmsr(p,0x1b,0xfec00800));
+    assert(!bus.write(p,0xfed80804,&sleep,2) && !p->paused); /* APIC suspend unimplemented. */
+    assert(bus.wrmsr(p,0x1b,0xfec00000));
     assert(bus.wrmsr(p,0xc0010058,0xf4000019)); /* Captured mapping must be restored on wake. */
     p->cpu.ip=0x100;
     struct x86_fw_cpu before=p->cpu;
@@ -79,6 +100,8 @@ int main(void) {
     assert(!bus.rdmsr(p,0xc00110e0,&value) && value==0x55);
     assert(!bus.wrmsr(p,0xdeadbeef,0));
     uint8_t byte=0x77;assert(bus.write(p,0x900000,&byte,1));assert(!ram[0x900000]);
+    assert(bus.load_fence(p) && !ram[0x900000]);
+    byte=0;assert(bus.read(p,0x900000,&byte,1) && byte==0x77);
     /* Failed writeback must not park the CPU or accept PM1. */
     assert(bus.wrmsr(p,0xc001001a,0x800000));
     assert(!bus.write(p,0xfed80804,&sleep,2));
@@ -97,6 +120,7 @@ int main(void) {
     assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !memcmp(&p->cpu,&before,sizeof before));
     assert(!bus.write(p,0x900000,&byte,1));
     assert(!bus.read(p,0x900000,&byte,1));
+    assert(!bus.load_fence(p));
     assert(!bus.wrmsr(p,0x2ff,0));
     assert(!bus.rdmsr(p,0x2ff,&value));
     assert(!bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
@@ -106,6 +130,7 @@ int main(void) {
     assert(p->paused && p->resume.suspended && p->pm.sleep_type==3);
     assert(p->pm.status==0 && p->pm.control==0xc00);
     assert(p->mmconf.value==0xf4000019);
+    assert(p->lapic.bar==0xfec00000);
     assert(!memcmp(&p->cpu,&before,sizeof before));
     p->memory.cache[0][0].valid=false;
     /* Simulated loss of core state; preserved RAM is not rolled back. */
@@ -116,6 +141,7 @@ int main(void) {
     assert(!memcmp(&p->memory.mtrr,&snapshot.saved_mtrr,sizeof snapshot.saved_mtrr));
     assert(p->memory.top_mem==0x1000000 && ram[0x900000]==0x66);
     assert(p->mmconf.value==0xf8000019);
+    assert(p->lapic.bar==0xfee00100);
     assert(bus.read(p,0xf912babc,&config,4) && config==0xdeadbeef);
     assert(!p->paused && p->pm.status==0x8000 && p->pm.control==0xc00 && !p->pm.sleep_type);
     assert(bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));

@@ -29,6 +29,9 @@ struct x86_fw_bus {
     bool (*wrmsr)(void *,uint32_t,uint64_t);
     /* WBINVD(true) or INVD(false); false must leave backend state unchanged. */
     bool (*cache)(void *,bool);
+    /* Complete prior loads before subsequent execution; no cache flush.
+     * False must leave backend state unchanged. */
+    bool (*load_fence)(void *);
 };
 void x86_fw_reset(struct x86_fw_cpu *,uint32_t cs_base);
 /* Partial instruction interpreter. Failure leaves CPU state unchanged.

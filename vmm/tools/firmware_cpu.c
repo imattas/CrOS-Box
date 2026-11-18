@@ -40,8 +40,8 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
-           valid,dirty,(unsigned long long)p->mmconf.value,pm->control,pm->status,pm->sleep_type);
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+           valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,pm->control,pm->status,pm->sleep_type);
 }
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
@@ -127,6 +127,7 @@ int main(int argc,char **argv) {
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     printf("Virtual TSC: %llu ticks/second, elapsed Windows performance-counter time\n",(unsigned long long)amd_pstate_tsc_hz());
     puts("Diagnostic fixed P0 timing profile: FID=40 DID=8; no physical voltage/current or dynamic P-state model");
+    puts("Diagnostic AMD APIC entry: base=fee00000, BSP=1, ID=0, hardware disabled; interrupt delivery absent");
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
     puts("Diagnostic PM1 cold S0 entry: control=0000 status=0000; modeled CPU S3 lifecycle only");
     puts("S3 save storage is internal modeled state, not a physical AMD CC6 layout; no warm reset");

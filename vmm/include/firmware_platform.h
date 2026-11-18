@@ -3,6 +3,7 @@
 #include "firmware_resume.h"
 #include "amd_pm.h"
 #include "amd_mmconf.h"
+#include "amd_lapic.h"
 /* Single CPU diagnostic platform. Internal S3 save storage models the state
  * represented by this interpreter, not AMD's physical CC6 save-area layout.
  * Objects must not move after initialization (callbacks/bindings point here).
@@ -13,7 +14,9 @@ struct firmware_platform {
     struct amd_pm pm;
     struct firmware_resume resume;
     struct amd_mmconf mmconf;
+    struct amd_lapic lapic;
     uint64_t saved_mmconf;
+    uint64_t saved_apic_bar;
     bool paused;
 };
 /* Constructor for a fresh diagnostic instance, not a platform reset API. */
