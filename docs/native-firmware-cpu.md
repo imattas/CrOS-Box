@@ -543,3 +543,7 @@ result2, on that ASF01 byte write. Accepted writes recorded in both tests are
 PM00=B10, timing=29h, SMBus host status=FF, slave status=1F, ASF host status=FF.
 The firmware and AP hashes remain unchanged. Completing these initialization
 writes is not a completed SMBus controller, bootblock or firmware handoff.
+
+The follow-up [ASF01 investigation](firmware-asf01-investigation.md) records
+the exact original instruction, upstream source ancestry, and the newly acquired
+AMD55570-B1 public reference. That reference does not resolve ASF01 semantics.

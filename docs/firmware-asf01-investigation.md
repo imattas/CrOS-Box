@@ -1,0 +1,66 @@
+# Gumboz ASF01 investigation
+
+The unmodified bootblock is stopped on an unresolved device contract, not an
+unsupported CPU instruction. No ASF01 success response or guest patch was added.
+
+## Reproduced instruction
+
+At firmware commit eff3b01, cold execution completes 1326 steps and test S3
+execution completes 1832. IP020351E9 contains C6 40 01 1F: a byte write of 1F
+through EAX+1. EAX=FED80900, so the target is FED80901. The original bootblock
+SHA-256 is 39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369.
+`python vmm/tests/test_firmware_cpu.py` freshly passed all 3 tests during this
+investigation; neither firmware path advanced beyond that access.
+
+## Source ancestry
+
+The pinned e6103af7ae [initializer](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/smbus/smbus_early_fch.c)
+writes SMBSLV_STAT_CLEAR to ASF+SMBSLVSTAT. The matching header defines those
+as 1F and 01. The source calls this status clearing, but does not define ASF01's
+readback or per-bit behavior independently of the SMBus slave register.
+
+[Coreboot 43a5f88b](https://github.com/coreboot/coreboot/commit/43a5f88bb428080ab6e361ef6bc5e92169ee8452)
+moved identical initializers from Picasso and Stoney Ridge to the shared file.
+[Coreboot 240f99c1](https://github.com/coreboot/coreboot/commit/240f99c1c3ecbf1af7ebb2c81545ca46317ba419)
+subsequently separated PM00 decode setup without changing those status writes.
+[Picasso's initial source](https://github.com/coreboot/coreboot/commit/5c354b9979c7e7ad9af668bad0e1b6a5c3003d26)
+was copied from Stoney Ridge. This establishes inherited firmware intent; it
+is not a measurement proving that ASF01 equals SMBus01 on Picasso.
+
+## Better-matched public reference acquired
+
+Downloaded [AMD55570-B1 public package](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/55570-B1-PUB.zip).
+It contains the 592-page Family 17h Model 18h B1 PPR, revision 3.16, dated 2021-04-14.
+This is closer to the Picasso CPU family/model than AMD55072; it is not proof
+of every Gumboz variant's silicon revision or firmware-entry reset state.
+
+Package SHA-256:
+`da9dedf7758052936d4a5bc68e78ed002ff5984d1cbcadc49694f195a703c481`
+
+PDF 55570-B1-3.16_PUB_NRV.pdf SHA-256:
+`97728802129e39b26940bdbc7cbabb72ad42a1141875d0e17c899790992f2d0d`
+
+The public contents include FCH SPI register descriptions but omit the ASF
+register block. Searches for ASFx01, FCH::ASF, FCH::SMBUS and SMBusSlaveStatus
+found no definitions in the extracted text. Section 1.4.4.9 distinguishes
+reserved fields from read-only fields whose writes are ignored; it therefore
+does not justify inventing an ignored-write contract for an undocumented address.
+
+AMD55072 likewise lists ASF00 then ASF02; its SMBus01 definition cannot simply
+be transplanted into ASF01. These are absences of public evidence, not proof
+that a physical register is absent.
+
+## Implementation boundary and next evidence
+
+Keep ASF01 unsupported until a Picasso register definition, specific vendor
+initialization implementation with semantics, or a trustworthy hardware trace
+establishes the contract. A reset-state read alone would not prove W1C behavior;
+nonzero event-state observations and before/after writes would be needed for that.
+Do not redirect the write to ASF0A/0D, alter the original instruction, or reuse
+SMBus01 state to make the initializer return.
+
+The newly acquired PPR can independently ground subsequent CPU/FCH work.
+Its SPI status definition on page 453 includes FIFO pointers and a completed-byte
+count beyond the existing busy-only behavior. Those need a separate semantics
+review before implementation; the SPI model is not newly certified by acquiring
+the document. Original bootblock completion remains unproven.
