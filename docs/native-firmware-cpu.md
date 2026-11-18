@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 212 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 223 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -26,9 +26,10 @@ repeated stores that clear BSS, stack alignment, and nested calls into cache set
 and the flag-stack ID-bit toggle used for CPU-feature detection. Original firmware
 queries CPUID, extracts the 48-bit physical address width, and constructs its
 high-address mask. It reads MTRRcap (`0xfe`) as `0x508`, stores the variable-range
-count, and returns to the cache-initialization caller. Execution stops, without
-advancing CPU state, at `RDMSR` bytes `0f 32`, address `0x020359e6`, because the
-diagnostic runner does not yet model TOP_MEM (`0xc001001a`).
+count, and returns to the cache-initialization caller. It reads TOP_MEM as
+`0x20000000`, SYS_CFG as `0x100000`, and MTRRdefType as zero. Execution stops,
+without advancing CPU state, at unsupported `WBINVD` bytes `0f 09`, address
+`0x02035a0b`. Cache maintenance is not treated as an automatic success.
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -97,7 +98,8 @@ The runner's zeroed register/RAM initialization is an explicit diagnostic setup,
 not reproduction of the PSP or the full physical reset state. No PSP code,
 firmware signature verification, TPM operation, or installed OS runs on this path.
 The existing WHP boot path remains unchanged. The next execution work is
-connecting TOP_MEM and MSR writes to the runtime memory model.
+cache maintenance and cache-type semantics, followed by further original CPU
+initialization and a transfer to the next firmware stage.
 Only actual execution beyond each checkpoint will establish further progress.
 
 RDMSR/WRMSR use explicit backend callbacks, ECX as the full index, and EDX:EAX
@@ -109,12 +111,32 @@ guest #GP exceptions; exception delivery remains necessary work.
 The AMD model now stores eight variable MTRR pairs and MTRRdefType, validates
 48-bit base/mask fields, rejects reserved bits and memory types, and exposes
 read-only MTRRcap. These follow OSRR 56255 printed pages 78, 80–81, and 119.
-Unspecified reset contents are explicitly initialized to zero. Only its read
-callback is connected to this runner. Writes remain disconnected until changes
-can affect runtime routing and memory semantics. Register storage and readback
-do not establish cache behavior: variable-range precedence, cache maintenance,
-MMIO dispatch, and runtime destination enforcement remain unfinished. The
-existing low-DRAM routing helper is still tested separately from execution.
+Unspecified reset contents are explicitly initialized to zero. Both callbacks
+are connected through the firmware memory backend. Destination changes affect
+subsequent accesses. Register storage and readback do not establish cache
+behavior: variable-range cache-type precedence, cache maintenance, and MMIO
+device dispatch remain unfinished.
+
+## Runtime DRAM destination enforcement
+
+`firmware_memory.c` owns the relationship between TOP_MEM, MTRR state, and a
+512 MiB RAM backing allocation. Reads, writes, and instruction fetches use the
+same AMD destination decoder. The full access is checked before copying, so an
+access crossing from DRAM into MMIO cannot partially modify RAM or an output
+buffer. Read-only and write-only fixed-range routing attributes are enforced
+independently. MMIO accesses stop rather than accidentally reaching RAM.
+
+The runner initializes TOP_MEM to the backing size and enables SYS_CFG's
+variable DRAM routing bit. This is a declared post-DRAM diagnostic entry state,
+not an execution of PSP initialization. TOP_MEM follows OSRR 56255 printed page
+126's eight-MiB granularity. Changes above the allocation are unsupported by this
+profile; misaligned values are rejected. IORRs and TOM2 remain unsupported.
+The existing fixed-range decoder enforces the SYS_CFG and MTRRdefType gates.
+
+Regression tests exercise changed boundaries, read/write direction, atomic
+cross-boundary failures, rejected MSR state preservation, and a guest WRMSR
+disabling DRAM followed by a failed instruction fetch. These establish runtime
+destination enforcement, not full cache behavior or guest exception delivery.
 
 ## Partial CPU target profile
 
