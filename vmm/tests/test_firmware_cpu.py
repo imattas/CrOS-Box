@@ -1,5 +1,6 @@
 """Execute original firmware bytes with the native partial interpreter."""
 import hashlib
+import json
 import pathlib
 import subprocess
 import sys
@@ -46,6 +47,30 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'Rejected WRMSR index=c00110e0 value=00000000020300ac',p.stdout)
         self.assertIn(b'Stopped result=1 after 545 steps IP=02034403',p.stdout)
         self.assertIn(b'bytes=0f3083',p.stdout)
+        states=[line.removeprefix(b'FIRMWARE_STATE ') for line in p.stdout.splitlines()
+                if line.startswith(b'FIRMWARE_STATE ')]
+        self.assertEqual(len(states),1)
+        state=json.loads(states[0])
+        self.assertEqual(state['schema'],1)
+        self.assertEqual(state['completed_steps'],545)
+        self.assertEqual(state['result'],1)
+        self.assertFalse(state['replayable'])
+        self.assertEqual(state['cpu']['ip'],'02034403')
+        self.assertEqual(state['cpu']['gpr']['eax'],'020300ac')
+        self.assertEqual(state['cpu']['gpr']['ecx'],'c00110e0')
+        self.assertEqual(state['cpu']['gpr']['edx'],'00000000')
+        self.assertEqual(state['cpu']['cr0'],'00000011')
+        self.assertEqual(state['memory']['top_mem'],'0000000020000000')
+        self.assertEqual(state['memory']['syscfg'],'00000000007c0000')
+        self.assertEqual(state['memory']['def_type'],'0000000000000c00')
+        self.assertEqual(len(state['memory']['fixed']),11)
+        self.assertEqual(len(state['memory']['variable']),16)
+        self.assertEqual(len(state['cpu']['segments']),6)
+        self.assertEqual(len(state['cpu']['fp']),8)
+        self.assertGreater(state['memory']['cache_valid_lines'],0)
+        self.assertGreater(state['memory']['cache_dirty_lines'],0)
+        report={'bootblock_sha256':hashlib.sha256(before).hexdigest(),'stop':state}
+        (ROOT/'logs/firmware-stop-state.json').write_text(json.dumps(report,indent=2)+'\n')
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()

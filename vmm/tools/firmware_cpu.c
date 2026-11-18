@@ -9,6 +9,36 @@
 #include <string.h>
 #define RAM_SIZE 0x20000000u
 static uint64_t clock_start,clock_frequency;
+/* Observe structures directly: diagnostic bus reads could change cache/device
+ * state. This is evidence, not a save-state format (RAM/cache bytes omitted). */
+static void stop_state(const struct x86_fw_cpu *s,const struct firmware_memory *m,
+                       const struct amd_pm *pm,unsigned step,enum x86_fw_result result) {
+    static const char *names[]={"eax","ecx","edx","ebx","esp","ebp","esi","edi"};
+    unsigned valid=0,dirty=0;
+    for(unsigned set=0;set<64;set++)for(unsigned way=0;way<8;way++) {
+        valid+=m->cache[set][way].valid;
+        dirty+=m->cache[set][way].valid && m->cache[set][way].dirty;
+    }
+    printf("FIRMWARE_STATE {\"schema\":1,\"replayable\":false,\"completed_steps\":%u,\"result\":%u,\"cpu\":{\"gpr\":{",step,result);
+    for(unsigned i=0;i<8;i++)printf("%s\"%s\":\"%08x\"",i?",":"",names[i],s->r[i]);
+    printf("},\"ip\":\"%08x\",\"flags\":\"%08x\",\"cr0\":\"%08x\",\"cr3\":\"%08x\",\"cr4\":\"%08x\",\"segments\":[",
+           s->ip,s->flags,s->cr0,s->cr3,s->cr4);
+    for(unsigned i=0;i<6;i++)printf("%s{\"selector\":\"%04x\",\"base\":\"%08x\",\"limit\":\"%08x\",\"db\":%s}",
+        i?",":"",s->seg[i].selector,s->seg[i].base,s->seg[i].limit,s->seg[i].db?"true":"false");
+    printf("],\"gdtr\":{\"base\":\"%08x\",\"limit\":\"%04x\"},\"idtr\":{\"base\":\"%08x\",\"limit\":\"%04x\"},"
+           "\"fp_control\":\"%04x\",\"fp_status\":\"%04x\",\"fp_tag\":\"%04x\",\"fp\":[",
+           s->gdt_base,s->gdt_limit,s->idt_base,s->idt_limit,s->fp_control,s->fp_status,s->fp_tag);
+    for(unsigned i=0;i<8;i++)printf("%s{\"significand\":\"%016llx\",\"sign_exponent\":\"%04x\"}",
+        i?",":"",(unsigned long long)s->fp[i].significand,s->fp[i].sign_exponent);
+    printf("]},\"memory\":{\"top_mem\":\"%016llx\",\"tom2\":\"%016llx\",\"syscfg\":\"%016llx\",\"def_type\":\"%016llx\",\"fixed\":[",
+           (unsigned long long)m->top_mem,(unsigned long long)m->mtrr.tom2,
+           (unsigned long long)m->mtrr.syscfg,(unsigned long long)m->mtrr.def_type);
+    for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
+    printf("],\"variable\":[");
+    for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+           valid,dirty,pm->control,pm->status,pm->sleep_type);
+}
 static bool read_pm(void *context,uint32_t address,void *bytes,size_t size) {
     if(!amd_pm_read(context,address,bytes,size))return false;
     printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
@@ -86,6 +116,7 @@ int main(int argc,char **argv) {
     for(unsigned step=0;step<100000;step++) {
         enum x86_fw_result result=x86_fw_step(&s,&bus);
         if(result!=X86_FW_OK) {
+            stop_state(&s,&memory,&pm,step,result);
             uint8_t bytes[3]={0};
             uint64_t physical=(uint64_t)s.seg[X86_CS].base+s.ip;
             bool readable=physical<=UINT32_MAX && firmware_memory_read(&memory,(uint32_t)physical,bytes,3);

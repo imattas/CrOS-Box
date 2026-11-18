@@ -45,6 +45,24 @@ CC6 save area, with state restoration and execution at that entry on resume.
 That lifecycle, including repeated-write faults, must be modeled before accepting
 the operation; storing an address alone would not establish its semantics.
 CPU/platform initialization and the next-stage transfer remain unfinished.
+
+Each rejected instruction emits a `FIRMWARE_STATE` JSON record before the
+diagnostic instruction-byte read. It records all currently represented CPU
+registers, segment caches (ES, CS, SS, DS, FS, GS), descriptor tables, MMX/x87
+state, MTRRs, TOP_MEM/TOM2, PM1 state, and valid/dirty cache-line counts.
+Values representing registers are hexadecimal strings. Fixed MTRRs use the
+model's bank order; variable entries correspond to MSRs `0x200` through `0x20f`.
+The observer reads structures directly and does not invoke the guest memory bus.
+The original-firmware regression saves the parsed record with the bootblock
+SHA-256 to `logs/firmware-stop-state.json`.
+
+This is inspection evidence, not a replayable snapshot or AMD CC6 save-area
+format. RAM, cache-line contents, device internals, and unimplemented CPU state
+are not serialized. Timestamp-derived MMX values can differ between runs.
+The stop still rejects the original S3-resume MSR write: the record makes its
+EAX/EDX value, ECX index, and surrounding modeled state inspectable without
+acknowledging the operation or advancing the firmware.
+Input errors and instruction-budget exhaustion do not emit this record.
 The pinned board map places standard ACPI registers at offset `0x800`;
 [the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
 defines PM1 control at offset `0x04`. The executed read therefore targets PM1
