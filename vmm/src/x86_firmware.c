@@ -30,6 +30,14 @@ static void logic_flags(struct x86_fw_cpu *s,uint32_t value,unsigned width) {
     s->flags&=~0x811u; /* AF is undefined for logic; choose zero. */
     result_flags(s,value,width);
 }
+static bool condition_true(uint32_t flags,unsigned condition) {
+    bool c=(flags&1)!=0,p=(flags&4)!=0,z=(flags&0x40)!=0,s=(flags&0x80)!=0,o=(flags&0x800)!=0,result;
+    switch(condition>>1) {
+    case 0:result=o;break;case 1:result=c;break;case 2:result=z;break;case 3:result=c||z;break;
+    case 4:result=s;break;case 5:result=p;break;case 6:result=s!=o;break;default:result=z||(s!=o);break;
+    }
+    return (condition&1)?!result:result;
+}
 static bool immediate_alu(struct x86_fw_cpu *s,unsigned operation,unsigned width,uint32_t a,uint32_t b,uint32_t *r) {
     a&=mask(width);b&=mask(width);
     if(operation==1 || operation==4 || operation==6) {
@@ -139,12 +147,12 @@ void x86_fw_reset(struct x86_fw_cpu *s,uint32_t cs_base) {
 }
 enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *bus) {
     if(!cpu || !bus || !bus->read)return X86_FW_INVALID;
-    if((cpu->cr0&0x80000000u) || (cpu->flags&0x20000u) ||
+    if((cpu->cr0&0x80000000u) || (cpu->flags&0x24100u) ||
        ((cpu->cr0&1) && (cpu->seg[X86_CS].selector&3)))return X86_FW_UNSUPPORTED;
     struct x86_fw_cpu next=*cpu;struct x86_fw_cpu *s=&next;
     struct decoder d={s,bus,s->ip,0};
     unsigned width=s->seg[X86_CS].db?4:2,segment=6;bool address32=s->seg[X86_CS].db,operand_override=false,repeat=false;
-    uint32_t op,value,modrm;
+    uint32_t op,value,modrm;bool instruction_complete=true;
 #define GET(n,v) do {enum x86_fw_result result=fetch(&d,n,&v);if(result)return result;} while(0)
 #define DO(call) do {enum x86_fw_result result=(call);if(result)return result;} while(0)
     for(;;) {
@@ -163,7 +171,23 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         DO(push(s,bus,width,reg(s,op&7,width)));
     } else if(op>=0x58 && op<=0x5f) {
         DO(pop(s,bus,width,&value));set_reg(s,op&7,width,value);
+    } else if(op>=0x70 && op<=0x7f) {
+        if(operand_override)return X86_FW_UNSUPPORTED;
+        GET(1,value);
+        if(condition_true(s->flags,op&15)) {
+            d.next=(d.next+(uint32_t)(int32_t)(int8_t)value)&mask(s->seg[X86_CS].db?4:2);
+            if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        }
     } else switch(op) {
+    case 0x9c:
+        DO(push(s,bus,width,s->flags&~0x30000u));break;
+    case 0x9d: {
+        DO(pop(s,bus,width,&value));
+        uint32_t writable=width==4?0x247fd5u:0x7fd5u;
+        uint32_t flags=((s->flags&~writable)|(value&writable)|2u)&~0x10000u;
+        if(flags&0x4100u)return X86_FW_UNSUPPORTED; /* TF/NT need debug/task delivery. */
+        s->flags=flags;break;
+    }
     case 0x68:case 0x6a:
         GET(op==0x6a?1:width,value);
         if(op==0x6a)value=(uint32_t)(int32_t)(int8_t)value;
@@ -202,7 +226,7 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(!bus->write)return X86_FW_UNSUPPORTED;
         if(!bus->write(bus->context,s->seg[X86_ES].base+offset,bytes,w))return X86_FW_MEMORY;
         set_reg(s,7,address_width,offset+((s->flags&0x400)?0u-w:w));
-        if(repeat){set_reg(s,1,address_width,count-1);if(count>1)d.next=cpu->ip;}
+        if(repeat){set_reg(s,1,address_width,count-1);if(count>1){d.next=cpu->ip;instruction_complete=false;}}
         break;
     }
     case 0xe9:
@@ -221,6 +245,10 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(!address32)return X86_FW_UNSUPPORTED;
         uint32_t offset;DO(operand32(&d,modrm,&segment,&offset));set_reg(s,(modrm>>3)&7,width,offset);break;
     }
+    case 0x84:case 0x85:
+        GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+        {unsigned w=op==0x84?1:width;logic_flags(s,reg(s,modrm&7,w)&reg(s,(modrm>>3)&7,w),w);}
+        break;
     case 0x89:case 0x8b:case 0x31:case 0x29: {
         GET(1,modrm);
         if((modrm>>6)!=3) {
@@ -252,6 +280,8 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         }
         set_reg(s,dst,width,r);break;
     }
+    case 0x35:
+        GET(width,value);value^=reg(s,0,width);set_reg(s,0,width,value);logic_flags(s,value,width);break;
     case 0x25:case 0x0d:
         GET(width,value);value=op==0x25?reg(s,0,width)&value:reg(s,0,width)|value;
         set_reg(s,0,width,value);logic_flags(s,value,width);break;
@@ -282,6 +312,14 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     }
     case 0x0f:
         GET(1,op);
+        if(op>=0x80 && op<=0x8f) {
+            GET(width,value);
+            if(condition_true(s->flags,op&15)) {
+                d.next=(d.next+value)&mask(width);
+                if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
+            }
+            break;
+        }
         if(op==0x31) {
             uint64_t ticks;
             if(!bus->tsc || !bus->tsc(bus->context,&ticks))return X86_FW_UNSUPPORTED;
@@ -325,7 +363,8 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         break;
     default:return X86_FW_UNSUPPORTED;
     }
-    s->ip=d.next;s->flags|=2;*cpu=*s;return X86_FW_OK;
+    s->ip=d.next;s->flags|=2;if(instruction_complete)s->flags&=~0x10000u;
+    *cpu=*s;return X86_FW_OK;
 #undef GET
 #undef DO
 }

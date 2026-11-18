@@ -55,6 +55,7 @@ def main():
              'logs/native-suite-firmware-cpu.log', 'logs/firmware-cpu.log',
              'logs/native-suite-firmware-mmx.log',
              'logs/native-suite-firmware-stack.log',
+             'logs/native-suite-firmware-flags.log',
              'logs/picasso-bootblock.log', 'images/gumboz-stock-bootblock.bin',
              'vmm/tools/extract_picasso_bootblock.py', 'vmm/tests/windows_integration.py',
              'downloads/gumboz-bootblock.c',

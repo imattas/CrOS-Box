@@ -121,6 +121,50 @@ static void memory_operand_tests(struct x86_fw_bus *bus) {
     s.ip=0;s.seg[X86_SS].limit=0x111;struct x86_fw_cpu before=s;
     assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
 }
+static void flag_stack_tests(struct x86_fw_bus *bus) {
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=s.seg[X86_SS].db=true;
+    s.r[4]=0x100;s.flags=0x210003;memory[0]=0x9c;memory[1]=0x58;
+    step(&s,bus);step(&s,bus);assert(s.r[0]==0x200003 && !(s.flags&0x10000));
+    /* POPFD can toggle ID, but ignores VM/VIF/VIP/RF and reserved stack bits. */
+    s.ip=0;s.r[4]=0x100;s.flags=2;memory[0]=0x9d;uint32_t image=0xffdbbaff;
+    memcpy(memory+0x100,&image,4);step(&s,bus);
+    assert(s.flags==((image&0x247fd5)|2) && s.r[4]==0x104);
+    s.ip=0;s.r[4]=0x100;s.flags=0x240002;memory[0]=0x66;memory[1]=0x9d;
+    image=1;memcpy(memory+0x100,&image,2);step(&s,bus);assert(s.flags==0x240003 && s.r[4]==0x102);
+    s.ip=0;s.r[4]=0x100;memory[0]=0x9d;image=0x102;memcpy(memory+0x100,&image,4);
+    struct x86_fw_cpu before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    /* The original firmware's ID-bit toggle sequence, without its RET. */
+    const uint8_t detection[]={0x9c,0x9c,0x58,0x89,0xc2,0x35,0,0,0x20,0,
+        0x50,0x9d,0x9c,0x58,0x9d,0x31,0xd0,0xc1,0xe8,0x15,0x83,0xe0,1};
+    memcpy(memory,detection,sizeof detection);s.flags=2;s.ip=0;s.r[4]=0x100;
+    for(unsigned i=0;i<13;i++)step(&s,bus);
+    assert(s.r[0]==1 && s.r[4]==0x100 && s.ip==sizeof detection);
+}
+static void branch_tests(const struct x86_fw_bus *bus) {
+    for(unsigned bits=0;bits<32;bits++) {
+        uint64_t flags=((bits&1)?1:0)|((bits&2)?4:0)|((bits&4)?0x40:0)|((bits&8)?0x80:0)|((bits&16)?0x800:0);
+        uint8_t expected[16];
+        __asm__ volatile("pushfq; popq %%rax; movq %%rax,%%rdx; andq $-2246,%%rdx; orq %0,%%rdx; pushq %%rdx; popfq;"
+            "seto 0(%1); setno 1(%1); setb 2(%1); setae 3(%1); sete 4(%1); setne 5(%1); setbe 6(%1); seta 7(%1);"
+            "sets 8(%1); setns 9(%1); setp 10(%1); setnp 11(%1); setl 12(%1); setge 13(%1); setle 14(%1); setg 15(%1);"
+            "pushq %%rax; popfq"::"r"(flags),"r"(expected):"rax","rdx","memory","cc");
+        for(unsigned condition=0;condition<16;condition++)for(unsigned form=0;form<3;form++) {
+            struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.flags=(uint32_t)flags|2;s.seg[X86_CS].db=form==2;
+            unsigned length;
+            if(!form){memory[0]=(uint8_t)(0x70+condition);memory[1]=5;length=2;}
+            else {memory[0]=0x0f;memory[1]=(uint8_t)(0x80+condition);memory[2]=5;memory[3]=memory[4]=memory[5]=0;length=form==1?4:6;}
+            step(&s,bus);assert(s.ip==length+(expected[condition]?5:0) && s.flags==(flags|2));
+        }
+    }
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.flags=0x8c3;s.r[0]=0x8000;s.r[3]=0x7fff;
+    memory[0]=0x85;memory[1]=0xd8;step(&s,bus);
+    assert(s.r[0]==0x8000 && s.r[3]==0x7fff && (s.flags&0x8c5)==0x44);
+    x86_fw_reset(&s,0);s.ip=0;s.flags|=0x40;s.seg[X86_CS].limit=3;
+    memory[0]=0x74;memory[1]=5;struct x86_fw_cpu before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    s.flags&=~0x40u;step(&s,bus);assert(s.ip==2); /* Untaken out-of-range target is legal. */
+}
 int main(void) {
     struct x86_fw_cpu s;struct x86_fw_bus bus={.read=read_memory,.out=out};
     x86_fw_reset(&s,0);assert(s.ip==0xfff0 && s.seg[X86_CS].selector==0xf000);
@@ -144,16 +188,16 @@ int main(void) {
     memory[0]=0xc1;memory[1]=0xe9;memory[2]=1;step(&s,&bus);
     assert(s.r[1]==0x4001 && (s.flags&0x801)==0x801);
     x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.r[0]=0x12345678;s.r[1]=2;s.r[7]=0x100;
-    memory[0]=0xf3;memory[1]=0xab;memset(memory+0x100,0xa5,8);bus.write=write_memory;
-    step(&s,&bus);assert(s.ip==0 && s.r[1]==1 && s.r[7]==0x104);
+    memory[0]=0xf3;memory[1]=0xab;memset(memory+0x100,0xa5,8);bus.write=write_memory;s.flags|=0x10000;
+    step(&s,&bus);assert(s.ip==0 && s.r[1]==1 && s.r[7]==0x104 && (s.flags&0x10000));
     const uint8_t expected[]={0x78,0x56,0x34,0x12};assert(!memcmp(memory+0x100,expected,4));
     s.seg[X86_ES].limit=0x103;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
     assert(memory[0x104]==0xa5);s.seg[X86_ES].limit=0xffff;
-    step(&s,&bus);assert(s.ip==2 && s.r[1]==0 && s.r[7]==0x108);
+    step(&s,&bus);assert(s.ip==2 && s.r[1]==0 && s.r[7]==0x108 && !(s.flags&0x10000));
     assert(!memcmp(memory+0x104,expected,4));
-    s.ip=0;s.r[1]=0;s.r[7]=0xffffffff;before=s;
-    step(&s,&bus);assert(s.ip==2 && s.r[7]==before.r[7]); /* Zero count never accesses ES. */
+    s.ip=0;s.r[1]=0;s.r[7]=0xffffffff;s.flags|=0x10000;before=s;
+    step(&s,&bus);assert(s.ip==2 && s.r[7]==before.r[7] && !(s.flags&0x10000)); /* Zero count never accesses ES. */
     x86_fw_reset(&s,0);s.ip=0;s.r[1]=0x12340001;s.r[7]=0x56780104;s.r[0]=0xbeef;s.flags|=0x400;
     step(&s,&bus);assert(s.ip==2 && s.r[1]==0x12340000 && s.r[7]==0x56780102);
     assert(memory[0x104]==0xef && memory[0x105]==0xbe);
@@ -213,5 +257,7 @@ int main(void) {
     stack_tests(&bus);
     memory_operand_tests(&bus);
     immediate_oracle(&bus);
+    flag_stack_tests(&bus);
+    branch_tests(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }
