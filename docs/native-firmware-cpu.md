@@ -547,3 +547,29 @@ writes is not a completed SMBus controller, bootblock or firmware handoff.
 The follow-up [ASF01 investigation](firmware-asf01-investigation.md) records
 the exact original instruction, upstream source ancestry, and the newly acquired
 AMD55570-B1 public reference. That reference does not resolve ASF01 semantics.
+
+
+## Stock next-stage inventory
+
+`python vmm/tools/inventory_firmware_stages.py` produces
+`logs/firmware-stage-inventory.json` from the pinned AP image without modifying
+or executing it. It validates a unique structural FMAP, walks aligned CBFS file
+records within COREBOOT/FW_MAIN_A/FW_MAIN_B, bounds-checks metadata and stage
+lengths, and hashes the stored stage bodies. Literal FMAP strings inside firmware
+code are not accepted as valid maps. This is a pinned-layout inventory, not a
+complete generic CBFS validator or a firmware authenticity verifier.
+
+All three regions contain the same romstage body: 51848 stored bytes, no
+compression, load/entry 02040000, memory extent 330416 bytes. Its SHA-256 is
+`e32e8ba855a0aa6d4c71a1ce5d251833d4271cf4b67593912d01b3d6fe636bc1`.
+Ramstage's stored bodies also match: 115237 bytes, compression 1, load field 0,
+entry field 10000000 and memory extent 1107248. The inventory does not interpret
+these ramstage fields as permission to jump directly to an address; decompression
+and relocation/loading semantics still belong to the original firmware path.
+
+The pinned [run_romstage implementation](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/lib/prog_loaders.c)
+runs vboot logic, locates the stage, loads it, then transfers control. Therefore
+finding matching bytes does not prove selection, verification or handoff.
+[The serialized definitions](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/commonlib/bsd/include/commonlib/bsd/cbfs_serialized.h)
+provide the stage and file layouts used by this inventory. The original
+bootblock remains stopped at ASF01; no stage execution milestone changed.
