@@ -17,7 +17,7 @@ static bool write_data(void *ctx,uint64_t a,const void *in,size_t n) {
 static enum amd_sdma_status stop(struct amd_sdma *d,enum amd_sdma_status status) {
     d->stopped=true;return status;
 }
-enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *d,struct amd_sdma_ring *r) {
+enum amd_sdma_status amd_sdma_ring_run_policy(struct amd_sdma *d,struct amd_sdma_ring *r,bool indirect_enabled) {
     if(!d)return AMD_SDMA_CONFIG;
     if(d->stopped)return AMD_SDMA_STOPPED;
     if(!r || !d->read || !d->write || (r->base&255) || r->bytes<4 ||
@@ -45,7 +45,7 @@ enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *d,struct amd_sdma_ring *
     struct guarded guard={d,r};
     struct amd_sdma execution={&guard,read_data,write_data,false};
     size_t completed=0;
-    enum amd_sdma_status result=amd_sdma_execute_at(&execution,snapshot,(size_t)pending,r->rptr,&completed);
+    enum amd_sdma_status result=amd_sdma_execute_policy(&execution,snapshot,(size_t)pending,r->rptr,indirect_enabled,&completed);
     free(snapshot);
     r->rptr+=completed;d->stopped=execution.stopped;
     if(completed && r->writeback_enabled) {
@@ -56,4 +56,7 @@ enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *d,struct amd_sdma_ring *
             if(!d->write(d->context,r->writeback+i,bytes+i,4))return stop(d,AMD_SDMA_MEMORY);
     }
     return result;
+}
+enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *d,struct amd_sdma_ring *r) {
+    return amd_sdma_ring_run_policy(d,r,true);
 }

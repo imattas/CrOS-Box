@@ -615,6 +615,61 @@ Additional source SHA-256:
 | gem5 sdma_engine.cc | `9a8fa390da3d7e1cb85fa285270dda9d7450f4ceae0d76fecf1a354d41a5b762` |
 | gem5 sdma_packets.hh | `85acc4c8a14c447656846c8f2a7fe9b80768f1eeddc2a212c0829da35ccd65da` |
 
+## SDMA0 queue-register adapter
+
+`vmm/src/amd_sdma_queue.c` connects a supported register subset to the functional
+ring consumer. Addresses use the published Vega10 SDMA0 segment-0 base `0x1260`
+in dwords plus the offsets from the exact headers included by the matching driver:
+[sdma0_4_2_offset.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/sdma0/sdma0_4_2_offset.h)
+and
+[sdma0_4_2_sh_mask.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/sdma0/sdma0_4_2_sh_mask.h).
+This is the driver's supported field contract, not a claim that the GPU is SDMA
+revision 4.2. Nearby 4.0 definitions differ: notably, their ring-size field mask
+is `0x7e`, while the matching included header uses `0x3e`. Unsupported field bits
+are rejected rather than borrowing a broader definition from the other header.
+
+| BAR5 byte address | Supported behavior |
+| --- | --- |
+| `0x4a28` | F32 HALT bit gates queue service |
+| `0x4b80` | Ring enable, size exponent in dwords, and pointer-writeback enable |
+| `0x4b84`, `0x4b88` | Ring base low/high fields, combined in 256-byte units |
+| `0x4b8c`, `0x4b90` | Logical byte read pointer, updated after executed packets |
+| `0x4b94`, `0x4b98` | Logical byte producer pointer |
+| `0x4ba0`, `0x4ba4` | Writeback address high/low fields |
+| `0x4ba8` | IB enable gates INDIRECT decoding before its buffer is fetched |
+
+Register writes configure state; the owner explicitly schedules service after
+submitting a coherent producer pointer. This avoids inventing a low/high write
+latching rule or pretending to implement asynchronous hardware timing. A halted
+or disabled queue performs no work. Enabled service runs the actual ring executor
+and writes progress through its memory backend. Fault stops persist across
+halt/enable toggles; those controls do not masquerade as a hardware reset.
+
+Initialization creates an explicit diagnostic state (halted, disabled, zero
+addresses/pointers), not asserted physical reset values. Enabled rings smaller
+than 256 bytes and active address/RPTR/size/writeback-policy changes are outside
+this adapter's supported scope. The 256-byte lower bound is also consistent with
+the cited AMD gem5 model's ring-size assertion; it is not asserted as a universal
+silicon limit. WPTR and IB-enable controls can be changed while enabled. Host
+execution is serialized; concurrent producers and in-flight reconfiguration are
+not modeled.
+
+Minor-pointer update (`0x4c54`), shadow polling, doorbell control, interrupts,
+microcode and other register/field semantics remain unsupported. The adapter is
+not connected to the WHP probe yet, and cannot perform the original driver's full
+queue initialization sequence. It is exercised through the existing direct and
+indexed register-access component in `test_amd_sdma_queue.c`, including actual
+memory writes, pointer writeback, halt/disable/IB gates, fault persistence,
+rejected configuration and upper address/pointer fields. No register read claims
+that microcode ran or a GPU is ready.
+
+Additional source SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| sdma0_4_2_offset.h | `c2b90b5a7aaebeccb0547daf30c66a966ea9537aa1e44e6130d1328bf1e32d12` |
+| sdma0_4_2_sh_mask.h | `fcdc701d6a3edc28e27ed379a522154c79262d57f2322d61a104cc80da737c1d` |
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and

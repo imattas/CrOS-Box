@@ -31,4 +31,7 @@ enum amd_sdma_status amd_sdma_execute(struct amd_sdma *,const void *,size_t,size
  * INDIRECT's end-on-eight-dwords rule. execute() assumes starting pointer zero. */
 enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *,const void *,size_t,
                                        uint64_t position,size_t *completed);
+/* Queue IB-enable policy; false rejects INDIRECT before fetching its buffer. */
+enum amd_sdma_status amd_sdma_execute_policy(struct amd_sdma *,const void *,size_t,
+                                           uint64_t,bool indirect_enabled,size_t *);
 #endif

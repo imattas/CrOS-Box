@@ -123,15 +123,19 @@ static enum amd_sdma_status stream(struct amd_sdma *d,const uint8_t *p,size_t n,
     }
     return AMD_SDMA_OK;
 }
-enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *d,const void *p,size_t n,
-                                       uint64_t position,size_t *done) {
+enum amd_sdma_status amd_sdma_execute_policy(struct amd_sdma *d,const void *p,size_t n,
+                                           uint64_t position,bool indirect_enabled,size_t *done) {
     if(done)*done=0;
     if(!d)return AMD_SDMA_CONFIG;
     if(d->stopped)return AMD_SDMA_STOPPED;
     if(!done || (!p && n) || !d->read || !d->write || (position&3)) {
         d->stopped=true;return AMD_SDMA_CONFIG;
     }
-    return stream(d,p,n,position,true,done);
+    return stream(d,p,n,position,indirect_enabled,done);
+}
+enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *d,const void *p,size_t n,
+                                       uint64_t position,size_t *done) {
+    return amd_sdma_execute_policy(d,p,n,position,true,done);
 }
 enum amd_sdma_status amd_sdma_execute(struct amd_sdma *d,const void *p,size_t n,size_t *done) {
     return amd_sdma_execute_at(d,p,n,0,done);

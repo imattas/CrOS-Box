@@ -13,4 +13,5 @@ struct amd_sdma_ring {
  * concurrent producers are unsupported. rptr tracks completed packets even if
  * writeback fails; errors latch the executor's host stop. */
 enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *,struct amd_sdma_ring *);
+enum amd_sdma_status amd_sdma_ring_run_policy(struct amd_sdma *,struct amd_sdma_ring *,bool indirect_enabled);
 #endif
