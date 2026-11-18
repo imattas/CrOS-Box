@@ -158,6 +158,39 @@ invalid initialization, and index invalidation. Its sample revision value is a
 synthetic fixture, not evidence of the fitted silicon. This component does not
 establish successful original-driver probing, DRM registration or graphics output.
 
+### NBIO memory backend
+
+`vmm/src/amd_gpu_nbio.c` supplies three registers to that access component:
+
+| BAR-relative byte offset | Register | Implemented behavior |
+| --- | --- | --- |
+| `0x34bc` | RCC_DEV0_EPF0_STRAP0 | Reads explicit caller-supplied raw strap; writes unsupported |
+| `0x378c` | RCC_CONFIG_MEMSIZE | Reads actual supplied backing size in MiB; writes unsupported |
+| `0x387c` | BIF_FB_EN | Bits 0/1 control framebuffer reads/writes independently |
+
+Offsets use NBIO instance 0 segment 2 (`0xd20` dwords) plus register offsets
+`0xf`, `0xc3`, `0xff`. The matching
+[gmc_v9_0.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/gmc_v9_0.c)
+multiplies the NBIO memory-size result by 1024 * 1024 for its non-APP-APU branch.
+`nbio_v7_0_mc_access_enable` sets or clears the documented FB_READ_EN and
+FB_WRITE_EN bits. The modeled framebuffer access functions enforce those gates
+on real bytes; they do not simply retain the control value and ignore it.
+
+The caller owns the backing allocation and supplies an explicit initial FB_EN
+and raw strap. Initialization neither invents these values nor clears the memory.
+Memory size must be a nonzero integral number of MiB representable by the register.
+Disabling access preserves memory; re-enabling exposes the same bytes. Range
+checks reject overflow, out-of-bounds and empty accesses without partial writes.
+Unsupported FB_EN bits reject atomically. No write semantics are asserted for the
+strap or size registers; those writes fail rather than pretending to be accepted.
+
+The native test connects this backend to the direct/indirect access component,
+checks each gate and the end of a 2-MiB fixture, and verifies rejected operations
+preserve modeled state. The fixture is not a Gumboz memory or silicon profile.
+No GPU virtual-address translation, caching, firmware engine, graphics execution,
+display scanout, hardware reset lifecycle or WHP PCI integration is implemented
+by this backend. It does not yet make the original kernel discover a DRM device.
+
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.
