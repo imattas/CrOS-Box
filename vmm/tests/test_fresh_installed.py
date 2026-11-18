@@ -32,13 +32,17 @@ class FreshInstalled(unittest.TestCase):
     def test_persistent_tpm_and_original_userspace(self):
         prefix=ROOT/'logs/fresh-20261117-regression-boot'
         p=subprocess.run([sys.executable,str(ROOT/'vmm/tools/boot_installed_tpm.py'),
-            '--disk',str(DISK),'--kernel-file',str(ROOT/'images/fresh-20261117-kern-a-vmlinuz'),
+            '--disk',str(DISK),
             '--verified-gpt','--seconds','15','--log-prefix',str(prefix)],capture_output=True,timeout=40)
         data=pathlib.Path(str(prefix)+'.log').read_bytes()
         self.assertEqual(p.returncode,0,p.stderr+data[-3000:])
         selected=json.loads(pathlib.Path(str(prefix)+'-selection.json').read_text())
         self.assertEqual(selected['selected']['name'],'KERN-A')
         self.assertEqual(selected['attempts'][0]['signature_returncode'],0)
+        command=json.loads(pathlib.Path(str(prefix)+'-command.json').read_text())
+        loaded_image=pathlib.Path(command[command.index('--kernel')+1])
+        self.assertFalse(loaded_image.exists(),'Private verified kernel file was not cleaned up')
+        self.assertIn('Private temporary file',selected['kernel_transport'])
         for marker in (b'device-mapper: verity: sha256',b'Run /sbin/init as init process',
                        b'TPM ready',b'Found encstateful NVRAM area.',b'already populated.',b'localhost login:'):
             self.assertIn(marker,data)

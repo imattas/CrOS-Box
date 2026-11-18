@@ -85,14 +85,18 @@ Only successful slots are currently accepted. A valid trial slot stops with an
 explicit retry-update error, because persistent decrement and recovery lifecycle
 handling are not implemented. Bad-slot state is not persisted. No rollback
 counter, TPM measurement, firmware-slot selection, or protected root key is added.
-The separately supplied extracted kernel file must hash-match the selected
-kernel bytes before launch; a different valid slot with a different extracted
-image therefore requires its matching `--kernel-file`, or the wrapper refuses.
+The wrapper launches a private temporary file containing exactly the selected,
+verified kernel bytes. It keeps that file alive through the synchronous VM run
+and removes it afterward, including on launch failure. `--kernel-file` is optional
+in this mode and acts only as an equality assertion; it is not the launch input.
+A selected slot no longer depends on a previously extracted KERN-A file. This
+does not protect against a malicious host; it removes the external launch-file
+dependency from the diagnostic data flow.
 
 Example using the independently installed fresh target:
 
 ```powershell
-python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
+python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
 ```
 
 This selected KERN-A after real chain verification and reached original userspace,
@@ -100,7 +104,10 @@ TPM readiness, and serial login. The adjacent `-selection.json` records the
 candidate, partition/kernel hashes, flags, and verifier output. Regression tests
 cover ordering, malformed GPT relationships, a corrupted private kernel copy,
 fallback under synthetic metadata, trial refusal, and supplied-kernel mismatch.
-The permanent fresh-image boot test exercises the optional gate on real artifacts.
+The permanent fresh-image boot test exercises the optional gate without an
+external kernel file and checks temporary-file cleanup. Logged native arguments
+contain a temporary path that no longer exists after exit; reproduce the run
+through the wrapper command above, which reselects and re-verifies the disk data.
 
 ## Claims that remain unproven
 

@@ -72,6 +72,7 @@ def main():
              'downloads/zork-kernel-amdgpu_device.c',
              'logs/native-suite-fresh-install.log', 'logs/fresh-install-20261117.log',
              'logs/native-suite-gpt-selection.log', 'logs/fresh-verified-gpt-boot.log',
+             'logs/native-suite-selected-kernel.log',
              'logs/fresh-verified-gpt-boot-command.json', 'logs/fresh-verified-gpt-boot-selection.json',
              'logs/fresh-20261117-regression-boot-selection.json', 'vmm/tools/select_boot_kernel.py',
              'logs/install-runner-path-tests.log', 'images/cros-box-fresh-20261117.img.nvram',

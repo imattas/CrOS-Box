@@ -11,6 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'))
 import select_boot_kernel as selector
 from select_boot_kernel import candidates, KERNEL_TYPE, select_kernel, ROOT
+from boot_installed_tpm import selected_kernel_image
 
 def part(index,priority,tries=0,successful=False,kind=KERNEL_TYPE):
     return {'index':index,'type_guid':kind,'attributes':priority<<48|tries<<52|int(successful)<<56}
@@ -33,6 +34,23 @@ def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=Fal
     return io.BytesIO(data)
 
 class KernelSelection(unittest.TestCase):
+    def test_selected_bytes_live_until_launch_scope_exits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            asserted=pathlib.Path(temporary)/'asserted';asserted.write_bytes(b'selected bytes')
+            with selected_kernel_image(b'selected bytes',asserted) as image:
+                self.assertNotEqual(image,asserted)
+                asserted.write_bytes(b'changed after check')
+                self.assertEqual(image.read_bytes(),b'selected bytes')
+            self.assertFalse(image.exists())
+            with self.assertRaisesRegex(RuntimeError,'differs'):
+                with selected_kernel_image(b'selected bytes',asserted): self.fail('Mismatch accepted')
+
+    def test_selected_image_cleanup_on_launch_failure(self):
+        with self.assertRaisesRegex(RuntimeError,'launch failed'):
+            with selected_kernel_image(b'selected bytes') as image:
+                self.assertEqual(image.read_bytes(),b'selected bytes')
+                raise RuntimeError('launch failed')
+        self.assertFalse(image.exists())
     def test_gpt_cross_checks(self):
         self.assertEqual(len(selector.validated_partitions(disk_fixture(),128*512)),2)
         for option in ('overlap','duplicate','outside','bad_counterpart'):
