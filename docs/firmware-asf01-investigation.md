@@ -118,3 +118,26 @@ SB-TSI rule for unimplemented temperature-interface registers is also unrelated.
 Decision: preserve explicit ASF01 rejection. These published sources narrow the
 candidate semantics, but none yet defines the original write's observable
 hardware effect. No device or guest execution behavior changed in this audit.
+
+
+### Auxiliary-controller mode hypothesis
+
+The next published-source check examined whether using ASF as a generic SMBus1
+master switches offset 01 to the SMBus slave-status layout. AMD's
+[SP5100 programming requirements 44414](https://www.amd.com/content/dam/amd/en/documents/archived-tech-docs/programmer-references/44414.pdf),
+section 2.27, describe generic SMBus1-master use through ASF registers. The
+[companion register guide 44413](https://www.amd.com/content/dam/amd/en/documents/archived-tech-docs/programmer-references/44413.pdf),
+section 2.3.5, still enumerates HostStatus 00 then HostControl 02, with separate
+ASF slave controls. This older device is not a substitute for Picasso evidence;
+it does not establish a mode-dependent SMBus01 alias.
+
+Remaining openSIL branches were checked at pinned snapshots:
+- genoa_poc 9648171d730771cc3574d7d4d13581d22d163319: no ASF/SMBus-named
+  paths in its returned recursive source tree.
+- [turin_poc 9de7d456](https://github.com/openSIL/openSIL/blob/9de7d45669af452c8563acb82ced47ba15a7f61a/xUSL/FCH/Common/Include/FchASFRegs.h):
+  FchASFRegs.h contains only a definition with value 15h and no ASF01 semantics.
+
+These bounded checks neither prove a register absent nor establish ignored-write
+behavior. The mode-remapping hypothesis has no support in the checked published
+sources. Device behavior is unchanged. Do not repeat these same searches as if
+they were new evidence; further progress requires a different substantive source.
