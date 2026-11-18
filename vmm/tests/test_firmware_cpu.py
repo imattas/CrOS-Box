@@ -29,8 +29,11 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'RDMSR c001001a: 0000000020000000',p.stdout)
         self.assertIn(b'RDMSR c0010010: 0000000000100000',p.stdout)
         self.assertIn(b'RDMSR 000002ff: 0000000000000000',p.stdout)
-        self.assertIn(b'after 223 steps IP=02035a0b',p.stdout)
-        self.assertIn(b'bytes=0f090d',p.stdout)
+        self.assertIn(b'WRMSR c0010010: 0000000000180000',p.stdout)
+        for index in range(0x200,0x210):
+            self.assertIn(f'WRMSR {index:08x}: 0000000000000000'.encode(),p.stdout)
+        self.assertIn(b'after 327 steps IP=0203178a',p.stdout)
+        self.assertIn(b'bytes=ff7424',p.stdout)
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()

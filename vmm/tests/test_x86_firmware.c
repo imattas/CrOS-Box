@@ -5,6 +5,21 @@
 static uint8_t memory[65536];
 static unsigned posts;
 static bool read_memory(void *,uint32_t,void *,size_t);
+static bool cache_operation(void *ctx,bool writeback) {
+    unsigned *value=ctx;if(*value==99)return false;*value=writeback?2:1;return true;
+}
+static void cache_instruction_tests(void) {
+    for(unsigned writeback=0;writeback<2;writeback++) {
+        unsigned value=99;struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].limit=1;s.flags=0x8d7;
+        struct x86_fw_bus bus={.context=&value,.read=read_memory};
+        memory[0]=0x0f;memory[1]=writeback?0x09:0x08;struct x86_fw_cpu before=s;
+        assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+        bus.cache=cache_operation;
+        assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s) && value==99);
+        value=0;assert(x86_fw_step(&s,&bus)==X86_FW_OK && value==(writeback?2u:1u));
+        before.ip=2;assert(!memcmp(&s,&before,sizeof s));
+    }
+}
 static bool rdmsr(void *ctx,uint32_t index,uint64_t *value) {
     *value=*(uint64_t *)ctx;return index==0x250;
 }
@@ -109,10 +124,16 @@ static bool out(void *ctx,uint16_t port,unsigned width,uint32_t value) {
 static void step(struct x86_fw_cpu *s,const struct x86_fw_bus *bus) {assert(x86_fw_step(s,bus)==X86_FW_OK);}
 static void arithmetic_oracle(const struct x86_fw_bus *bus) {
     const uint32_t values[]={0,1,0x7fff,0x8000,0xffff,0x7fffffff,0x80000000,0xffffffff};
-    for(unsigned wide=0;wide<2;wide++)for(unsigned sub=0;sub<2;sub++)
+    for(unsigned wide=0;wide<2;wide++)for(unsigned sub=0;sub<4;sub++)
     for(unsigned i=0;i<8;i++)for(unsigned j=0;j<8;j++) {
         uint32_t native=values[i],b=values[j];uint64_t flags;
-        if(sub) {
+        if(sub==3) {
+            if(wide)__asm__ volatile("cmpl %2,%0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
+            else __asm__ volatile("cmpw %w2,%w0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
+        } else if(sub==2) {
+            if(wide)__asm__ volatile("addl %2,%0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
+            else __asm__ volatile("addw %w2,%w0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
+        } else if(sub) {
             if(wide)__asm__ volatile("subl %2,%0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
             else __asm__ volatile("subw %w2,%w0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
         } else {
@@ -120,7 +141,8 @@ static void arithmetic_oracle(const struct x86_fw_bus *bus) {
             else __asm__ volatile("xorw %w2,%w0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory");
         }
         struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[0]=values[i];s.r[3]=b;
-        unsigned p=0;if(wide)memory[p++]=0x66;memory[p++]=sub?0x29:0x31;memory[p]=0xd8;
+        const uint8_t opcodes[]={0x31,0x29,0x01,0x39};
+        unsigned p=0;if(wide)memory[p++]=0x66;memory[p++]=opcodes[sub];memory[p]=0xd8;
         step(&s,bus);assert(s.r[0]==native);
         unsigned defined=sub?0x8d5:0x8c5;assert((s.flags&defined)==(flags&defined));
     }
@@ -355,5 +377,6 @@ int main(void) {
     variable_shift_tests(&bus);
     msr_tests();
     immediate_store_tests(&bus);
+    cache_instruction_tests();
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

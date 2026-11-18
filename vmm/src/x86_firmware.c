@@ -270,7 +270,7 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
         {unsigned w=op==0x84?1:width;logic_flags(s,reg(s,modrm&7,w)&reg(s,(modrm>>3)&7,w),w);}
         break;
-    case 0x89:case 0x8b:case 0x31:case 0x29: {
+    case 0x89:case 0x8b:case 0x31:case 0x29:case 0x01:case 0x39: {
         GET(1,modrm);
         if((modrm>>6)!=3) {
             if(!address32 || (op!=0x89 && op!=0x8b))return X86_FW_UNSUPPORTED;
@@ -291,6 +291,10 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         unsigned dst=modrm&7,src=(modrm>>3)&7;
         if(op==0x8b){unsigned tmp=dst;dst=src;src=tmp;}
         uint32_t a=reg(s,dst,width),b=reg(s,src,width),r=b;
+        if(op==0x01 || op==0x39) {
+            immediate_alu(s,op==0x01?0:7,width,a,b,&r);
+            if(op==0x01)set_reg(s,dst,width,r);break;
+        }
         if(op==0x31){r=a^b;logic_flags(s,r,width);}
         if(op==0x29) {
             r=(a-b)&mask(width);s->flags&=~0x811u;
@@ -335,6 +339,10 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     }
     case 0x0f:
         GET(1,op);
+        if(op==0x08 || op==0x09) {
+            if(!bus->cache || !bus->cache(bus->context,op==0x09))return X86_FW_UNSUPPORTED;
+            break;
+        }
         if(op==0x30 || op==0x32) {
             uint64_t msr_value;
             if(op==0x32) {

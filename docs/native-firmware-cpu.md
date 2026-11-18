@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 223 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 327 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -27,9 +27,11 @@ and the flag-stack ID-bit toggle used for CPU-feature detection. Original firmwa
 queries CPUID, extracts the 48-bit physical address width, and constructs its
 high-address mask. It reads MTRRcap (`0xfe`) as `0x508`, stores the variable-range
 count, and returns to the cache-initialization caller. It reads TOP_MEM as
-`0x20000000`, SYS_CFG as `0x100000`, and MTRRdefType as zero. Execution stops,
-without advancing CPU state, at unsupported `WBINVD` bytes `0f 09`, address
-`0x02035a0b`. Cache maintenance is not treated as an automatic success.
+`0x20000000`, SYS_CFG as `0x100000`, and MTRRdefType as zero. It executes both
+WBINVD instructions, enables fixed-MTRR modification in SYS_CFG, and clears all
+16 variable-MTRR registers using the original loop. Execution stops, without
+advancing CPU state, at unsupported memory PUSH bytes `ff 74 24`, address
+`0x0203178a`. CPU/memory initialization and the next-stage transfer are unfinished.
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -76,7 +78,7 @@ Reserved/unsupported control-register configurations stop execution. Logical
 operations choose zero for architecturally undefined AF; multibit shifts retain
 undefined OF. Tests cover partial-register preservation, arithmetic flags,
 descriptor decoding, failed-transition atomicity, and fetch/unsupported failures.
-For XOR and SUB, 256 operand/width combinations also compare results and defined
+For XOR, SUB, ADD, and CMP, 512 operand/width combinations compare results and defined
 flags against actual host x86 instruction execution, including overflow boundaries.
 Another 1,920 comparisons cover immediate arithmetic/logical operations and CMP,
 including signed imm8, partial-register preservation, and byte/word/dword flags.
@@ -98,8 +100,7 @@ The runner's zeroed register/RAM initialization is an explicit diagnostic setup,
 not reproduction of the PSP or the full physical reset state. No PSP code,
 firmware signature verification, TPM operation, or installed OS runs on this path.
 The existing WHP boot path remains unchanged. The next execution work is
-cache maintenance and cache-type semantics, followed by further original CPU
-initialization and a transfer to the next firmware stage.
+further original CPU initialization and a transfer to the next firmware stage.
 Only actual execution beyond each checkpoint will establish further progress.
 
 RDMSR/WRMSR use explicit backend callbacks, ECX as the full index, and EDX:EAX
@@ -113,9 +114,8 @@ The AMD model now stores eight variable MTRR pairs and MTRRdefType, validates
 read-only MTRRcap. These follow OSRR 56255 printed pages 78, 80–81, and 119.
 Unspecified reset contents are explicitly initialized to zero. Both callbacks
 are connected through the firmware memory backend. Destination changes affect
-subsequent accesses. Register storage and readback do not establish cache
-behavior: applying memory types to cache behavior, cache maintenance, and MMIO
-device dispatch remain unfinished.
+subsequent accesses. Cache behavior currently covers UC/WB only; other memory
+types, MMIO dispatch, and the complete cache hierarchy remain unfinished.
 
 `amd_mtrr_type` now resolves the MTRR-selected memory type independently of
 DRAM/MMIO routing. It applies the global enable gate, fixed-range precedence,
@@ -126,9 +126,35 @@ unchanged. All matches are collected before applying precedence. These rules
 follow [AMD APM volume 2 revision 3.38, section 7.7.4, pages 217–218](https://www.scs.stanford.edu/~zyedidia/docs/x86/amd-manual.pdf).
 Tests cover every fixed-range boundary, each variable pair, high-address
 matching, disabled ranges, and all 125 ordered triples of supported types.
-This resolver is not yet used to perform cache accesses. It does not combine
-CR0, PAT, or page attributes and must not be presented as the final effective
-memory type. The original bootblock still stops at WBINVD.
+This resolver supplies the UC/WB cache backend when CR0.CD is clear. It does not
+combine PAT or page attributes; paging remains unsupported.
+
+## Functional cache state
+
+The backend retains 64-byte lines in 64 sets with eight ways (32 KiB), using
+deterministic round-robin replacement. Geometry follows the Family 17h L1 data
+cache fields in OSRR 56255 pages 63–64. Instruction and data accesses share this
+functional model; separate instruction caches, higher levels, physical replacement
+policy, timing, probes, and multiprocessor coherence are not reproduced.
+
+WB writes dirty cached lines; reads observe those writes before backing RAM does.
+Eviction and WBINVD write dirty lines to RAM; WBINVD then invalidates all lines.
+INVD discards lines without writeback. CR0.CD hits write back and invalidate before
+accessing RAM, with no new allocation. These maintenance rules follow AMD APM
+volume 2 section 7.6.2–3. UC accesses also bypass allocation. WC, WT, WP, undefined
+type overlaps, and paging stop explicitly instead of using WB accidentally.
+
+All requested bytes, potential line fills, and dirty writeback destinations are
+validated before an access changes cache or RAM state. A dirty line whose write
+destination has become unavailable stops accesses and writeback conservatively;
+this can block fetching guest INVD, although discard remains possible through
+the backend API. Every WB access requires a readable full line, including writes
+and cache hits. These restrictions are stricter than physical-cache behavior
+and are explicit limits of this partial model.
+Tests distinguish flush from discard, verify dirty eviction and CD behavior,
+check failure atomicity, and execute WBINVD/INVD through the CPU decoder. The
+original bootblock's first flushes operate on an initially empty cache; the dirty
+cache effects are established by dedicated tests, not inferred from that boot.
 
 ## Runtime DRAM destination enforcement
 

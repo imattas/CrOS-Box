@@ -27,6 +27,8 @@ struct x86_fw_bus {
     bool (*rdmsr)(void *,uint32_t,uint64_t *);
     /* Rejected writes must leave backend state unchanged. */
     bool (*wrmsr)(void *,uint32_t,uint64_t);
+    /* WBINVD(true) or INVD(false); false must leave backend state unchanged. */
+    bool (*cache)(void *,bool);
 };
 void x86_fw_reset(struct x86_fw_cpu *,uint32_t cs_base);
 /* Partial instruction interpreter. Failure leaves CPU state unchanged.

@@ -60,8 +60,9 @@ int main(int argc,char **argv) {
     struct x86_fw_cpu s;x86_fw_reset(&s,0x2030000);
     struct firmware_memory memory;
     if(!firmware_memory_init(&memory,ram,RAM_SIZE)){free(ram);return 1;}
+    memory.cr0=&s.cr0;
     struct x86_fw_bus bus={.context=&memory,.read=firmware_memory_read,.out=out,.tsc=timestamp,
-        .write=firmware_memory_write,.cpuid=cpuid,.rdmsr=rdmsr,.wrmsr=wrmsr};
+        .write=firmware_memory_write,.cpuid=cpuid,.rdmsr=rdmsr,.wrmsr=wrmsr,.cache=firmware_memory_cache};
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     puts("Virtual TSC: 1000000000 ticks/second, elapsed Windows performance-counter time");
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000; no IORRs/TOM2");
