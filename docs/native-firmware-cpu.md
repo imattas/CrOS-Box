@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 723 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 837 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -47,8 +47,10 @@ Execution continues into `enable_pci_mmconf`, writes `0xf8000019` to
 `0xc0010058`, and returns. It reads P-state limit `0xc0010061` as zero and P0
 definition `0xc0010064` as `0x8000000000000828`, calculates and stores 1000 MHz,
 then reads APIC base `0x1b` as `0xfee00100` and tests its bootstrap-core bit.
-It executes LFENCE and RDTSC before stopping at unsupported `ADC EDI, EDX`
-at `0x0203441d`, bytes `11 d7 e8`.
+It executes LFENCE/RDTSC and carry/borrow arithmetic, then reaches indexed
+chipset I/O: `OUT DX, AL` at `0x02034251`, bytes `ee ba d7`, requests port
+`0xCD6`, width one, value `0xEC`. The decoder routes this request to the bus,
+which rejects the unmodeled device without acknowledging success.
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
 writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
@@ -138,7 +140,7 @@ After the original capture write succeeds, this explicit test requests S3
 through PM1 and delivers a host wake event. It does not patch instructions or
 skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
 skips the repeated capture, enables MMIO configuration, and reaches the same
-ADC instruction stop after 1,229 total steps (cold prefix plus resumed execution). The log is
+indexed chipset I/O stop after 1,343 total steps (cold prefix plus resumed execution). The log is
 `logs/firmware-s3-entry.log`. This host-triggered contract test is not a
 ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
 
@@ -436,3 +438,15 @@ The independent `amd_lapic` model follows [AMD OSRR 56255 rev3.03](https://www.a
 The platform rejects mappings overlapping RAM, FCH/PM1, or active PCI configuration space, and mappings above its 32-bit address space. Those are supported-profile restrictions, not silicon fault claims. S3 capture, sleep and wake require the APIC hardware disabled with initial TPR/SVR; only base/bootstrap MSR state is restored. Device suspend state remains unimplemented.
 
 [AMD APM volume 3, publication 24594 rev3.14, page 148](https://www.phatcode.net/res/248/files/24594.pdf) defines the load-ordering contract. LFENCE's `0f ae e8` encoding invokes an explicit load-ordering callback. All current platform loads complete synchronously; there is no speculative load queue or outstanding read transaction. This satisfies load ordering without flushing or discarding dirty cache lines. Missing/rejected callbacks stop execution without CPU-state commitment. Alternate encodings and other fence operations remain unsupported. The test suite checks load/fence/RDTSC ordering, register/flag preservation, failure atomicity, and retained dirty WB data. This is not a model of speculative execution or its security properties.
+
+## Timer arithmetic and first indexed chipset access
+
+ADC and SBB now support byte, word and dword register operands, accumulator and group immediates (including sign-extended imm8), and the interpreter's 32-bit memory addressing. SUB register,r/m forms are also supported. Native x86 comparisons cover 19,600 ADC/SBB cases and 1,176 SUB cases, all six defined arithmetic flags, incoming carry/borrow, upper-register preservation and high-byte destinations. Failed memory accesses preserve CPU state. LOCK, 16-bit memory effective addresses and architectural exception delivery remain unsupported.
+
+OUT immediate-port and DX-port forms route byte, word and dword values to the bus, truncating the port to DX and the value to AL/AX/EAX as appropriate. Missing or rejecting backends stop without committing CPU state. The runner still accepts only byte POST output at port 80; chipset writes are diagnosed and rejected.
+
+The new stop matches the pinned [Picasso early FCH initialization](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/early_fch.c), which calls `lpc_early_init` first. Its [LPC helper](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/lpc/lpc_util.c) reads `PM_LPC_GATING`, sets `PM_LPC_ENABLE`, and writes it back. The [board's southbridge header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/include/soc/southbridge.h) assigns index EC, with enable bit 0, A20 bit 1 and AB-no-bypass bit 2. The [common ACPI-MMIO header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpimmio.h) assigns index/data ports CD6/CD7 and explains their use before MMIO decode is enabled.
+
+This identifies the next hardware contract; it does not establish reset values or implement LPC enable, decode routing, A20, or aliases. Those must be connected to actual device behavior before acknowledging the register writes. Bootblock completion, firmware Verified Boot and kernel handoff remain unproven.
+
+The existing WHP adapter in `windows.c` is not yet a reusable implementation of this contract: its PM index/data handling exposes the flash-probe value at index 8F and otherwise returns zero, while its SPI PCI base is fixed. The original-firmware path must not inherit that as a generic register model. A shared implementation needs indexed/MMIO aliases, supported register semantics and decode-controlled device routing, with the existing flash regressions retained during integration.

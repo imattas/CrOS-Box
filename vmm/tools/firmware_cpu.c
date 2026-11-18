@@ -101,7 +101,9 @@ static bool timestamp(void *context,uint64_t *ticks) {
     return amd_pstate_ticks(elapsed,clock_frequency,ticks);
 }
 static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
-    (void)context;if(port!=0x80 || width!=1)return false;
+    (void)context;if(port!=0x80 || width!=1) {
+        printf("Unmodeled OUT port=%04x width=%u value=%08x\n",port,width,value);return false;
+    }
     printf("POST %02x\n",value);return true;
 }
 int main(int argc,char **argv) {

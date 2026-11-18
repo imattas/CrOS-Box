@@ -35,6 +35,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware multiply/divide test build failed' }
     & ./build/test-firmware-muldiv.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware multiply/divide tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_carry.c src/x86_firmware.c -o build/test-firmware-carry.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware carry test build failed' }
+    & ./build/test-firmware-carry.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware carry tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_io.c src/x86_firmware.c -o build/test-firmware-io.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware I/O test build failed' }
+    & ./build/test-firmware-io.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware I/O tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_fence.c src/x86_firmware.c -o build/test-firmware-fence.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware fence test build failed' }
     & ./build/test-firmware-fence.exe
