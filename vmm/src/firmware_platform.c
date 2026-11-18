@@ -6,6 +6,12 @@ static bool spi_contains(const struct firmware_platform *p,uint32_t address) {
     uint32_t base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
     return p->nor.bytes && base && address>=base && address-base<256;
 }
+static bool configure_prefetch(void *context,uint32_t value) {
+    struct firmware_platform *p=context;
+    if(p->paused || (value&~UINT32_C(0x01800000)))return false;
+    unsigned enabled=((value>>24)&1)|((value>>22)&2);
+    return firmware_rom_configure(&p->rom,enabled);
+}
 static bool spi_overlaps(const struct firmware_platform *p,uint64_t base,uint64_t size) {
     uint32_t spi_base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
     return p->nor.bytes && ((spi_base && base<(uint64_t)spi_base+256 && base+size>spi_base) ||
@@ -58,7 +64,7 @@ static bool rom_read(void *context,uint32_t address,void *bytes,size_t size) {
     uint64_t start=(uint64_t)(p->lpc.rom_range2&0xffff)<<16;
     uint64_t end=((uint64_t)(p->lpc.rom_range2>>16)+1)<<16;
     if(address<start || address>=end || size>end-address)return false;
-    memcpy(bytes,p->nor.bytes+(address-UINT32_C(0xff000000)),size);return true;
+    return firmware_rom_read(&p->rom,FIRMWARE_ROM_HOST,address-UINT32_C(0xff000000),bytes,size);
 }
 static bool rom_enabled(void *context) {
     struct firmware_platform *p=context;return p->nor.bytes && (p->lpc.spi_bar&2) && (p->lpc.decode&0x10);
@@ -86,9 +92,11 @@ bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size
 }
 bool firmware_platform_attach_flash(struct firmware_platform *p,uint8_t *flash,size_t size) {
     if(!p || !flash || size!=SPI_NOR_SIZE || p->nor.bytes || p->paused || p->resume.captured)return false;
+    if(!firmware_rom_init(&p->rom,flash,size))return false;
     spi_nor_init(&p->nor,flash,NULL,NULL);p->nor.status1=0x9c;p->nor.wp_asserted=true;
     amd_spi_init(&p->spi,spi_nor_transfer,&p->nor);
     p->lpc.spi_context=p;p->lpc.configure_spi=configure_spi;
+    p->lpc.configure_prefetch=configure_prefetch;
     p->memory.rom_read=rom_read;
     p->memory.rom_enabled=rom_enabled;
     return true;

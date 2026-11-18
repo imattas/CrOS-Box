@@ -40,22 +40,27 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"spi\":{\"bar\":\"%08x\",\"rom_range2\":\"%08x\",\"commands\":%llu,\"errors\":%llu,\"touched\":%s},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"spi\":{\"bar\":\"%08x\",\"rom_range2\":\"%08x\",\"commands\":%llu,\"errors\":%llu,\"touched\":%s},\"rom_prefetch\":{\"control\":\"%08x\",\"host_reads\":%llu,\"usb_reads\":%llu},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
            valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,
            p->lpc.pm_index,p->lpc.lpc_enable,p->lpc.decode,p->lpc.spi_bar,p->lpc.rom_range2,
            (unsigned long long)p->spi.commands,(unsigned long long)p->spi.errors,p->spi_touched?"true":"false",
+           p->lpc.prefetch,(unsigned long long)p->rom.backing_reads[0],(unsigned long long)p->rom.backing_reads[1],
            pm->control,pm->status,pm->sleep_type);
 }
-static void trace_config(void *context,bool write,uint32_t address,const void *bytes,size_t size) {
+static void trace_device(void *context,bool write,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
-    if(size>4 || !amd_mmconf_contains(&p->mmconf,address))return;
+    if(size>4)return;
+    uint32_t base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
+    const char *name=amd_mmconf_contains(&p->mmconf,address)?"PCI config":
+        p->nor.bytes && base && address>=base && address-base<256?"SPI MMIO":NULL;
+    if(!name)return;
     uint32_t value=0;for(size_t i=0;i<size;i++)value|=(uint32_t)((const uint8_t *)bytes)[i]<<(i*8);
-    printf("PCI config %s address=%08x size=%zu value=%08x\n",write?"write":"read",address,size,value);
+    printf("%s %s address=%08x size=%zu value=%08x\n",name,write?"write":"read",address,size,value);
 }
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
     if(bus.read(context,address,bytes,size)) {
-        trace_config(context,false,address,bytes,size);
+        trace_device(context,false,address,bytes,size);
         if(address==0xfed80804 && size>=2)
             printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
                    ((uint8_t *)bytes)[1],((uint8_t *)bytes)[0]);
@@ -66,7 +71,7 @@ static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) 
 static bool write_memory(void *context,uint32_t address,const void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
     if(bus.write(context,address,bytes,size)) {
-        trace_config(context,true,address,bytes,size);
+        trace_device(context,true,address,bytes,size);
         /* Observation only: the pinned bootblock's tsc_freq_mhz stores at this
          * address. Log actual successful writes without altering guest data. */
         if(address==0x203b50c && size==4) {

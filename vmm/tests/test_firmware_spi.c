@@ -20,6 +20,11 @@ int main(void) {
     assert(!amd_fch_lpc_config_write(&p->lpc,0,0x14,3,0xa0,4,2));
     p->memory.size=0x1000000;
     assert(bus.wrmsr(p,0xc0010058,0xf8000019));
+    assert(bus.read(p,0xf80a30b8,&value,4) && !value);
+    byte_write(p,&bus,0xf80a30bb,1);
+    assert(p->rom.enabled==1 && p->lpc.prefetch==0x1000000);
+    assert(!bus.wrmsr(p,0xc00110e0,0x300) && !p->resume.captured);
+    byte_write(p,&bus,0xf80a30bb,0);
     assert(bus.read(p,config,&value,4) && !value);
     assert(!bus.read(p,first,&value,4));
     value=first;assert(bus.write(p,config,&value,4));
@@ -41,6 +46,18 @@ int main(void) {
     value=99;assert(!bus.read(p,0xff000000,&value,4) && value==99); /* Range decode also required. */
     value=0x10;assert(bus.write(p,0xf80a3048,&value,4));
     assert(bus.read(p,0xff000000,&value,4) && value==0x563412b8);
+    uint64_t reads=p->rom.backing_reads[0];
+    byte_write(p,&bus,0xf80a30bb,1); /* Host prefetch, byte lane24. */
+    assert(bus.read(p,0xff000000,&value,4) && value==0x563412b8);
+    assert(bus.read(p,0xff000001,&value,4) && value==0x78563412);
+    assert(p->rom.backing_reads[0]==reads+1 && p->rom.buffer_hits[0]==1);
+    byte_write(p,&bus,0xf80a30ba,0x80); /* USB prefetch, byte lane23. */
+    assert(bus.read(p,0xf80a30b8,&value,4) && value==0x1800000 && p->rom.enabled==3);
+    assert(!p->rom.buffer[0].valid);
+    struct firmware_rom saved_rom=p->rom;uint32_t bad_prefetch=0x9800000;
+    assert(!bus.write(p,0xf80a30b8,&bad_prefetch,4));
+    assert(!memcmp(&p->rom,&saved_rom,sizeof saved_rom) && p->lpc.prefetch==0x1800000);
+    value=0;assert(bus.write(p,0xf80a30b8,&value,4) && !p->rom.enabled);
     uint16_t range=0xff01;assert(bus.write(p,0xf80a306c,&range,2));
     value=99;assert(!bus.read(p,0xff000000,&value,4) && value==99);
     range=0xff02;assert(bus.write(p,0xf80a306e,&range,2));

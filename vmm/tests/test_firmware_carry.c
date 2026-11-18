@@ -75,6 +75,25 @@ int main(void) {
         assert(x86_fw_step(&s,&bus)==X86_FW_OK && s.r[0]==expected && s.r[1]==b && s.ip==n);
         assert((s.flags&0x8d5)==(flags&0x8d5));
         assert((s.flags&~0x8d5u)==(0xcd7&~0x8d5u));
+        /* CMP uses the same subtraction flags without storing the result. */
+        init(&s,1);s.r[0]=a;s.r[1]=b;memory[width==2?1:0]=width==1?0x3a:0x3b;
+        struct x86_fw_cpu before=s;
+        assert(x86_fw_step(&s,&bus)==X86_FW_OK && s.ip==n);
+        before.ip=n;before.flags=(before.flags&~0x8d5u)|(uint32_t)(flags&0x8d5);
+        assert(!memcmp(&s,&before,sizeof s));
+    }
+    /* INC/DEC byte forms preserve incoming CF while updating other flags. */
+    for(unsigned dec=0;dec<2;dec++)for(unsigned carry=0;carry<2;carry++)
+    for(unsigned mem=0;mem<2;mem++)for(unsigned value=0;value<256;value++) {
+        uint32_t a=0x12345600|value;uint64_t flags;
+        uint32_t expected=native(dec,1,a,1,0,&flags);
+        struct x86_fw_cpu s;init(&s,carry);s.r[0]=a;
+        memory[0]=0xfe;memory[1]=(uint8_t)((mem?0x05:0xc0)|(dec<<3));
+        unsigned n=2;if(mem){uint32_t address=0x200;memcpy(memory+n,&address,4);n+=4;memcpy(memory+address,&a,4);}
+        assert(x86_fw_step(&s,&bus)==X86_FW_OK && s.ip==n);
+        uint32_t result=s.r[0];if(mem){memcpy(&result,memory+0x200,4);assert(s.r[0]==a);}
+        assert(result==expected && (s.flags&0x8d4)==(flags&0x8d4) && (s.flags&1)==carry);
+        assert((s.flags&~0x8d5u)==((0xcd6|carry)&~0x8d5u));
     }
     /* AH destination, AL source, preserving all other register bits. */
     struct x86_fw_cpu s;init(&s,1);s.r[0]=0x12347fff;

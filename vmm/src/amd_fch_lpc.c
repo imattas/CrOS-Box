@@ -42,18 +42,22 @@ static bool represented(unsigned offset) {
 bool amd_fch_lpc_config_read(void *ctx,unsigned bus,unsigned dev,unsigned fn,unsigned offset,unsigned size,uint32_t *value) {
     struct amd_fch_lpc *d=ctx;unsigned reg=offset&~3u;
     if(!value || !valid(bus,dev,fn,offset,size) ||
-       (!represented(reg) && !((reg==0xa0 || reg==0x6c) && d->configure_spi)))return false;
-    uint32_t word=reg==0xa0?d->spi_bar:reg==0x6c?d->rom_range2:reg==0x48?d->decode:0,mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
+       (!represented(reg) && !((reg==0xa0 || reg==0x6c) && d->configure_spi) && !(reg==0xb8 && d->configure_prefetch)))return false;
+    uint32_t word=reg==0xb8?d->prefetch:reg==0xa0?d->spi_bar:reg==0x6c?d->rom_range2:reg==0x48?d->decode:0,mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
     *value=(word>>((offset&3)*8))&mask;return true;
 }
 bool amd_fch_lpc_config_write(void *ctx,unsigned bus,unsigned dev,unsigned fn,unsigned offset,unsigned size,uint32_t value) {
     struct amd_fch_lpc *d=ctx;unsigned reg=offset&~3u;
     if(!valid(bus,dev,fn,offset,size) ||
-       (!represented(reg) && !((reg==0xa0 || reg==0x6c) && d->configure_spi)))return false;
+       (!represented(reg) && !((reg==0xa0 || reg==0x6c) && d->configure_spi) && !(reg==0xb8 && d->configure_prefetch)))return false;
     uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
     if(value&~mask)return false;
     unsigned shift=(offset&3)*8;
-    uint32_t candidate=((reg==0xa0?d->spi_bar:reg==0x6c?d->rom_range2:reg==0x48?d->decode:0)&~(mask<<shift))|(value<<shift);
+    uint32_t candidate=((reg==0xb8?d->prefetch:reg==0xa0?d->spi_bar:reg==0x6c?d->rom_range2:reg==0x48?d->decode:0)&~(mask<<shift))|(value<<shift);
+    if(reg==0xb8) {
+        if((candidate&~UINT32_C(0x01800000)) || !d->configure_prefetch(d->spi_context,candidate))return false;
+        d->prefetch=candidate;return true;
+    }
     if(reg==0xa0) {
         /* Base bits31:6 and CS0 ROM enable bit1. Alternate CS, abort and TPM
          * routing controls remain unsupported. */
@@ -70,5 +74,5 @@ bool amd_fch_lpc_config_write(void *ctx,unsigned bus,unsigned dev,unsigned fn,un
     return true;
 }
 bool amd_fch_lpc_resume_ready(const struct amd_fch_lpc *d) {
-    return !d->lpc_enable && !d->decode && !d->spi_bar && d->rom_range2==UINT32_C(0xffffff00);
+    return !d->lpc_enable && !d->decode && !d->spi_bar && !d->prefetch && d->rom_range2==UINT32_C(0xffffff00);
 }

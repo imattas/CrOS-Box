@@ -14,6 +14,8 @@ struct amd_fch_lpc {
     void *spi_context;
     /* Validate mapping atomically. Presence means an attached SPI controller. */
     bool (*configure_spi)(void *,uint32_t);
+    uint32_t prefetch;
+    bool (*configure_prefetch)(void *,uint32_t); /* Same context, atomic rejection. */
     void *context;
     /* Rejected endpoint writes must leave endpoint state unchanged. */
     bool (*port80)(void *,uint8_t);
