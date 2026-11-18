@@ -6,6 +6,14 @@ The Windows executable needs no Linux installation or WSL. The runtime does not 
 QEMU, VirtualBox or Brunch. This is an early hardware implementation, **not yet
 a usable ChromeOS desktop**.
 
+Active development milestone: boot the original installed ChromeOS kernel under
+WHP, initialize a supported DRM/KMS device, and reach Google's original graphical
+login without changing guest software. See the [desktop milestone](../docs/desktop-milestone.md)
+for acceptance gates and source-backed dependencies. Original firmware remains
+blocked at the unsupported ASF write to `0xFED80901`; its three regression tests
+remain required. Cold/resume instruction counts are not comparable measures of
+firmware completion; the next firmware milestone is a genuine stage transition.
+
 Current verified Windows milestone: KERN-A extracted from the installation target
 mounts the copied ROOT-A through its original dm-verity configuration and starts
 Google's `/sbin/init`. With persistent TPM state attached, startup reports `TPM ready`,

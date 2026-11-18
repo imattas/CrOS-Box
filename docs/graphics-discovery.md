@@ -81,6 +81,49 @@ confirm its pairing with the chosen CPU/SoC profile, original ROM, and board
 configuration. The pinned Dalboz device tree places the integrated GPU behind
 the internal PCI 8.1 bridge, with display audio and other SoC functions alongside it.
 
+### ROM lookup identity is not physical PCI identity
+
+The pinned coreboot [graphics.c](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/graphics.c)
+remaps physical `1002:15d8` to lookup identity `1002:15dd,c4` when
+`soc_is_raven2()` is true; otherwise it uses `1002:15d8,c1`.
+The ROM's PCIR device ID and CBFS revision suffix must therefore not be copied
+into a virtual PCI configuration as evidence of the fitted GPU.
+
+The corresponding [soc_util.c](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/soc_util.c)
+detects Raven2 from Family 17h Model 20h CPUID or bit 30 of the FSP silicon-ID
+field. Some Raven2 silicon can report a Family 17h Model 1xh CPUID. A CPUID alone
+does not always settle the selection. These rules explain ROM lookup; they do
+not establish the hardware revision, fitted display, or exact Gumboz SKU hardware.
+
+`python vmm/tools/resolve_gpu_rom.py --pci-id 0x100215d8 --cpuid 0x00820f01`
+evaluates that **candidate input**, verifies the selected original ROM SHA-256,
+and prints JSON without changing VM configuration or guest artifacts. Apparent
+Picasso/Raven1 requires explicit `--hob-silicon-id` evidence. Unknown silicon is
+rejected rather than reproducing firmware's fallback. A caller-supplied zero is
+an assertion of a known field value, not permission to infer zero from absence.
+The result keeps `selected_board_gpu` unset and does not authenticate its inputs.
+
+Source SHA-256: graphics.c
+`904e9d677fa85b9e8e3ccc1df5e758be52e442bb61be19cd7765c1a3ad70590f`;
+soc_util.c `d446ba9fcdf781442931def946341c0690fbb796d297517049e2027173716468`;
+include/soc/cpu.h `d1de71c8c7641c00d0818794933d3ec12f1c6abbed62980bc4bbc8fedcd1e5ee`.
+
+Separately, the matching kernel's
+[nbio_v7_0.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/nbio_v7_0.c)
+reads its internal revision from `RCC_DEV0_EPF0_STRAP0`'s
+`STRAP_ATI_REV_ID_DEV0_F0` field. That register field is distinct from both the
+PCI configuration revision and the CBFS lookup suffix. Its modeled value still
+requires profile evidence.
+
+The matching NBIO 7.0 generated headers locate that field at bits 27:24
+(`0x0f000000`, shift 24), register offset `0x000f` with base index 2. The offset
+is a SOC15 register index, not a BAR-relative byte address by itself. The header
+default `0x300015dd` is not evidence of the strapped value on Gumboz Raven2 and
+must not be used to manufacture a board revision. Sources:
+[offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_offset.h),
+[masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_sh_mask.h),
+[defaults](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_default.h).
+
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.

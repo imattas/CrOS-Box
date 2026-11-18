@@ -1,0 +1,96 @@
+# Active milestone: original ChromeOS graphical login under WHP
+
+The active development target is the original installed Google kernel and verified
+root filesystem reaching the original graphical login through a compatible
+DRM/KMS device on native Windows WHP. Guest binaries, modules, root contents and
+GPU firmware remain unmodified. This milestone has not been achieved.
+
+Original Gumboz firmware remains independently blocked at the unsupported byte
+write to ASF `0xFED80901`. Keep all three `test_firmware_cpu.py` tests. Neither a
+desktop through the diagnostic loader nor a larger interpreted instruction count
+demonstrates an original firmware stage transition or integrated Verified Boot.
+
+## Baseline refreshed on 2026-11-18
+
+`python vmm/tools/probe_installed_services.py` completed successfully using the
+recorded installed boot configuration and persistent TPM. The serial command
+completion marker is present. Chrome still reports `Failed to open primary
+graphics device.` No GPU model was added during this investigation.
+
+Evidence: `logs/installed-service-probe-command.json` and
+`logs/installed-service-probe.log`. These are mutable run artifacts; the existing
+[graphics investigation](graphics-discovery.md) records image/library hashes and
+the original failure. Other service failures may remain after graphics works.
+
+## Approach and first dependency
+
+Continue toward an AMDGPU-compatible device model, using the original driver's
+published source and the recovered ATOM ROMs. The stock inventory contains AMDGPU
+and Radeon userspace rendering libraries. It establishes neither a VirtIO GPU
+driver nor a usable primary-rendering fallback through udl/evdi. A generic
+framebuffer alone does not satisfy this target. GPU passthrough is not an
+implemented or verified capability of this WHP backend.
+
+Before exposing a GPU, establish one coherent PCI identity, revision, SoC register
+profile and ROM/display topology. The two bundled ROMs are not proof of which GPU
+the selected Gumboz SKU contains. Preserve `selected_board_gpu` as unset until
+published evidence supports that pairing. Do not use a conveniently chosen
+revision to avoid driver initialization work.
+
+## Published driver contract traced so far
+
+Source revision: `f1167629f209` in ChromiumOS third_party/kernel, matching the
+installed kernel's commit suffix. This is source correlation, not a reproduced
+source-to-binary build. Source URLs below are immutable revision paths.
+
+* [amdgpu_drv.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c):
+  PCI IDs `1002:15dd` and `1002:15d8` both select `CHIP_RAVEN | AMD_IS_APU`.
+  `amdgpu_pci_probe` enables the PCI device and calls `amdgpu_driver_load_kms`
+  before `drm_dev_register`. Advertising an ID cannot by itself produce a
+  successfully initialized DRM device.
+* [amdgpu_device.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c):
+  Raven enters the register mapping branch using PCI BAR5. Initialization then
+  performs hardware virtualization detection and IP early initialization; the
+  later IP initialization must also succeed. The existing BIOS investigation
+  separately establishes a BAR0 VRAM BIOS-copy path. BAR0 and BAR5 serve different
+  contracts; neither can be replaced by arbitrary successful MMIO responses.
+* [amdgpu_discovery.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c):
+  `CHIP_RAVEN` selects Vega10 register bases, one SDMA instance, one VCN instance
+  and two UMCs. Its Raven2 branch selects different IP versions, including GC
+  9.2.2 and NBIO 7.0.1 versus GC 9.1.0 and NBIO 7.0.0. These are driver selections,
+  not proof of guest-visible reset values or a fully specified device.
+* [soc15.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/soc15.c):
+  early initialization reads the hardware revision through
+  `amdgpu_device_get_rev_id`; Raven-family handling uses Raven2/Picasso flags and
+  revision-dependent power/clock capabilities. PCI ID alone is insufficient.
+
+Downloaded source SHA-256 values, for reproducibility:
+
+| File | SHA-256 |
+| --- | --- |
+| amdgpu_drv.c | `eeb250baf97e4603198934dbb86a9211a28f9e97fbaa1ea2edf668bffbc7d548` |
+| amdgpu_device.c | `f1996ad88db6d118903f1bbe6d895cd513ab4def312e0165345a66d9f254da85` |
+| amdgpu_discovery.c | `27fe4e70270f43320ada4812e87c122e29d896628fe04b2c2cba8c36e61611ef` |
+| soc15.c | `916202ef77999a547e4a45ff1b8708ecdd48f7bc297f57566248da6a8b6f3eb8` |
+
+## Acceptance gates
+
+1. Resolve and record the coherent hardware profile. Trace the original probe's
+   register, ROM, memory, firmware and interrupt dependencies for that profile.
+2. Implement PCI/BAR and documented device behavior with explicit unsupported
+   accesses. Capture original-driver initialization logs; require successful DRM
+   registration and appropriate device nodes. This alone is not desktop success.
+3. Implement the required GPU memory translations, command execution, completion
+   and interrupt semantics. Verify original userspace buffer allocation and
+   rendering with observable output, rather than fabricated completion fences.
+4. Implement connectors, modesetting, scanout and Windows presentation. Verify
+   that displayed pixels come from guest-rendered buffers and that updates work.
+5. Boot with original init and dm-verity, reach Google's original login UI, and
+   verify sustained rendering and input. Preserve logs, boot arguments, device
+   configuration and image hashes. Report remaining services separately.
+
+Every device-model change must run the full `vmm/test-windows.ps1` suite, retaining
+the firmware, installed-root, TPM and persistence tests. Extend regression
+coverage as each guest-visible graphics behavior is verified. A login screenshot
+does not establish authentication, networking, updates, hardware-backed security,
+or complete Chromebook equivalence.
