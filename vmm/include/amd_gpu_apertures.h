@@ -7,12 +7,15 @@
 /* BAR0 framebuffer, BAR2 doorbells, BAR5 registers. This object is not copyable:
  * regs.context points at its embedded NBIO backend. The caller owns memory and
  * PCI command state. Profile values must come from evidence, not test fixtures.
- * No PCI identity/header or functioning doorbell engine is supplied here.
+ * No PCI identity/header is supplied. Doorbells reject by default; an explicitly
+ * attached write handler must enforce NBIO aperture/range and engine ownership.
  */
 struct amd_gpu_apertures {
     struct pci_memory_bar bars[3];
     struct amd_gpu_nbio nbio;
     struct amd_gpu_regs regs;
+    void *doorbell_context;
+    bool (*doorbell_write)(void *,uint64_t,const void *,size_t);
 };
 bool amd_gpu_apertures_init(struct amd_gpu_apertures *,void *,size_t,uint32_t,uint32_t,
                             const struct pci_memory_bar [3]);

@@ -40,13 +40,15 @@ bool amd_gpu_apertures_read(struct amd_gpu_apertures *d,bool enabled,uint64_t ad
         if(!amd_gpu_regs_read(&d->regs,(uint32_t)offset,4,&value))return false;
         memcpy(out,&value,4);return true;
     }
-    return false; /* Includes doorbells: no engine owns them yet. */
+    return false; /* Doorbell reads remain unsupported. */
 }
 bool amd_gpu_apertures_write(struct amd_gpu_apertures *d,bool enabled,uint64_t address,
                              const void *in,size_t size) {
     if(!in)return false;
     uint64_t offset;int bar=locate(d,enabled,address,size,&offset);
     if(bar==0)return amd_gpu_nbio_fb_write(&d->nbio,offset,in,size);
+    if(bar==1 && d->doorbell_write)
+        return d->doorbell_write(d->doorbell_context,offset,in,size);
     if(bar==2 && size==4) {
         uint32_t value;memcpy(&value,in,4);
         return amd_gpu_regs_write(&d->regs,(uint32_t)offset,4,value);

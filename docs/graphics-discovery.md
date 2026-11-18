@@ -654,7 +654,7 @@ silicon limit. WPTR and IB-enable controls can be changed while enabled. Host
 execution is serialized; concurrent producers and in-flight reconfiguration are
 not modeled.
 
-Minor-pointer update (`0x4c54`), shadow polling, doorbell control, interrupts,
+Minor-pointer update (`0x4c54`), shadow polling, complete doorbell status/routing, interrupts,
 microcode and other register/field semantics remain unsupported. The adapter is
 not connected to the WHP probe yet, and cannot perform the original driver's full
 queue initialization sequence. It is exercised through the existing direct and
@@ -669,6 +669,52 @@ Additional source SHA-256:
 | --- | --- |
 | sdma0_4_2_offset.h | `c2b90b5a7aaebeccb0547daf30c66a966ea9537aa1e44e6130d1328bf1e32d12` |
 | sdma0_4_2_sh_mask.h | `fcdc701d6a3edc28e27ed379a522154c79262d57f2322d61a104cc80da737c1d` |
+
+## SDMA doorbell submission through BAR2
+
+The queue now implements the enable field of `GFX_DOORBELL` at byte address
+`0x4bc8` and the selected slot in `GFX_DOORBELL_OFFSET` at `0x4c2c`. The matching
+SDMA header defines enable bit 28 and offset bits 27:2. The original driver
+programs that offset using `ring->doorbell_index`, while
+[amdgpu_mm_wdoorbell64](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_doorbell_mgr.c)
+writes a 64-bit value at that index into a
+[`uint32_t *` aperture](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_doorbell.h).
+Thus the encoded offset is the BAR-relative byte slot; SDMA's 64-bit submission
+uses an even dword index. The queue accepts eight-byte-aligned slots and
+eight-byte little-endian writes carrying a dword-aligned logical byte pointer.
+
+The generic aperture model has an optional BAR2 write handler. Its normal PCI
+memory-enable, BAR bounds and relocation checks run before dispatch. No handler
+is installed by default, including in the existing WHP probe. A handler must
+validate NBIO aperture-enable and engine-range routing; those register models
+are not implemented by this change. The queue also requires its own doorbell
+enable and exact selected slot. Tests provide an explicit routing gate fixture,
+not a fabricated NBIO register response.
+
+Accepted receipt updates WPTR only. It does not execute a command, advance RPTR,
+write a fence, or unhalt an engine. The existing scheduled service call consumes
+the submitted range and performs the actual memory work. A stopped executor
+rejects further submissions. Invalid widths, slot/pointer alignment, routing,
+enable state or BAR accesses preserve queue state.
+
+The register also contains `CAPTURED`, whose hardware lifecycle is unresolved.
+After accepting a doorbell, this adapter rejects reads of `GFX_DOORBELL` without
+changing the read output. It does not fabricate a captured-bit value or clear it
+on enable toggles. Writes to that status bit and doorbell-log reads remain
+unsupported. This is an explicit completeness boundary, so the adapter still
+cannot claim full driver queue lifecycle compatibility.
+
+The queue regression routes BAR2 writes into the engine and verifies actual
+command execution/writeback, upper pointer bits, gate rejection, unchanged state
+on bad writes, halted receipt, BAR relocation and the unresolved status boundary.
+Guest attachment, NBIO route registers and interrupts remain unfinished.
+
+Additional source SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| amdgpu_doorbell.h | `5be18a6bce42879b959a05b19ed8904190f0105eb5bb5e3637a3138ec73903ae` |
+| amdgpu_doorbell_mgr.c | `82a9467f7e2ecaa84aba0c717b447480ac8483c3fb3c289bc2249e7c97de744a` |
 
 ## ATOM data-table contract (inventory)
 

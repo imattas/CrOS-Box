@@ -12,6 +12,8 @@
 #define WB_HI 0x4ba0u
 #define WB_LO 0x4ba4u
 #define IB_CONTROL 0x4ba8u
+#define DOORBELL 0x4bc8u
+#define DOORBELL_OFFSET 0x4c2cu
 bool amd_sdma_queue_init(struct amd_sdma_queue *q,const struct amd_sdma *d) {
     if(!q || !d || !d->read || !d->write || d->stopped)return false;
     struct amd_sdma_queue initial={0};
@@ -33,6 +35,8 @@ bool amd_sdma_queue_read(void *ctx,uint32_t a,uint32_t *v) {
     case WB_LO:*v=(uint32_t)q->ring.writeback;return true;
     case WB_HI:*v=(uint32_t)(q->ring.writeback>>32);return true;
     case IB_CONTROL:*v=q->ib_control;return true;
+    case DOORBELL:if(q->doorbell_status_unknown)return false;*v=q->doorbell_control;return true;
+    case DOORBELL_OFFSET:*v=q->doorbell_offset;return true;
     default:return false;
     }
 }
@@ -54,6 +58,7 @@ bool amd_sdma_queue_write(void *ctx,uint32_t a,uint32_t v) {
     case WPTR_LO:if(v&3)return false;q->ring.wptr=low(q->ring.wptr,v);return true;
     case WPTR_HI:q->ring.wptr=high(q->ring.wptr,v);return true;
     case IB_CONTROL:if(v&~1u)return false;q->ib_control=v;return true;
+    case DOORBELL:if(v&~0x10000000u)return false;q->doorbell_control=v;return true;
     default:break;
     }
     if(active)return false;
@@ -65,6 +70,7 @@ bool amd_sdma_queue_write(void *ctx,uint32_t a,uint32_t v) {
     case RPTR_HI:q->ring.rptr=high(q->ring.rptr,v);return true;
     case WB_LO:if(v&3)return false;q->ring.writeback=low(q->ring.writeback,v);return true;
     case WB_HI:q->ring.writeback=high(q->ring.writeback,v);return true;
+    case DOORBELL_OFFSET:if(v&~0x0ffffff8u)return false;q->doorbell_offset=v;return true;
     default:return false;
     }
 }
@@ -73,4 +79,15 @@ enum amd_sdma_status amd_sdma_queue_service(struct amd_sdma_queue *q) {
     if(q->executor.stopped)return AMD_SDMA_STOPPED;
     if(q->halt || !(q->control&1))return AMD_SDMA_OK;
     return amd_sdma_ring_run_policy(&q->executor,&q->ring,(q->ib_control&1)!=0);
+}
+bool amd_sdma_queue_doorbell(struct amd_sdma_queue *q,bool routed,uint64_t offset,
+                             const void *data,size_t size) {
+    if(!q || !routed || !data || size!=8 || q->executor.stopped ||
+       !(q->doorbell_control&0x10000000u) || offset!=q->doorbell_offset)return false;
+    const uint8_t *bytes=data;uint64_t value=0;
+    for(unsigned i=0;i<8;i++)value|=(uint64_t)bytes[i]<<(i*8);
+    if(value&3)return false;
+    q->ring.wptr=value;
+    /* Do not invent CAPTURED readback or clearing semantics after receipt. */
+    q->doorbell_status_unknown=true;return true;
 }
