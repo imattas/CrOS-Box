@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 327 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 524 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -29,9 +29,13 @@ high-address mask. It reads MTRRcap (`0xfe`) as `0x508`, stores the variable-ran
 count, and returns to the cache-initialization caller. It reads TOP_MEM as
 `0x20000000`, SYS_CFG as `0x100000`, and MTRRdefType as zero. It executes both
 WBINVD instructions, enables fixed-MTRR modification in SYS_CFG, and clears all
-16 variable-MTRR registers using the original loop. Execution stops, without
-advancing CPU state, at unsupported memory PUSH bytes `ff 74 24`, address
-`0x0203178a`. CPU/memory initialization and the next-stage transfer are unfinished.
+16 variable-MTRR registers using the original loop. The original range builder
+then programs WB for the 512 MiB DRAM range and WP for the 16 MiB ROM range,
+writes all fixed-MTRR banks, and sets MTRRdefType to `0xc00`. Execution stops,
+without advancing CPU state, at WRMSR bytes `0f 30`, address `0x02035ada`:
+SYS_CFG value `0x7c0000` includes unsupported TOM2-related bits. That rejected
+write leaves the prior SYS_CFG state intact. CPU/memory initialization and the
+next-stage transfer are unfinished.
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -44,11 +48,21 @@ GDTR, IDTR, and MMX/x87 aliased register state explicit. It implements the reset
 MOV/ALU/shift instructions, CLI/CLD, immediate byte OUT, 16-bit descriptor-table
 memory operands, and ring-zero GDT code/data segment loads. Register forms of
 immediate ADD/OR/AND/SUB/XOR/CMP support byte/word/doubleword widths and signed
-imm8 extension. PUSH/POP registers, immediate PUSH, near CALL, and near RET use
+imm8 extension; supported immediate and register-source ALU forms also accept
+32-bit ModRM/SIB memory destinations. CMP remains read-only. PUSH/POP registers,
+immediate PUSH, near CALL, and near RET use
 SS's stack-address width independently of the operand width. CALL checks its
 destination before writing a return address; failed stack callbacks leave CPU
 state unchanged. MOV memory operands and LEA now support 32-bit ModRM/SIB
 addressing, including default SS selection for ESP/EBP bases and segment overrides.
+FF-group near indirect CALL/JMP and PUSH accept register or memory sources;
+source addresses and values are obtained before SP changes. Indirect targets
+are checked before pushing return addresses. INC/DEC register and memory forms
+preserve CF. NEG supports byte/word/dword register or memory operands. BSF/BSR
+support word/dword sources, set ZF for zero input, and preserve the undefined
+destination in that case; other undefined flags are retained. Byte MOV and XOR
+include the legacy high-byte registers. Tests cover memory update failure
+atomicity, source/stack ordering, operand width, and bit-scan boundaries.
 Protected code-segment writes and accesses beyond segment limits are rejected.
 Only readable code descriptors are currently supported. Descriptor bases,
 limits, attributes, and far-jump targets come from guest bytes. Unsupported

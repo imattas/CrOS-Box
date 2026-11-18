@@ -61,6 +61,7 @@ def main():
              'logs/native-suite-firmware-memory.log',
              'logs/native-suite-mtrr-types.log',
              'logs/native-suite-firmware-cache.log',
+             'logs/native-suite-firmware-mtrr-setup.log',
              'logs/picasso-bootblock.log', 'images/gumboz-stock-bootblock.bin',
              'vmm/tools/extract_picasso_bootblock.py', 'vmm/tests/windows_integration.py',
              'downloads/gumboz-bootblock.c',

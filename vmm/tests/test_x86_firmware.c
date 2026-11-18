@@ -5,6 +5,66 @@
 static uint8_t memory[65536];
 static unsigned posts;
 static bool read_memory(void *,uint32_t,void *,size_t);
+static bool reject_write(void *ctx,uint32_t address,const void *bytes,size_t size) {
+    (void)ctx;(void)address;(void)bytes;(void)size;return false;
+}
+static void bit_scan_tests(const struct x86_fw_bus *bus) {
+    for(unsigned wide=0;wide<2;wide++)for(unsigned reverse=0;reverse<2;reverse++)
+    for(unsigned bit=0;bit<(wide?32u:16u);bit++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=wide;s.r[0]=0xabcd1234;
+        s.r[3]=1u<<bit;s.flags=0x8d7;memory[0]=0x0f;memory[1]=reverse?0xbd:0xbc;memory[2]=0xc3;
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==(wide?bit:0xabcd0000u|bit) && !(s.flags&0x40));
+        s.ip=0;s.r[3]=0;uint32_t saved=s.r[0];
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==saved && (s.flags&0x40));
+    }
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.r[3]=0x200;
+    memory[0]=0x0f;memory[1]=0xbd;memory[2]=0x4b;memory[3]=4;
+    uint32_t source=0x20000008;memcpy(memory+0x204,&source,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[1]==29);
+    s.ip=0;memory[1]=0xbc;assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[1]==3);
+    s.ip=0;memory[0]=0xf7;memory[1]=0xdb;s.r[3]=0x80000000;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[3]==0x80000000 && (s.flags&0x801)==0x801);
+    s.ip=0;s.r[3]=0;assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[3]==0 && (s.flags&0x841)==0x40);
+    s.ip=0;memory[0]=0x41;s.r[1]=0x7fffffff;s.flags=3;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[1]==0x80000000 && (s.flags&0x801)==0x801);
+    s.ip=0;memory[0]=0x30;memory[1]=0xe0;s.r[0]=0x12345678;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==0x1234562e && !(s.flags&0x801));
+}
+static void memory_arithmetic_tests(struct x86_fw_bus *bus) {
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=s.seg[X86_SS].db=true;s.r[4]=0x100;s.flags=0x8d7;
+    const uint8_t code[]={0xff,0x74,0x24,4,0xff,0x54,0x24,8};memcpy(memory,code,sizeof code);
+    uint32_t value=0x20;memcpy(memory+0x104,&value,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[4]==0xfc && s.ip==4 && s.flags==0x8d7);
+    assert(!memcmp(memory+0xfc,&value,4));
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[4]==0xf8 && s.ip==0x20);
+    assert(memory[0xf8]==8); /* CALL target read with pre-push ESP. */
+    s.ip=4;s.r[4]=0xfc;s.seg[X86_CS].limit=0x10;struct x86_fw_cpu before=s;memory[0xf8]=0xa5;
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s) && memory[0xf8]==0xa5);
+    s.seg[X86_CS].limit=0xffff;s.ip=0;s.r[4]=sizeof memory-4;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    s.seg[X86_SS].limit=UINT32_MAX;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    s.ip=0;s.r[3]=0x200;s.r[0]=1;s.flags=3;
+    const uint8_t alu[]={0x83,0x43,4,0xff,0x39,0x43,4,0xff,0x43,4,0x29,0x43,4};memcpy(memory,alu,sizeof alu);
+    value=0;memcpy(memory+0x204,&value,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && memory[0x204]==0xff && (s.flags&0x80));
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && memory[0x204]==0xff && !(s.flags&1));
+    s.flags|=1;assert(x86_fw_step(&s,bus)==X86_FW_OK && memory[0x204]==0 && (s.flags&0x41)==0x41);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && memory[0x204]==0xff && (s.flags&1));
+    s.ip=0;s.r[3]=sizeof memory-4;s.seg[X86_DS].limit=UINT32_MAX;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    s.ip=0;s.r[3]=0x200;s.flags=0x8d7;before=s;value=0x76543210;memcpy(memory+0x204,&value,4);
+    struct x86_fw_bus rejected=*bus;rejected.write=reject_write;
+    assert(x86_fw_step(&s,&rejected)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    assert(!memcmp(memory+0x204,&value,4));
+    s.ip=4;rejected.write=NULL;assert(x86_fw_step(&s,&rejected)==X86_FW_OK); /* CMP needs no writer. */
+    s.ip=0;s.r[4]=0x100;s.seg[X86_SS].db=true;
+    const uint8_t push_word[]={0x66,0xff,0x34,0x24};memcpy(memory,push_word,sizeof push_word);
+    value=0x11223344;memcpy(memory+0x100,&value,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[4]==0xfe && memory[0xfe]==0x44 && memory[0xff]==0x33);
+    s.ip=0;s.r[0]=0x40;memory[0]=0xff;memory[1]=0xe0;value=s.r[4];
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.ip==0x40 && s.r[4]==value);
+}
 static bool cache_operation(void *ctx,bool writeback) {
     unsigned *value=ctx;if(*value==99)return false;*value=writeback?2:1;return true;
 }
@@ -378,5 +438,7 @@ int main(void) {
     msr_tests();
     immediate_store_tests(&bus);
     cache_instruction_tests();
+    memory_arithmetic_tests(&bus);
+    bit_scan_tests(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

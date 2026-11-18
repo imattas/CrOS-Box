@@ -116,6 +116,25 @@ static enum x86_fw_result memory_address(const struct x86_fw_cpu *s,unsigned seg
     if(offset>seg->limit || width-1>seg->limit-offset || (uint64_t)seg->base+offset+width-1>UINT32_MAX)return X86_FW_INVALID;
     *address=seg->base+offset;return X86_FW_OK;
 }
+struct operand { bool memory; unsigned reg,width; uint32_t address; };
+static enum x86_fw_result decode_operand(struct decoder *d,uint32_t modrm,bool address32,unsigned segment,unsigned width,bool writing,struct operand *o) {
+    *o=(struct operand){.memory=(modrm>>6)!=3,.reg=modrm&7,.width=width};
+    if(!o->memory)return X86_FW_OK;
+    if(!address32)return X86_FW_UNSUPPORTED;
+    uint32_t offset;enum x86_fw_result r=operand32(d,modrm,&segment,&offset);if(r)return r;
+    return memory_address(d->s,segment,offset,width,writing,&o->address);
+}
+static enum x86_fw_result read_operand(struct decoder *d,const struct operand *o,uint32_t *value) {
+    if(!o->memory){*value=reg(d->s,o->reg,o->width);return X86_FW_OK;}
+    uint8_t bytes[4];if(!d->bus->read(d->bus->context,o->address,bytes,o->width))return X86_FW_MEMORY;
+    *value=0;for(unsigned i=0;i<o->width;i++)*value|=(uint32_t)bytes[i]<<(8*i);return X86_FW_OK;
+}
+static enum x86_fw_result write_operand(struct decoder *d,const struct operand *o,uint32_t value) {
+    if(!o->memory){set_reg(d->s,o->reg,o->width,value);return X86_FW_OK;}
+    if(!d->bus->write)return X86_FW_UNSUPPORTED;
+    uint8_t bytes[4];for(unsigned i=0;i<o->width;i++)bytes[i]=(uint8_t)(value>>(8*i));
+    return d->bus->write(d->bus->context,o->address,bytes,o->width)?X86_FW_OK:X86_FW_MEMORY;
+}
 static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned index,uint16_t selector) {
     if(!(s->cr0&1)) {
         s->seg[index]=(struct x86_fw_segment){(uint32_t)selector<<4,0xffff,selector,false};return X86_FW_OK;
@@ -154,7 +173,7 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     unsigned width=s->seg[X86_CS].db?4:2,segment=6;bool address32=s->seg[X86_CS].db,operand_override=false,repeat=false;
     uint32_t op,value,modrm;bool instruction_complete=true;
 #define GET(n,v) do {enum x86_fw_result result=fetch(&d,n,&v);if(result)return result;} while(0)
-#define DO(call) do {enum x86_fw_result result=(call);if(result)return result;} while(0)
+#define DO(call) do {enum x86_fw_result step_result_=(call);if(step_result_)return step_result_;} while(0)
     for(;;) {
         GET(1,op);
         if(op==0x66){width=s->seg[X86_CS].db?2:4;operand_override=true;continue;}
@@ -171,9 +190,9 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         DO(push(s,bus,width,reg(s,op&7,width)));
     } else if(op>=0x58 && op<=0x5f) {
         DO(pop(s,bus,width,&value));set_reg(s,op&7,width,value);
-    } else if(op>=0x48 && op<=0x4f) {
+    } else if(op>=0x40 && op<=0x4f) {
         uint32_t result,carry=s->flags&1;
-        immediate_alu(s,5,width,reg(s,op&7,width),1,&result);
+        immediate_alu(s,(op&8)?5:0,width,reg(s,op&7,width),1,&result);
         set_reg(s,op&7,width,result);s->flags=(s->flags&~1u)|carry;
     } else if(op>=0x70 && op<=0x7f) {
         if(operand_override)return X86_FW_UNSUPPORTED;
@@ -209,13 +228,38 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         d.next=value;break;
     }
     case 0x80:case 0x81:case 0x83: {
-        GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
-        unsigned w=op==0x80?1:width;GET(op==0x81?w:1,value);
+        GET(1,modrm);unsigned operation=(modrm>>3)&7;
+        if(operation==2 || operation==3)return X86_FW_UNSUPPORTED;
+        unsigned w=op==0x80?1:width;struct operand operand;
+        DO(decode_operand(&d,modrm,address32,segment,w,operation!=7,&operand));
+        GET(op==0x81?w:1,value);
         if(op==0x83)value=(uint32_t)(int32_t)(int8_t)value;
-        unsigned operation=(modrm>>3)&7;uint32_t result;
-        if(!immediate_alu(s,operation,w,reg(s,modrm&7,w),value,&result))return X86_FW_UNSUPPORTED;
-        if(operation!=7)set_reg(s,modrm&7,w,result);
+        uint32_t a,result;DO(read_operand(&d,&operand,&a));
+        if(!immediate_alu(s,operation,w,a,value,&result))return X86_FW_UNSUPPORTED;
+        if(operation!=7)DO(write_operand(&d,&operand,result));
         break;
+    }
+    case 0xff: {
+        GET(1,modrm);unsigned operation=(modrm>>3)&7;
+        if(operation==3 || operation==5 || operation==7)return X86_FW_UNSUPPORTED;
+        struct operand operand;DO(decode_operand(&d,modrm,address32,segment,width,operation<2,&operand));
+        DO(read_operand(&d,&operand,&value));
+        if(operation<2) {
+            uint32_t result,carry=s->flags&1;immediate_alu(s,operation?5:0,width,value,1,&result);
+            s->flags=(s->flags&~1u)|carry;DO(write_operand(&d,&operand,result));
+        } else if(operation==6) {DO(push(s,bus,width,value));}
+        else {
+            if(value>s->seg[X86_CS].limit)return X86_FW_INVALID;
+            if(operation==2)DO(push(s,bus,width,d.next));
+            d.next=value;
+        }
+        break;
+    }
+    case 0xf6:case 0xf7: {
+        GET(1,modrm);if(((modrm>>3)&7)!=3)return X86_FW_UNSUPPORTED;
+        unsigned w=op==0xf6?1:width;struct operand operand;
+        DO(decode_operand(&d,modrm,address32,segment,w,true,&operand));DO(read_operand(&d,&operand,&value));
+        uint32_t result;immediate_alu(s,5,w,0,value,&result);DO(write_operand(&d,&operand,result));break;
     }
     case 0xfa:s->flags&=~0x200u;break;
     case 0xfc:s->flags&=~0x400u;break;
@@ -270,40 +314,21 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
         {unsigned w=op==0x84?1:width;logic_flags(s,reg(s,modrm&7,w)&reg(s,(modrm>>3)&7,w),w);}
         break;
-    case 0x89:case 0x8b:case 0x31:case 0x29:case 0x01:case 0x39: {
-        GET(1,modrm);
-        if((modrm>>6)!=3) {
-            if(!address32 || (op!=0x89 && op!=0x8b))return X86_FW_UNSUPPORTED;
-            uint32_t offset,address;DO(operand32(&d,modrm,&segment,&offset));
-            DO(memory_address(s,segment,offset,width,op==0x89,&address));
-            uint8_t bytes[4];unsigned r=(modrm>>3)&7;
-            if(op==0x89) {
-                value=reg(s,r,width);for(unsigned i=0;i<width;i++)bytes[i]=(uint8_t)(value>>(i*8));
-                if(!bus->write)return X86_FW_UNSUPPORTED;
-                if(!bus->write(bus->context,address,bytes,width))return X86_FW_MEMORY;
-            } else {
-                if(!bus->read(bus->context,address,bytes,width))return X86_FW_MEMORY;
-                value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)bytes[i]<<(i*8);
-                set_reg(s,r,width,value);
-            }
-            break;
+    case 0x88:case 0x89:case 0x8a:case 0x8b:
+    case 0x30:case 0x31:case 0x29:case 0x01:case 0x39:case 0x09:case 0x21: {
+        GET(1,modrm);unsigned w=(op==0x88 || op==0x8a || op==0x30)?1:width,r=(modrm>>3)&7;
+        bool load=op==0x8a || op==0x8b,mov=op>=0x88;
+        struct operand operand;DO(decode_operand(&d,modrm,address32,segment,w,!load && op!=0x39,&operand));
+        if(mov) {
+            if(load){DO(read_operand(&d,&operand,&value));set_reg(s,r,w,value);}
+            else DO(write_operand(&d,&operand,reg(s,r,w)));
+        } else {
+            uint32_t a,result;DO(read_operand(&d,&operand,&a));
+            unsigned operation=op>>3;
+            immediate_alu(s,operation,w,a,reg(s,r,w),&result);
+            if(operation!=7)DO(write_operand(&d,&operand,result));
         }
-        unsigned dst=modrm&7,src=(modrm>>3)&7;
-        if(op==0x8b){unsigned tmp=dst;dst=src;src=tmp;}
-        uint32_t a=reg(s,dst,width),b=reg(s,src,width),r=b;
-        if(op==0x01 || op==0x39) {
-            immediate_alu(s,op==0x01?0:7,width,a,b,&r);
-            if(op==0x01)set_reg(s,dst,width,r);break;
-        }
-        if(op==0x31){r=a^b;logic_flags(s,r,width);}
-        if(op==0x29) {
-            r=(a-b)&mask(width);s->flags&=~0x811u;
-            if(a<b)s->flags|=1;
-            if((a^b^r)&16)s->flags|=16;
-            if((a^b)&(a^r)&(1u<<(width*8-1)))s->flags|=0x800;
-            result_flags(s,r,width);
-        }
-        set_reg(s,dst,width,r);break;
+        break;
     }
     case 0x04:case 0x05:case 0x0c:case 0x0d:case 0x24:case 0x25:
     case 0x2c:case 0x2d:case 0x34:case 0x35:case 0x3c:case 0x3d: {
@@ -373,6 +398,18 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
             s->r[0]=(uint32_t)ticks;s->r[2]=(uint32_t)(ticks>>32);break;
         }
         GET(1,modrm);
+        if(op==0xbc || op==0xbd) {
+            struct operand operand;DO(decode_operand(&d,modrm,address32,segment,width,false,&operand));
+            DO(read_operand(&d,&operand,&value));
+            if(!value)s->flags|=0x40; /* Undefined destination is preserved. */
+            else {
+                s->flags&=~0x40u;unsigned index=0;
+                if(op==0xbc){while(!(value&1)){index++;value>>=1;}}
+                else {while(value>>1){index++;value>>=1;}}
+                set_reg(s,(modrm>>3)&7,width,index);
+            }
+            break;
+        }
         if(op==0xb6 || op==0xb7) {
             if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
             set_reg(s,(modrm>>3)&7,width,reg(s,modrm&7,op==0xb6?1:2));break;
