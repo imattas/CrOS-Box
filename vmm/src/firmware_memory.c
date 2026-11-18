@@ -29,8 +29,8 @@ bool firmware_memory_wrmsr(void *context,uint32_t index,uint64_t value) {
 static bool permitted(const struct firmware_memory *m,uint32_t address,size_t size,unsigned access) {
     if(address>m->size || size>m->size-address)return false;
     /* Check the entire access before copying: cross-range failure is atomic.
-     * Instruction fetches use the same read path. MMIO remains unimplemented
-     * here and must never accidentally use the RAM backing allocation. */
+     * Instruction fetches use the same read path. MMIO uses a separate optional
+     * bus and must never accidentally use the RAM backing allocation. */
     for(size_t i=0;i<size;i++)
         if(!(amd_mtrr_destination(&m->mtrr,m->mtrr.def_type,m->top_mem,address+i)&access))return false;
     return true;
@@ -97,14 +97,28 @@ static uint8_t *access_byte(struct firmware_memory *m,uint32_t address,bool writ
     if(writing)line->dirty=true;
     return line->bytes+(address&63);
 }
+static bool mmio_transfer(struct firmware_memory *m,uint32_t address,size_t size,unsigned access) {
+    if(!size || size-1>UINT32_MAX-address || !dirty_writable(m))return false;
+    for(size_t i=0;i<size;i++) {
+        uint32_t a=address+(uint32_t)i;unsigned type;
+        unsigned destination=amd_mtrr_destination(&m->mtrr,m->mtrr.def_type,m->top_mem,a);
+        if((destination&(access|AMD_ROUTE_OUTSIDE)) || !memory_type(m,a,&type) || type!=0 || cached(m,a))
+            return false;
+    }
+    return true;
+}
 bool firmware_memory_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_memory *m=context;
+    if(m->mmio_read && mmio_transfer(m,address,size,AMD_DRAM_READ))
+        return m->mmio_read(m->mmio_context,address,bytes,size);
     if(!prepare(m,address,size,AMD_DRAM_READ))return false;
     for(size_t i=0;i<size;i++)((uint8_t *)bytes)[i]=*access_byte(m,address+(uint32_t)i,false);
     return true;
 }
 bool firmware_memory_write(void *context,uint32_t address,const void *bytes,size_t size) {
     struct firmware_memory *m=context;
+    if(m->mmio_write && mmio_transfer(m,address,size,AMD_DRAM_WRITE))
+        return m->mmio_write(m->mmio_context,address,bytes,size);
     if(!prepare(m,address,size,AMD_DRAM_WRITE))return false;
     for(size_t i=0;i<size;i++)*access_byte(m,address+(uint32_t)i,true)=((const uint8_t *)bytes)[i];
     return true;

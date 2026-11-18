@@ -4,6 +4,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+static unsigned device_calls;
+static bool device_read(void *context,uint32_t address,void *bytes,size_t size) {
+    assert(context==&device_calls);device_calls++;
+    if(address!=0xfed80804 || size!=2)return false;
+    ((uint8_t *)bytes)[0]=0x34;((uint8_t *)bytes)[1]=0x12;return true;
+}
+static bool device_write(void *context,uint32_t address,const void *bytes,size_t size) {
+    assert(context==&device_calls);(void)address;(void)bytes;(void)size;
+    device_calls++;return false;
+}
 int main(void) {
     size_t size=0x1000000;uint8_t *ram=calloc(1,size);assert(ram);
     struct firmware_memory m;
@@ -97,5 +107,33 @@ int main(void) {
     assert(x86_fw_step(&cpu,&bus)==X86_FW_OK && cpu.ip==0x102 && ram[0x2000]==0x20);
     byte=0x30;assert(firmware_memory_write(&m,0x2000,&byte,1));
     assert(x86_fw_step(&cpu,&bus)==X86_FW_OK && cpu.ip==0x104 && ram[0x2000]==0x20);
-    free(ram);puts("Firmware memory routing, writeback, discard and eviction tests passed");
+    assert(firmware_memory_init(&m,ram,size));
+    m.mmio_context=&device_calls;m.mmio_read=device_read;m.mmio_write=device_write;
+    assert(firmware_memory_read(&m,0xfed80804,output,2) && output[0]==0x34 && output[1]==0x12);
+    assert(device_calls==1);
+    memset(output,0xa5,4);
+    assert(!firmware_memory_read(&m,UINT32_MAX,output,4) && output[0]==0xa5 && device_calls==1);
+    assert(!firmware_memory_read(&m,(uint32_t)size-1,output,2) && device_calls==1);
+    assert(!firmware_memory_write(&m,(uint32_t)size-1,input,2) && device_calls==1);
+    assert(firmware_memory_read(&m,0x100,output,2) && device_calls==1);
+    assert(!firmware_memory_write(&m,0xfed80804,input,2) && device_calls==2);
+    cr0=0;m.cr0=&cr0;assert(firmware_memory_wrmsr(&m,0x2ff,0x806));
+    assert(!firmware_memory_read(&m,0xfed80804,output,2) && device_calls==2); /* WB MMIO unsupported. */
+    assert(firmware_memory_write(&m,0x900000,input,2));
+    assert(firmware_memory_wrmsr(&m,0xc001001a,0x800000));
+    assert(firmware_memory_wrmsr(&m,0x2ff,0x800));
+    assert(!firmware_memory_read(&m,0x900000,output,2) && device_calls==2); /* Cached DRAM alias. */
+    assert(firmware_memory_cache(&m,false));
+    assert(!firmware_memory_read(&m,0x900000,output,2) && device_calls==3); /* Device rejects address. */
+    assert(firmware_memory_wrmsr(&m,AMD_SYSCFG,AMD_VAR_ENABLE|AMD_FIXED_ENABLE|AMD_FIXED_MODIFY));
+    assert(firmware_memory_wrmsr(&m,0x2ff,0xc00));
+    assert(firmware_memory_wrmsr(&m,0x250,UINT64_C(0x1010101010101010)));
+    assert(firmware_memory_read(&m,0x100,output,2) && device_calls==3);
+    assert(!firmware_memory_write(&m,0x100,input,2) && device_calls==4);
+    assert(firmware_memory_wrmsr(&m,0x250,UINT64_C(0x0808080808080808)));
+    assert(firmware_memory_write(&m,0x100,input,2) && device_calls==4);
+    assert(!firmware_memory_read(&m,0x100,output,2) && device_calls==5);
+    m.mmio_read=NULL;memset(output,0xa5,4);
+    assert(!firmware_memory_read(&m,0xfed80804,output,2) && device_calls==5 && output[0]==0xa5);
+    free(ram);puts("Firmware memory routing, MMIO dispatch, writeback, discard and eviction tests passed");
 }

@@ -185,7 +185,12 @@ cache effects are established by dedicated tests, not inferred from that boot.
 same AMD destination decoder. The full access is checked before copying, so an
 access crossing from DRAM into MMIO cannot partially modify RAM or an output
 buffer. Read-only and write-only fixed-range routing attributes are enforced
-independently. MMIO accesses stop rather than accidentally reaching RAM.
+independently. An optional platform-bus callback receives only complete MMIO
+transfers selected by the access direction. Mixed DRAM/MMIO transfers, address
+wrap, non-UC device accesses, and cached DRAM aliases are rejected before device
+dispatch. Device callbacks must reject atomically, preserving state and read
+output. There is no RAM fallback after a device rejects a transfer. The current
+runner does not attach an ACPI device yet, so its PM1 access still stops.
 
 The runner initializes TOP_MEM to the backing size and enables SYS_CFG's
 variable DRAM routing bit. This is a declared post-DRAM diagnostic entry state,
