@@ -68,6 +68,35 @@ MTRR enable/precedence rules, variable DRAM ranges and IORRs, and independent
 read/write routing to RAM versus platform MMIO. The original firmware therefore
 still stops at the same WRMSR; this change does not establish further boot progress.
 
+### WHP memory-routing prerequisites
+
+`vmm/tests/test_whp_memory.c` executes real guest loads, stores, and instruction
+fetches against a page whose permissions change while retaining the same virtual
+CPU. It checks the access result, exit address/type, backing bytes, and permission
+revocation. The full Windows suite runs it with a ten-second process timeout.
+
+On this host, WHP accepts read-only and read/write mappings but rejects write-only
+mapping flags with `E_INVALIDARG`. A zero-access mapping was also rejected during
+the initial probe; the permanent test uses explicit `WHvUnmapGpaRange` instead.
+Explicit unmapping reliably traps all three access types. The write-only test
+also permits hosts which support that flag, but then requires actual guest read
+denial and write success; it does not infer support from an accepted API call.
+
+Consequently, the future RdDram=0/WrDram=1 integration must support an unmapped
+page with direction-sensitive emulation. It must route reads to platform MMIO
+and writes to the DRAM backing, not grant read permission merely to permit writes.
+Execution from MMIO also needs an explicit device/unsupported-access policy.
+This test establishes the WHP primitives only; it does not yet test the AMD
+register-to-mapping connection or a complete memory-routing implementation.
+
+The current `windows.c` emulator memory callback falls back to `guest_ptr` for
+addresses inside allocated RAM. Before enabling these MSR writes, that callback
+must consult routing before the RAM fallback, including accesses spanning routing
+boundaries. Otherwise a correctly trapped MMIO-routed access would incorrectly
+read or write RAM. Fixed-range applicability also depends on both enable bits in
+MTRRdefType (`0x2ff`, bits 11 and 10), per the OSRR fixed-MTRR descriptions; the
+standalone extension decoder deliberately does not resolve that precedence yet.
+
 ## Partial AMD MSR support
 
 Only the Picasso diagnostic path enables [WHP MSR exits](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/msraccess)
