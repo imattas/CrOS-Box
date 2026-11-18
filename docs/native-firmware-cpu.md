@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 538 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 545 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -34,8 +34,16 @@ then programs WB for the 512 MiB DRAM range and WP for the 16 MiB ROM range,
 writes all fixed-MTRR banks, sets MTRRdefType to `0xc00`, writes SYS_CFG
 `0x7c0000`, and enables caching. It reads PM1 control through a 16-bit MMIO
 load at `0xfed80804`, obtaining the declared diagnostic cold-S0 value zero.
-Execution then stops without advancing CPU state at `0x02034224`, bytes
-`0f be 82`, an unsupported memory-source MOVSX in the sleep-type lookup.
+It executes the memory-source MOVSX sleep-type lookup and returns to the caller.
+Execution then stops without advancing CPU state at `0x02034403`, bytes
+`0f 30 83`, rejecting WRMSR `0xc00110e0` with value `0x020300ac`. This register
+is not yet modeled; its write is not acknowledged merely to advance execution.
+The pinned `cpu/amd/msr.h` names it `S3_RESUME_EIP_MSR`.
+[The board's common resume-entry code](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/noncar/write_resume_eip.c)
+describes a write-once operation that triggers a microcode CPU-state save to the
+CC6 save area, with state restoration and execution at that entry on resume.
+That lifecycle, including repeated-write faults, must be modeled before accepting
+the operation; storing an address alone would not establish its semantics.
 CPU/platform initialization and the next-stage transfer remain unfinished.
 The pinned board map places standard ACPI registers at offset `0x800`;
 [the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
@@ -136,8 +144,14 @@ For XOR, SUB, ADD, and CMP, 512 operand/width combinations compare results and d
 flags against actual host x86 instruction execution, including overflow boundaries.
 Another 1,920 comparisons cover immediate arithmetic/logical operations and CMP,
 including signed imm8, partial-register preservation, and byte/word/dword flags.
-Accumulator immediate forms share the arithmetic implementation. Register MOVZX
-handles byte (including AH through BH) and word sources. CL-counted SHL/SHR have
+Accumulator immediate forms share the arithmetic implementation. MOVZX/MOVSX
+handle byte (including AH through BH) and word register sources and 32-bit
+ModRM/SIB memory sources. Destination widths are 16 or 32 bits; flags are
+preserved and a 16-bit write preserves the upper register half. Tests compare
+sign extension with native x86 instructions and cover segment overrides,
+segment-limit failures, and failed bus reads without CPU-state changes.
+16-bit memory addressing remains unsupported for these operations.
+CL-counted SHL/SHR have
 256 host comparisons covering masked counts, zero counts, and defined flags;
 register DEC preserves CF.
 MOV immediate-to-register/memory forms C6/C7 preserve flags, support 32-bit

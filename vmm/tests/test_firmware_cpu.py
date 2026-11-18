@@ -43,8 +43,9 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'WRMSR c0010010: 00000000007c0000',p.stdout)
         self.assertIn(b'PM1 read address=fed80804 size=2 value=0000',p.stdout)
         self.assertNotIn(b'Memory read rejected address=fed80804',p.stdout)
-        self.assertIn(b'Stopped result=1 after 538 steps IP=02034224',p.stdout)
-        self.assertIn(b'bytes=0fbe82',p.stdout)
+        self.assertIn(b'Rejected WRMSR index=c00110e0 value=00000000020300ac',p.stdout)
+        self.assertIn(b'Stopped result=1 after 545 steps IP=02034403',p.stdout)
+        self.assertIn(b'bytes=0f3083',p.stdout)
         self.assertEqual(path.read_bytes(),before)
 
 if __name__=='__main__': unittest.main()

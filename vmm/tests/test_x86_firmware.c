@@ -156,14 +156,41 @@ static void cpuid_tests(void) {
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
 }
 static void extension_tests(const struct x86_fw_bus *bus) {
+    for(unsigned sign=0;sign<2;sign++)for(unsigned positive=0;positive<2;positive++)
     for(unsigned wide=0;wide<2;wide++)for(unsigned word=0;word<2;word++)for(unsigned src=0;src<8;src++) {
         struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.flags=0x8d7;s.seg[X86_CS].db=wide;
-        for(unsigned r=0;r<8;r++)s.r[r]=0xaabb80feu + r;
+        for(unsigned r=0;r<8;r++)s.r[r]=(positive?0xaabb0070u:0xaabb80feu) + r;
         uint32_t original=s.r[2],value=word?s.r[src]&0xffff:src<4?s.r[src]&255:(s.r[src-4]>>8)&255;
-        memory[0]=0x0f;memory[1]=word?0xb7:0xb6;memory[2]=(uint8_t)(0xd0|src);
+        if(sign) {
+            if(word)__asm__ volatile("movswl %w1,%0":"=r"(value):"r"(value));
+            else __asm__ volatile("movsbl %b1,%0":"=r"(value):"q"(value));
+        }
+        memory[0]=0x0f;memory[1]=(uint8_t)((word?0xb7:0xb6)+(sign?8:0));memory[2]=(uint8_t)(0xd0|src);
         assert(x86_fw_step(&s,bus)==X86_FW_OK);
-        assert(s.r[2]==(wide?value:(original&0xffff0000)|value) && s.flags==0x8d7 && s.ip==3);
+        assert(s.r[2]==(wide?value:(original&0xffff0000)|(value&0xffff)) && s.flags==0x8d7 && s.ip==3);
     }
+    for(unsigned sign=0;sign<2;sign++)for(unsigned word=0;word<2;word++)for(unsigned wide=0;wide<2;wide++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.seg[X86_FS].base=0x100;
+        s.r[2]=0x200;s.r[0]=0x12345678;s.flags=0x8d7;
+        unsigned p=0;if(!wide)memory[p++]=0x66;memory[p++]=0x64;memory[p++]=0x0f;
+        memory[p++]=(uint8_t)((word?0xb7:0xb6)+(sign?8:0));
+        memory[p++]=0x42;memory[p++]=4;memory[0x304]=0x80;memory[0x305]=0x80;
+        uint32_t expected=sign?(word?0xffff8080u:0xffffff80u):(word?0x8080:0x80);
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.ip==p && s.flags==0x8d7);
+        assert(s.r[0]==(wide?expected:0x12340000|(expected&0xffff)));
+        s.ip=0;s.seg[X86_FS].limit=0x203;struct x86_fw_cpu before=s;
+        assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+        s.seg[X86_FS].limit=UINT32_MAX;s.r[2]=sizeof memory;before=s;
+        assert(x86_fw_step(&s,bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    }
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;
+    s.r[3]=0x200;s.r[1]=3;s.flags=0x8d7;
+    const uint8_t sib_code[]={0x0f,0xbe,0x44,0x8b,4};memcpy(memory,sib_code,sizeof sib_code);
+    memory[0x210]=0x80;
+    assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==0xffffff80 && s.ip==5 && s.flags==0x8d7);
+    s.ip=0;memory[0]=0x67;memory[1]=0x0f;memory[2]=0xbe;memory[3]=0;
+    struct x86_fw_cpu before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
 }
 static void variable_shift_tests(const struct x86_fw_bus *bus) {
     for(unsigned wide=0;wide<2;wide++)for(unsigned right=0;right<2;right++)for(unsigned count=0;count<64;count++) {

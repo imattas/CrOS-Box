@@ -418,9 +418,12 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
             }
             break;
         }
-        if(op==0xb6 || op==0xb7) {
-            if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
-            set_reg(s,(modrm>>3)&7,width,reg(s,modrm&7,op==0xb6?1:2));break;
+        if(op==0xb6 || op==0xb7 || op==0xbe || op==0xbf) {
+            unsigned source_width=(op&1)?2:1;
+            struct operand operand;DO(decode_operand(&d,modrm,address32,segment,source_width,false,&operand));
+            DO(read_operand(&d,&operand,&value));
+            if((op&8) && (value&(1u<<(source_width*8-1))))value|=~mask(source_width);
+            set_reg(s,(modrm>>3)&7,width,value);break;
         }
         if(op==0x6e || op==0x7e) {
             if(operand_override || (modrm>>6)!=3)return X86_FW_UNSUPPORTED;
