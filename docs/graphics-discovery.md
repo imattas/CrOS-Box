@@ -124,6 +124,40 @@ must not be used to manufacture a board revision. Sources:
 [masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_sh_mask.h),
 [defaults](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_default.h).
 
+### Register access component
+
+`vmm/src/amd_gpu_regs.c` implements the documented 32-bit access mechanism with
+a single callback backend for direct and indirect registers. It is not attached
+to WHP PCI enumeration yet and does not implement a GPU register bank.
+
+The source address chain is:
+
+* [vega10_reg_init.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/vega10_reg_init.c)
+  assigns NBIO bases from
+  [vega10_ip_offset.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/vega10_ip_offset.h):
+  instance 0 segment 0 is zero; segment 2 is `0xd20` dwords.
+* INDEX2/DATA2 are indices `0xe`/`0xf`, base index 0, producing BAR-relative byte
+  offsets `0x38`/`0x3c`. The revision strap is `(0xd20 + 0xf) * 4 = 0x34bc`.
+* `amdgpu_device_rreg` accesses `reg * 4` directly when inside the BAR aperture,
+  otherwise calls the indirect reader with that byte address. The indirect reader
+  writes INDEX2, reads it back, and reads DATA2. The indirect writer uses the same
+  target-address convention. The model therefore passes byte addresses to the
+  backend without another multiplication by four.
+
+The aperture size is an explicit initialization parameter, not a claimed Gumboz
+BAR size. Reset invalidates the modeled index until an explicit write; its hardware
+reset readback is not asserted. Only aligned dword operations are supported.
+Unknown targets, unaligned targets, and indirect self-access to the index/data
+registers reject explicitly. Callback failures preserve caller read output;
+callbacks must themselves preserve device state on failure. Backend lifecycle and
+register semantics belong to the eventual device model.
+
+The native test covers coherent direct/indirect writes, a target outside the direct
+aperture, index readback, rejection of unsupported targets and widths, atomic
+invalid initialization, and index invalidation. Its sample revision value is a
+synthetic fixture, not evidence of the fitted silicon. This component does not
+establish successful original-driver probing, DRM registration or graphics output.
+
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.

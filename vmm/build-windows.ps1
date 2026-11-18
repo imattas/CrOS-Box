@@ -23,6 +23,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Legacy device test build failed' }
     & ./build/test-legacy.exe
     if ($LASTEXITCODE -ne 0) { throw 'Legacy device tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_regs.c src/amd_gpu_regs.c -o build/test-amd-gpu-regs.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU register access test build failed' }
+    & ./build/test-amd-gpu-regs.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU register access tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_mtrr.c src/amd_mtrr.c -o build/test-amd-mtrr.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR test build failed' }
     & ./build/test-amd-mtrr.exe
