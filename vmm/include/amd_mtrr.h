@@ -21,6 +21,9 @@ void amd_mtrr_reset(struct amd_mtrr *);
 bool amd_mtrr_bank(unsigned, uint32_t *, unsigned *, unsigned *);
 bool amd_mtrr_read(const struct amd_mtrr *, uint32_t, uint64_t *);
 bool amd_mtrr_write(struct amd_mtrr *, uint32_t, uint64_t);
+/* MTRR-selected type only, before CR0/PAT/paging. False for undefined overlap
+ * or an address outside this 48-bit target; output remains unchanged. */
+bool amd_mtrr_type(const struct amd_mtrr *,uint64_t,unsigned *);
 /* Decodes only the fixed-range DRAM attributes. The caller must separately
  * resolve MTRR enable/precedence, variable ranges and the platform MMIO map. */
 unsigned amd_mtrr_route(const struct amd_mtrr *, unsigned);

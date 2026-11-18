@@ -114,8 +114,21 @@ read-only MTRRcap. These follow OSRR 56255 printed pages 78, 80–81, and 119.
 Unspecified reset contents are explicitly initialized to zero. Both callbacks
 are connected through the firmware memory backend. Destination changes affect
 subsequent accesses. Register storage and readback do not establish cache
-behavior: variable-range cache-type precedence, cache maintenance, and MMIO
+behavior: applying memory types to cache behavior, cache maintenance, and MMIO
 device dispatch remain unfinished.
+
+`amd_mtrr_type` now resolves the MTRR-selected memory type independently of
+DRAM/MMIO routing. It applies the global enable gate, fixed-range precedence,
+valid variable-range matches across the full 48-bit address, and default type.
+Equal overlapping types retain their type, UC overrides all matches, and a
+WT/WB overlap selects WT; other combinations return failure with the output
+unchanged. All matches are collected before applying precedence. These rules
+follow [AMD APM volume 2 revision 3.38, section 7.7.4, pages 217–218](https://www.scs.stanford.edu/~zyedidia/docs/x86/amd-manual.pdf).
+Tests cover every fixed-range boundary, each variable pair, high-address
+matching, disabled ranges, and all 125 ordered triples of supported types.
+This resolver is not yet used to perform cache accesses. It does not combine
+CR0, PAT, or page attributes and must not be presented as the final effective
+memory type. The original bootblock still stops at WBINVD.
 
 ## Runtime DRAM destination enforcement
 

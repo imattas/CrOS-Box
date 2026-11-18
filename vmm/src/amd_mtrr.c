@@ -60,14 +60,41 @@ bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
     }
     s->fixed[bank]=value;return true;
 }
-unsigned amd_mtrr_route(const struct amd_mtrr *s,unsigned address) {
-    if(address>=0x100000)return AMD_ROUTE_OUTSIDE;
-    if(!(s->syscfg&AMD_FIXED_ENABLE))return 0;
+static unsigned fixed_byte(const struct amd_mtrr *s,unsigned address) {
     unsigned bank,byte;
     if(address<0x80000){bank=0;byte=address/0x10000;}
     else if(address<0xc0000){bank=1+(address-0x80000)/0x20000;byte=(address%0x20000)/0x4000;}
     else {bank=3+(address-0xc0000)/0x8000;byte=(address%0x8000)/0x1000;}
-    return (unsigned)(s->fixed[bank]>>(byte*8))&(AMD_DRAM_READ|AMD_DRAM_WRITE);
+    return (unsigned)(s->fixed[bank]>>(byte*8))&255;
+}
+bool amd_mtrr_type(const struct amd_mtrr *s,uint64_t address,unsigned *type) {
+    if(!type || address>=UINT64_C(0x1000000000000))return false;
+    unsigned result;
+    if(!(s->def_type&0x800))result=0;
+    else if(address<0x100000 && (s->def_type&0x400))result=fixed_byte(s,(unsigned)address)&7;
+    else {
+        unsigned seen=0;
+        for(unsigned pair=0;pair<8;pair++) {
+            uint64_t base=s->variable[pair*2],mask=s->variable[pair*2+1];
+            if(!(mask&0x800))continue;
+            mask&=UINT64_C(0xfffffffff000);
+            if((address&mask)==(base&mask))seen|=1u<<(base&7);
+        }
+        /* APM Vol.2 rev.3.38 7.7.4: collect all matches before choosing UC; an
+         * otherwise undefined pair can be covered by a third UC range. */
+        if(!seen)result=(unsigned)s->def_type&7;
+        else if(seen&1)result=0;
+        else if(seen==((1u<<4)|(1u<<6)))result=4;
+        else if(!(seen&(seen-1))) {
+            result=0;while(!(seen&(1u<<result)))result++;
+        } else return false;
+    }
+    *type=result;return true;
+}
+unsigned amd_mtrr_route(const struct amd_mtrr *s,unsigned address) {
+    if(address>=0x100000)return AMD_ROUTE_OUTSIDE;
+    if(!(s->syscfg&AMD_FIXED_ENABLE))return 0;
+    return fixed_byte(s,address)&(AMD_DRAM_READ|AMD_DRAM_WRITE);
 }
 unsigned amd_mtrr_destination(const struct amd_mtrr *s,uint64_t def_type,uint64_t top_mem,uint64_t address) {
     /* APM Vol. 2 section 7.9.1: when fixed routing extensions are disabled,

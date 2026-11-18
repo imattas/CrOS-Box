@@ -100,5 +100,61 @@ int main(void)
         assert(!memcmp(&s,&before,sizeof s));
     }
     assert(!amd_mtrr_read(&s,0x210,&value));assert(!amd_mtrr_write(&s,0x210,0));
-    puts("AMD MTRR registers, masking, routing, boundaries and rejection tests passed");
+    amd_mtrr_reset(&s);unsigned type=99;
+    assert(amd_mtrr_type(&s,0x100000,&type) && type==0);
+    assert(amd_mtrr_write(&s,0x2ff,0x806));
+    assert(amd_mtrr_type(&s,0x100000,&type) && type==6);
+    /* A two-MiB window, all boundaries and the top physical-address bit. */
+    assert(amd_mtrr_write(&s,0x200,UINT64_C(0x800000200001)));
+    assert(amd_mtrr_write(&s,0x201,UINT64_C(0xffffffe00800)));
+    assert(amd_mtrr_type(&s,UINT64_C(0x8000001fffff),&type) && type==6);
+    assert(amd_mtrr_type(&s,UINT64_C(0x800000200000),&type) && type==1);
+    assert(amd_mtrr_type(&s,UINT64_C(0x8000003fffff),&type) && type==1);
+    assert(amd_mtrr_type(&s,UINT64_C(0x800000400000),&type) && type==6);
+    assert(amd_mtrr_type(&s,0x200000,&type) && type==6);
+    type=99;assert(!amd_mtrr_type(&s,UINT64_C(0x1000000000000),&type) && type==99);
+    assert(!amd_mtrr_type(&s,0,NULL));
+    /* All ordered triples: UC wins even if earlier pairs conflict. */
+    const unsigned types[]={0,1,4,5,6};
+    for(unsigned a=0;a<5;a++)for(unsigned b=0;b<5;b++)for(unsigned c=0;c<5;c++) {
+        amd_mtrr_reset(&s);assert(amd_mtrr_write(&s,0x2ff,0x806));
+        unsigned chosen[]={types[a],types[b],types[c]};
+        for(unsigned n=0;n<3;n++) {
+            assert(amd_mtrr_write(&s,0x200+n*2,0x200000|chosen[n]));
+            assert(amd_mtrr_write(&s,0x201+n*2,UINT64_C(0xffffffe00800)));
+        }
+        unsigned expected=99;
+        if(!chosen[0] || !chosen[1] || !chosen[2])expected=0;
+        else if(chosen[0]==chosen[1] && chosen[1]==chosen[2])expected=chosen[0];
+        else if((chosen[0]==4 || chosen[0]==6) && (chosen[1]==4 || chosen[1]==6) && (chosen[2]==4 || chosen[2]==6))expected=4;
+        type=99;assert(amd_mtrr_type(&s,0x200000,&type)==(expected!=99) && type==expected);
+    }
+    /* Every fixed range overrides variable UC; SYS_CFG routing gate is independent. */
+    amd_mtrr_reset(&s);assert(amd_mtrr_write(&s,0x2ff,0xc06));
+    assert(amd_mtrr_write(&s,0x200,0));assert(amd_mtrr_write(&s,0x201,0x800));
+    for(unsigned bank=0;bank<AMD_FIXED_BANKS;bank++) {
+        uint32_t msr;unsigned base,stride;assert(amd_mtrr_bank(bank,&msr,&base,&stride));
+        uint64_t value=0;for(unsigned byte=0;byte<8;byte++)value|=(uint64_t)types[byte%5]<<(byte*8);
+        assert(amd_mtrr_write(&s,msr,value));
+        for(unsigned byte=0;byte<8;byte++) {
+            assert(amd_mtrr_type(&s,base+byte*stride,&type) && type==types[byte%5]);
+            assert(amd_mtrr_type(&s,base+(byte+1)*stride-1,&type) && type==types[byte%5]);
+        }
+    }
+    assert(amd_mtrr_type(&s,0x100000,&type) && type==0);
+    assert(amd_mtrr_write(&s,0x2ff,0x806));
+    assert(amd_mtrr_type(&s,0,&type) && type==0);
+    assert(amd_mtrr_write(&s,0x201,0));
+    assert(amd_mtrr_type(&s,0,&type) && type==6);
+    assert(amd_mtrr_write(&s,0x2ff,0x406));
+    assert(amd_mtrr_type(&s,0,&type) && type==0);
+    for(unsigned pair=0;pair<8;pair++) {
+        amd_mtrr_reset(&s);assert(amd_mtrr_write(&s,0x2ff,0x806));
+        assert(amd_mtrr_write(&s,0x200+pair*2,0x200005));
+        assert(amd_mtrr_write(&s,0x201+pair*2,UINT64_C(0xffffffe00800)));
+        assert(amd_mtrr_type(&s,0x200000,&type) && type==5);
+        assert(amd_mtrr_write(&s,0x201+pair*2,UINT64_C(0xffffffe00000)));
+        assert(amd_mtrr_type(&s,0x200000,&type) && type==6);
+    }
+    puts("AMD MTRR registers, type precedence, routing and rejection tests passed");
 }
