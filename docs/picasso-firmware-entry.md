@@ -1,0 +1,77 @@
+# Original Picasso x86 bootblock execution
+
+CrOS-Box can now execute the unmodified Gumboz x86 bootblock from its documented
+DRAM reset entry. It reaches POST codes `01`, `10`, `A0`, `A2`, then faults on
+`RDMSR 0xC001001A` (AMD `TOP_MEM`) at physical address `0x020359e6`.
+It has not reached romstage, depthcharge, or a kernel through this path.
+
+## Board-specific entry contract
+
+The [Family 17h documentation at the bundled coreboot revision](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/Documentation/soc/amd/family17h.md)
+describes PSP initialization before the x86 core starts: DRAM training, firmware
+selection, BIOS-image decompression, APOB/shared-memory preparation, then release
+of x86 reset with a redirected CS shadow base. Starting the raw SPI image at the
+conventional `0xfffffff0` would not reproduce this board's bootblock entry.
+
+The original AP image's BIOS directories contain:
+
+| Field | Value |
+|---|---|
+| Directory offsets | `0x105000`, `0x405000`, `0xf26000` |
+| Reset image type | `0x62` |
+| Entry flags | `0x000b0062` (reset, copy, compressed) |
+| Compressed source addresses | `0xff131300`, `0xff431300`, `0xfff52300` |
+| Destination | `0x02030000` |
+| Decompressed size | `0x10000` |
+| CS shadow base / limit | `0x02030000` / `0xffff` |
+| Initial CS:IP | `0xf000:0xfff0` |
+| Physical reset entry | `0x0203fff0` |
+
+The three bootblocks decompress to identical 65,536-byte images with SHA-256
+`39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369`.
+`extract_picasso_bootblock.py` validates the pinned AP hash, each BIOS directory's
+Fletcher-32 checksum, the board-specific fields, and bounded zlib decompression.
+It refuses to overwrite a differing output file. Layout and compression are
+derived from the matching `amdfwtool.c` and `amdcompress.c` source, not a universal
+Chromebook firmware layout.
+
+## Reproduction
+
+```powershell
+python vmm/tools/extract_picasso_bootblock.py
+vmm/build/cros-box.exe --picasso-bootblock images/gumboz-stock-bootblock.bin --flash-readonly images/gumboz-stock-ap.bin --run-seconds 3
+```
+
+The current run returns 1 at the unsupported TOP_MEM access. Disassembly of the
+original bytes at bootblock offset `0x59e1` is `mov ecx, 0xc001001a; rdmsr`.
+This agrees with `set_caching()` in the matching Picasso `bootblock.c`, which reads
+TOP_MEM before configuring AMD memory-type registers.
+
+This mode loads the original bytes into guest RAM and initializes a real-mode
+entry. It does not call the Linux loader or inject its synthetic ACPI tables.
+POST writes to port `0x80` are logged. The firmware contains no serial-console
+support in its extracted configuration, so UART silence alone is not a failure
+indicator. No firmware instructions, kernel, or guest root files are patched.
+
+The loader reproduces only the x86 entry after decompression. **It does not execute
+the PSP, fabricate a successful PSP verification, or provide valid APOB/vboot
+shared state.** It also does not enforce the offline signature checks on this
+entry path. Required MSR/platform semantics and the earlier PSP security chain
+remain unfinished. The new option is explicitly diagnostic, not a complete
+Chromebook firmware boot mode.
+
+## Regression evidence
+
+`windows_integration.py` tests a synthetic 64 KiB fixture for real-mode IP wrapping,
+UART execution, repeated hardware reset, invalid lengths, and bounded runtime.
+The fast-reset test exposed timer-thread starvation; the main execution loop now
+also checks the original absolute deadline. This prevents immediate reset loops
+from extending execution indefinitely.
+
+A separate test extracts and executes the original image, requiring the four POST
+milestones. That test permits the currently reported firmware failure; it proves
+only execution to this checkpoint. The normal kernel, TPM, flash, signature, and
+installed-root tests remain enabled in the full Windows suite.
+
+Recorded evidence: `logs/picasso-bootblock-inputs.json`,
+`logs/picasso-bootblock.log`, and `logs/native-suite-picasso.log`.

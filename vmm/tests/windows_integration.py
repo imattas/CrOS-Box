@@ -11,6 +11,48 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / 'vmm/build/cros-box.exe'
 
 class WindowsIntegration(unittest.TestCase):
+    def test_original_picasso_bootblock_reaches_cache_setup(self):
+        subprocess.run([sys.executable, str(ROOT / 'vmm/tools/extract_picasso_bootblock.py')],
+                       check=True, capture_output=True, timeout=10)
+        p = subprocess.run([str(EXE), '--picasso-bootblock', str(ROOT / 'images/gumboz-stock-bootblock.bin'),
+                            '--flash-readonly', str(ROOT / 'images/gumboz-stock-ap.bin'), '--run-seconds', '2'],
+                           capture_output=True, timeout=6)
+        (ROOT / 'logs/picasso-bootblock.log').write_bytes(p.stdout + p.stderr)
+        # This is a progress checkpoint, not an assertion that firmware boots.
+        # Currently the next TOP_MEM RDMSR faults; later implementation may advance.
+        self.assertIn(p.returncode, (0, 1), p.stderr)
+        for code in ('01', '10', 'a0', 'a2'):
+            self.assertIn(f'Firmware POST: 0x{code}'.encode(), p.stderr)
+        self.assertNotIn(b'Linux version', p.stdout)
+
+    def test_picasso_dram_reset_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            block = pathlib.Path(directory) / 'bootblock.bin'
+            image = bytearray(65536)
+            code = bytearray(b'\xfa\xba\xf8\x03')
+            for byte in b'PICASSO DRAM RESET OK\n': code += bytes((0xb0, byte, 0xee))
+            code += b'\xf4\xeb\xfd'
+            image[:len(code)] = code
+            image[0xfff0:0xfff3] = b'\xe9\x0d\x00'
+            block.write_bytes(image)
+            p = subprocess.run([str(EXE), '--picasso-bootblock', str(block), '--run-seconds', '1'],
+                               capture_output=True, timeout=5)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn(b'PICASSO DRAM RESET OK', p.stdout)
+            self.assertEqual(block.read_bytes(), image)
+            image[len(code) - 3:len(code) + 1] = b'\xb0\xfe\xe6\x64'
+            block.write_bytes(image)
+            p = subprocess.run([str(EXE), '--picasso-bootblock', str(block), '--run-seconds', '1'],
+                               capture_output=True, timeout=5)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertGreaterEqual(p.stdout.count(b'PICASSO DRAM RESET OK'), 2)
+            self.assertIn(b'Diagnostic platform reset', p.stderr)
+            block.write_bytes(image[:-1])
+            p = subprocess.run([str(EXE), '--picasso-bootblock', str(block)],
+                               capture_output=True, timeout=5)
+            self.assertEqual(p.returncode, 1, p.stderr)
+            self.assertIn(b'exactly 64 KiB', p.stderr)
+
     def test_guest_writes_only_separate_target(self):
         with tempfile.TemporaryDirectory() as directory:
             source = pathlib.Path(directory) / 'source.img'
@@ -126,7 +168,11 @@ class WindowsIntegration(unittest.TestCase):
         self.assertIn(b'Guest halted', p.stdout)
 
     def test_invalid_cli(self):
-        for args in (['--bad-option'], ['--self-test', '--run-seconds', '0']):
+        for args in (['--bad-option'], ['--self-test', '--run-seconds', '0'],
+                     ['--picasso-bootblock', 'unused', '--kernel', 'unused'],
+                     ['--picasso-bootblock', 'unused', '--self-test'],
+                     ['--picasso-bootblock', 'unused', '--probe'],
+                     ['--picasso-bootblock', 'unused', '--tpm-os-handoff']):
             p = subprocess.run([str(EXE), *args], capture_output=True, timeout=5)
             self.assertEqual(p.returncode, 2, p.stderr)
 

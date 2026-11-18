@@ -34,6 +34,7 @@ struct machine {
     unsigned seconds;
     ULONGLONG deadline_ms;
     bool reset_requested;
+    bool picasso_bootblock;
     unsigned resets;
     struct uart_device uart;
     struct guest_memory memory;
@@ -166,7 +167,10 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         fprintf(stderr,"Reset-port write: port=0x%x width=%u value=0x%x\n",io->Port,io->AccessSize,io->Data);
     struct machine *m=context;
     if(io->AccessSize!=1 && io->AccessSize!=2 && io->AccessSize!=4)return E_INVALIDARG;
-    if(io->Port==0x64 && io->AccessSize==1 && io->Direction && (uint8_t)io->Data==0xfe) {
+    if(io->Port==0x80 && m->picasso_bootblock) {
+        if(io->Direction)fprintf(stderr,"Firmware POST: 0x%02x\n",io->Data & 0xff);
+        else io->Data=0xff;
+    } else if(io->Port==0x64 && io->AccessSize==1 && io->Direction && (uint8_t)io->Data==0xfe) {
         m->reset_requested=true;
     } else if(io->Port>=0x400 && io->Port<0x40c) {
         if(io->Direction) {
@@ -298,6 +302,7 @@ static DWORD WINAPI deadline(void *context) {
 }
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
+    const char *bootblock=NULL;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false;
@@ -307,6 +312,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
+        else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
         else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
         else if(!strcmp(argv[i],"--nvram") && i+1<argc)nvram_path=argv[++i];
@@ -322,13 +328,16 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if(tpm_os_handoff && (!tpm_path || !kernel || smoke)) {
         fprintf(stderr,"TPM OS handoff requires a kernel and explicit TPM state\n");return 2;
     }
-    if((smoke && kernel) || (!smoke && !probe && !kernel)){fprintf(stderr,"Specify --probe, --self-test or --kernel FILE\n");return 2;}
+    if((bootblock && (kernel || smoke || probe)) || (smoke && kernel) || (!smoke && !probe && !kernel && !bootblock)) {
+        fprintf(stderr,"Choose a single kernel, Picasso bootblock, or self-test boot path\n");return 2;
+    }
+    m.picasso_bootblock=bootblock!=NULL;
     if(report(WHvGetCapability(WHvCapabilityCodeHypervisorPresent,&present,sizeof present,NULL),"WHvGetCapability") || !present) {
         fprintf(stderr,"Windows Hypervisor Platform is unavailable. Enable the Windows Hypervisor Platform optional feature and hardware virtualization.\n");return 1;
     }
@@ -430,6 +439,17 @@ int main(int argc,char **argv) {
         m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=13;
     }
 boot_again:
+    if(bootblock) {
+        /* Gumboz BIOS directory type 0x62: 64 KiB at 0x02030000.
+         * This reproduces only the x86 entry after PSP decompression; the PSP,
+         * its verification, APOB and shared-memory handoff are not executed. */
+        uint8_t *destination=guest_ptr(&m.memory,0x02030000,65536);
+        FILE *f=fopen(bootblock,"rb");
+        if(!f || !destination){if(f)fclose(f);fprintf(stderr,"Cannot load Picasso bootblock\n");goto cleanup;}
+        size_t got=fread(destination,1,65536,f);int extra=fgetc(f);bool bad=ferror(f)!=0;fclose(f);
+        if(got!=65536 || extra!=EOF || bad){fprintf(stderr,"Picasso bootblock must be exactly 64 KiB\n");goto cleanup;}
+        fprintf(stderr,"Diagnostic Picasso x86 reset at 0x0203fff0 (PSP not executed)\n");
+    }
     if(kernel) {
         FILE *f=fopen(kernel,"rb");
         if(!f){perror(kernel);goto cleanup;}
@@ -461,6 +481,16 @@ boot_again:
     regs[0].Segment.Limit=0xffff;regs[0].Segment.Attributes=0x9b;
     regs[1].Reg64=0x1000;regs[2].Reg64=2;
     TRY(WHvSetVirtualProcessorRegisters(m.partition,0,names,3,regs));
+    if(bootblock) {
+        WHV_REGISTER_NAME bn[]={WHvX64RegisterCs,WHvX64RegisterDs,WHvX64RegisterEs,WHvX64RegisterFs,
+            WHvX64RegisterGs,WHvX64RegisterSs,WHvX64RegisterCr0,WHvX64RegisterCr3,WHvX64RegisterCr4,
+            WHvX64RegisterEfer,WHvX64RegisterRip,WHvX64RegisterRflags};
+        WHV_REGISTER_VALUE bv[12]={0};
+        for(unsigned i=0;i<6;i++) {bv[i].Segment.Limit=0xffff;bv[i].Segment.Attributes=i?0x93:0x9b;}
+        bv[0].Segment.Base=0x02030000;bv[0].Segment.Selector=0xf000;
+        bv[6].Reg64=0x60000010;bv[10].Reg64=0xfff0;bv[11].Reg64=2;
+        TRY(WHvSetVirtualProcessorRegisters(m.partition,0,bn,12,bv));
+    }
     if(kernel) {
         WHV_REGISTER_NAME kn[]={WHvX64RegisterCs,WHvX64RegisterDs,WHvX64RegisterEs,WHvX64RegisterFs,
             WHvX64RegisterGs,WHvX64RegisterSs,WHvX64RegisterCr0,WHvX64RegisterCr3,WHvX64RegisterCr4,
@@ -490,6 +520,8 @@ boot_again:
     if(!m.deadline_ms)m.deadline_ms=GetTickCount64()+m.seconds*1000ULL;
     timer=CreateThread(NULL,0,deadline,&m,0,NULL);if(!timer)goto cleanup;
     while(!m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
+        /* A fast-reset guest can replace the timer before its first tick. */
+        if(GetTickCount64()>=m.deadline_ms) {InterlockedExchange(&m.stopping,1);break;}
         m.iterations++;
         input(&m);
         legacy_tick(&m.legacy,now_ns());
@@ -540,7 +572,7 @@ boot_again:
         }
     }
     if(m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
-        if(!kernel){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
+        if(!kernel && !bootblock){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
         /* Stop cancellation before deleting the partition it accesses. Keep the
          * original wall-clock deadline across resets, including setup time. */
         SetEvent(m.finished);WaitForSingleObject(timer,INFINITE);CloseHandle(timer);timer=NULL;
@@ -549,7 +581,8 @@ boot_again:
         TRY(WHvDeleteVirtualProcessor(m.partition,0));created=false;
         TRY(WHvDeletePartition(m.partition));m.partition=NULL;
         if(m.target_fd>=0 && _commit(m.target_fd)){perror("Reset disk flush");goto cleanup;}
-        fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and direct kernel boot (no firmware execution)\n",++m.resets);
+        fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and %s\n",++m.resets,
+                bootblock?"Picasso x86 bootblock entry (PSP not executed)":"direct kernel boot (no firmware execution)");
         memset(ram,0,m.memory.size);
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
         dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
@@ -580,8 +613,8 @@ boot_again:
     }
     if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
 cleanup:
-    if(kernel)fprintf(stderr,"VM exits: %llu iterations, %llu interrupts, %llu cancellations\n",(unsigned long long)m.iterations,(unsigned long long)m.interrupts,(unsigned long long)m.cancellations);
-    if(kernel && created) {
+    if(kernel || bootblock)fprintf(stderr,"VM exits: %llu iterations, %llu interrupts, %llu cancellations\n",(unsigned long long)m.iterations,(unsigned long long)m.interrupts,(unsigned long long)m.cancellations);
+    if((kernel || bootblock) && created) {
         WHV_REGISTER_NAME debug_names[]={WHvX64RegisterRip,WHvX64RegisterRflags,WHvRegisterPendingEvent,WHvRegisterInternalActivityState,WHvRegisterPendingInterruption,WHvRegisterInterruptState};
         WHV_REGISTER_VALUE debug[6];
         if(SUCCEEDED(WHvGetVirtualProcessorRegisters(m.partition,0,debug_names,6,debug)))
