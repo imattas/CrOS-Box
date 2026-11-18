@@ -64,3 +64,28 @@ Its SPI status definition on page 453 includes FIFO pointers and a completed-byt
 count beyond the existing busy-only behavior. Those need a separate semantics
 review before implementation; the SPI model is not newly certified by acquiring
 the document. Original bootblock completion remains unproven.
+
+
+## Additional vendor-source check and blocked milestone
+
+The follow-up checked AMD's public [openSIL Phoenix tree](https://github.com/openSIL/openSIL/tree/32e07e5e478c0cb48c32edd5b090bfc447651a79)
+at 32e07e5e478c0cb48c32edd5b090bfc447651a79, specifically FchReg.h,
+FchPMRegs.h, FchHwAcpiReg.h and FchSMBUSPCIRegs.h under xUSL/FCH/Common.
+It also checked [edk2-platforms FchRegistersCommon.h](https://github.com/tianocore/edk2-platforms/blob/4db2845d14425599238be86b8a73d288f7c0b4a6/Platform/AMD/AgesaModulePkg/Include/FchRegistersCommon.h).
+These checked files did not supply an ASF01 contract. Phoenix is a different
+platform, so even a matching definition would need Picasso-specific validation.
+This is a bounded source-search result, not a claim that no documentation exists.
+
+At c123bbc, a fresh run of all three test_firmware_cpu.py tests passed and again
+recorded FED80901 byte-write rejection at IP020351E9: 1326 cold steps and 1832
+host-triggered S3 steps. The regression passing means the known stop is
+reproduced; it does not mean firmware boot succeeds.
+
+The authentic firmware-boot milestone is blocked on external evidence for this
+access. The same condition has persisted through multiple consecutive goal
+turns despite source-history research, stage inventory and a CPUID correctness
+fix. Further ancillary changes do not resolve that milestone. Required evidence
+is a trustworthy Picasso/Gumboz register definition or a hardware investigation
+that establishes how the original write is handled. No guessed-success path is
+authorized. The full CrOS-Box objective remains incomplete, including original
+firmware handoff, integrated verification and graphical operation.
