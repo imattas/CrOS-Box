@@ -1,0 +1,189 @@
+#include "x86_firmware.h"
+#include <string.h>
+
+struct decoder { struct x86_fw_cpu *s; const struct x86_fw_bus *bus; uint32_t next; unsigned bytes; };
+static enum x86_fw_result fetch(struct decoder *d,unsigned n,uint32_t *value) {
+    const struct x86_fw_segment *cs=&d->s->seg[X86_CS];
+    if(d->bytes+n>15 || d->next>cs->limit || n-1>cs->limit-d->next ||
+       (uint64_t)cs->base+d->next+n-1>UINT32_MAX)return X86_FW_INVALID;
+    uint8_t bytes[4];
+    if(!d->bus->read(d->bus->context,cs->base+d->next,bytes,n))return X86_FW_MEMORY;
+    *value=0;for(unsigned i=0;i<n;i++)*value|=(uint32_t)bytes[i]<<(i*8);
+    d->next+=n;d->bytes+=n;return X86_FW_OK;
+}
+static uint32_t mask(unsigned width) {return width==4?UINT32_MAX:width==2?0xffff:0xff;}
+static uint32_t reg(const struct x86_fw_cpu *s,unsigned r,unsigned width) {
+    return width==1 && r>=4?(s->r[r-4]>>8)&255:s->r[r]&mask(width);
+}
+static void set_reg(struct x86_fw_cpu *s,unsigned r,unsigned width,uint32_t value) {
+    if(width==1 && r>=4)s->r[r-4]=(s->r[r-4]&~0xff00u)|((value&255)<<8);
+    else s->r[r]=(s->r[r]&~mask(width))|(value&mask(width));
+}
+static void result_flags(struct x86_fw_cpu *s,uint32_t value,unsigned width) {
+    unsigned ones=0;for(unsigned i=0;i<8;i++)ones+=(value>>i)&1;
+    s->flags&=~0xc4u;
+    if(!(value&mask(width)))s->flags|=0x40;
+    if(value&(1u<<(width*8-1)))s->flags|=0x80;
+    if(!(ones&1))s->flags|=4;
+}
+static void logic_flags(struct x86_fw_cpu *s,uint32_t value,unsigned width) {
+    s->flags&=~0x811u; /* AF is undefined for logic; choose zero. */
+    result_flags(s,value,width);
+}
+static enum x86_fw_result table_operand(struct decoder *d,unsigned rm,unsigned mode,unsigned segment,uint32_t *address) {
+    struct x86_fw_cpu *s=d->s;uint32_t offset;
+    switch(rm) {
+    case 0:offset=s->r[3]+s->r[6];break;
+    case 1:offset=s->r[3]+s->r[7];break;
+    case 2:offset=s->r[5]+s->r[6];break;
+    case 3:offset=s->r[5]+s->r[7];break;
+    case 4:offset=s->r[6];break;
+    case 5:offset=s->r[7];break;
+    case 6:offset=mode?s->r[5]:0;break;
+    default:offset=s->r[3];break;
+    }
+    if(segment==6)segment=((rm==2 || rm==3 || (rm==6 && mode))?X86_SS:X86_DS);
+    if(mode || rm==6) {
+        uint32_t disp;unsigned n=mode==1?1:2;
+        enum x86_fw_result result=fetch(d,n,&disp);if(result)return result;
+        offset+=n==1?(uint32_t)(int32_t)(int8_t)disp:disp;
+    }
+    offset&=0xffff;
+    if(offset>s->seg[segment].limit || 5>s->seg[segment].limit-offset ||
+       (uint64_t)s->seg[segment].base+offset+5>UINT32_MAX)return X86_FW_INVALID;
+    *address=s->seg[segment].base+offset;return X86_FW_OK;
+}
+static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned index,uint16_t selector) {
+    if(!(s->cr0&1)) {
+        s->seg[index]=(struct x86_fw_segment){(uint32_t)selector<<4,0xffff,selector,false};return X86_FW_OK;
+    }
+    /* Current interpreter supports ring-zero, GDT, ordinary code/data only. */
+    unsigned offset=selector&~7u;
+    if((selector&7) || !offset || offset>s->gdt_limit || 7u>s->gdt_limit-offset)return X86_FW_INVALID;
+    if((uint64_t)s->gdt_base+offset+7>UINT32_MAX)return X86_FW_INVALID;
+    uint8_t b[8];if(!bus->read(bus->context,s->gdt_base+offset,b,8))return X86_FW_MEMORY;
+    if((b[5]&0xf0)!=0x90 || (b[6]&0x20))return X86_FW_INVALID;
+    if(index==X86_CS) {if(!(b[5]&8) || (b[5]&4))return X86_FW_INVALID;}
+    else if((b[5]&0x0e)!=2)return X86_FW_UNSUPPORTED;
+    /* Accessed-bit writes are not implemented yet: refuse descriptors that
+     * would require modifying guest memory rather than silently omitting it. */
+    if(!(b[5]&1))return X86_FW_UNSUPPORTED;
+    uint32_t base=(uint32_t)b[2]|((uint32_t)b[3]<<8)|((uint32_t)b[4]<<16)|((uint32_t)b[7]<<24);
+    uint32_t limit=(uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)(b[6]&15)<<16);
+    if(b[6]&0x80)limit=(limit<<12)|0xfff;
+    s->seg[index]=(struct x86_fw_segment){base,limit,selector,(b[6]&0x40)!=0};return X86_FW_OK;
+}
+void x86_fw_reset(struct x86_fw_cpu *s,uint32_t cs_base) {
+    memset(s,0,sizeof *s);s->ip=0xfff0;s->flags=2;s->cr0=0x60000010;
+    for(unsigned i=0;i<6;i++)s->seg[i].limit=0xffff;
+    s->seg[X86_CS].base=cs_base;s->seg[X86_CS].selector=0xf000;s->idt_limit=0x3ff;
+}
+enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *bus) {
+    if(!cpu || !bus || !bus->read)return X86_FW_INVALID;
+    if((cpu->cr0&0x80000000u) || (cpu->flags&0x20000u) ||
+       ((cpu->cr0&1) && (cpu->seg[X86_CS].selector&3)))return X86_FW_UNSUPPORTED;
+    struct x86_fw_cpu next=*cpu;struct x86_fw_cpu *s=&next;
+    struct decoder d={s,bus,s->ip,0};
+    unsigned width=s->seg[X86_CS].db?4:2,segment=6;bool address32=s->seg[X86_CS].db;
+    uint32_t op,value,modrm;
+#define GET(n,v) do {enum x86_fw_result result=fetch(&d,n,&v);if(result)return result;} while(0)
+#define DO(call) do {enum x86_fw_result result=(call);if(result)return result;} while(0)
+    for(;;) {
+        GET(1,op);
+        if(op==0x66){width=s->seg[X86_CS].db?2:4;continue;}
+        if(op==0x67){address32=!s->seg[X86_CS].db;continue;}
+        if(op==0x26 || op==0x2e || op==0x36 || op==0x3e){segment=(op-0x26)/8;continue;}
+        if(op==0x64 || op==0x65){segment=op-0x64+X86_FS;continue;}
+        break;
+    }
+    if(op>=0xb0 && op<=0xbf) {
+        unsigned w=op<0xb8?1:width;GET(w,value);set_reg(s,op&7,w,value);
+    } else switch(op) {
+    case 0xfa:s->flags&=~0x200u;break;
+    case 0xfc:s->flags&=~0x400u;break;
+    case 0x90:break;
+    case 0xe9:
+        GET(width,value);d.next=(d.next+value)&mask(width);
+        if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        break;
+    case 0xeb:
+        GET(1,value);d.next=(d.next+(uint32_t)(int32_t)(int8_t)value)&mask(s->seg[X86_CS].db?4:2);
+        if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        break;
+    case 0xe6:
+        GET(1,value);if(!bus->out || !bus->out(bus->context,(uint16_t)value,1,s->r[0]&255))return X86_FW_UNSUPPORTED;
+        break;
+    case 0x89:case 0x8b:case 0x31:case 0x29: {
+        GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+        unsigned dst=modrm&7,src=(modrm>>3)&7;
+        if(op==0x8b){unsigned tmp=dst;dst=src;src=tmp;}
+        uint32_t a=reg(s,dst,width),b=reg(s,src,width),r=b;
+        if(op==0x31){r=a^b;logic_flags(s,r,width);}
+        if(op==0x29) {
+            r=(a-b)&mask(width);s->flags&=~0x811u;
+            if(a<b)s->flags|=1;
+            if((a^b^r)&16)s->flags|=16;
+            if((a^b)&(a^r)&(1u<<(width*8-1)))s->flags|=0x800;
+            result_flags(s,r,width);
+        }
+        set_reg(s,dst,width,r);break;
+    }
+    case 0x25:case 0x0d:
+        GET(width,value);value=op==0x25?reg(s,0,width)&value:reg(s,0,width)|value;
+        set_reg(s,0,width,value);logic_flags(s,value,width);break;
+    case 0xc1: {
+        GET(1,modrm);GET(1,value);
+        if((modrm&0xf8)!=0xe0)return X86_FW_UNSUPPORTED;
+        unsigned count=value&31;if(!count)break;
+        uint32_t a=reg(s,modrm&7,width),r=(a<<count)&mask(width);
+        s->flags&=~1u;if(count<=width*8 && ((a>>(width*8-count))&1))s->flags|=1;
+        if(count==1){s->flags&=~0x800u;if(((r>>(width*8-1))^(s->flags&1))&1)s->flags|=0x800;}
+        result_flags(s,r,width);set_reg(s,modrm&7,width,r);break;
+    }
+    case 0x8c:case 0x8e:
+        GET(1,modrm);if((modrm>>6)!=3 || ((modrm>>3)&7)>=6)return X86_FW_UNSUPPORTED;
+        if(op==0x8c)set_reg(s,modrm&7,width,s->seg[(modrm>>3)&7].selector);
+        else {
+            unsigned index=(modrm>>3)&7;if(index==X86_CS)return X86_FW_INVALID;
+            DO(load_segment(s,bus,index,(uint16_t)s->r[modrm&7]));
+        }
+        break;
+    case 0xea: {
+        uint32_t selector;GET(width,value);GET(2,selector);
+        DO(load_segment(s,bus,X86_CS,(uint16_t)selector));
+        if(value>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        d.next=value;break;
+    }
+    case 0x0f:
+        GET(1,op);GET(1,modrm);
+        if(op==0x20 || op==0x22) {
+            if((modrm>>6)!=3)return X86_FW_INVALID;
+            unsigned cr=(modrm>>3)&7;if(cr!=0 && cr!=3)return X86_FW_UNSUPPORTED;
+            uint32_t *control=cr?&s->cr3:&s->cr0;
+            if(op==0x20)s->r[modrm&7]=*control;
+            else {
+                value=s->r[modrm&7];
+                if(!cr) {
+                    if((value&0x60000000u)==0x20000000u)return X86_FW_INVALID;
+                    if((value&~0x6005003fu) || ((*control&1) && !(value&1)))return X86_FW_UNSUPPORTED;
+                    value|=0x10; /* AMD CR0.ET is fixed one. */
+                }
+                *control=value;
+            }
+        } else if(op==1 && ((modrm>>3)&7)>=2 && ((modrm>>3)&7)<=3 && (modrm>>6)!=3) {
+            if(address32)return X86_FW_UNSUPPORTED;
+            uint32_t address;DO(table_operand(&d,modrm&7,modrm>>6,segment,&address));
+            uint8_t bytes[6];if(!bus->read(bus->context,address,bytes,6))return X86_FW_MEMORY;
+            uint16_t limit=(uint16_t)(bytes[0]|((unsigned)bytes[1]<<8));
+            uint32_t base=(uint32_t)bytes[2]|((uint32_t)bytes[3]<<8)|((uint32_t)bytes[4]<<16);
+            if(width==4)base|=(uint32_t)bytes[5]<<24;
+            if(((modrm>>3)&7)==2){s->gdt_base=base;s->gdt_limit=limit;}
+            else {s->idt_base=base;s->idt_limit=limit;}
+        } else return X86_FW_UNSUPPORTED;
+        break;
+    default:return X86_FW_UNSUPPORTED;
+    }
+    s->ip=d.next;s->flags|=2;*cpu=*s;return X86_FW_OK;
+#undef GET
+#undef DO
+}

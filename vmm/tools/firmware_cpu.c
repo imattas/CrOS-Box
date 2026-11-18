@@ -1,0 +1,39 @@
+/* Separate, bounded diagnostic runner for the native firmware interpreter. */
+#include "x86_firmware.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define RAM_SIZE 0x2040000u
+static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
+    if(address>RAM_SIZE || size>RAM_SIZE-address)return false;
+    memcpy(bytes,(uint8_t *)context+address,size);return true;
+}
+static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
+    (void)context;if(port!=0x80 || width!=1)return false;
+    printf("POST %02x\n",value);return true;
+}
+int main(int argc,char **argv) {
+    if(argc!=2){fprintf(stderr,"Usage: firmware-cpu BOOTBLOCK\n");return 1;}
+    uint8_t *ram=calloc(1,RAM_SIZE);if(!ram)return 1;
+    FILE *file=fopen(argv[1],"rb");if(!file){perror(argv[1]);free(ram);return 1;}
+    size_t got=fread(ram+0x2030000,1,65536,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
+    if(got!=65536 || extra!=EOF || bad){fprintf(stderr,"Bootblock must be exactly 65536 bytes\n");free(ram);return 1;}
+    struct x86_fw_cpu s;x86_fw_reset(&s,0x2030000);
+    struct x86_fw_bus bus={ram,read_memory,out};
+    puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
+    for(unsigned step=0;step<100000;step++) {
+        enum x86_fw_result result=x86_fw_step(&s,&bus);
+        if(result!=X86_FW_OK) {
+            uint8_t bytes[3]={0};
+            uint64_t physical=(uint64_t)s.seg[X86_CS].base+s.ip;
+            bool readable=physical<=UINT32_MAX && read_memory(ram,(uint32_t)physical,bytes,3);
+            printf("Stopped result=%u after %u instructions IP=%08x bytes=%s%02x%02x%02x\n",
+                result,step,s.ip,readable?"":"unreadable:",bytes[0],bytes[1],bytes[2]);
+            printf("CS=%04x base=%08x limit=%08x db=%u CR0=%08x GDTR=%08x:%04x\n",
+                s.seg[X86_CS].selector,s.seg[X86_CS].base,s.seg[X86_CS].limit,s.seg[X86_CS].db,
+                s.cr0,s.gdt_base,s.gdt_limit);
+            free(ram);return 2;
+        }
+    }
+    fprintf(stderr,"Instruction budget exhausted\n");free(ram);return 3;
+}

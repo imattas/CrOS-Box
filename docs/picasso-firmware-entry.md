@@ -127,7 +127,9 @@ AMD model. A faithful solution needs a CPU execution path that can control all
 these instructions (for example, interpreting the original firmware instructions
 with an explicit CPU state), or another Windows CPU backend with the necessary
 interception support. Guest instruction patching and fake successful writes are
-not substitutes. No such alternate execution path is implemented yet.
+not substitutes. A [native partial interpreter](native-firmware-cpu.md) now
+executes the original reset sequence through the protected-mode transition; it
+does not yet reach or implement those MSR instructions.
 
 ## Partial AMD MSR support
 

@@ -27,6 +27,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR test build failed' }
     & ./build/test-amd-mtrr.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_x86_firmware.c src/x86_firmware.c -o build/test-x86-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU test build failed' }
+    & ./build/test-x86-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/firmware_cpu.c src/x86_firmware.c -o build/firmware-cpu.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU runner build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_nvme.c src/nvme.c src/boot.c -o build/test-nvme.exe
     if ($LASTEXITCODE -ne 0) { throw 'NVMe test build failed' }
     & ./build/test-nvme.exe
