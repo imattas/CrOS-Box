@@ -200,9 +200,25 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
     }
     return firmware_memory_wrmsr(&p->memory,index,value);
 }
+static bool cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t result[4]) {
+    struct firmware_platform *p=context;(void)subleaf;
+    if(p->paused || !result)return false;
+    uint32_t values[4];
+    switch(leaf) {
+    case 0x80000000:
+        values[0]=0x8000001f;values[1]=0x68747541;values[2]=0x444d4163;values[3]=0x69746e65;break;
+    case 0x80000008:
+        /* Diagnostic subset, not physical SKU equivalence. AMD55570-B1 p81:
+         * EBX[0:2] advertise CLZERO, IRPerfCount and FP error-pointer restore.
+         * None is implemented. Keep them clear until their contracts exist. */
+        values[0]=0x3030;values[1]=0;values[2]=0;values[3]=0;break;
+    default:return false;
+    }
+    memcpy(result,values,sizeof values);return true;
+}
 struct x86_fw_bus firmware_platform_bus(struct firmware_platform *p) {
     return (struct x86_fw_bus){.context=p,.read=read_memory,.write=write_memory,.in=in,.out=out,
-        .rdmsr=firmware_platform_rdmsr,.wrmsr=firmware_platform_wrmsr,.cache=cache,.load_fence=load_fence};
+        .cpuid=cpuid,.rdmsr=firmware_platform_rdmsr,.wrmsr=firmware_platform_wrmsr,.cache=cache,.load_fence=load_fence};
 }
 enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const struct x86_fw_bus *bus) {
     if(!bus || bus->context!=p)return X86_FW_INVALID;

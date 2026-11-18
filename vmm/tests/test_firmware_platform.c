@@ -20,6 +20,12 @@ int main(void) {
     struct firmware_platform *p=calloc(1,sizeof *p);assert(p);
     assert(firmware_platform_init(p,ram,0x1000000,0));
     struct x86_fw_bus bus=firmware_platform_bus(p);
+    uint32_t features[4]={99,99,99,99};
+    assert(bus.cpuid && bus.cpuid(p,0x80000008,0,features));
+    assert(features[0]==0x3030 && features[1]==0 && features[2]==0 && features[3]==0);
+    assert(!bus.cpuid(p,1,0,features) && features[0]==0x3030 && features[1]==0);
+    assert(!bus.cpuid(p,0x80000008,0,NULL));
+    assert(bus.cpuid(p,0x80000000,0,features) && features[0]==0x8000001f);
     uint64_t apic_bar=0;uint32_t apic_value=99;
     assert(bus.rdmsr(p,0x1b,&apic_bar) && apic_bar==0xfee00100);
     assert(!bus.read(p,0xfee00020,&apic_value,4) && apic_value==99);
@@ -156,6 +162,7 @@ int main(void) {
     assert(!bus.write(p,0x900000,&byte,1));
     assert(!bus.read(p,0x900000,&byte,1));
     assert(!bus.load_fence(p));
+    assert(!bus.cpuid(p,0x80000008,0,features) && features[0]==0x8000001f);
     assert(!bus.out(p,0xcd6,1,0xec) && !bus.in(p,0xcd7,1,&pmvalue));
     assert(!bus.wrmsr(p,0x2ff,0));
     assert(!bus.rdmsr(p,0x2ff,&value));

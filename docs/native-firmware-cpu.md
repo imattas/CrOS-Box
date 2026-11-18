@@ -418,7 +418,7 @@ in EAX, EBX, ECX, EDX order, independent of the host CPU:
 | Leaf | Tuple | Basis |
 | --- | --- | --- |
 | `80000000` | `8000001f 68747541 444d4163 69746e65` | Extended maximum and AuthenticAMD vendor |
-| `80000008` | `00003030 00000007 00000000 00000000` | 48-bit physical/linear widths, target feature bits, one virtual thread |
+| `80000008` | `00003030 00000000 00000000 00000000` | 48-bit physical/linear widths, no unimplemented extended-feature bits, one virtual thread |
 
 The fixed fields follow AMD's [Family 17h Models 00h–2Fh OSRR 56255 rev 3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf),
 printed pages 57 and 68. ECX's topology fields are an explicit single-thread
@@ -573,3 +573,22 @@ finding matching bytes does not prove selection, verification or handoff.
 [The serialized definitions](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/commonlib/bsd/include/commonlib/bsd/cbfs_serialized.h)
 provide the stage and file layouts used by this inventory. The original
 bootblock remains stopped at ASF01; no stage execution milestone changed.
+
+
+## CPUID capability correction
+
+The firmware platform bus now owns the two represented extended CPUID leaves;
+the diagnostic runner delegates and logs rather than maintaining separate values.
+Fn80000008 EBX is zero in this partial model. Previously it copied the physical
+value 7, incorrectly advertising CLZERO, IRPerfCount and FP error-pointer
+save/restore operations that are not implemented. AMD55570-B1 page 81 defines
+these capability bits. They must only be restored after the corresponding
+instruction, MSR lifecycle and save/restore contracts exist.
+
+This deliberately exposes a partial virtual CPU capability set and does not
+claim exact physical-SKU equivalence. The extended maximum leaf remains the
+selected target's 8000001F; unimplemented queries inside that range still stop,
+so the CPUID interface itself is incomplete. Unknown leaves preserve output,
+and paused/null-output accesses reject. Both original cold/resume regressions
+require the corrected mask and still reach the same ASF01 stop. The WHP CPU
+backend is separate and was not changed.

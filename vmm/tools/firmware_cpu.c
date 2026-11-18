@@ -97,17 +97,11 @@ static bool wrmsr(void *context,uint32_t index,uint64_t value) {
     }
     printf("WRMSR %08x: %016llx\n",index,(unsigned long long)value);return true;
 }
-/* Partial Family 17h target, AMD OSRR 56255 rev 3.03 pp. 57, 68.
- * Single-thread diagnostic topology, not a claim of a complete physical SKU.
- * Other leaves stop instead of returning invented zero-filled answers. */
+/* Observe the same capability contract exposed by the platform bus. */
 static bool cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t result[4]) {
-    (void)context;(void)subleaf;
-    switch(leaf) {
-    case 0x80000000:
-        result[0]=0x8000001f;result[1]=0x68747541;result[2]=0x444d4163;result[3]=0x69746e65;break;
-    case 0x80000008:
-        result[0]=0x3030;result[1]=7;result[2]=0;result[3]=0;break;
-    default:printf("Unmodeled CPUID leaf=%08x subleaf=%08x\n",leaf,subleaf);return false;
+    struct x86_fw_bus bus=firmware_platform_bus(context);
+    if(!bus.cpuid(context,leaf,subleaf,result)) {
+        printf("Unmodeled CPUID leaf=%08x subleaf=%08x\n",leaf,subleaf);return false;
     }
     printf("CPUID %08x: %08x %08x %08x %08x\n",leaf,result[0],result[1],result[2],result[3]);
     return true;
