@@ -89,3 +89,32 @@ is a trustworthy Picasso/Gumboz register definition or a hardware investigation
 that establishes how the original write is handled. No guessed-success path is
 authorized. The full CrOS-Box objective remains incomplete, including original
 firmware handoff, integrated verification and graphical operation.
+
+
+## Resumed investigation using published evidence only
+
+The user requested resuming with already-published evidence. A physical board
+capture is not a prerequisite for this research; it remains only one possible
+source of evidence, not a required user action.
+
+A newly checked primary source is AMD's Linux ASF platform driver, pinned at
+[4dd10fbbeb9c33709edc89916e19c03c780a0751](https://github.com/torvalds/linux/blob/4dd10fbbeb9c33709edc89916e19c03c780a0751/drivers/i2c/busses/i2c-amd-asf-plat.c).
+The file attributes authorship and copyright to AMD. It assigns ASFSTA to
+base+0A and ASFSLVSTA to base+0D. It does not define or access ASF01 as a
+slave-status register. This corroborates the separation from SMBus01 but does
+not prove that the newer driver's platform is register-identical to Gumboz.
+It therefore cannot justify redirecting the original write or borrowing the
+SMBus01 W1C/SlaveInit implementation.
+
+Saved driver SHA-256:
+`b0bf5a0dcfcf31c1b9c3ba2f86bf29f9fb3e1650c7cd0160e6597755f27650ee`
+
+Another potential explanation was checked against AMD55570-B1 section 2.1.6.3.
+That section specifies dropped writes for unimplemented processor configuration
+registers. Its scope is PCI configuration space, not the ASF ACPI-MMIO bank.
+Applying it to FED80901 would be an unsupported extrapolation. The separate
+SB-TSI rule for unimplemented temperature-interface registers is also unrelated.
+
+Decision: preserve explicit ASF01 rejection. These published sources narrow the
+candidate semantics, but none yet defines the original write's observable
+hardware effect. No device or guest execution behavior changed in this audit.
