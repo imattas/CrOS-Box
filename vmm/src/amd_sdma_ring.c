@@ -45,7 +45,7 @@ enum amd_sdma_status amd_sdma_ring_run(struct amd_sdma *d,struct amd_sdma_ring *
     struct guarded guard={d,r};
     struct amd_sdma execution={&guard,read_data,write_data,false};
     size_t completed=0;
-    enum amd_sdma_status result=amd_sdma_execute(&execution,snapshot,(size_t)pending,&completed);
+    enum amd_sdma_status result=amd_sdma_execute_at(&execution,snapshot,(size_t)pending,r->rptr,&completed);
     free(snapshot);
     r->rptr+=completed;d->stopped=execution.stopped;
     if(completed && r->writeback_enabled) {

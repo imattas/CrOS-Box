@@ -447,6 +447,7 @@ emitters and AMD's
 | WRITE_LINEAR, opcode 2 | Four header dwords, then count-plus-one data dwords; aligned destination; zero options |
 | FENCE, opcode 5 | Four dwords; aligned destination and an actual little-endian 32-bit memory write |
 | NOP, opcode 0 | Header count bits 29:16 encode extra padding dwords; reserved/header option bits reject |
+| INDIRECT, opcode 4 | Six dwords; VMID 0, nonzero 20-bit dword count, 32-byte-aligned base, zero context-save address; no nesting |
 
 These layouts are evidenced by `sdma_v4_0_emit_copy_buffer`,
 `sdma_v4_0_ring_test_ring`, and `sdma_v4_0_ring_emit_fence`. The original driver
@@ -534,6 +535,41 @@ Additional source SHA-256:
 | --- | --- |
 | amdgpu_ring.h | `9a8cc7499302a9fc7b904a7924d758d1845a435835ef927a2ec09d815eafc2e9` |
 | amdgpu_ring.c | `3da24e83bb74dd3b21cb77d09e6801beaa3d17a8020660a69ad18df3eefbdf9e` |
+
+## SDMA indirect-buffer execution
+
+The executor now handles the VMID-0 INDIRECT form emitted by the matching
+`sdma_v4_0_ring_emit_ib`. That emitter documents a 32-byte-aligned buffer base
+and an INDIRECT packet ending on an eight-dword boundary, writes the buffer's
+dword count (not count minus one), and emits a zero context-save address. AMD's
+packet header defines the VMID bits and 20-bit size field. `amd_sdma_execute_at`
+accepts the logical stream byte position so the ring consumer can enforce packet
+alignment even when the snapshot starts at a nonzero read pointer.
+
+The referenced buffer is fetched into an immutable snapshot through the existing
+memory backend, split at page boundaries, and then executed in order. Only after
+the complete child stream succeeds does the parent consume the 24-byte INDIRECT
+packet and proceed to a later fence. Child failure preserves actual earlier writes,
+does not complete the parent packet, and latches the outer executor's host stop.
+Commands targeting the active IB itself reject; the ring's existing protected
+storage checks continue through the child callbacks. Physical aliases remain
+outside the backend contract.
+
+Nonzero VMIDs, nested INDIRECT packets, nonzero context-save addresses and zero
+lengths are explicitly unsupported. These restrictions are emulator boundaries,
+not claims that the hardware lacks these features. In particular, this does not
+implement process-specific GPUVM or the synchronization/context-switch behavior
+needed for the desktop. Nested/self-referencing buffers stop before further
+fetching, rather than recursing indefinitely. Buffer range overflow, bad base or
+packet alignment, unsupported size bits and truncated descriptors also stop.
+
+The ring tests include the eight-dword WRITE/NOP body published in
+`sdma_v4_0_ring_test_ib`, followed by a real parent fence write. This is a
+source-derived component fixture; it does not claim that Google's original
+driver has reached or passed its running IB test. Additional tests cover child
+failure after a write, untouched later fences, IB self-modification, cross-page
+fetch and second-page fetch failure, descriptor rejection, and address overflow.
+The WHP guest's unresolved strap stop remains unchanged.
 
 ## ATOM data-table contract (inventory)
 

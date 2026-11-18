@@ -20,13 +20,45 @@ static bool transfer(struct amd_sdma *d,uint64_t a,uint8_t *data,size_t n,bool w
     }
     return true;
 }
-static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,size_t *used) {
+static enum amd_sdma_status stream(struct amd_sdma *,const uint8_t *,size_t,
+                                  uint64_t,bool,size_t *);
+struct ib_memory { struct amd_sdma *parent; uint64_t base; size_t bytes; };
+static bool ib_read(void *ctx,uint64_t a,void *out,size_t n) {
+    struct ib_memory *m=ctx;
+    return m->parent->read(m->parent->context,a,out,n);
+}
+static bool ib_write(void *ctx,uint64_t a,const void *in,size_t n) {
+    struct ib_memory *m=ctx;
+    if(a<=m->base?m->base-a<n:a-m->base<m->bytes)return false;
+    return m->parent->write(m->parent->context,a,in,n);
+}
+static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
+                                  uint64_t position,bool allow_ib,size_t *used) {
     if(n<4)return AMD_SDMA_TRUNCATED;
     uint32_t header=word(p);
     if(!(header&0xc000ffffu)) { /* NOP with 14-bit extra-dword count. */
         size_t bytes=((size_t)(header>>16)+1)*4;
         if(n<bytes)return AMD_SDMA_TRUNCATED;
         *used=bytes;return AMD_SDMA_OK;
+    }
+    if(header==4) { /* INDIRECT, VMID 0, no context-save area. */
+        if(!allow_ib)return AMD_SDMA_UNSUPPORTED;
+        if(n<24)return AMD_SDMA_TRUNCATED;
+        uint32_t count=word(p+12);
+        if(!count || count>0xfffff || word(p+16) || word(p+20))return AMD_SDMA_UNSUPPORTED;
+        uint64_t base=address(p+4);
+        size_t bytes=(size_t)count*4;
+        if((base&31) || ((position+24)&31) || !valid_range(base,bytes))return AMD_SDMA_RANGE;
+        uint8_t *snapshot=malloc(bytes);
+        if(!snapshot)return AMD_SDMA_RESOURCE;
+        if(!transfer(d,base,snapshot,bytes,false)) { free(snapshot);return AMD_SDMA_MEMORY; }
+        struct ib_memory memory={d,base,bytes};
+        struct amd_sdma child={&memory,ib_read,ib_write,false};
+        size_t completed=0;
+        enum amd_sdma_status status=stream(&child,snapshot,bytes,0,false,&completed);
+        free(snapshot);
+        if(status!=AMD_SDMA_OK)return status;
+        *used=24;return AMD_SDMA_OK;
     }
     if(header==1) { /* COPY_LINEAR, no encryption, broadcast or endian swap. */
         if(n<28)return AMD_SDMA_TRUNCATED;
@@ -59,19 +91,27 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
     }
     return AMD_SDMA_UNSUPPORTED;
 }
-enum amd_sdma_status amd_sdma_execute(struct amd_sdma *d,const void *p,size_t n,size_t *done) {
-    if(done)*done=0;
-    if(!d)return AMD_SDMA_CONFIG;
-    if(d->stopped)return AMD_SDMA_STOPPED;
-    if(!done || (!p && n) || !d->read || !d->write) {
-        d->stopped=true;return AMD_SDMA_CONFIG;
-    }
+static enum amd_sdma_status stream(struct amd_sdma *d,const uint8_t *p,size_t n,
+                                  uint64_t position,bool allow_ib,size_t *done) {
     size_t offset=0;
     while(offset<n) {
         size_t used=0;
-        enum amd_sdma_status status=packet(d,(const uint8_t *)p+offset,n-offset,&used);
+        enum amd_sdma_status status=packet(d,p+offset,n-offset,position+offset,allow_ib,&used);
         if(status!=AMD_SDMA_OK) { d->stopped=true;return status; }
         offset+=used;*done=offset;
     }
     return AMD_SDMA_OK;
+}
+enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *d,const void *p,size_t n,
+                                       uint64_t position,size_t *done) {
+    if(done)*done=0;
+    if(!d)return AMD_SDMA_CONFIG;
+    if(d->stopped)return AMD_SDMA_STOPPED;
+    if(!done || (!p && n) || !d->read || !d->write || (position&3)) {
+        d->stopped=true;return AMD_SDMA_CONFIG;
+    }
+    return stream(d,p,n,position,true,done);
+}
+enum amd_sdma_status amd_sdma_execute(struct amd_sdma *d,const void *p,size_t n,size_t *done) {
+    return amd_sdma_execute_at(d,p,n,0,done);
 }

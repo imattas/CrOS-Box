@@ -17,7 +17,8 @@ struct amd_sdma {
     bool (*write)(void *,uint64_t,const void *,size_t);
     bool stopped;
 };
-/* COPY_LINEAR, WRITE_LINEAR and FENCE with zero option fields; counted NOP.
+/* COPY_LINEAR, WRITE_LINEAR and FENCE with zero option fields; counted NOP;
+ * non-nested INDIRECT with VMID 0 and no context-save address.
  * No guest MMIO, interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.
  * Execute immutable little-endian packet bytes in order. completed receives
@@ -26,4 +27,8 @@ struct amd_sdma {
  * Earlier successful writes, including a partial failing packet, remain visible.
  * Caller must not alias packet/output/state storage with DMA target memory. */
 enum amd_sdma_status amd_sdma_execute(struct amd_sdma *,const void *,size_t,size_t *completed);
+/* Same operation with the starting logical byte pointer, needed to enforce
+ * INDIRECT's end-on-eight-dwords rule. execute() assumes starting pointer zero. */
+enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *,const void *,size_t,
+                                       uint64_t position,size_t *completed);
 #endif

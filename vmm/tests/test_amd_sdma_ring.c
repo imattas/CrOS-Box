@@ -106,5 +106,62 @@ int main(void) {
     d=init(&m);r=(struct amd_sdma_ring){0x1000,256,0,4,0x3000,true};
     const uint32_t reserved[]={0x40000000};submit(&m,&r,reserved,1);
     assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_UNSUPPORTED && r.rptr==0);
+    /* Original driver's eight-dword IB-test body, invoked from a ring at byte 8. */
+    const uint32_t ib_body[]={2,0x2000,0,0,0xdeadbeef,0,0,0};
+    const uint32_t indirect[]={4,0x2800,0,8,0,0,5,0x2004,0,0x12345678};
+    d=init(&m);r=(struct amd_sdma_ring){0x1000,256,8,48,0x3000,true};
+    for(unsigned i=0;i<8;i++)put32(m.bytes+0x2800+4*i,ib_body[i]);
+    submit(&m,&r,indirect,10);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_OK && r.rptr==48);
+    assert(m.bytes[0x2000]==0xef && m.bytes[0x2003]==0xde && m.bytes[0x2004]==0x78);
+    assert(m.bytes[0x3000]==48);
+    /* IB failure preserves its writes, but does not complete the outer packet. */
+    d=init(&m);r.rptr=8;
+    for(unsigned i=0;i<8;i++)put32(m.bytes+0x2800+4*i,ib_body[i]);
+    put32(m.bytes+0x2814,6);submit(&m,&r,indirect,10);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_UNSUPPORTED && r.rptr==8 && d.stopped);
+    assert(m.bytes[0x2000]==0xef && m.bytes[0x2004]==0 && m.bytes[0x3000]==0);
+    /* IB fetch failure also leaves a following fence untouched. */
+    d=init(&m);r.rptr=8;submit(&m,&r,indirect,10);m.fail_read_number=2;
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_MEMORY && r.rptr==8 && m.writes==0);
+    /* Reject self-reference instead of recursing forever. */
+    d=init(&m);r.rptr=8;submit(&m,&r,indirect,10);
+    for(unsigned i=0;i<6;i++)put32(m.bytes+0x2800+4*i,indirect[i]);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_UNSUPPORTED && r.rptr==8 && m.writes==0);
+    /* Buffer self-modification is unsupported, not executed from stale bytes. */
+    d=init(&m);r.rptr=8;submit(&m,&r,indirect,10);
+    for(unsigned i=0;i<8;i++)put32(m.bytes+0x2800+4*i,ib_body[i]);
+    put32(m.bytes+0x2804,0x2800);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_MEMORY && r.rptr==8 && m.writes==0);
+    /* Malformed/unsupported descriptor fields must fail before fetching the IB. */
+    const struct { unsigned word; uint32_t value; enum amd_sdma_status want; } invalid_ib[]={
+        {0,0x10004,AMD_SDMA_UNSUPPORTED},{1,0x2804,AMD_SDMA_RANGE},
+        {3,0,AMD_SDMA_UNSUPPORTED},{3,0x100000,AMD_SDMA_UNSUPPORTED},
+        {4,1,AMD_SDMA_UNSUPPORTED},{5,1,AMD_SDMA_UNSUPPORTED}
+    };
+    for(unsigned i=0;i<sizeof invalid_ib/sizeof *invalid_ib;i++) {
+        d=init(&m);r.rptr=8;submit(&m,&r,indirect,10);
+        put32(m.bytes+0x1008+4*invalid_ib[i].word,invalid_ib[i].value);
+        assert(amd_sdma_ring_run(&d,&r)==invalid_ib[i].want && r.rptr==8 && m.reads==1 && m.writes==0);
+    }
+    d=init(&m);r.rptr=0;r.wptr=40;submit(&m,&r,indirect,10);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_RANGE && r.rptr==0 && m.reads==1);
+    d=init(&m);r.rptr=8;r.wptr=28;submit(&m,&r,indirect,5);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_TRUNCATED && r.rptr==8 && m.reads==1);
+    /* Fetch the full IB across pages before executing any of its commands. */
+    const uint32_t cross_ib[]={4,0x1fe0,0,16,0,0,5,0x2804,0,0x12345678};
+    for(unsigned fail=0;fail<2;fail++) {
+        d=init(&m);r.rptr=8;r.wptr=48;submit(&m,&r,cross_ib,10);
+        for(unsigned i=0;i<8;i++)put32(m.bytes+0x1fe0+4*i,ib_body[i]);
+        put32(m.bytes+0x1fe4,0x2800);
+        if(fail)m.fail_read_number=3;
+        assert(amd_sdma_ring_run(&d,&r)==(fail?AMD_SDMA_MEMORY:AMD_SDMA_OK));
+        assert(r.rptr==(fail?8:48));
+        assert(m.bytes[0x2800]==(fail?0:0xef) && m.bytes[0x2804]==(fail?0:0x78));
+        if(fail)assert(m.writes==0);
+    }
+    d=init(&m);r.rptr=8;r.wptr=48;submit(&m,&r,cross_ib,10);
+    put32(m.bytes+0x100c,0xffffffe0);put32(m.bytes+0x1010,0xffffffff);
+    assert(amd_sdma_ring_run(&d,&r)==AMD_SDMA_RANGE && r.rptr==8 && m.reads==1);
     puts("AMD SDMA ring consumption tests passed");return 0;
 }
