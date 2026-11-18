@@ -244,6 +244,15 @@ Test aperture sizes and addresses are synthetic. Connecting this component to
 WHP and to the NBIO/framebuffer backend remains required before a stock-driver
 probe; passing these host-side tests does not demonstrate that probe.
 
+A [published owner log for a Lenovo Vilboz360](https://www.mail-archive.com/misc@openbsd.org/msg197823.html)
+reports an AMD 3015Ce, family/model/stepping 17-20-01, and a GPU described by
+OpenBSD as ATI Picasso with PCI revision `0xea`, behind PCI 8.1. It uses
+MrChromebox-2603.1 firmware and OpenBSD, not the stock Gumboz firmware/OS. This is
+related-board evidence only: it neither fills Gumboz's unresolved revision fields
+nor supplies the raw NBIO strap. In particular, the reported PCI revision is not
+the `c4` ROM lookup suffix. Local snapshot:
+`downloads/vilboz360-published-openbsd-log.html`.
+
 The next PCI function must account for BAR2 as well as BAR0 and BAR5. The pinned
 [amdgpu_doorbell_mgr.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_doorbell_mgr.c)
 `amdgpu_doorbell_init` rejects BAR2 marked IORESOURCE_UNSET and a zero calculated
@@ -251,6 +260,30 @@ doorbell count. It obtains the doorbell base/size from BAR2 and reserves additio
 doorbells for Vega-class hardware. An empty BAR2 is therefore not an established
 fallback for this GPU. Providing its aperture also requires eventual functional
 doorbell handling; silently accepting writes would not implement command submission.
+
+### Combined aperture handler
+
+`amd_gpu_apertures` now connects the three BAR descriptors to the existing NBIO
+and register-access models. A decoded BAR0 transaction accesses actual backing
+memory through FB_EN gates; BAR5 transactions reach the direct/indirect register
+backend. BAR2 transactions explicitly fail because no engine implements doorbells.
+The handler receives memory-decode enable from its caller and rejects access when
+disabled. It checks complete transfer ranges and rejects overlapping apertures,
+including overlap introduced by later BAR relocation. This is a conservative
+unsupported-configuration response, not a claim about physical bus contention.
+
+Initialization validates descriptor shapes and backing capacity atomically. It
+does not authenticate profile evidence or choose identity/revision values.
+The object owns an internal pointer from register access to NBIO state and must
+remain at a stable address; callers must not copy it after initialization. Backing
+memory remains caller-owned. Relocation changes address decode while preserving
+the NBIO and framebuffer contents. PCI header/command handling, host address-map
+collision checks and WHP attachment remain to be implemented around this handler.
+
+The native integration test checks transactions through physical BAR addresses,
+register-controlled memory gates, relocation, unchanged read output on failure,
+and explicit rejection of doorbell access. No original-driver probe or graphical
+boot has yet run through this combined handler.
 
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.

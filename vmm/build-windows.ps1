@@ -35,6 +35,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR test build failed' }
     & ./build/test-pci-memory-bar.exe
     if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_apertures.c src/amd_gpu_apertures.c src/amd_gpu_nbio.c src/amd_gpu_regs.c src/pci_memory_bar.c -o build/test-amd-gpu-apertures.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU aperture test build failed' }
+    & ./build/test-amd-gpu-apertures.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU aperture tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_mtrr.c src/amd_mtrr.c -o build/test-amd-mtrr.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR test build failed' }
     & ./build/test-amd-mtrr.exe
