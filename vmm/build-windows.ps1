@@ -35,6 +35,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware memory test build failed' }
     & ./build/test-firmware-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware memory tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_resume.c src/firmware_resume.c src/firmware_memory.c src/amd_mtrr.c src/x86_firmware.c -o build/test-firmware-resume.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware snapshot test build failed' }
+    & ./build/test-firmware-resume.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware snapshot tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_pm.c src/amd_pm.c -o build/test-amd-pm.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD PM1 test build failed' }
     & ./build/test-amd-pm.exe

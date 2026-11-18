@@ -56,6 +56,31 @@ A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
 bootblock SHA-256 and checks its file bytes remain unchanged.
 
+## Diagnostic resume snapshot groundwork
+
+`firmware_resume.c` tests a write-once snapshot lifecycle for the state currently
+represented in `x86_fw_cpu`, MTRRs, and TOP_MEM. Capture is limited to flat,
+32-bit, ring-zero, non-paged execution with a readable DRAM entry. Quiescence
+flushes and invalidates the functional cache; a failed flush leaves the snapshot
+unchanged. Restore copies the saved CPU and mapping state, sets the captured
+entry, and retains current RAM rather than rolling it back. A second capture
+is rejected even after restore. Changed backing bindings and live cache lines
+at restore reject instead of silently losing data. The caller must stop guest
+execution; these APIs do not independently stop a CPU.
+
+This is standalone groundwork, not an implementation of AMD's physical
+save-area layout, which has not been established here. It is deliberately not attached to the guest MSR or PM1 sleep
+handler. Missing CPU state, CC6 save-area visibility, precise reset retention,
+PSP coordination, device power transitions, and fault delivery still require
+evidence and implementation. Reinitializing the snapshot object is not a
+validated platform warm-reset operation. The original bootblock still stops
+at the same MSR write.
+
+The pinned [resume-entry assembly](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/noncar/pre_c.S)
+emits POST B0, refreshes its timestamp, clears BSS, and rebuilds the stack before
+calling the bootblock C entry. That is a future original-firmware resume test
+target, not an observed successful S3 resume.
+
 ## Partial AMD PM1 device
 
 `amd_pm.c` is independent of the software CPU and memory/cache model. The

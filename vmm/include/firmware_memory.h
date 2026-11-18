@@ -18,6 +18,9 @@ struct firmware_memory {
 /* Diagnostic post-DRAM entry state, not PSP execution or hardware reset. */
 bool firmware_memory_init(struct firmware_memory *,uint8_t *,size_t);
 bool firmware_memory_read(void *,uint32_t,void *,size_t);
+/* Side-effect-free RAM read validation, including cache fill/writeback rules.
+ * Does not probe MMIO devices. A later state change invalidates the result. */
+bool firmware_memory_readable(const struct firmware_memory *,uint32_t,size_t);
 bool firmware_memory_write(void *,uint32_t,const void *,size_t);
 bool firmware_memory_rdmsr(void *,uint32_t,uint64_t *);
 bool firmware_memory_wrmsr(void *,uint32_t,uint64_t);

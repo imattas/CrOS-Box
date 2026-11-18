@@ -84,6 +84,9 @@ static bool prepare(const struct firmware_memory *m,uint32_t address,size_t size
     }
     return true;
 }
+bool firmware_memory_readable(const struct firmware_memory *m,uint32_t address,size_t size) {
+    return prepare(m,address,size,AMD_DRAM_READ);
+}
 static uint8_t *access_byte(struct firmware_memory *m,uint32_t address,bool writing) {
     unsigned type=0;memory_type(m,address,&type); /* Already validated by prepare. */
     struct firmware_cache_line *line=cached(m,address);

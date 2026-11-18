@@ -65,6 +65,7 @@ def main():
              'logs/native-suite-firmware-tom2.log',
              'logs/native-suite-mmio-routing.log', 'logs/native-suite-amd-pm.log',
              'logs/native-suite-firmware-extensions.log',
+             'logs/native-suite-firmware-resume.log', 'downloads/gumboz-noncar-pre-c.S',
              'downloads/gumboz-write-resume-eip.c', 'downloads/gumboz-amd-msr.h',
              'downloads/gumboz-generic-acpi.h',
              'downloads/gumboz-acpi.c', 'downloads/gumboz-amdblocks-acpi.h',
