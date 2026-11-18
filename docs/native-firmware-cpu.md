@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 564 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 676 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -44,8 +44,10 @@ CC6 save area, with state restoration and execution at that entry on resume.
 The platform now implements a functional lifecycle for its represented state,
 described below; this does not establish physical CC6 layout or fault delivery.
 Execution continues into `enable_pci_mmconf`, writes `0xf8000019` to
-`0xc0010058`, and returns. It now stops at `0x0203445c`, bytes `0f 32 89`, on
-unmodeled RDMSR `0xc0010061` (AMD P-state current limit).
+`0xc0010058`, and returns. It reads P-state limit `0xc0010061` as zero and P0
+definition `0xc0010064` as `0x8000000000000828`, calculates and stores 1000 MHz,
+then continues to an unmodeled RDMSR `0x1b` (APIC base) at `0x0203163e`,
+bytes `0f 32 c1`.
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
 writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
@@ -53,11 +55,11 @@ and enable=1. [AMD OSRR 56255, printed pages 27 and 129](https://www.amd.com/con
 defines those fields and requires UC configuration accesses. The model now
 routes that window to PCI configuration callbacks as described below. The
 original execution has not yet accessed a PCI function through that window.
-The next read is in the pinned [TSC frequency helper](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/tsc/tsc_freq.c):
-it selects a P-state using the low three limit bits, requires that state's enable
-bit, and derives MHz from its frequency ID/divisor. Future P-state modeling must
-remain consistent with the runner's virtual TSC; fabricated success values would
-miscalibrate firmware timing.
+The pinned [TSC frequency helper](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/tsc/tsc_freq.c)
+selects a P-state using the low three limit bits, requires that state's enable
+bit, and derives MHz from its frequency ID/divisor. Its original store at
+`0x020344b4` writes `0x3e8` to `0x0203b50c`. The runner logs that actual successful
+write without replacing or modifying it, and both cold/resume tests require it.
 CPU/platform initialization and the next-stage transfer remain unfinished.
 
 Each rejected instruction emits a `FIRMWARE_STATE` JSON record before the
@@ -135,7 +137,7 @@ After the original capture write succeeds, this explicit test requests S3
 through PM1 and delivers a host wake event. It does not patch instructions or
 skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
 skips the repeated capture, enables MMIO configuration, and reaches the same
-P-state register stop after 1,070 total steps (cold prefix plus resumed execution). The log is
+APIC-base register stop after 1,182 total steps (cold prefix plus resumed execution). The log is
 `logs/firmware-s3-entry.log`. This host-triggered contract test is not a
 ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
 
@@ -164,6 +166,35 @@ readback, rejected accesses, output preservation, UC enforcement, relocation,
 collision rejection, and S3 restoration. The original bootblock test proves
 that its register setup executes; PCI enumeration is not yet demonstrated.
 The decoder is not yet attached to WHP's separate PCI configuration path.
+
+## Fixed diagnostic timing profile
+
+`amd_pstate.c` exposes only current-limit and P0-definition reads. The declared
+profile allows P0 only; its enabled definition uses CpuFid=40 and CpuDfsId=8,
+yielding 1000 MHz. Fields follow AMD OSRR 56255 revision 3.03 printed pages
+129–131. This is a virtual timing profile, not a measured physical Gumboz SKU.
+VID/current fields are diagnostic zeros with no voltage, power, or thermal
+simulation. Other P-state registers, transitions, boosts, and all writes remain
+unsupported. No unknown register returns a default success value.
+
+The runner derives its virtual TSC rate from the same definition and scales
+elapsed Windows QPC ticks accordingly. Integer conversion floors fractional
+ticks, uses unsigned 64-bit TSC wrap, and rejects invalid counter rates before
+changing output. The clock remains an elapsed-host-time diagnostic clock across
+the host-triggered S3 test, not a reproduction of physical S3 clock behavior.
+Unit tests compare the firmware's frequency formula with this clock rate and
+check fractional conversion, monotonic scaling, wrap, and input rejection.
+
+Original timing arithmetic now executes IMUL immediate forms `69`/`6b`, CWD/CDQ,
+and DIV/IDIV `F6`/`F7` forms. IMUL supports word/dword destinations and sets
+CF/OF for signed truncation, retaining undefined flags. Division supports byte,
+word, and dword quotients/remainders with correct signed truncation for IDIV.
+Zero divisors and quotient overflow stop atomically; guest #DE delivery is still
+unimplemented. Other undefined arithmetic flags are retained. Memory sources
+use the existing 32-bit address decoder; 16-bit memory addressing remains
+unsupported. Tests compare 512 IMUL and 3,072 unsigned DIV cases against native
+x86, plus signed division and CWD/CDQ cases, and verify divide-error/memory
+failure preservation. This adds CPU semantics, not patches to guest arithmetic.
 
 ## Partial AMD PM1 device
 

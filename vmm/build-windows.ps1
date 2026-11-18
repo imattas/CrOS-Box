@@ -31,6 +31,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU test build failed' }
     & ./build/test-x86-firmware.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_muldiv.c src/x86_firmware.c -o build/test-firmware-muldiv.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware multiply/divide test build failed' }
+    & ./build/test-firmware-muldiv.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware multiply/divide tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_memory.c src/firmware_memory.c src/amd_mtrr.c src/x86_firmware.c -o build/test-firmware-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware memory test build failed' }
     & ./build/test-firmware-memory.exe
@@ -47,11 +51,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD MMIO configuration test build failed' }
     & ./build/test-amd-mmconf.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD MMIO configuration tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_platform.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c -o build/test-firmware-platform.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_pstate.c src/amd_pstate.c -o build/test-amd-pstate.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD P-state timing test build failed' }
+    & ./build/test-amd-pstate.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD P-state timing tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_platform.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c -o build/test-firmware-platform.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware platform test build failed' }
     & ./build/test-firmware-platform.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware platform tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/firmware_cpu.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c -o build/firmware-cpu.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/firmware_cpu.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c -o build/firmware-cpu.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU runner build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_nvme.c src/nvme.c src/boot.c -o build/test-nvme.exe
     if ($LASTEXITCODE -ne 0) { throw 'NVMe test build failed' }

@@ -20,6 +20,10 @@ int main(void) {
     struct firmware_platform *p=calloc(1,sizeof *p);assert(p);
     assert(firmware_platform_init(p,ram,0x1000000,0));
     struct x86_fw_bus bus=firmware_platform_bus(p);
+    uint64_t timing=99;
+    assert(bus.rdmsr(p,0xc0010061,&timing) && timing==0);
+    assert(bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
+    assert(!bus.wrmsr(p,0xc0010061,0) && !bus.wrmsr(p,0xc0010064,timing));
     p->cpu.cr0=0x11;p->cpu.ip=0x100;
     for(unsigned i=0;i<6;i++) {
         p->cpu.seg[i].base=0;p->cpu.seg[i].limit=UINT32_MAX;
@@ -95,6 +99,7 @@ int main(void) {
     assert(!bus.read(p,0x900000,&byte,1));
     assert(!bus.wrmsr(p,0x2ff,0));
     assert(!bus.rdmsr(p,0x2ff,&value));
+    assert(!bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
     /* A violated quiescence boundary must not partially wake PM1/the CPU. */
     p->memory.cache[0][0].valid=true;
     assert(!firmware_platform_wake(p));
@@ -113,6 +118,7 @@ int main(void) {
     assert(p->mmconf.value==0xf8000019);
     assert(bus.read(p,0xf912babc,&config,4) && config==0xdeadbeef);
     assert(!p->paused && p->pm.status==0x8000 && p->pm.control==0xc00 && !p->pm.sleep_type);
+    assert(bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
     assert(firmware_platform_step(p,&bus)==X86_FW_OK && p->cpu.r[0]==0x12345678);
     assert(!bus.wrmsr(p,0xc00110e0,0x400));
     assert(!firmware_platform_wake(p));

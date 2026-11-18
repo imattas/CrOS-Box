@@ -5,6 +5,7 @@
 #include "firmware_memory.h"
 #include "amd_pm.h"
 #include "firmware_platform.h"
+#include "amd_pstate.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,7 +22,8 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
         valid+=m->cache[set][way].valid;
         dirty+=m->cache[set][way].valid && m->cache[set][way].dirty;
     }
-    printf("FIRMWARE_STATE {\"schema\":1,\"replayable\":false,\"completed_steps\":%u,\"result\":%u,\"cpu\":{\"gpr\":{",step,result);
+    printf("FIRMWARE_STATE {\"schema\":1,\"replayable\":false,\"tsc_hz\":%llu,\"completed_steps\":%u,\"result\":%u,\"cpu\":{\"gpr\":{",
+           (unsigned long long)amd_pstate_tsc_hz(),step,result);
     for(unsigned i=0;i<8;i++)printf("%s\"%s\":\"%08x\"",i?",":"",names[i],s->r[i]);
     printf("},\"ip\":\"%08x\",\"flags\":\"%08x\",\"cr0\":\"%08x\",\"cr3\":\"%08x\",\"cr4\":\"%08x\",\"segments\":[",
            s->ip,s->flags,s->cr0,s->cr3,s->cr4);
@@ -53,7 +55,16 @@ static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) 
 }
 static bool write_memory(void *context,uint32_t address,const void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
-    if(bus.write(context,address,bytes,size))return true;
+    if(bus.write(context,address,bytes,size)) {
+        /* Observation only: the pinned bootblock's tsc_freq_mhz stores at this
+         * address. Log actual successful writes without altering guest data. */
+        if(address==0x203b50c && size==4) {
+            const uint8_t *b=bytes;uint32_t value=(uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)b[2]<<16)|((uint32_t)b[3]<<24);
+            const struct firmware_platform *p=context;
+            printf("Watched firmware write IP=%08x address=%08x value=%08x\n",p->cpu.ip,address,value);
+        }
+        return true;
+    }
     printf("Memory write rejected address=%08x size=%zu\n",address,size);return false;
 }
 static bool rdmsr(void *context,uint32_t index,uint64_t *value) {
@@ -85,11 +96,9 @@ static bool cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t result[4
 }
 static bool timestamp(void *context,uint64_t *ticks) {
     (void)context;LARGE_INTEGER now;
-    if(!QueryPerformanceCounter(&now) || (uint64_t)now.QuadPart<clock_start)return false;
+    if(!QueryPerformanceCounter(&now) || now.QuadPart<0 || (uint64_t)now.QuadPart<clock_start)return false;
     uint64_t elapsed=(uint64_t)now.QuadPart-clock_start;
-    *ticks=(elapsed/clock_frequency)*UINT64_C(1000000000)+
-           (elapsed%clock_frequency)*UINT64_C(1000000000)/clock_frequency;
-    return true;
+    return amd_pstate_ticks(elapsed,clock_frequency,ticks);
 }
 static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
     (void)context;if(port!=0x80 || width!=1)return false;
@@ -99,8 +108,10 @@ int main(int argc,char **argv) {
     bool test_s3=argc==3 && !strcmp(argv[2],"--test-s3-wake"),woke=false;
     if(argc!=2 && !test_s3){fprintf(stderr,"Usage: firmware-cpu BOOTBLOCK [--test-s3-wake]\n");return 1;}
     LARGE_INTEGER frequency,start;
+    uint64_t zero_ticks;
     if(!QueryPerformanceFrequency(&frequency) || frequency.QuadPart<=0 ||
-       (uint64_t)frequency.QuadPart>UINT64_MAX/1000000000 || !QueryPerformanceCounter(&start))return 1;
+       !amd_pstate_ticks(0,(uint64_t)frequency.QuadPart,&zero_ticks) ||
+       !QueryPerformanceCounter(&start) || start.QuadPart<0)return 1;
     clock_frequency=(uint64_t)frequency.QuadPart;clock_start=(uint64_t)start.QuadPart;
     uint8_t *ram=calloc(1,RAM_SIZE);if(!ram)return 1;
     FILE *file=fopen(argv[1],"rb");if(!file){perror(argv[1]);free(ram);return 1;}
@@ -114,7 +125,8 @@ int main(int argc,char **argv) {
     bus.read=read_memory;bus.write=write_memory;bus.out=out;bus.tsc=timestamp;
     bus.cpuid=cpuid;bus.rdmsr=rdmsr;bus.wrmsr=wrmsr;
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
-    puts("Virtual TSC: 1000000000 ticks/second, elapsed Windows performance-counter time");
+    printf("Virtual TSC: %llu ticks/second, elapsed Windows performance-counter time\n",(unsigned long long)amd_pstate_tsc_hz());
+    puts("Diagnostic fixed P0 timing profile: FID=40 DID=8; no physical voltage/current or dynamic P-state model");
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
     puts("Diagnostic PM1 cold S0 entry: control=0000 status=0000; modeled CPU S3 lifecycle only");
     puts("S3 save storage is internal modeled state, not a physical AMD CC6 layout; no warm reset");

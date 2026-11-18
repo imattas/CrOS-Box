@@ -12,6 +12,10 @@ static enum x86_fw_result fetch(struct decoder *d,unsigned n,uint32_t *value) {
     d->next+=n;d->bytes+=n;return X86_FW_OK;
 }
 static uint32_t mask(unsigned width) {return width==4?UINT32_MAX:width==2?0xffff:0xff;}
+static int64_t signed_operand(uint32_t value,unsigned width) {
+    value&=mask(width);
+    return (int64_t)value-((value&(1u<<(width*8-1)))?(INT64_C(1)<<(width*8)):0);
+}
 static uint32_t reg(const struct x86_fw_cpu *s,unsigned r,unsigned width) {
     return width==1 && r>=4?(s->r[r-4]>>8)&255:s->r[r]&mask(width);
 }
@@ -215,6 +219,21 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         GET(op==0x6a?1:width,value);
         if(op==0x6a)value=(uint32_t)(int32_t)(int8_t)value;
         DO(push(s,bus,width,value));break;
+    case 0x69:case 0x6b: {
+        GET(1,modrm);struct operand source;
+        DO(decode_operand(&d,modrm,address32,segment,width,false,&source));
+        GET(op==0x6b?1:width,value);
+        if(op==0x6b)value=(uint32_t)(int32_t)(int8_t)value;
+        uint32_t input;DO(read_operand(&d,&source,&input));
+        int64_t a=signed_operand(input,width),b=signed_operand(value,width);
+        int64_t sign=INT64_C(1)<<(width*8-1);
+        int64_t product=a*b; /* Signed 32x32 fits in int64_t. */
+        s->flags&=~0x801u;
+        if(product < -sign || product>=sign)s->flags|=0x801;
+        set_reg(s,(modrm>>3)&7,width,(uint32_t)product);
+        /* SF/ZF/AF/PF are undefined; retain their prior values. */
+        break;
+    }
     case 0xe8: {
         GET(width,value);uint32_t target=(d.next+value)&mask(width);
         if(target>s->seg[X86_CS].limit)return X86_FW_INVALID;
@@ -256,11 +275,34 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         break;
     }
     case 0xf6:case 0xf7: {
-        GET(1,modrm);if(((modrm>>3)&7)!=3)return X86_FW_UNSUPPORTED;
+        GET(1,modrm);unsigned operation=(modrm>>3)&7;
+        if(operation!=3 && operation!=6 && operation!=7)return X86_FW_UNSUPPORTED;
         unsigned w=op==0xf6?1:width;struct operand operand;
-        DO(decode_operand(&d,modrm,address32,segment,w,true,&operand));DO(read_operand(&d,&operand,&value));
-        uint32_t result;immediate_alu(s,5,w,0,value,&result);DO(write_operand(&d,&operand,result));break;
+        DO(decode_operand(&d,modrm,address32,segment,w,operation==3,&operand));DO(read_operand(&d,&operand,&value));
+        if(operation==3) {
+            uint32_t result;immediate_alu(s,5,w,0,value,&result);DO(write_operand(&d,&operand,result));
+        } else if(operation==6) {
+            uint64_t dividend=w==1?reg(s,0,2):((uint64_t)reg(s,2,w)<<(w*8))|reg(s,0,w);
+            /* #DE delivery is not implemented: stop before committing state. */
+            if(!value || dividend/value>mask(w))return X86_FW_INVALID;
+            uint32_t quotient=(uint32_t)(dividend/value),remainder=(uint32_t)(dividend%value);
+            if(w==1)set_reg(s,0,2,(remainder<<8)|quotient);
+            else {set_reg(s,0,w,quotient);set_reg(s,2,w,remainder);}
+            /* All arithmetic flags are undefined for DIV; retain them. */
+        } else {
+            int64_t dividend=w==1?signed_operand(reg(s,0,2),2):
+                signed_operand(reg(s,2,w),w)*(INT64_C(1)<<(w*8))+reg(s,0,w);
+            int64_t divisor=signed_operand(value,w),sign=INT64_C(1)<<(w*8-1);
+            if(!divisor || (dividend==INT64_MIN && divisor==-1))return X86_FW_INVALID;
+            int64_t quotient=dividend/divisor,remainder=dividend%divisor;
+            if(quotient < -sign || quotient>=sign)return X86_FW_INVALID;
+            if(w==1)set_reg(s,0,2,(((uint32_t)remainder&255)<<8)|((uint32_t)quotient&255));
+            else {set_reg(s,0,w,(uint32_t)quotient);set_reg(s,2,w,(uint32_t)remainder);}
+        }
+        break;
     }
+    case 0x99: /* CWD/CDQ: sign extend AX/EAX into DX/EDX; flags unchanged. */
+        set_reg(s,2,width,(reg(s,0,width)&(1u<<(width*8-1)))?mask(width):0);break;
     case 0xfa:s->flags&=~0x200u;break;
     case 0xfc:s->flags&=~0x400u;break;
     case 0x90:break;

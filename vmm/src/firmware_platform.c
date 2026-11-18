@@ -1,4 +1,5 @@
 #include "firmware_platform.h"
+#include "amd_pstate.h"
 #include <string.h>
 
 static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
@@ -44,6 +45,7 @@ bool firmware_platform_rdmsr(void *context,uint32_t index,uint64_t *value) {
     struct firmware_platform *p=context;
     if(p->paused || !value)return false;
     if(index==AMD_MMIO_CONF_BASE){*value=p->mmconf.value;return true;}
+    if(amd_pstate_read(index,value))return true;
     /* S3_RESUME_EIP read semantics have not been established. */
     return firmware_memory_rdmsr(&p->memory,index,value);
 }
