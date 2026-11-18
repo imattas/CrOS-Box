@@ -63,6 +63,8 @@ def main():
              'logs/native-suite-firmware-cache.log',
              'logs/native-suite-firmware-mtrr-setup.log',
              'logs/native-suite-firmware-tom2.log',
+             'logs/native-suite-mmio-routing.log', 'logs/native-suite-amd-pm.log',
+             'downloads/gumboz-generic-acpi.h',
              'downloads/gumboz-acpi.c', 'downloads/gumboz-amdblocks-acpi.h',
              'logs/picasso-bootblock.log', 'images/gumboz-stock-bootblock.bin',
              'vmm/tools/extract_picasso_bootblock.py', 'vmm/tests/windows_integration.py',

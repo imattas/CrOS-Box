@@ -3,11 +3,17 @@
 #include <windows.h>
 #include "x86_firmware.h"
 #include "firmware_memory.h"
+#include "amd_pm.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define RAM_SIZE 0x20000000u
 static uint64_t clock_start,clock_frequency;
+static bool read_pm(void *context,uint32_t address,void *bytes,size_t size) {
+    if(!amd_pm_read(context,address,bytes,size))return false;
+    printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
+           ((uint8_t *)bytes)[1],((uint8_t *)bytes)[0]);return true;
+}
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
     if(firmware_memory_read(context,address,bytes,size))return true;
     printf("Memory read rejected address=%08x size=%zu\n",address,size);return false;
@@ -69,11 +75,14 @@ int main(int argc,char **argv) {
     struct firmware_memory memory;
     if(!firmware_memory_init(&memory,ram,RAM_SIZE)){free(ram);return 1;}
     memory.cr0=&s.cr0;
+    struct amd_pm pm;amd_pm_cold_reset(&pm);
+    memory.mmio_context=&pm;memory.mmio_read=read_pm;memory.mmio_write=amd_pm_write;
     struct x86_fw_bus bus={.context=&memory,.read=read_memory,.out=out,.tsc=timestamp,
         .write=write_memory,.cpuid=cpuid,.rdmsr=rdmsr,.wrmsr=wrmsr,.cache=firmware_memory_cache};
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     puts("Virtual TSC: 1000000000 ticks/second, elapsed Windows performance-counter time");
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
+    puts("Diagnostic PM1 cold S0 entry: control=0000 status=0000; sleep handler absent");
     for(unsigned step=0;step<100000;step++) {
         enum x86_fw_result result=x86_fw_step(&s,&bus);
         if(result!=X86_FW_OK) {

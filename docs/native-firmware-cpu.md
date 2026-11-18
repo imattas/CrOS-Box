@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 532 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 538 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -32,20 +32,52 @@ WBINVD instructions, enables fixed-MTRR modification in SYS_CFG, and clears all
 16 variable-MTRR registers using the original loop. The original range builder
 then programs WB for the 512 MiB DRAM range and WP for the 16 MiB ROM range,
 writes all fixed-MTRR banks, sets MTRRdefType to `0xc00`, writes SYS_CFG
-`0x7c0000`, and enables caching. Execution stops without advancing CPU state at
-`0x02034212`, bytes `66 8b 50`, because a 16-bit MMIO read at `0xfed80804`
-is not yet implemented. Rejected memory operations now log their address and size.
+`0x7c0000`, and enables caching. It reads PM1 control through a 16-bit MMIO
+load at `0xfed80804`, obtaining the declared diagnostic cold-S0 value zero.
+Execution then stops without advancing CPU state at `0x02034224`, bytes
+`0f be 82`, an unsupported memory-source MOVSX in the sleep-type lookup.
 CPU/platform initialization and the next-stage transfer remain unfinished.
 The pinned board map places standard ACPI registers at offset `0x800`;
 [the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
-defines PM1 control at offset `0x04`. The stopped read therefore targets PM1
+defines PM1 control at offset `0x04`. The executed read therefore targets PM1
 control. [The original ACPI source](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/acpi/acpi.c)
-reads that register to determine sleep type. Its reset, sleep, and wake semantics
-are the next device-model work; no value is currently synthesized for this read.
+reads that register to determine sleep type. The partial device described below
+handles this read; completing the firmware's PM1 operations is not yet proven.
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
 bootblock SHA-256 and checks its file bytes remain unchanged.
+
+## Partial AMD PM1 device
+
+`amd_pm.c` is independent of the software CPU and memory/cache model. The
+runner attaches it through the platform MMIO bus; WHP does not yet attach it.
+The pinned Picasso Kconfig selects `ACPI_AMD_HARDWARE_SLEEP_VALUES`, giving
+S0=0, S1=1, S3=3, S4=4, S5=5. The explicit diagnostic entry initializes control
+and status to zero. This is a cold-S0 input to this experiment, not a measured
+silicon power-on state, executed PSP initialization, or a warm-reset model.
+
+The partial model accepts 16-bit PM1 status accesses and 16/32-bit control
+accesses. Control stores SLP_TYP and SCI_EN; SLP_EN reads zero. WAK_STS is
+write-one-to-clear. These semantics follow the
+[ACPI PM1 register specification](https://uefi.org/specs/ACPI/6.5/04_ACPI_Hardware_Specification.html).
+Other register widths, addresses, control bits, and status sources reject
+atomically. SCI_EN storage does not imply SCI delivery. Timer, event enables,
+GPE, BM_RLD, GBL_RLS, SMI delivery, and I/O-port aliases remain unimplemented.
+
+An SLP_EN write requires an accepting platform sleep handler. No handler is
+attached in the runner, so a sleep request stops rather than pretending the VM
+suspended. Acceptance records the request and blocks further register writes;
+the platform must stop guest execution and implement the transition. A separate
+platform notification records S1/S3 wake and sets WAK_STS. S4/S5 cannot use that
+resume operation. Their reboot/resume paths and warm-reset retention remain
+unverified and unimplemented. Cold reset clears all state and handlers; it must
+not be substituted for a warm reset or S4/S5 wake.
+
+Tests cover handler acceptance/rejection, readback, wake status, W1C behavior,
+invalid accesses, and preserved state after rejection. The original-firmware
+test verifies only its cold-S0 PM1 read and following instruction checkpoint,
+not a full firmware power-management sequence or platform suspend/resume.
 
 ## Implementation boundary
 
@@ -190,7 +222,7 @@ transfers selected by the access direction. Mixed DRAM/MMIO transfers, address
 wrap, non-UC device accesses, and cached DRAM aliases are rejected before device
 dispatch. Device callbacks must reject atomically, preserving state and read
 output. There is no RAM fallback after a device rejects a transfer. The current
-runner does not attach an ACPI device yet, so its PM1 access still stops.
+runner attaches the separate partial AMD PM1 device.
 
 The runner initializes TOP_MEM to the backing size and enables SYS_CFG's
 variable DRAM routing bit. This is a declared post-DRAM diagnostic entry state,
