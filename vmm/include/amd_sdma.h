@@ -17,7 +17,7 @@ struct amd_sdma {
     bool (*write)(void *,uint64_t,const void *,size_t);
     bool stopped;
 };
-/* COPY_LINEAR, WRITE_LINEAR and FENCE with zero option fields; counted NOP;
+/* COPY_LINEAR, WRITE_LINEAR, PTEPDE_GEN and FENCE with zero option fields; counted NOP;
  * non-nested INDIRECT with VMID 0 and no context-save address.
  * No guest MMIO, interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.

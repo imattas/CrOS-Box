@@ -74,6 +74,27 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         if(!ok)return AMD_SDMA_MEMORY;
         *used=28;return AMD_SDMA_OK;
     }
+    /* PTEPDE_GEN layout: original kernel; 19-bit count and generation rule:
+     * AMD-authored gem5 model pinned in docs/graphics-discovery.md. */
+    if(header==12) {
+        if(n<40)return AMD_SDMA_TRUNCATED;
+        if(word(p+36)>0x7ffff)return AMD_SDMA_UNSUPPORTED;
+        size_t count=(size_t)word(p+36)+1,bytes=count*8;
+        uint64_t dst=address(p+4),mask=address(p+12);
+        uint64_t value=address(p+20),increment=address(p+28);
+        if((dst&7) || !valid_range(dst,bytes))return AMD_SDMA_RANGE;
+        uint8_t *data=malloc(bytes);
+        if(!data)return AMD_SDMA_RESOURCE;
+        for(size_t entry=0;entry<count;entry++) {
+            uint64_t pte=value|mask;
+            for(unsigned byte=0;byte<8;byte++)data[entry*8+byte]=(uint8_t)(pte>>(byte*8));
+            value+=increment;
+        }
+        bool ok=transfer(d,dst,data,bytes,true);
+        free(data);
+        if(!ok)return AMD_SDMA_MEMORY;
+        *used=40;return AMD_SDMA_OK;
+    }
     if(header==2 || header==5) { /* WRITE_LINEAR / FENCE */
         if(n<16)return AMD_SDMA_TRUNCATED;
         size_t count=4,packet_bytes=16;

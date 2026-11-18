@@ -448,6 +448,7 @@ emitters and AMD's
 | FENCE, opcode 5 | Four dwords; aligned destination and an actual little-endian 32-bit memory write |
 | NOP, opcode 0 | Header count bits 29:16 encode extra padding dwords; reserved/header option bits reject |
 | INDIRECT, opcode 4 | Six dwords; VMID 0, nonzero 20-bit dword count, 32-byte-aligned base, zero context-save address; no nesting |
+| PTEPDE_GEN, opcode 12 | Ten dwords; aligned destination, 64-bit mask/value/increment, 19-bit count minus one; writes actual 64-bit entries |
 
 These layouts are evidenced by `sdma_v4_0_emit_copy_buffer`,
 `sdma_v4_0_ring_test_ring`, and `sdma_v4_0_ring_emit_fence`. The original driver
@@ -570,6 +571,49 @@ driver has reached or passed its running IB test. Additional tests cover child
 failure after a write, untouched later fences, IB self-modification, cross-page
 fetch and second-page fetch failure, descriptor rejection, and address overflow.
 The WHP guest's unresolved strap stop remains unchanged.
+
+## SDMA page-table generation
+
+`sdma_v4_0_vm_set_pte_pde` in the pinned original kernel emits the ten-dword
+PTEPDE_GEN packet: destination, flags/mask, initial value, increment and entry
+count minus one. The kernel emits a 32-bit increment with zero upper word.
+AMD's published gem5 implementation at
+[`b271367a357cbb390084884e809235d6d62b9cf5`](https://github.com/gem5/gem5/tree/b271367a357cbb390084884e809235d6d62b9cf5/src/dev/amdgpu)
+provides the additional functional evidence:
+[sdma_packets.hh](https://github.com/gem5/gem5/blob/b271367a357cbb390084884e809235d6d62b9cf5/src/dev/amdgpu/sdma_packets.hh)
+defines a 64-bit increment and 19-bit count;
+[sdma_engine.cc](https://github.com/gem5/gem5/blob/b271367a357cbb390084884e809235d6d62b9cf5/src/dev/amdgpu/sdma_engine.cc)
+generates each entry by ORing the mask into the initial value plus its indexed
+increment. This is published AMD-authored model evidence, not a silicon trace
+or a claim that every behavior in that model matches Gumboz.
+
+The CrOS-Box executor implements that entry-generation operation with explicit
+little-endian output, unsigned 64-bit value arithmetic and a bounded maximum of
+4 MiB of generated data. It rejects an unaligned/overflowing destination and
+unsupported count/header bits before writing memory. It writes through the
+existing page-bounded backend; a failed write preserves previously written
+entries, leaves the packet incomplete and prevents later fences. It does not
+validate generated entries as mappings: their contents are data until consumed
+by a memory-translation unit. Generation does not perform TLB invalidation.
+
+The regression generates a two-entry table in GPU memory, then uses that exact
+memory as the GART translator's table. It verifies physical translations and
+permissions, independent application of the flag mask, upper value bits and
+wraparound, truncated packets, rejected fields and a partial destination failure.
+This connects command execution to actual page-table contents, but does not
+establish guest GPUVM initialization or desktop rendering.
+
+Constant-fill remains unsupported: the original emitter and generated field
+definitions alone did not resolve its fill-size behavior in this investigation.
+The cited older gem5 source skips constant-fill without implementing it; that is
+not accepted as a hardware behavior or reproduced as a successful operation.
+
+Additional source SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| gem5 sdma_engine.cc | `9a8fa390da3d7e1cb85fa285270dda9d7450f4ceae0d76fecf1a354d41a5b762` |
+| gem5 sdma_packets.hh | `85acc4c8a14c447656846c8f2a7fe9b80768f1eeddc2a212c0829da35ccd65da` |
 
 ## ATOM data-table contract (inventory)
 

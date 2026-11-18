@@ -10,6 +10,11 @@ static bool table_read(void *ctx,uint64_t a,uint8_t out[8]) {
     struct memory *m=ctx;if(a<0x10000 || a>0x10018)return false;
     memcpy(out,m->pt+(size_t)(a-0x10000),8);return true;
 }
+static bool generated_table_read(void *ctx,uint64_t a,uint8_t out[8]) {
+    struct memory *m=ctx;
+    if(a>sizeof m->data-8)return false;
+    memcpy(out,m->data+(size_t)a,8);return true;
+}
 static bool mapping(struct memory *m,uint64_t a,size_t n,unsigned access,uint64_t *pa) {
     struct amd_gpu_gart_translation tr;
     if(amd_gpu_gart_translate(&m->gart,a,n,access,&tr)!=AMD_GART_OK ||
@@ -109,5 +114,47 @@ int main(void) {
     assert(amd_sdma_execute(NULL,packets,24,&done)==AMD_SDMA_CONFIG);
     d=init(&m);d.write=NULL;
     assert(amd_sdma_execute(&d,packets,24,&done)==AMD_SDMA_CONFIG && d.stopped);
+    /* Generate two PTEs in actual GPU memory, then translate with that table. */
+    const uint32_t ptes[]={12,0x80001000,0,0x61,0,0x2000,0,0x1000,0,1,
+                          5,0x80000020,0,7};
+    d=init(&m);words(packets,ptes,14);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_OK && done==56);
+    const uint8_t pte_bytes[]={0x61,0x20,0,0,0,0,0,0,0x61,0x30,0,0,0,0,0,0};
+    assert(!memcmp(m.data+4096,pte_bytes,16) && m.data[32]==7);
+    struct amd_gpu_gart generated={0x90000000,8192,4096,&m,generated_table_read};
+    struct amd_gpu_gart_translation tr;
+    assert(amd_gpu_gart_translate(&generated,0x90000004,4,3,&tr)==AMD_GART_OK && tr.physical==0x2004);
+    assert(amd_gpu_gart_translate(&generated,0x90001008,8,3,&tr)==AMD_GART_OK && tr.physical==0x3008);
+    assert(amd_gpu_gart_translate(&generated,0x90001008,8,4,&tr)==AMD_GART_PERMISSION);
+    /* The mask is ORed independently after each increment, not accumulated. */
+    d=init(&m);words(packets,ptes,14);put32(packets+12,0x1000);put32(packets+20,0x1000);put32(packets+36,2);
+    assert(amd_sdma_execute(&d,packets,40,&done)==AMD_SDMA_OK);
+    assert(m.data[4097]==0x10 && m.data[4105]==0x30 && m.data[4113]==0x30);
+    /* Value arithmetic preserves high bits and wraps modulo 64 bits. */
+    d=init(&m);words(packets,ptes,14);put32(packets+20,0xfffff000);put32(packets+24,0xffffffff);
+    assert(amd_sdma_execute(&d,packets,40,&done)==AMD_SDMA_OK);
+    const uint8_t wrap[]={0x61,0xf0,0xff,0xff,0xff,0xff,0xff,0xff,0x61,0,0,0,0,0,0,0};
+    assert(!memcmp(m.data+4096,wrap,16));
+    /* Mask and increment both retain their upper 32 bits. */
+    d=init(&m);words(packets,ptes,14);put32(packets+16,0x80000000);put32(packets+32,1);
+    assert(amd_sdma_execute(&d,packets,40,&done)==AMD_SDMA_OK);
+    const uint8_t high[]={0x61,0x20,0,0,0,0,0,0x80,0x61,0x30,0,0,1,0,0,0x80};
+    assert(!memcmp(m.data+4096,high,16));
+    /* Destination failure after the first PTE must suppress the later fence. */
+    d=init(&m);words(packets,ptes,14);put32(packets+4,0x80000ff8);put32(m.pt+8,0x1021);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_MEMORY && done==0 && d.stopped);
+    assert(!memcmp(m.data+4088,pte_bytes,8) && m.data[4096]==0 && m.data[32]==0);
+    for(size_t n=1;n<40;n++) {
+        d=init(&m);words(packets,ptes,14);
+        assert(amd_sdma_execute(&d,packets,n,&done)==AMD_SDMA_TRUNCATED && m.writes==0);
+    }
+    d=init(&m);words(packets,ptes,14);put32(packets+36,0x80000);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_UNSUPPORTED && m.writes==0);
+    d=init(&m);words(packets,ptes,14);put32(packets+4,0x80001004);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_RANGE && m.writes==0);
+    d=init(&m);words(packets,ptes,14);put32(packets+4,0xfffffff8);put32(packets+8,0xffffffff);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_RANGE && m.writes==0);
+    d=init(&m);words(packets,ptes,14);put32(packets,0x10c);
+    assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_UNSUPPORTED && m.writes==0);
     puts("AMD SDMA packet execution tests passed");return 0;
 }
