@@ -35,6 +35,92 @@ static void arithmetic_oracle(const struct x86_fw_bus *bus) {
         unsigned defined=sub?0x8d5:0x8c5;assert((s.flags&defined)==(flags&defined));
     }
 }
+static void stack_tests(struct x86_fw_bus *bus) {
+    bus->write=write_memory;
+    for(unsigned wide=0;wide<2;wide++)for(unsigned stack32=0;stack32<2;stack32++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=wide;s.seg[X86_SS].db=stack32;
+        s.r[4]=stack32?0x100:0xfeed0100;
+        uint32_t old_sp=s.r[4];unsigned width=wide?4:2;
+        memory[0]=0x54;memory[1]=0x5b; /* PUSH ESP/SP observes pre-decrement value. */
+        step(&s,bus);assert(s.r[4]==old_sp-width);
+        uint32_t stored=0;memcpy(&stored,memory+0x100-width,width);
+        assert(stored==(old_sp&(wide?UINT32_MAX:0xffff)));
+        step(&s,bus);assert(s.r[4]==old_sp && s.r[3]==stored);
+        s.ip=0;memory[0]=0x6a;memory[1]=0xff;memory[2]=0x58;
+        step(&s,bus);step(&s,bus);assert(s.r[0]==(wide?UINT32_MAX:0xffff));
+        s.ip=0;s.r[4]=old_sp;memory[0]=0x68;uint32_t replacement=0x43210200;
+        memcpy(memory+1,&replacement,width);memory[1+width]=0x5c;
+        step(&s,bus);step(&s,bus);
+        assert(s.r[4]==(wide?replacement:(old_sp&0xffff0000u)|0x200));
+    }
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=s.seg[X86_SS].db=true;s.r[4]=0x100;
+    const uint8_t call[]={0xe8,0x0b,0,0,0};memcpy(memory,call,sizeof call);memory[0x10]=0xc3;
+    step(&s,bus);assert(s.ip==0x10 && s.r[4]==0xfc && memory[0xfc]==5);
+    step(&s,bus);assert(s.ip==5 && s.r[4]==0x100);
+    s.ip=0;memory[0x10]=0xc2;memory[0x11]=8;memory[0x12]=0;
+    step(&s,bus);step(&s,bus);assert(s.ip==5 && s.r[4]==0x108);s.r[4]=0x100;
+    s.ip=0;s.seg[X86_CS].limit=0xf;struct x86_fw_cpu before=s;memset(memory+0xfc,0xa5,4);
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    s.seg[X86_SS].limit=UINT32_MAX;s.r[4]=sizeof memory+4;s.ip=0;memory[0]=0x54;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    assert(memory[0xfc]==0xa5); /* Invalid call target must not push a return address. */
+    s.seg[X86_CS].limit=0xffff;s.r[4]=2;before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;s.r[4]=0x12345ff;
+    const uint8_t arithmetic[]={0x83,0xe4,0xf0,0x83,0xec,8,0x83,0xc4,8,0x83,0xfc,0xf0};
+    memcpy(memory,arithmetic,sizeof arithmetic);
+    step(&s,bus);assert(s.r[4]==0x12345f0);
+    step(&s,bus);assert(s.r[4]==0x12345e8);
+    step(&s,bus);assert(s.r[4]==0x12345f0);
+    step(&s,bus);assert(s.r[4]==0x12345f0 && (s.flags&1));
+    s.ip=0;s.r[0]=0xffff11ff;memory[0]=0x80;memory[1]=0xc4;memory[2]=1;
+    step(&s,bus);assert(s.r[0]==0xffff12ff); /* AH, not low ESP. */
+}
+static void immediate_oracle(const struct x86_fw_bus *bus) {
+    const uint32_t inputs[]={0,1,0x7f,0x80,0x7fff,0x8000,0x7fffffff,0xffffffff};
+    const unsigned operations[]={0,1,4,5,6,7};
+    const uint8_t immediates[]={0,1,0x7f,0x80,0xff};
+    for(unsigned form=0;form<5;form++)for(unsigned o=0;o<6;o++)
+    for(unsigned i=0;i<8;i++)for(unsigned j=0;j<5;j++) {
+        unsigned width=form==0?1:(form==1 || form==3)?2:4;
+        uint8_t opcode=form==0?0x80:form<3?0x81:0x83;
+        uint32_t native=inputs[i],b=opcode==0x83?(uint32_t)(int32_t)(int8_t)immediates[j]:immediates[j];
+        uint64_t flags;
+#define NATIVE(name) do { \
+        if(width==1)__asm__ volatile(name "b %b2,%b0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory"); \
+        else if(width==2)__asm__ volatile(name "w %w2,%w0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory"); \
+        else __asm__ volatile(name "l %2,%0; pushfq; popq %1":"+r"(native),"=&r"(flags):"r"(b):"cc","memory"); \
+    } while(0)
+        switch(operations[o]) {
+        case 0:NATIVE("add");break;case 1:NATIVE("or");break;case 4:NATIVE("and");break;
+        case 5:NATIVE("sub");break;case 6:NATIVE("xor");break;default:NATIVE("cmp");break;
+        }
+#undef NATIVE
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[0]=inputs[i];unsigned p=0;
+        if(width==4)memory[p++]=0x66;memory[p++]=opcode;memory[p++]=(uint8_t)(0xc0|(operations[o]<<3));
+        unsigned n=opcode==0x81?width:1;for(unsigned k=0;k<n;k++)memory[p++]=(uint8_t)(b>>(k*8));
+        step(&s,bus);assert(s.r[0]==native);
+        unsigned defined=(operations[o]==0 || operations[o]==5 || operations[o]==7)?0x8d5:0x8c5;
+        assert((s.flags&defined)==(flags&defined));
+    }
+}
+static void memory_operand_tests(struct x86_fw_bus *bus) {
+    struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.seg[X86_CS].db=true;
+    s.seg[X86_SS].base=0x1000;s.seg[X86_DS].base=0x2000;
+    s.r[4]=0x100;s.r[6]=0x12345678;bus->write=write_memory;
+    const uint8_t code[]={0x89,0x74,0x24,0x10,0x8b,0x7c,0x24,0x10,0x8d,0x5c,0x24,0x2c};
+    memcpy(memory,code,sizeof code);step(&s,bus);
+    assert(memory[0x1110]==0x78 && memory[0x1113]==0x12);
+    step(&s,bus);assert(s.r[7]==0x12345678);
+    step(&s,bus);assert(s.r[3]==0x12c); /* LEA excludes the segment base. */
+    s.ip=0;s.r[1]=3;const uint8_t indexed[]={0x8b,0x04,0x8d,0x40,0,0,0};
+    memcpy(memory,indexed,sizeof indexed);memory[0x204c]=0xa5;memory[0x204d]=memory[0x204e]=memory[0x204f]=0;
+    step(&s,bus);assert(s.r[0]==0xa5); /* no base + ECX*4 + disp32 uses DS. */
+    s.ip=0;memory[0]=0x8b;memory[1]=0x45;memory[2]=0xfc;s.r[5]=0x114;
+    step(&s,bus);assert(s.r[0]==0x12345678); /* EBP-4 defaults to SS. */
+    s.ip=0;s.seg[X86_SS].limit=0x111;struct x86_fw_cpu before=s;
+    assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+}
 int main(void) {
     struct x86_fw_cpu s;struct x86_fw_bus bus={.read=read_memory,.out=out};
     x86_fw_reset(&s,0);assert(s.ip==0xfff0 && s.seg[X86_CS].selector==0xf000);
@@ -124,5 +210,8 @@ int main(void) {
     s.ip=0;memory[1]=0x22;s.r[0]=0x200;step(&s,&bus);assert(s.cr4==0x200);
     s.ip=0;s.r[0]=0x20;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    stack_tests(&bus);
+    memory_operand_tests(&bus);
+    immediate_oracle(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

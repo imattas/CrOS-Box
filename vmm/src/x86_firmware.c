@@ -30,6 +30,38 @@ static void logic_flags(struct x86_fw_cpu *s,uint32_t value,unsigned width) {
     s->flags&=~0x811u; /* AF is undefined for logic; choose zero. */
     result_flags(s,value,width);
 }
+static bool immediate_alu(struct x86_fw_cpu *s,unsigned operation,unsigned width,uint32_t a,uint32_t b,uint32_t *r) {
+    a&=mask(width);b&=mask(width);
+    if(operation==1 || operation==4 || operation==6) {
+        *r=operation==1?a|b:operation==4?a&b:a^b;logic_flags(s,*r,width);return true;
+    }
+    if(operation!=0 && operation!=5 && operation!=7)return false;
+    bool sub=operation!=0;*r=(sub?a-b:a+b)&mask(width);s->flags&=~0x811u;
+    if(sub?a<b:(uint64_t)a+b>mask(width))s->flags|=1;
+    if((a^b^*r)&16)s->flags|=16;
+    if((sub?a^b:~(a^b))&(a^*r)&(1u<<(width*8-1)))s->flags|=0x800;
+    result_flags(s,*r,width);return true;
+}
+static enum x86_fw_result stack_address(const struct x86_fw_cpu *s,uint32_t offset,unsigned width,uint32_t *address) {
+    const struct x86_fw_segment *ss=&s->seg[X86_SS];
+    if(offset>ss->limit || width-1>ss->limit-offset || (uint64_t)ss->base+offset+width-1>UINT32_MAX)return X86_FW_INVALID;
+    *address=ss->base+offset;return X86_FW_OK;
+}
+static enum x86_fw_result push(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned width,uint32_t value) {
+    unsigned sw=s->seg[X86_SS].db?4:2;uint32_t offset=(reg(s,4,sw)-width)&mask(sw),address;
+    enum x86_fw_result result=stack_address(s,offset,width,&address);if(result)return result;
+    if(!bus->write)return X86_FW_UNSUPPORTED;
+    uint8_t bytes[4];for(unsigned i=0;i<width;i++)bytes[i]=(uint8_t)(value>>(i*8));
+    if(!bus->write(bus->context,address,bytes,width))return X86_FW_MEMORY;
+    set_reg(s,4,sw,offset);return X86_FW_OK;
+}
+static enum x86_fw_result pop(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned width,uint32_t *value) {
+    unsigned sw=s->seg[X86_SS].db?4:2;uint32_t offset=reg(s,4,sw),address;
+    enum x86_fw_result result=stack_address(s,offset,width,&address);if(result)return result;
+    uint8_t bytes[4];if(!bus->read(bus->context,address,bytes,width))return X86_FW_MEMORY;
+    *value=0;for(unsigned i=0;i<width;i++)*value|=(uint32_t)bytes[i]<<(i*8);
+    set_reg(s,4,sw,offset+width);return X86_FW_OK;
+}
 static enum x86_fw_result table_operand(struct decoder *d,unsigned rm,unsigned mode,unsigned segment,uint32_t *address) {
     struct x86_fw_cpu *s=d->s;uint32_t offset;
     switch(rm) {
@@ -53,6 +85,29 @@ static enum x86_fw_result table_operand(struct decoder *d,unsigned rm,unsigned m
        (uint64_t)s->seg[segment].base+offset+5>UINT32_MAX)return X86_FW_INVALID;
     *address=s->seg[segment].base+offset;return X86_FW_OK;
 }
+static enum x86_fw_result operand32(struct decoder *d,uint32_t modrm,unsigned *segment,uint32_t *offset) {
+    unsigned mode=modrm>>6,base=modrm&7;bool have_base=true;*offset=0;
+    if(base==4) {
+        uint32_t sib;enum x86_fw_result result=fetch(d,1,&sib);if(result)return result;
+        base=sib&7;unsigned index=(sib>>3)&7;
+        if(index!=4)*offset=d->s->r[index]<<(sib>>6);
+    }
+    if(!mode && base==5)have_base=false;
+    if(have_base)*offset+=d->s->r[base];
+    if(*segment==6)*segment=have_base && (base==4 || base==5)?X86_SS:X86_DS;
+    if(mode || !have_base) {
+        uint32_t displacement;unsigned n=mode==1?1:4;
+        enum x86_fw_result result=fetch(d,n,&displacement);if(result)return result;
+        *offset+=n==1?(uint32_t)(int32_t)(int8_t)displacement:displacement;
+    }
+    return X86_FW_OK;
+}
+static enum x86_fw_result memory_address(const struct x86_fw_cpu *s,unsigned segment,uint32_t offset,unsigned width,bool write,uint32_t *address) {
+    const struct x86_fw_segment *seg=&s->seg[segment];
+    if(write && segment==X86_CS && (s->cr0&1))return X86_FW_INVALID;
+    if(offset>seg->limit || width-1>seg->limit-offset || (uint64_t)seg->base+offset+width-1>UINT32_MAX)return X86_FW_INVALID;
+    *address=seg->base+offset;return X86_FW_OK;
+}
 static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned index,uint16_t selector) {
     if(!(s->cr0&1)) {
         s->seg[index]=(struct x86_fw_segment){(uint32_t)selector<<4,0xffff,selector,false};return X86_FW_OK;
@@ -63,7 +118,10 @@ static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_
     if((uint64_t)s->gdt_base+offset+7>UINT32_MAX)return X86_FW_INVALID;
     uint8_t b[8];if(!bus->read(bus->context,s->gdt_base+offset,b,8))return X86_FW_MEMORY;
     if((b[5]&0xf0)!=0x90 || (b[6]&0x20))return X86_FW_INVALID;
-    if(index==X86_CS) {if(!(b[5]&8) || (b[5]&4))return X86_FW_INVALID;}
+    if(index==X86_CS) {
+        if(!(b[5]&8) || (b[5]&4))return X86_FW_INVALID;
+        if(!(b[5]&2))return X86_FW_UNSUPPORTED; /* Only readable code segments for now. */
+    }
     else if((b[5]&0x0e)!=2)return X86_FW_UNSUPPORTED;
     /* Accessed-bit writes are not implemented yet: refuse descriptors that
      * would require modifying guest memory rather than silently omitting it. */
@@ -101,7 +159,36 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     if(repeat && op!=0xab && op!=0xaa)return X86_FW_UNSUPPORTED;
     if(op>=0xb0 && op<=0xbf) {
         unsigned w=op<0xb8?1:width;GET(w,value);set_reg(s,op&7,w,value);
+    } else if(op>=0x50 && op<=0x57) {
+        DO(push(s,bus,width,reg(s,op&7,width)));
+    } else if(op>=0x58 && op<=0x5f) {
+        DO(pop(s,bus,width,&value));set_reg(s,op&7,width,value);
     } else switch(op) {
+    case 0x68:case 0x6a:
+        GET(op==0x6a?1:width,value);
+        if(op==0x6a)value=(uint32_t)(int32_t)(int8_t)value;
+        DO(push(s,bus,width,value));break;
+    case 0xe8: {
+        GET(width,value);uint32_t target=(d.next+value)&mask(width);
+        if(target>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        DO(push(s,bus,width,d.next));d.next=target;break;
+    }
+    case 0xc3:case 0xc2: {
+        uint32_t cleanup=0;if(op==0xc2)GET(2,cleanup);
+        DO(pop(s,bus,width,&value));
+        if(value>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        unsigned sw=s->seg[X86_SS].db?4:2;set_reg(s,4,sw,reg(s,4,sw)+cleanup);
+        d.next=value;break;
+    }
+    case 0x80:case 0x81:case 0x83: {
+        GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+        unsigned w=op==0x80?1:width;GET(op==0x81?w:1,value);
+        if(op==0x83)value=(uint32_t)(int32_t)(int8_t)value;
+        unsigned operation=(modrm>>3)&7;uint32_t result;
+        if(!immediate_alu(s,operation,w,reg(s,modrm&7,w),value,&result))return X86_FW_UNSUPPORTED;
+        if(operation!=7)set_reg(s,modrm&7,w,result);
+        break;
+    }
     case 0xfa:s->flags&=~0x200u;break;
     case 0xfc:s->flags&=~0x400u;break;
     case 0x90:break;
@@ -129,8 +216,29 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
     case 0xe6:
         GET(1,value);if(!bus->out || !bus->out(bus->context,(uint16_t)value,1,s->r[0]&255))return X86_FW_UNSUPPORTED;
         break;
+    case 0x8d: {
+        GET(1,modrm);if((modrm>>6)==3)return X86_FW_INVALID;
+        if(!address32)return X86_FW_UNSUPPORTED;
+        uint32_t offset;DO(operand32(&d,modrm,&segment,&offset));set_reg(s,(modrm>>3)&7,width,offset);break;
+    }
     case 0x89:case 0x8b:case 0x31:case 0x29: {
-        GET(1,modrm);if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+        GET(1,modrm);
+        if((modrm>>6)!=3) {
+            if(!address32 || (op!=0x89 && op!=0x8b))return X86_FW_UNSUPPORTED;
+            uint32_t offset,address;DO(operand32(&d,modrm,&segment,&offset));
+            DO(memory_address(s,segment,offset,width,op==0x89,&address));
+            uint8_t bytes[4];unsigned r=(modrm>>3)&7;
+            if(op==0x89) {
+                value=reg(s,r,width);for(unsigned i=0;i<width;i++)bytes[i]=(uint8_t)(value>>(i*8));
+                if(!bus->write)return X86_FW_UNSUPPORTED;
+                if(!bus->write(bus->context,address,bytes,width))return X86_FW_MEMORY;
+            } else {
+                if(!bus->read(bus->context,address,bytes,width))return X86_FW_MEMORY;
+                value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)bytes[i]<<(i*8);
+                set_reg(s,r,width,value);
+            }
+            break;
+        }
         unsigned dst=modrm&7,src=(modrm>>3)&7;
         if(op==0x8b){unsigned tmp=dst;dst=src;src=tmp;}
         uint32_t a=reg(s,dst,width),b=reg(s,src,width),r=b;
