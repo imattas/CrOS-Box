@@ -17,10 +17,13 @@ bool firmware_memory_wrmsr(void *context,uint32_t index,uint64_t value) {
     struct firmware_memory *m=context;
     if(index==0xc001001a) {
         /* AMD 56255 p.126: TOP_MEM[47:23]. This low-DRAM profile cannot
-         * extend beyond its backing memory; no TOM2 or enabled IORRs. */
+         * extend beyond its backing memory; no enabled IORRs. */
         if((value&~UINT64_C(0xffffff800000)) || value>m->size)return false;
         m->top_mem=value;return true;
     }
+    /* This runner has no upper backing memory. An enabled empty TOM2 window
+     * is valid, but a nonempty upper-DRAM window is not implemented here. */
+    if(index==0xc001001d && value>UINT64_C(0x100000000))return false;
     return amd_mtrr_write(&m->mtrr,index,value);
 }
 static bool permitted(const struct firmware_memory *m,uint32_t address,size_t size,unsigned access) {

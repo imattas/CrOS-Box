@@ -8,6 +8,14 @@
 #include <string.h>
 #define RAM_SIZE 0x20000000u
 static uint64_t clock_start,clock_frequency;
+static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
+    if(firmware_memory_read(context,address,bytes,size))return true;
+    printf("Memory read rejected address=%08x size=%zu\n",address,size);return false;
+}
+static bool write_memory(void *context,uint32_t address,const void *bytes,size_t size) {
+    if(firmware_memory_write(context,address,bytes,size))return true;
+    printf("Memory write rejected address=%08x size=%zu\n",address,size);return false;
+}
 static bool rdmsr(void *context,uint32_t index,uint64_t *value) {
     if(!firmware_memory_rdmsr(context,index,value)) {
         printf("Unmodeled RDMSR index=%08x\n",index);return false;
@@ -61,11 +69,11 @@ int main(int argc,char **argv) {
     struct firmware_memory memory;
     if(!firmware_memory_init(&memory,ram,RAM_SIZE)){free(ram);return 1;}
     memory.cr0=&s.cr0;
-    struct x86_fw_bus bus={.context=&memory,.read=firmware_memory_read,.out=out,.tsc=timestamp,
-        .write=firmware_memory_write,.cpuid=cpuid,.rdmsr=rdmsr,.wrmsr=wrmsr,.cache=firmware_memory_cache};
+    struct x86_fw_bus bus={.context=&memory,.read=read_memory,.out=out,.tsc=timestamp,
+        .write=write_memory,.cpuid=cpuid,.rdmsr=rdmsr,.wrmsr=wrmsr,.cache=firmware_memory_cache};
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     puts("Virtual TSC: 1000000000 ticks/second, elapsed Windows performance-counter time");
-    puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000; no IORRs/TOM2");
+    puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
     for(unsigned step=0;step<100000;step++) {
         enum x86_fw_result result=x86_fw_step(&s,&bus);
         if(result!=X86_FW_OK) {

@@ -293,6 +293,14 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(!address32)return X86_FW_UNSUPPORTED;
         uint32_t offset;DO(operand32(&d,modrm,&segment,&offset));set_reg(s,(modrm>>3)&7,width,offset);break;
     }
+    case 0xa0:case 0xa1:case 0xa2:case 0xa3: {
+        unsigned w=(op&1)?width:1;GET(address32?4:2,value);
+        struct operand operand={.memory=true,.width=w};
+        DO(memory_address(s,segment==6?X86_DS:segment,value,w,(op&2)!=0,&operand.address));
+        if(op&2)DO(write_operand(&d,&operand,reg(s,0,w)));
+        else {DO(read_operand(&d,&operand,&value));set_reg(s,0,w,value);}
+        break;
+    }
     case 0xc6:case 0xc7: {
         GET(1,modrm);if(modrm&0x38)return X86_FW_UNSUPPORTED;
         unsigned w=op==0xc6?1:width;uint32_t offset=0,address;

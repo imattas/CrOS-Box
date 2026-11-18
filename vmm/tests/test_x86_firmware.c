@@ -5,6 +5,24 @@
 static uint8_t memory[65536];
 static unsigned posts;
 static bool read_memory(void *,uint32_t,void *,size_t);
+static void absolute_mov_tests(struct x86_fw_bus *bus) {
+    for(unsigned data32=0;data32<2;data32++)for(unsigned addr32=0;addr32<2;addr32++)for(unsigned byte=0;byte<2;byte++) {
+        struct x86_fw_cpu s;x86_fw_reset(&s,0);s.ip=0;s.r[0]=0x89abcdef;s.seg[X86_DS].base=0x100;s.flags=0x8d7;
+        unsigned p=0;if(data32)memory[p++]=0x66;if(addr32)memory[p++]=0x67;
+        unsigned opcode=p;memory[p++]=byte?0xa2:0xa3;memory[p++]=0;memory[p++]=2;
+        if(addr32){memory[p++]=0;memory[p++]=0;}
+        memset(memory+0x300,0xa5,4);
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.ip==p && s.flags==0x8d7);
+        unsigned width=byte?1:data32?4:2;
+        assert(memory[0x300]==0xef);if(width>1)assert(memory[0x301]==0xcd);
+        if(width==4)assert(memory[0x302]==0xab && memory[0x303]==0x89);
+        else assert(memory[0x300+width]==0xa5);
+        s.ip=0;s.r[0]=0x76543210;memory[opcode]-=2;
+        assert(x86_fw_step(&s,bus)==X86_FW_OK && s.r[0]==(byte?0x765432ef:data32?0x89abcdef:0x7654cdef));
+        s.ip=0;s.seg[X86_DS].limit=0x1ff;struct x86_fw_cpu before=s;
+        assert(x86_fw_step(&s,bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    }
+}
 static bool reject_write(void *ctx,uint32_t address,const void *bytes,size_t size) {
     (void)ctx;(void)address;(void)bytes;(void)size;return false;
 }
@@ -440,5 +458,6 @@ int main(void) {
     cache_instruction_tests();
     memory_arithmetic_tests(&bus);
     bit_scan_tests(&bus);
+    absolute_mov_tests(&bus);
     puts("Firmware CPU reset jump, register widths, flags, I/O and failure tests passed");
 }

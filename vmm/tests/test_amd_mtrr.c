@@ -156,5 +156,37 @@ int main(void)
         assert(amd_mtrr_write(&s,0x201+pair*2,UINT64_C(0xffffffe00000)));
         assert(amd_mtrr_type(&s,0x200000,&type) && type==6);
     }
-    puts("AMD MTRR registers, type precedence, routing and rejection tests passed");
+    amd_mtrr_reset(&s);
+    assert(amd_mtrr_read(&s,0xc001001d,&value) && value==0);
+    assert(amd_mtrr_write(&s,0xc001001d,UINT64_C(0x180000000)));
+    assert(amd_mtrr_read(&s,0xc001001d,&value) && value==UINT64_C(0x180000000));
+    before=s;
+    for(unsigned bit=0;bit<64;bit++)if(!(UINT64_C(0xffffff800000)&(UINT64_C(1)<<bit)))
+        assert(!amd_mtrr_write(&s,0xc001001d,UINT64_C(1)<<bit));
+    assert(!memcmp(&s,&before,sizeof s));
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,UINT64_C(1)<<21));
+    assert(amd_mtrr_destination(&s,0,0x20000000,UINT64_C(0xffffffff))==0);
+    assert(amd_mtrr_destination(&s,0,0x20000000,UINT64_C(0x100000000))==0x18);
+    assert(amd_mtrr_destination(&s,0,0x20000000,UINT64_C(0x17fffffff))==0x18);
+    assert(amd_mtrr_destination(&s,0,0x20000000,UINT64_C(0x180000000))==0);
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,UINT64_C(1)<<22));
+    assert(amd_mtrr_destination(&s,0,0x20000000,UINT64_C(0x100000000))==0);
+    assert(amd_mtrr_write(&s,0x2ff,0x800));
+    assert(amd_mtrr_type(&s,UINT64_C(0x100000000),&type) && type==6);
+    assert(amd_mtrr_type(&s,UINT64_C(0xffffffff),&type) && type==0);
+    assert(amd_mtrr_type(&s,UINT64_C(0x180000000),&type) && type==0);
+    assert(amd_mtrr_write(&s,0x200,UINT64_C(0x100000004)));
+    assert(amd_mtrr_write(&s,0x201,UINT64_C(0xffffffe00800)));
+    assert(amd_mtrr_type(&s,UINT64_C(0x100000000),&type) && type==4);
+    assert(amd_mtrr_type(&s,UINT64_C(0x100200000),&type) && type==6);
+    assert(amd_mtrr_write(&s,0x2ff,0));
+    assert(amd_mtrr_type(&s,UINT64_C(0x100200000),&type) && type==0);
+    assert(amd_mtrr_write(&s,0x2ff,0x800));
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,0x7c0000));
+    for(unsigned n=0;n<2;n++) {
+        assert(amd_mtrr_write(&s,0xc001001d,n?UINT64_C(0x100000000):0));
+        assert(amd_mtrr_destination(&s,0xc00,0x20000000,UINT64_C(0x100000000))==0);
+        assert(amd_mtrr_type(&s,UINT64_C(0x100200000),&type) && type==0);
+    }
+    puts("AMD MTRR registers, type precedence, TOM2 routing and rejection tests passed");
 }

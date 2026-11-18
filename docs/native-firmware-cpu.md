@@ -15,11 +15,11 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 524 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 532 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
-is CS `0008`, base zero, limit `ffffffff`, D/B=1, CR0 `60000011`.
+is CS `0008`, base zero, limit `ffffffff`, D/B=1, CR0 `00000011` (caching enabled).
 
 It also executes the original MMX timestamp-save sequence, CR4 update, and
 repeated stores that clear BSS, stack alignment, and nested calls into cache setup
@@ -31,11 +31,17 @@ count, and returns to the cache-initialization caller. It reads TOP_MEM as
 WBINVD instructions, enables fixed-MTRR modification in SYS_CFG, and clears all
 16 variable-MTRR registers using the original loop. The original range builder
 then programs WB for the 512 MiB DRAM range and WP for the 16 MiB ROM range,
-writes all fixed-MTRR banks, and sets MTRRdefType to `0xc00`. Execution stops,
-without advancing CPU state, at WRMSR bytes `0f 30`, address `0x02035ada`:
-SYS_CFG value `0x7c0000` includes unsupported TOM2-related bits. That rejected
-write leaves the prior SYS_CFG state intact. CPU/memory initialization and the
-next-stage transfer are unfinished.
+writes all fixed-MTRR banks, sets MTRRdefType to `0xc00`, writes SYS_CFG
+`0x7c0000`, and enables caching. Execution stops without advancing CPU state at
+`0x02034212`, bytes `66 8b 50`, because a 16-bit MMIO read at `0xfed80804`
+is not yet implemented. Rejected memory operations now log their address and size.
+CPU/platform initialization and the next-stage transfer remain unfinished.
+The pinned board map places standard ACPI registers at offset `0x800`;
+[the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
+defines PM1 control at offset `0x04`. The stopped read therefore targets PM1
+control. [The original ACPI source](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/acpi/acpi.c)
+reads that register to determine sleep type. Its reset, sleep, and wake semantics
+are the next device-model work; no value is currently synthesized for this read.
 Exit code 2 means a diagnostic CPU stop, not successful firmware boot.
 A 100,000-step budget bounds the runner; the
 regression suite also imposes a process timeout. The test pins the original
@@ -63,6 +69,8 @@ support word/dword sources, set ZF for zero input, and preserve the undefined
 destination in that case; other undefined flags are retained. Byte MOV and XOR
 include the legacy high-byte registers. Tests cover memory update failure
 atomicity, source/stack ordering, operand width, and bit-scan boundaries.
+Absolute-address MOV forms A0–A3 honor independent address and operand widths,
+segment bases/overrides, and partial-register preservation.
 Protected code-segment writes and accesses beyond segment limits are rejected.
 Only readable code descriptors are currently supported. Descriptor bases,
 limits, attributes, and far-jump targets come from guest bytes. Unsupported
@@ -183,8 +191,22 @@ The runner initializes TOP_MEM to the backing size and enables SYS_CFG's
 variable DRAM routing bit. This is a declared post-DRAM diagnostic entry state,
 not an execution of PSP initialization. TOP_MEM follows OSRR 56255 printed page
 126's eight-MiB granularity. Changes above the allocation are unsupported by this
-profile; misaligned values are rejected. IORRs and TOM2 remain unsupported.
+profile; misaligned values are rejected. IORRs remain unsupported.
 The existing fixed-range decoder enforces the SYS_CFG and MTRRdefType gates.
+
+The AMD model implements TOM2 (`0xc001001d`) with 48-bit addressing and eight-MiB
+granularity. SYS_CFG bit 21 enables the exclusive upper DRAM window from 4 GiB
+to TOM2. Bit 22 changes the default type there to WB when MTRRdefType.E is set;
+explicit variable ranges still override it. The type-selection gate follows
+OSRR 56255 page 123 and APM volume 2 page 62, independently of the bit-21 routing
+gate. This is documentation-based validation, not physical hardware measurement.
+
+The runner initializes unspecified TOM2 state to zero, representing no upper
+DRAM. It permits enabled empty windows but rejects TOM2 above 4 GiB because it
+has no upper-memory backing. Standalone tests cover nonempty windows, both
+boundaries, enable gates, variable-type overrides, and rejected reserved bits.
+Those tests do not establish runtime RAM access above 4 GiB; CPU addresses on
+this execution path remain 32-bit.
 
 Regression tests exercise changed boundaries, read/write direction, atomic
 cross-boundary failures, rejected MSR state preservation, and a guest WRMSR

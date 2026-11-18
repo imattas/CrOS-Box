@@ -23,9 +23,15 @@ int main(void) {
     struct firmware_memory before=m;
     assert(!firmware_memory_wrmsr(&m,0xc001001a,0x800001));
     assert(!firmware_memory_wrmsr(&m,0xc001001a,UINT64_C(0x100000000)));
-    assert(!firmware_memory_wrmsr(&m,0xc001001d,0));
+    assert(!firmware_memory_wrmsr(&m,0xc001001d,1));
+    assert(!firmware_memory_wrmsr(&m,0xc001001d,UINT64_C(0x180000000)));
     assert(!firmware_memory_wrmsr(&m,0xfe,0x508));
     assert(!memcmp(&m,&before,sizeof m));
+    assert(firmware_memory_rdmsr(&m,0xc001001d,&value) && value==0);
+    assert(firmware_memory_wrmsr(&m,0xc001001d,UINT64_C(0x100000000)));
+    assert(firmware_memory_wrmsr(&m,AMD_SYSCFG,0x7c0000));
+    assert(!firmware_memory_read(&m,0xffffffff,output,1));
+    assert(firmware_memory_wrmsr(&m,0xc001001d,0));
     assert(firmware_memory_wrmsr(&m,AMD_SYSCFG,AMD_VAR_ENABLE|AMD_FIXED_ENABLE|AMD_FIXED_MODIFY));
     assert(firmware_memory_wrmsr(&m,0x250,UINT64_C(0x1010101010101010)));
     assert(firmware_memory_wrmsr(&m,0x2ff,0xc00));

@@ -25,6 +25,7 @@ bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
     if(!value)return false;
     if(msr==0xfe){*value=0x508;return true;} /* OSRR p. 78: eight pairs, fixed, WC. */
     if(msr==0x2ff){*value=s->def_type;return true;}
+    if(msr==0xc001001d){*value=s->tom2;return true;}
     if(msr>=0x200 && msr<=0x20f){*value=s->variable[msr-0x200];return true;}
     if(msr==AMD_SYSCFG){*value=s->syscfg;return true;}
     unsigned bank=index_of(msr);
@@ -34,6 +35,10 @@ bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
     return true;
 }
 bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
+    if(msr==0xc001001d) {
+        if(value&~UINT64_C(0xffffff800000))return false;
+        s->tom2=value;return true;
+    }
     /* OSRR pp. 80-81,119: reserved bits are error-on-write-one. */
     if(msr==0x2ff || (msr>=0x200 && msr<=0x20f)) {
         bool mask_register=msr!=0x2ff && (msr&1);
@@ -45,7 +50,7 @@ bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
         return true;
     }
     if(msr==AMD_SYSCFG) {
-        if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY|AMD_VAR_ENABLE))return false;
+        if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY|AMD_VAR_ENABLE|AMD_TOM2_ENABLE|AMD_TOM2_FORCE_WB))return false;
         s->syscfg=value;return true;
     }
     unsigned bank=index_of(msr);
@@ -82,7 +87,8 @@ bool amd_mtrr_type(const struct amd_mtrr *s,uint64_t address,unsigned *type) {
         }
         /* APM Vol.2 rev.3.38 7.7.4: collect all matches before choosing UC; an
          * otherwise undefined pair can be covered by a third UC range. */
-        if(!seen)result=(unsigned)s->def_type&7;
+        if(!seen)result=(s->syscfg&AMD_TOM2_FORCE_WB) && address>=UINT64_C(0x100000000) && address<s->tom2?
+            6:(unsigned)s->def_type&7;
         else if(seen&1)result=0;
         else if(seen==((1u<<4)|(1u<<6)))result=4;
         else if(!(seen&(seen-1))) {
@@ -97,6 +103,8 @@ unsigned amd_mtrr_route(const struct amd_mtrr *s,unsigned address) {
     return fixed_byte(s,address)&(AMD_DRAM_READ|AMD_DRAM_WRITE);
 }
 unsigned amd_mtrr_destination(const struct amd_mtrr *s,uint64_t def_type,uint64_t top_mem,uint64_t address) {
+    if(address>=UINT64_C(0x100000000))
+        return (s->syscfg&AMD_TOM2_ENABLE) && address<s->tom2?AMD_DRAM_READ|AMD_DRAM_WRITE:0;
     /* APM Vol. 2 section 7.9.1: when fixed routing extensions are disabled,
      * their destination is MMIO; this is not a TOP_MEM fallback. */
     if(address<0x100000 && (def_type&0xc00)==0xc00)
