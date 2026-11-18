@@ -14,13 +14,13 @@ bool amd_gpu_nbio_init(struct amd_gpu_nbio *d,void *memory,size_t bytes,
     if(!d || !memory || !bytes || bytes%MIB || bytes/MIB>UINT32_MAX ||
        (fb_en&~3u))return false;
     memset(d,0,sizeof *d);d->memory=memory;d->bytes=bytes;
-    d->strap0=strap0;d->fb_en=fb_en;return true;
+    d->strap0=strap0;d->strap_known=true;d->fb_en=fb_en;return true;
 }
 bool amd_gpu_nbio_read(void *context,uint32_t address,uint32_t *value) {
     struct amd_gpu_nbio *d=context;
     if(!d || !d->memory || !value)return false;
     switch(address) {
-    case STRAP0:*value=d->strap0;return true;
+    case STRAP0:if(!d->strap_known)return false;*value=d->strap0;return true;
     case MEMSIZE:*value=(uint32_t)(d->bytes/MIB);return true;
     case FB_EN:*value=d->fb_en;return true;
     default:return false;

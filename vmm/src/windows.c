@@ -19,6 +19,7 @@
 #include "cr50.h"
 #include "tpm_engine.h"
 #include "tpm_boot.h"
+#include "amd_gpu_probe.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -27,6 +28,10 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 #include <share.h>
 
 struct machine {
+    bool gpu_probe;
+    void *gpu_memory;
+    struct amd_gpu_probe gpu;
+    unsigned gpu_config_logs,gpu_mmio_logs;
     WHV_PARTITION_HANDLE partition;
     WHV_EMULATOR_HANDLE emulator;
     HANDLE finished;
@@ -167,6 +172,10 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         fprintf(stderr,"Reset-port write: port=0x%x width=%u value=0x%x\n",io->Port,io->AccessSize,io->Data);
     struct machine *m=context;
     if(io->AccessSize!=1 && io->AccessSize!=2 && io->AccessSize!=4)return E_INVALIDARG;
+    if(m->gpu_probe && io->Port>=0x3b0 && io->Port<=0x3df) {
+        fprintf(stderr,"GPU probe legacy VGA I/O unsupported at 0x%x\n",io->Port);
+        return E_INVALIDARG;
+    }
     if(io->Port==0x80 && m->picasso_bootblock) {
         if(io->Direction)fprintf(stderr,"Firmware POST: 0x%02x\n",io->Data & 0xff);
         else io->Data=0xff;
@@ -195,6 +204,14 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        if(m->gpu_probe && (m->pci_address&0x80ffff00)==0x80001800) {
+            bool ok=io->Direction?amd_gpu_probe_config_write(&m->gpu,offset,io->AccessSize,io->Data):
+                amd_gpu_probe_config_read(&m->gpu,offset,io->AccessSize,&io->Data);
+            if(m->gpu_config_logs++<128 || !ok)
+                fprintf(stderr,"GPU probe PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         uint8_t *config=flash_pci(m);
         if(config) {
             if(offset+io->AccessSize>256)return E_INVALIDARG;
@@ -207,6 +224,12 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
             return S_OK;
         }
         struct nvme_device *device=nvme_selected(m);
+        if(m->gpu_probe && device && io->Direction && offset==0x10 &&
+           io->AccessSize==4 && io->Data!=UINT32_MAX &&
+           amd_gpu_probe_window_overlaps(io->Data&0xffffc000u,NVME_BAR_SIZE)) {
+            fprintf(stderr,"NVMe BAR relocation conflicts with reserved GPU probe window\n");
+            return E_INVALIDARG;
+        }
         if(io->Direction){if(device)nvme_config_write(device,offset,io->AccessSize,io->Data);}
         else io->Data=device?nvme_config_read(device,offset,io->AccessSize):UINT32_MAX;
     } else if(io->Port==0x70 && io->Direction)m->rtc_index=io->Data&0x7f;
@@ -232,6 +255,15 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->gpu_probe && amd_gpu_probe_contains(&m->gpu,memory->GpaAddress)) {
+        bool ok=memory->Direction?
+            amd_gpu_apertures_write(&m->gpu.apertures,true,memory->GpaAddress,memory->Data,memory->AccessSize):
+            amd_gpu_apertures_read(&m->gpu.apertures,true,memory->GpaAddress,memory->Data,memory->AccessSize);
+        if(m->gpu_mmio_logs++<64 || !ok)
+            fprintf(stderr,"GPU probe %sMMIO %s GPA=0x%llx size=%u\n",ok?"":"unsupported ",
+                memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,memory->AccessSize);
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(memory->GpaAddress>=0xfed81500 && memory->GpaAddress<0xfed81900) {
         unsigned offset=(unsigned)(memory->GpaAddress-0xfed81500);uint64_t value=0;bool ok;
         if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=amd_gpio_write(&m->gpio,offset,memory->AccessSize,value);}
@@ -310,6 +342,7 @@ int main(int argc,char **argv) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
+        else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
@@ -328,9 +361,10 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
+    if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
     if(tpm_os_handoff && (!tpm_path || !kernel || smoke)) {
         fprintf(stderr,"TPM OS handoff requires a kernel and explicit TPM state\n");return 2;
     }
@@ -348,6 +382,11 @@ int main(int argc,char **argv) {
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
     HANDLE timer=NULL;bool created=false;
+    if(m.gpu_probe) {
+        m.gpu_memory=VirtualAlloc(NULL,AMD_GPU_PROBE_BYTES,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+        if(!m.gpu_memory || !amd_gpu_probe_init(&m.gpu,m.gpu_memory))goto cleanup;
+        fprintf(stderr,"Experimental GPU probe 00:03.0 1002:15d8 model revision 0; not a Gumboz hardware profile; NBIO strap unknown\n");
+    }
     if(tpm_path) {
         wchar_t path[32768];
         if(!MultiByteToWideChar(CP_ACP,0,tpm_path,-1,path,32768) || !tpm_engine_open(path,tpm_create)) {
@@ -610,6 +649,7 @@ boot_again:
         }
     }
     if(m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
+        if(m.gpu_probe){fprintf(stderr,"GPU probe hardware reset unsupported\n");goto cleanup;}
         if(!kernel && !bootblock){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
         /* Stop cancellation before deleting the partition it accesses. Keep the
          * original wall-clock deadline across resets, including setup time. */
@@ -679,5 +719,6 @@ cleanup:
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
     VirtualFree(ram,0,MEM_RELEASE);
+    if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     return result;
 }

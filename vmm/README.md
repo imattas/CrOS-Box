@@ -51,6 +51,12 @@ The original Chrome log now identifies the UI failure as an inability to open a
 primary graphics device; `/dev/dri` is absent. Stock driver inventory and unchanged
 AMD option-ROM extraction are recorded in [graphics evidence](../docs/graphics-discovery.md).
 
+An opt-in `--gpu-probe` now exposes an experimental partial AMD PCI function to
+the original installed kernel. Its stock AMDGPU driver enters Raven initialization,
+maps BAR5, and stops at the explicitly unsupported NBIO strap read `0xD10034BC`.
+This diagnostic is not an exact Gumboz GPU profile; it does not reach DRM device
+registration, root mounting, or graphical login. Normal boot remains unaffected.
+
 ## Windows build and test
 
 Prepare the pinned TPM/OpenSSL libraries using [the native dependency recipe](../docs/tpm-engine-build.md).

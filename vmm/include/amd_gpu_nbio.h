@@ -13,6 +13,7 @@ struct amd_gpu_nbio {
     uint8_t *memory;
     size_t bytes;
     uint32_t strap0,fb_en;
+    bool strap_known;
 };
 bool amd_gpu_nbio_init(struct amd_gpu_nbio *,void *,size_t,uint32_t,uint32_t);
 bool amd_gpu_nbio_read(void *,uint32_t,uint32_t *);

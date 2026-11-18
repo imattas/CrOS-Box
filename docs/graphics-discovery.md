@@ -148,8 +148,8 @@ must not be used to manufacture a board revision. Sources:
 ### Register access component
 
 `vmm/src/amd_gpu_regs.c` implements the documented 32-bit access mechanism with
-a single callback backend for direct and indirect registers. It is not attached
-to WHP PCI enumeration yet and does not implement a GPU register bank.
+a single callback backend for direct and indirect registers. The opt-in WHP probe
+below now attaches it through the NBIO backend; the normal boot has no GPU attached.
 
 The source address chain is:
 
@@ -277,20 +277,75 @@ does not authenticate profile evidence or choose identity/revision values.
 The object owns an internal pointer from register access to NBIO state and must
 remain at a stable address; callers must not copy it after initialization. Backing
 memory remains caller-owned. Relocation changes address decode while preserving
-the NBIO and framebuffer contents. PCI header/command handling, host address-map
-collision checks and WHP attachment remain to be implemented around this handler.
+the NBIO and framebuffer contents. The experimental probe below supplies partial
+PCI header/command handling and WHP attachment with a reserved address window.
 
 The native integration test checks transactions through physical BAR addresses,
 register-controlled memory gates, relocation, unchanged read output on failure,
-and explicit rejection of doorbell access. No original-driver probe or graphical
-boot has yet run through this combined handler.
+and explicit rejection of doorbell access. The stock-driver probe below now runs
+through this handler; graphical boot remains unimplemented.
 
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.
-No GPU device or graphical desktop has been implemented by this investigation.
+A partial diagnostic GPU device is now exposed only by the opt-in probe below;
+it does not implement a graphical desktop.
 
-## ATOM data-table contract
+## Experimental WHP stock-driver probe (2026-11-18)
+
+Reproduce with:
+
+```powershell
+python vmm/tools/boot_installed_tpm.py --verified-gpt --gpu-probe --seconds 20 --log-prefix logs/gpu-probe-installed
+```
+
+Exit code **1 is expected** for the currently unsupported register access. A
+deadline exit or merely seeing a PCI ID does not satisfy the regression test.
+The helper selects the original installed kernel with the existing host-side
+signature gate and retains normal init/dm-verity boot arguments. No guest code,
+kernel parameters, module or root filesystem is changed for graphics probing.
+
+This is explicitly an experimental device, not a selected physical Gumboz GPU:
+`00:03.0`, AMD `1002:15d8`, model revision 0, no subsystem identity, IRQ pin, MSI
+capability or option ROM. The ID selects the published original Raven/APU driver
+path. Revision zero denotes the experimental model, not an inferred silicon
+stepping. BAR0 has 16 MiB of zeroed virtual backing, BAR2 reserves 8 KiB and BAR5
+512 KiB. These allocations and the flat PCI placement are diagnostic design
+choices, not measurements of Pollock hardware. The probe advertises no successful
+firmware execution, rendered display, completion fence or security property.
+
+The entire `0xc0000000..0xdfffffff` window is reserved while probe mode is active,
+including while GPU memory decoding is disabled. GPU BAR placements are bounded
+to it; NVMe relocations into it are rejected without changing the NVMe BAR.
+All-ones NVMe sizing writes retain the existing NVMe model's probe semantics.
+GPU legacy VGA I/O, unknown MMIO and hardware reset stop explicitly. Doorbell
+operations remain unsupported. Ordinary boots do not attach this device.
+
+Observed original-driver output:
+
+```text
+amdgpu 0000:00:03.0: enabling device (0000 -> 0002)
+[drm] initializing kernel modesetting (RAVEN 0x1002:0x15D8 0x0000:0x0000 0x00).
+[drm] register mmio base: 0xD1000000
+[drm] register mmio size: 524288
+GPU probe unsupported MMIO read GPA=0xd10034bc size=4
+MMIO emulation failed at GPA 0xd10034bc: 0x8
+```
+
+The driver lists its selected IP blocks, including soc15_common, gmc_v9_0, PSP,
+display, GFX9, SDMA and VCN. Listing these blocks does not prove their hardware
+initialization. The failing address is BAR5 plus the previously derived `0x34bc`
+NBIO strap offset. `strap_known=false` causes rejection without changing read
+output; the zero placeholder in the structure is never returned as strap data.
+
+Artifacts: `logs/gpu-probe-installed.log`, `-command.json`, and `-selection.json`.
+The permanent `test_gpu_probe_guest.py` requires actual driver initialization
+messages and the exact failing MMIO address. The fault occurs before root mounting
+and normal userspace startup; separate existing tests establish those without
+GPU attachment. The next probe step needs an evidence-backed revision/register
+profile and subsequent hardware semantics, not a guessed read value to advance.
+
+## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
 writes `logs/stock-atom-inventory.json`. Table layouts are taken from

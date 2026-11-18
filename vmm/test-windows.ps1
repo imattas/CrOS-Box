@@ -29,7 +29,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Native vboot signature verification tests failed' }
     & python vmm/tools/inspect_installed.py
     if ($LASTEXITCODE -ne 0) { throw 'Installed partition inspection failed' }
-    foreach ($test in @('test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_atom_inventory.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'windows_integration.py', 'test_nvram_guest.py',
+    foreach ($test in @('test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_atom_inventory.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'test_gpu_probe_guest.py', 'windows_integration.py', 'test_nvram_guest.py',
                        'test_flash_guest.py', 'test_tpm_discovery.py', 'test_signature_guest.py', 'test_installed_boot.py', 'test_fresh_installed.py')) {
         & python (Join-Path 'vmm/tests' $test)
         if ($LASTEXITCODE -ne 0) { throw "Regression failed: $test" }

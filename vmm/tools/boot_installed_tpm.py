@@ -32,6 +32,7 @@ def run(resources):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--create-tpm', action='store_true', help='explicit first manufacture; refuses existing file')
     parser.add_argument('--seconds', type=int, default=30)
+    parser.add_argument('--gpu-probe', action='store_true', help='experimental partial GPU; stops at unsupported hardware access')
     parser.add_argument('--tpm-file', type=Path, help='defaults to DISK.tpm-v2')
     parser.add_argument('--disk', type=Path, default=ROOT/'images/cros-box-installed.img')
     parser.add_argument('--kernel-file', type=Path, help='legacy loader input; with --verified-gpt, optional equality assertion only')
@@ -63,6 +64,7 @@ def run(resources):
            str(tpm_file.resolve()), '--tpm-os-handoff', '--append', config.replace('%U', kern['guid']) +
            ' console=ttyS0,115200 nokaslr noapic pci=conf1', '--run-seconds', str(args.seconds)]
     logs = ROOT / 'logs'
+    if args.gpu_probe: cmd.append('--gpu-probe')
     logs.mkdir(exist_ok=True)
     command_path = Path(str(args.log_prefix)+'-command.json') if args.log_prefix else logs/'installed-tpm-command.json'
     log_path = Path(str(args.log_prefix)+'.log') if args.log_prefix else logs/'cros-box-installed-tpm.log'
