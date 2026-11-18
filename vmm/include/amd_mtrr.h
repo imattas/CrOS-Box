@@ -1,0 +1,25 @@
+#ifndef CROS_BOX_AMD_MTRR_H
+#define CROS_BOX_AMD_MTRR_H
+#include <stdbool.h>
+#include <stdint.h>
+
+#define AMD_SYSCFG UINT32_C(0xc0010010)
+#define AMD_FIXED_ENABLE (UINT64_C(1)<<18)
+#define AMD_FIXED_MODIFY (UINT64_C(1)<<19)
+#define AMD_DRAM_READ 0x10u
+#define AMD_DRAM_WRITE 0x08u
+#define AMD_ROUTE_OUTSIDE 0x100u
+#define AMD_FIXED_BANKS 11u
+
+/* Fixed-range extension decoder, not a complete CPU memory-map model.
+ * Other SYSCFG features are rejected until their semantics are implemented.
+ * Reset chooses zero for architecturally unspecified fixed-bank contents. */
+struct amd_mtrr { uint64_t syscfg, fixed[AMD_FIXED_BANKS]; };
+void amd_mtrr_reset(struct amd_mtrr *);
+bool amd_mtrr_bank(unsigned, uint32_t *, unsigned *, unsigned *);
+bool amd_mtrr_read(const struct amd_mtrr *, uint32_t, uint64_t *);
+bool amd_mtrr_write(struct amd_mtrr *, uint32_t, uint64_t);
+/* Decodes only the fixed-range DRAM attributes. The caller must separately
+ * resolve MTRR enable/precedence, variable ranges and the platform MMIO map. */
+unsigned amd_mtrr_route(const struct amd_mtrr *, unsigned);
+#endif

@@ -49,6 +49,25 @@ write-back memory type plus AMD RdDram/WrDram bits. That value is not accepted b
 WHP's current virtual processor. Dropping the routing bits or ignoring the write
 would not implement those semantics; this dependency remains unfinished.
 
+### Fixed-MTRR decoder groundwork
+
+`vmm/src/amd_mtrr.c` now models the eleven fixed-range register banks and the
+two fixed-range SYSCFG controls, using the
+[AMD Family 17h Models 00h-2Fh OSRR, revision 3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf).
+It preserves hidden RdDram/WrDram bits when modification is disabled, masks them
+on reads, rejects writes of one to those fields while disabled, and decodes
+independent read/write attributes across the fixed ranges. Reserved fields and
+invalid memory types reject the entire write without changing state. Reset
+chooses zero for the fixed-bank contents whose hardware reset values are unspecified.
+
+This is a standalone decoder with permanent native tests, **not yet connected
+to WHP MSR interception or guest memory mappings**. Its route result is only the
+fixed-range extension attribute, not a complete physical-memory routing decision.
+Other SYSCFG controls are rejected until implemented. Integration still requires
+MTRR enable/precedence rules, variable DRAM ranges and IORRs, and independent
+read/write routing to RAM versus platform MMIO. The original firmware therefore
+still stops at the same WRMSR; this change does not establish further boot progress.
+
 ## Partial AMD MSR support
 
 Only the Picasso diagnostic path enables [WHP MSR exits](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/msraccess)

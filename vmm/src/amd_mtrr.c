@@ -1,0 +1,58 @@
+#include "amd_mtrr.h"
+#include <string.h>
+
+/* AMD Family 17h Models 00h-2Fh OSRR 56255 Rev 3.03:
+ * fixed MTRRs (pp. 82-116), SYS_CFG (pp. 122-123).
+ * Keep routing attributes separate from the standard cache-type fields. */
+#define ROUTE_MASK UINT64_C(0x1818181818181818)
+
+void amd_mtrr_reset(struct amd_mtrr *s) { memset(s,0,sizeof *s); }
+
+bool amd_mtrr_bank(unsigned bank,uint32_t *msr,unsigned *base,unsigned *stride) {
+    if(bank>=AMD_FIXED_BANKS || !msr || !base || !stride)return false;
+    if(bank==0){*msr=0x250;*base=0;*stride=0x10000;}
+    else if(bank<3){*msr=0x257+bank;*base=0x80000+(bank-1)*0x20000;*stride=0x4000;}
+    else {*msr=0x268+bank-3;*base=0xc0000+(bank-3)*0x8000;*stride=0x1000;}
+    return true;
+}
+static unsigned index_of(uint32_t msr) {
+    if(msr==0x250)return 0;
+    if(msr==0x258 || msr==0x259)return msr-0x257;
+    if(msr>=0x268 && msr<=0x26f)return msr-0x268+3;
+    return AMD_FIXED_BANKS;
+}
+bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
+    if(!value)return false;
+    if(msr==AMD_SYSCFG){*value=s->syscfg;return true;}
+    unsigned bank=index_of(msr);
+    if(bank==AMD_FIXED_BANKS)return false;
+    *value=s->fixed[bank];
+    if(!(s->syscfg&AMD_FIXED_MODIFY))*value&=~ROUTE_MASK;
+    return true;
+}
+bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
+    if(msr==AMD_SYSCFG) {
+        if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY))return false;
+        s->syscfg=value;return true;
+    }
+    unsigned bank=index_of(msr);
+    if(bank==AMD_FIXED_BANKS)return false;
+    for(unsigned byte=0;byte<8;byte++) {
+        unsigned v=(unsigned)(value>>(byte*8))&255,type=v&7;
+        if((v&0xe0) || type==2 || type==3 || type==7)return false;
+    }
+    if(!(s->syscfg&AMD_FIXED_MODIFY)) {
+        if(value&ROUTE_MASK)return false;
+        value|=s->fixed[bank]&ROUTE_MASK;
+    }
+    s->fixed[bank]=value;return true;
+}
+unsigned amd_mtrr_route(const struct amd_mtrr *s,unsigned address) {
+    if(address>=0x100000)return AMD_ROUTE_OUTSIDE;
+    if(!(s->syscfg&AMD_FIXED_ENABLE))return 0;
+    unsigned bank,byte;
+    if(address<0x80000){bank=0;byte=address/0x10000;}
+    else if(address<0xc0000){bank=1+(address-0x80000)/0x20000;byte=(address%0x20000)/0x4000;}
+    else {bank=3+(address-0xc0000)/0x8000;byte=(address%0x8000)/0x1000;}
+    return (unsigned)(s->fixed[bank]>>(byte*8))&(AMD_DRAM_READ|AMD_DRAM_WRITE);
+}

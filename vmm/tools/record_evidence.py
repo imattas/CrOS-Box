@@ -49,6 +49,7 @@ def main():
              'logs/native-suite-signatures.log', 'logs/native-signature-build.log',
              'logs/native-suite-picasso.log', 'logs/picasso-bootblock-inputs.json',
              'logs/native-suite-topmem.log',
+             'logs/native-suite-mtrr-model.log',
              'logs/picasso-bootblock.log', 'images/gumboz-stock-bootblock.bin',
              'vmm/tools/extract_picasso_bootblock.py', 'vmm/tests/windows_integration.py',
              'downloads/gumboz-bootblock.c',
