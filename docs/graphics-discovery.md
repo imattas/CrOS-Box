@@ -191,6 +191,46 @@ No GPU virtual-address translation, caching, firmware engine, graphics execution
 display scanout, hardware reset lifecycle or WHP PCI integration is implemented
 by this backend. It does not yet make the original kernel discover a DRM device.
 
+### PCI memory BAR component
+
+`vmm/src/pci_memory_bar.c` supplies reusable 32-bit and 64-bit memory BAR behavior
+for eventual GPU PCI integration. Size, initial base, width and prefetchability
+are explicit inputs; the component selects no GPU identity or board-specific BAR
+layout. It does not implement a complete PCI configuration header.
+
+The matching kernel's
+[drivers/pci/probe.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/pci/probe.c)
+`__pci_read_base` saves the BAR, disables decoding where appropriate, writes all
+ones, reads the mask, and restores the BAR. A 64-bit BAR uses two configuration
+dwords. Attribute bit definitions come from
+[pci_regs.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/include/uapi/linux/pci_regs.h).
+
+The model keeps type/prefetch attributes immutable and masks address writes to
+the configured power-of-two size. Low and high halves update independently;
+there is no special probe flag retaining an old address behind all-ones readback.
+Byte/word/dword configuration accesses are supported when naturally aligned.
+Translation receives the owning PCI function's memory-enable state and rejects
+disabled decoding, empty transfers, and transfers crossing the aperture. Bounds
+use subtraction to avoid address-plus-length overflow. Device-level address
+conflicts and PCI command state remain the owning function's responsibility.
+The 32-bit form rejects sizes of 4 GiB or greater: at exactly 4 GiB its sizing
+address mask would be zero and the stock probe treats it as absent. The test
+retains 2-GiB acceptance and covers this rejection without state changes.
+
+The native test exercises 32/64-bit mask readback, restoring/relocating bases,
+addresses above 4 GiB, partial writes, immutable attributes and boundary checks.
+Test aperture sizes and addresses are synthetic. Connecting this component to
+WHP and to the NBIO/framebuffer backend remains required before a stock-driver
+probe; passing these host-side tests does not demonstrate that probe.
+
+The next PCI function must account for BAR2 as well as BAR0 and BAR5. The pinned
+[amdgpu_doorbell_mgr.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_doorbell_mgr.c)
+`amdgpu_doorbell_init` rejects BAR2 marked IORESOURCE_UNSET and a zero calculated
+doorbell count. It obtains the doorbell base/size from BAR2 and reserves additional
+doorbells for Vega-class hardware. An empty BAR2 is therefore not an established
+fallback for this GPU. Providing its aperture also requires eventual functional
+doorbell handling; silently accepting writes would not implement command submission.
+
 Next device-model work must implement the selected AMDGPU driver's actual PCI/BAR,
 ROM, MMIO, interrupt, memory-management, command-submission, and display contracts.
 The recovered ROMs are inputs to that work, not substitutes for a functioning GPU.

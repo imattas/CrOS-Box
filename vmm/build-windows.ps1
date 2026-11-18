@@ -31,6 +31,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU NBIO memory test build failed' }
     & ./build/test-amd-gpu-nbio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU NBIO memory tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_pci_memory_bar.c src/pci_memory_bar.c -o build/test-pci-memory-bar.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR test build failed' }
+    & ./build/test-pci-memory-bar.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_mtrr.c src/amd_mtrr.c -o build/test-amd-mtrr.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR test build failed' }
     & ./build/test-amd-mtrr.exe
