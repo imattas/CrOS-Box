@@ -3,7 +3,9 @@
 Two independent execution paths now check signatures on the preserved Gumboz AP
 firmware and installed KERN-A: Google's original `futility` in the recovery guest,
 and pinned upstream verification routines compiled as a native Windows executable.
-Neither path is wired into the VM's boot decision yet.
+The native checker can now gate the optional host-side `--verified-gpt` diagnostic
+boot wrapper described below. Neither path executes the original firmware boot
+decision, and the VM's raw kernel loader remains independently usable.
 
 ## Original Google verifier
 
@@ -61,11 +63,50 @@ in `logs/native-signature-cases.json`.
 
 Both native and original-guest checks are part of `vmm/test-windows.ps1`.
 
+## Optional host-side GPT/signature selection
+
+`boot_installed_tpm.py --verified-gpt` uses `select_boot_kernel.py` to validate
+both GPT copies, counterpart pointers, shared header fields, metadata placement,
+partition usable ranges, overlaps, and unique partition GUIDs. ChromeOS-kernel
+type GUID entries are eligible only with positive priority and either successful
+status or remaining tries. Ordering follows the ChromeOS-kernel subset of pinned
+vboot `GptNextKernelEntry`: descending priority, then ascending partition index.
+This reader rejects disagreement; it does not repair GPT or support Android slots.
+
+Each candidate is read into private host buffers. The native verifier checks the
+firmware-to-kernel signature chain before kernel extraction or VM launch. The
+AP image must match the preserved Gumboz SHA-256, and its firmware-A slot supplies
+the authenticated kernel signing key. A failed signature check advances to the
+next candidate without modifying disk metadata. Verified keyblock flags must
+permit developer-off and recovery-off modes. This is a limited permission check,
+not a complete firmware boot-mode or miniOS policy implementation.
+
+Only successful slots are currently accepted. A valid trial slot stops with an
+explicit retry-update error, because persistent decrement and recovery lifecycle
+handling are not implemented. Bad-slot state is not persisted. No rollback
+counter, TPM measurement, firmware-slot selection, or protected root key is added.
+The separately supplied extracted kernel file must hash-match the selected
+kernel bytes before launch; a different valid slot with a different extracted
+image therefore requires its matching `--kernel-file`, or the wrapper refuses.
+
+Example using the independently installed fresh target:
+
+```powershell
+python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
+```
+
+This selected KERN-A after real chain verification and reached original userspace,
+TPM readiness, and serial login. The adjacent `-selection.json` records the
+candidate, partition/kernel hashes, flags, and verifier output. Regression tests
+cover ordering, malformed GPT relationships, a corrupted private kernel copy,
+fallback under synthetic metadata, trial refusal, and supplied-kernel mismatch.
+The permanent fresh-image boot test exercises the optional gate on real artifacts.
+
 ## Claims that remain unproven
 
 This proves cryptographic signature checking against the supplied image's root
 key. That key is not independently provisioned or protected against the host.
-It does not establish firmware execution, GPT-selected boot, rollback protection,
+It does not establish firmware execution, firmware-selected boot, rollback protection,
 boot-mode/keyblock policy, PCR measurements, TPM-backed version storage, recovery
 transitions, or a trusted boot-time handoff. The diagnostic kernel loader can still
 boot without invoking these checks. **Verified Boot enforcement remains absent.**

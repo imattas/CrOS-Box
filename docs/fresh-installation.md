@@ -55,3 +55,6 @@ kernel configuration, and resolved boot arguments. The reproducibility manifest
 hashes these evidence files. The permanent suite requires the fresh image, its
 kernel, and TPM state; it verifies partitions and repeat boots but does not rerun
 the destructive installation on every test pass.
+The repeat-boot regression now also exercises the optional host-side GPT/signature
+gate; see [its scope and limitations](signature-verification.md). This adds a
+pre-launch check without changing the direct-loader nature of the experiment.

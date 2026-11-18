@@ -43,6 +43,7 @@ def gpt(f, disk_size, sector):
         start, end, attrs = struct.unpack_from('<QQQ', e, 32)
         if start > end or end >= disk_size // 512: raise ValueError('Partition outside disk')
         parts.append({'index': i + 1, 'name': e[56:128].decode('utf-16le').rstrip('\0'),
+                      'type_guid': str(uuid.UUID(bytes_le=e[:16])),
                       'start': start, 'sectors': end - start + 1, 'attributes': attrs,
                       'guid': str(uuid.UUID(bytes_le=e[16:32]))})
     return parts
