@@ -12,8 +12,9 @@
 static uint64_t clock_start,clock_frequency;
 /* Observe structures directly: diagnostic bus reads could change cache/device
  * state. This is evidence, not a save-state format (RAM/cache bytes omitted). */
-static void stop_state(const struct x86_fw_cpu *s,const struct firmware_memory *m,
-                       const struct amd_pm *pm,unsigned step,enum x86_fw_result result) {
+static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_fw_result result) {
+    const struct x86_fw_cpu *s=&p->cpu;const struct firmware_memory *m=&p->memory;
+    const struct amd_pm *pm=&p->pm;
     static const char *names[]={"eax","ecx","edx","ebx","esp","ebp","esi","edi"};
     unsigned valid=0,dirty=0;
     for(unsigned set=0;set<64;set++)for(unsigned way=0;way<8;way++) {
@@ -37,17 +38,17 @@ static void stop_state(const struct x86_fw_cpu *s,const struct firmware_memory *
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
-           valid,dirty,pm->control,pm->status,pm->sleep_type);
-}
-static bool read_pm(void *context,uint32_t address,void *bytes,size_t size) {
-    if(!amd_pm_read(context,address,bytes,size))return false;
-    printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
-           ((uint8_t *)bytes)[1],((uint8_t *)bytes)[0]);return true;
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+           valid,dirty,(unsigned long long)p->mmconf.value,pm->control,pm->status,pm->sleep_type);
 }
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
-    if(bus.read(context,address,bytes,size))return true;
+    if(bus.read(context,address,bytes,size)) {
+        if(address==0xfed80804 && size>=2)
+            printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
+                   ((uint8_t *)bytes)[1],((uint8_t *)bytes)[0]);
+        return true;
+    }
     printf("Memory read rejected address=%08x size=%zu\n",address,size);return false;
 }
 static bool write_memory(void *context,uint32_t address,const void *bytes,size_t size) {
@@ -109,7 +110,6 @@ int main(int argc,char **argv) {
     if(!firmware_platform_init(&platform,ram,RAM_SIZE,0x2030000)){free(ram);return 1;}
     struct x86_fw_cpu *s=&platform.cpu;
     struct firmware_memory *memory=&platform.memory;
-    memory->mmio_read=read_pm;
     struct x86_fw_bus bus=firmware_platform_bus(&platform);
     bus.read=read_memory;bus.write=write_memory;bus.out=out;bus.tsc=timestamp;
     bus.cpuid=cpuid;bus.rdmsr=rdmsr;bus.wrmsr=wrmsr;
@@ -122,7 +122,7 @@ int main(int argc,char **argv) {
     for(unsigned step=0;step<100000;step++) {
         enum x86_fw_result result=firmware_platform_step(&platform,&bus);
         if(result!=X86_FW_OK) {
-            stop_state(s,memory,&platform.pm,step,result);
+            stop_state(&platform,step,result);
             uint8_t bytes[3]={0};
             uint64_t physical=(uint64_t)s->seg[X86_CS].base+s->ip;
             bool readable=!platform.paused && physical<=UINT32_MAX && firmware_memory_read(memory,(uint32_t)physical,bytes,3);

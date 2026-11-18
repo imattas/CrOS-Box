@@ -2,6 +2,7 @@
 #define CROS_BOX_FIRMWARE_PLATFORM_H
 #include "firmware_resume.h"
 #include "amd_pm.h"
+#include "amd_mmconf.h"
 /* Single CPU diagnostic platform. Internal S3 save storage models the state
  * represented by this interpreter, not AMD's physical CC6 save-area layout.
  * Objects must not move after initialization (callbacks/bindings point here).
@@ -11,6 +12,8 @@ struct firmware_platform {
     struct firmware_memory memory;
     struct amd_pm pm;
     struct firmware_resume resume;
+    struct amd_mmconf mmconf;
+    uint64_t saved_mmconf;
     bool paused;
 };
 /* Constructor for a fresh diagnostic instance, not a platform reset API. */

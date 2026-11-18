@@ -3,6 +3,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+struct config_endpoint { unsigned calls;uint32_t value; };
+static bool config_read(void *ctx,unsigned bus,unsigned dev,unsigned fn,unsigned off,unsigned size,uint32_t *value) {
+    struct config_endpoint *e=ctx;
+    if(bus!=17 || dev!=5 || fn!=3 || off!=0xabc || size!=4)return false;
+    e->calls++;*value=e->value;return true;
+}
+static bool config_write(void *ctx,unsigned bus,unsigned dev,unsigned fn,unsigned off,unsigned size,uint32_t value) {
+    struct config_endpoint *e=ctx;
+    if(bus!=17 || dev!=5 || fn!=3 || off!=0xabc || size!=4)return false;
+    e->calls++;e->value=value;return true;
+}
 
 int main(void) {
     uint8_t *ram=calloc(1,0x1000000);assert(ram);
@@ -17,6 +28,29 @@ int main(void) {
     assert(bus.wrmsr(p,0x200,6));
     assert(bus.wrmsr(p,0x201,UINT64_C(0xffffff000800)));
     assert(bus.wrmsr(p,0x2ff,0x800));
+    struct config_endpoint endpoint={.value=0x12345678};
+    p->mmconf.context=&endpoint;p->mmconf.read=config_read;p->mmconf.write=config_write;
+    uint32_t config=0;uint64_t msr=99;
+    assert(bus.rdmsr(p,0xc0010058,&msr) && msr==0);
+    assert(!bus.read(p,0xf912babc,&config,4));
+    assert(bus.wrmsr(p,0xc0010058,0xf8000019));
+    assert(bus.rdmsr(p,0xc0010058,&msr) && msr==0xf8000019);
+    assert(bus.read(p,0xf912babc,&config,4) && config==0x12345678);
+    config=0xdeadbeef;assert(bus.write(p,0xf912babc,&config,4) && endpoint.value==config);
+    unsigned calls=endpoint.calls;
+    assert(bus.wrmsr(p,0x2ff,0x806)); /* WB configuration accesses reject. */
+    assert(!bus.read(p,0xf912babc,&config,4) && endpoint.calls==calls);
+    assert(bus.wrmsr(p,0x2ff,0x800));
+    assert(!bus.wrmsr(p,0xc0010058,1)); /* RAM collision. */
+    assert(!bus.wrmsr(p,0xc0010058,0xfed00001)); /* PM1 collision. */
+    assert(!bus.wrmsr(p,0xc0010058,UINT64_C(0x100000001))); /* Above this platform's address width. */
+    assert(p->mmconf.value==0xf8000019);
+    assert(bus.wrmsr(p,0xc0010058,0xf4000019));
+    assert(!bus.read(p,0xf912babc,&config,4));
+    assert(bus.read(p,0xf512babc,&config,4));
+    assert(bus.wrmsr(p,0xc0010058,0xf4000018));
+    assert(!bus.read(p,0xf512babc,&config,4));
+    assert(bus.wrmsr(p,0xc0010058,0xf8000019));
     ram[0x100]=0x0f;ram[0x101]=0x30; /* WRMSR */
     const uint8_t store[]={0xa3,0x04,0x08,0xd8,0xfe};
     memcpy(ram+0x200,store,sizeof store); /* MOV [fed80804], EAX */
@@ -31,6 +65,7 @@ int main(void) {
     assert(firmware_platform_step(p,&bus)==X86_FW_OK);
     assert(p->cpu.ip==0x102 && p->resume.captured && p->resume.saved_cpu.ip==0x300);
     struct firmware_resume snapshot=p->resume;
+    assert(bus.wrmsr(p,0xc0010058,0xf4000019)); /* Captured mapping must be restored on wake. */
     p->cpu.ip=0x100;
     struct x86_fw_cpu before=p->cpu;
     assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED);
@@ -65,6 +100,7 @@ int main(void) {
     assert(!firmware_platform_wake(p));
     assert(p->paused && p->resume.suspended && p->pm.sleep_type==3);
     assert(p->pm.status==0 && p->pm.control==0xc00);
+    assert(p->mmconf.value==0xf4000019);
     assert(!memcmp(&p->cpu,&before,sizeof before));
     p->memory.cache[0][0].valid=false;
     /* Simulated loss of core state; preserved RAM is not rolled back. */
@@ -74,6 +110,8 @@ int main(void) {
     assert(!memcmp(&p->cpu,&saved,sizeof saved));
     assert(!memcmp(&p->memory.mtrr,&snapshot.saved_mtrr,sizeof snapshot.saved_mtrr));
     assert(p->memory.top_mem==0x1000000 && ram[0x900000]==0x66);
+    assert(p->mmconf.value==0xf8000019);
+    assert(bus.read(p,0xf912babc,&config,4) && config==0xdeadbeef);
     assert(!p->paused && p->pm.status==0x8000 && p->pm.control==0xc00 && !p->pm.sleep_type);
     assert(firmware_platform_step(p,&bus)==X86_FW_OK && p->cpu.r[0]==0x12345678);
     assert(!bus.wrmsr(p,0xc00110e0,0x400));

@@ -15,7 +15,7 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 556 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 564 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -43,16 +43,21 @@ describes a write-once operation that triggers a microcode CPU-state save to the
 CC6 save area, with state restoration and execution at that entry on resume.
 The platform now implements a functional lifecycle for its represented state,
 described below; this does not establish physical CC6 layout or fault delivery.
-Execution continues into `enable_pci_mmconf` and stops at `0x020351bd`, bytes
-`0f 30 c3`, rejecting WRMSR `0xc0010058` with value `0xf8000019`.
+Execution continues into `enable_pci_mmconf`, writes `0xf8000019` to
+`0xc0010058`, and returns. It now stops at `0x0203445c`, bytes `0f 32 89`, on
+unmodeled RDMSR `0xc0010061` (AMD P-state current limit).
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
-writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping. This next
-register and its routing effects remain unimplemented.
+writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
 and enable=1. [AMD OSRR 56255, printed pages 27 and 129](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf)
-defines those fields and requires UC configuration accesses. The next model
-must route the resulting 64 MiB window to PCI configuration transactions;
-simply retaining this MSR value would not implement its effect.
+defines those fields and requires UC configuration accesses. The model now
+routes that window to PCI configuration callbacks as described below. The
+original execution has not yet accessed a PCI function through that window.
+The next read is in the pinned [TSC frequency helper](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/cpu/tsc/tsc_freq.c):
+it selects a P-state using the low three limit bits, requires that state's enable
+bit, and derives MHz from its frequency ID/divisor. Future P-state modeling must
+remain consistent with the runner's virtual TSC; fabricated success values would
+miscalibrate firmware timing.
 CPU/platform initialization and the next-stage transfer remain unfinished.
 
 Each rejected instruction emits a `FIRMWARE_STATE` JSON record before the
@@ -68,8 +73,8 @@ SHA-256 to `logs/firmware-stop-state.json`.
 This is inspection evidence, not a replayable snapshot or AMD CC6 save-area
 format. RAM, cache-line contents, device internals, and unimplemented CPU state
 are not serialized. Timestamp-derived MMX values can differ between runs.
-The record makes the rejected MMIO configuration write's EAX/EDX value, ECX
-index, and surrounding modeled state inspectable without acknowledging it.
+The record makes the unmodeled read's ECX index and surrounding modeled state
+inspectable, and includes MMIO configuration register readback.
 Input errors and instruction-budget exhaustion do not emit this record.
 The pinned board map places standard ACPI registers at offset `0x800`;
 [the pinned AMD ACPI header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/include/amdblocks/acpi.h)
@@ -86,7 +91,8 @@ bootblock SHA-256 and checks its file bytes remain unchanged.
 
 `firmware_resume.c` tests a write-once snapshot lifecycle for the state currently
 represented in `x86_fw_cpu`, MTRRs, and TOP_MEM. Capture is limited to flat,
-32-bit, ring-zero, non-paged execution with a readable DRAM entry. Quiescence
+32-bit, ring-zero, non-paged execution with a readable DRAM entry. The platform
+also saves and restores the MMIO configuration MSR with that capture. Quiescence
 flushes and invalidates the functional cache; a failed flush leaves the snapshot
 unchanged. Restore copies the saved CPU and mapping state, sets the captured
 entry, and retains current RAM rather than rolling it back. A second capture
@@ -128,10 +134,36 @@ vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin --test-s3-wake
 After the original capture write succeeds, this explicit test requests S3
 through PM1 and delivers a host wake event. It does not patch instructions or
 skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
-skips the repeated capture, and reaches the same MMIO configuration stop after
-1,062 total steps (cold prefix plus resumed execution). The log is
+skips the repeated capture, enables MMIO configuration, and reaches the same
+P-state register stop after 1,070 total steps (cold prefix plus resumed execution). The log is
 `logs/firmware-s3-entry.log`. This host-triggered contract test is not a
 ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
+
+## PCI MMIO configuration decoder
+
+`amd_mmconf.c` is independent of PCI device implementations. It models the
+base, bus-count encoding, and enable fields of MSR `0xc0010058`, and translates
+aligned 1/2/4-byte accesses into bus/device/function/register callbacks. All
+nine documented bus-count encodings are supported. Diagnostic initialization
+chooses zero for the unspecified base, with the mapping disabled. Reserved
+fields/encodings and enabled windows not aligned to their size reject without
+changing the register. Unaligned accesses and other widths are unsupported.
+These conservative rejection rules are not a claim about silicon fault delivery.
+
+The firmware platform routes decoded accesses through its existing UC-only
+MMIO path. RAM aliases, enabled windows above 4 GiB, and overlap with the
+implemented FCH/PM1 block reject atomically. Relocation and disable affect
+subsequent accesses. The standalone decoder supports 48-bit base addresses,
+but the current interpreter platform remains 32-bit. S3 capture/restore retains
+the captured register value without replacing device callback bindings.
+
+No PCI device topology is invented: callbacks are currently unattached in the
+original-firmware runner, so a configuration access will stop. Unit tests use
+an explicit synthetic endpoint to verify BDF/offset/width translation, write
+readback, rejected accesses, output preservation, UC enforcement, relocation,
+collision rejection, and S3 restoration. The original bootblock test proves
+that its register setup executes; PCI enumeration is not yet demonstrated.
+The decoder is not yet attached to WHP's separate PCI configuration path.
 
 ## Partial AMD PM1 device
 
