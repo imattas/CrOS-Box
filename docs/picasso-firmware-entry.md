@@ -1,8 +1,8 @@
 # Original Picasso x86 bootblock execution
 
 CrOS-Box can now execute the unmodified Gumboz x86 bootblock from its documented
-DRAM reset entry. It reaches POST codes `01`, `10`, `A0`, `A2`, then faults on
-`RDMSR 0xC001001A` (AMD `TOP_MEM`) at physical address `0x020359e6`.
+DRAM reset entry. It reaches POST codes `01`, `10`, `A0`, `A2`, reads AMD `TOP_MEM`
+as `0x20000000` (512 MiB), then faults on an AMD fixed-MTRR write at `0x02035a64`.
 It has not reached romstage, depthcharge, or a kernel through this path.
 
 ## Board-specific entry contract
@@ -42,10 +42,32 @@ python vmm/tools/extract_picasso_bootblock.py
 vmm/build/cros-box.exe --picasso-bootblock images/gumboz-stock-bootblock.bin --flash-readonly images/gumboz-stock-ap.bin --run-seconds 3
 ```
 
-The current run returns 1 at the unsupported TOP_MEM access. Disassembly of the
-original bytes at bootblock offset `0x59e1` is `mov ecx, 0xc001001a; rdmsr`.
-This agrees with `set_caching()` in the matching Picasso `bootblock.c`, which reads
-TOP_MEM before configuring AMD memory-type registers.
+The current run returns 1 on #GP at `WRMSR`, with `RCX=0x250` and
+`EDX:EAX=0x1e1e1e1e1e1e1e1e`. This agrees with `set_caching()` in the matching
+Picasso `bootblock.c`: after reading TOP_MEM it programs fixed MTRRs using
+write-back memory type plus AMD RdDram/WrDram bits. That value is not accepted by
+WHP's current virtual processor. Dropping the routing bits or ignoring the write
+would not implement those semantics; this dependency remains unfinished.
+
+## Partial AMD MSR support
+
+Only the Picasso diagnostic path enables [WHP MSR exits](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/msraccess)
+for registers the hypervisor does not handle. CrOS-Box implements the read side of
+TOP_MEM (`0xc001001a`) from the actual allocated and mapped RAM size, requiring
+8 MiB alignment and at most 4 GiB of low RAM. The RDMSR result is written to
+zero-extended EDX:EAX; execution advances by the instruction length WHP reports.
+This is the memory boundary expected after the omitted PSP initialization, not
+an assertion that PSP firmware configured it.
+
+The real register is writable, but DRAM remapping writes are **not implemented**;
+they stop this diagnostic VM with an explicit error. Other unhandled MSRs also
+stop it rather than receiving a fabricated successful zero. Hypervisor-handled
+MSRs are not all intercepted or proven board-compatible.
+
+The diagnostic path also intercepts #GP to report its vector, error code, RIP,
+RAX, RCX, and RDX before the early firmware's absent exception handler turns it
+into a triple fault. It stops on that exception; it is not a full guest exception
+delivery implementation. The direct-kernel path retains its existing behavior.
 
 This mode loads the original bytes into guest RAM and initializes a real-mode
 entry. It does not call the Linux loader or inject its synthetic ACPI tables.
@@ -69,9 +91,13 @@ also checks the original absolute deadline. This prevents immediate reset loops
 from extending execution indefinitely.
 
 A separate test extracts and executes the original image, requiring the four POST
-milestones. That test permits the currently reported firmware failure; it proves
+milestones and the successful TOP_MEM read. A synthetic guest additionally checks
+both halves of the RDMSR result and verifies that unknown reads and unimplemented
+writes stop before a success marker. The original-image test permits the currently
+reported firmware failure; it proves
 only execution to this checkpoint. The normal kernel, TPM, flash, signature, and
 installed-root tests remain enabled in the full Windows suite.
 
 Recorded evidence: `logs/picasso-bootblock-inputs.json`,
-`logs/picasso-bootblock.log`, and `logs/native-suite-picasso.log`.
+`logs/picasso-bootblock.log`, `logs/native-suite-picasso.log`, and
+`logs/native-suite-topmem.log`.

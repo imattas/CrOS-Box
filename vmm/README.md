@@ -32,8 +32,8 @@ Original guest `futility` and a native Windows harness now verify the AP-to-kern
 signature chain and reject altered copies. These are offline regression checks;
 the VM boot path does not yet enforce them. See [signature evidence](../docs/signature-verification.md).
 The diagnostic `--picasso-bootblock` path now executes the original Gumboz x86
-bootblock at its PSP-directed DRAM reset entry. It reaches cache initialization,
-then faults on the unimplemented AMD TOP_MEM MSR. This is not PSP execution or a
+bootblock at its PSP-directed DRAM reset entry. It reads TOP_MEM from the VM's RAM
+map, then faults on an AMD fixed-MTRR write. This is not PSP execution or a
 complete firmware boot. See [firmware-entry evidence](../docs/picasso-firmware-entry.md).
 The original Chrome log now identifies the UI failure as an inability to open a
 primary graphics device; `/dev/dri` is absent. Stock driver inventory and unchanged

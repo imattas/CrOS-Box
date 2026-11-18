@@ -11,6 +11,33 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / 'vmm/build/cros-box.exe'
 
 class WindowsIntegration(unittest.TestCase):
+    def test_picasso_top_mem_read_and_unsupported_msr(self):
+        with tempfile.TemporaryDirectory() as directory:
+            block = pathlib.Path(directory) / 'msr.bin'
+            def run(code):
+                image = bytearray(65536)
+                image[:len(code)] = code
+                image[0xfff0:0xfff3] = b'\xe9\x0d\x00'
+                block.write_bytes(image)
+                return subprocess.run([str(EXE), '--picasso-bootblock', str(block), '--run-seconds', '1'],
+                                      capture_output=True, timeout=5)
+            # Real-mode operand-size prefixes select 32-bit ECX/EAX/EDX.
+            read = b'\x66\xb9\x1a\x00\x01\xc0\x0f\x32'
+            check = b'\x66\x3d\x00\x00\x00\x20\x75\x11\x66\x85\xd2\x75\x0c'
+            success = b'\xba\xf8\x03\xb0T\xee\xb0M\xee\xf4\xeb\xfd'
+            p = run(read + check + success + b'\xf4\xeb\xfd')
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn(b'TM', p.stdout)
+            self.assertIn(b'MSR read 0xc001001a = 0x20000000', p.stderr)
+            # No read support is claimed for an unknown register or write support
+            # for remapping DRAM. Neither case may advance to the UART marker.
+            for code in (b'\x66\xb9\xff\xff\xff\xde\x0f\x32',
+                         b'\x66\xb9\x1a\x00\x01\xc0\x0f\x30'):
+                p = run(code + success)
+                self.assertEqual(p.returncode, 1, p.stderr)
+                self.assertIn(b'Unsupported firmware MSR', p.stderr)
+                self.assertNotIn(b'TM', p.stdout)
+
     def test_original_picasso_bootblock_reaches_cache_setup(self):
         subprocess.run([sys.executable, str(ROOT / 'vmm/tools/extract_picasso_bootblock.py')],
                        check=True, capture_output=True, timeout=10)
@@ -19,10 +46,11 @@ class WindowsIntegration(unittest.TestCase):
                            capture_output=True, timeout=6)
         (ROOT / 'logs/picasso-bootblock.log').write_bytes(p.stdout + p.stderr)
         # This is a progress checkpoint, not an assertion that firmware boots.
-        # Currently the next TOP_MEM RDMSR faults; later implementation may advance.
+        # Currently an AMD fixed-MTRR WRMSR faults; later implementation may advance.
         self.assertIn(p.returncode, (0, 1), p.stderr)
         for code in ('01', '10', 'a0', 'a2'):
             self.assertIn(f'Firmware POST: 0x{code}'.encode(), p.stderr)
+        self.assertIn(b'Firmware MSR read 0xc001001a = 0x20000000', p.stderr)
         self.assertNotIn(b'Linux version', p.stdout)
 
     def test_picasso_dram_reset_entry(self):

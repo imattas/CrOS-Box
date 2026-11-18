@@ -468,6 +468,14 @@ boot_again:
     TRY(WHvCreatePartition(&m.partition));
     UINT32 cpus=1;
     TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeProcessorCount,&cpus,sizeof cpus));
+    if(bootblock) {
+        WHV_EXTENDED_VM_EXITS exits={0};exits.X64MsrExit=1;exits.ExceptionExit=1;
+        WHV_X64_MSR_EXIT_BITMAP bitmap={0};bitmap.UnhandledMsrs=1;
+        UINT64 exceptions=1ULL<<13; /* Expose #GP before an absent IDT turns it into a triple fault. */
+        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeExtendedVmExits,&exits,sizeof exits));
+        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeX64MsrExitBitmap,&bitmap,sizeof bitmap));
+        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeExceptionExitBitmap,&exceptions,sizeof exceptions));
+    }
     if(!smoke) {
         WHV_X64_LOCAL_APIC_EMULATION_MODE apic=WHvX64LocalApicEmulationModeXApic;
         TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeLocalApicEmulationMode,&apic,sizeof apic));
@@ -553,7 +561,37 @@ boot_again:
         }
         WHV_RUN_VP_EXIT_CONTEXT exit_context;
         TRY(WHvRunVirtualProcessor(m.partition,0,&exit_context,sizeof exit_context));
-        if(exit_context.ExitReason==WHvRunVpExitReasonX64IoPortAccess) {
+        if(exit_context.ExitReason==WHvRunVpExitReasonX64MsrAccess) {
+            const WHV_X64_MSR_ACCESS_CONTEXT *msr=&exit_context.MsrAccess;
+            /* Read side of the PSP-initialized low DRAM boundary. A remapping
+             * WRMSR needs actual memory-routing support and remains unsupported.
+             * Unknown AMD MSRs never get a synthetic successful zero response. */
+            if(!bootblock || msr->AccessInfo.IsWrite || msr->MsrNumber!=0xc001001a ||
+               !m.memory.size || m.memory.size%0x800000 || m.memory.size>0x100000000ULL) {
+                fprintf(stderr,"Unsupported firmware MSR %s 0x%08x at RIP 0x%llx\n",
+                        msr->AccessInfo.IsWrite?"write":"read",msr->MsrNumber,
+                        (unsigned long long)exit_context.VpContext.Rip);goto cleanup;
+            }
+            unsigned length=exit_context.VpContext.InstructionLength;
+            if(!length || length>15){fprintf(stderr,"Invalid MSR instruction length\n");goto cleanup;}
+            uint64_t value=m.memory.size;
+            WHV_REGISTER_NAME mn[]={WHvX64RegisterRax,WHvX64RegisterRdx,WHvX64RegisterRip};
+            WHV_REGISTER_VALUE mv[3]={0};
+            mv[0].Reg64=(uint32_t)value;mv[1].Reg64=value>>32;
+            mv[2].Reg64=exit_context.VpContext.Rip+length;
+            TRY(WHvSetVirtualProcessorRegisters(m.partition,0,mn,3,mv));
+            fprintf(stderr,"Firmware MSR read 0x%08x = 0x%llx\n",msr->MsrNumber,(unsigned long long)value);
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonException) {
+            fprintf(stderr,"Firmware exception vector=%u error=0x%x at RIP 0x%llx\n",
+                    exit_context.VpException.ExceptionType,exit_context.VpException.ErrorCode,
+                    (unsigned long long)exit_context.VpContext.Rip);
+            WHV_REGISTER_NAME en[]={WHvX64RegisterRax,WHvX64RegisterRcx,WHvX64RegisterRdx};
+            WHV_REGISTER_VALUE ev[3];
+            TRY(WHvGetVirtualProcessorRegisters(m.partition,0,en,3,ev));
+            fprintf(stderr,"Firmware exception registers: RAX=0x%llx RCX=0x%llx RDX=0x%llx\n",
+                    (unsigned long long)ev[0].Reg64,(unsigned long long)ev[1].Reg64,(unsigned long long)ev[2].Reg64);
+            goto cleanup;
+        } else if(exit_context.ExitReason==WHvRunVpExitReasonX64IoPortAccess) {
             WHV_EMULATOR_STATUS status;
             TRY(WHvEmulatorTryIoEmulation(m.emulator,&m,&exit_context.VpContext,&exit_context.IoPortAccess,&status));
             if(!status.EmulationSuccessful){fprintf(stderr,"I/O emulation failed: 0x%x\n",status.AsUINT32);goto cleanup;}
