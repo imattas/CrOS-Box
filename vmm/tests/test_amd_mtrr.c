@@ -54,5 +54,21 @@ int main(void)
     assert(amd_mtrr_route(&s,0x100000)==AMD_ROUTE_OUTSIDE);
     amd_mtrr_reset(&s);
     assert(amd_mtrr_route(&s,0)==0);
+    /* Default low DRAM routing and the two fixed-MTRR enable gates. */
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,AMD_VAR_ENABLE|AMD_FIXED_MODIFY|AMD_FIXED_ENABLE));
+    assert(amd_mtrr_write(&s,0x250,UINT64_C(0x1010101010101010)));
+    assert(amd_mtrr_destination(&s,0,0x20000000,0)==0x18);
+    assert(amd_mtrr_destination(&s,0x800,0x20000000,0)==0x18);
+    assert(amd_mtrr_destination(&s,0x400,0x20000000,0)==0x18);
+    assert(amd_mtrr_destination(&s,0xc00,0x20000000,0)==AMD_DRAM_READ);
+    assert(amd_mtrr_destination(&s,0xc00,0x20000000,0x100000)==0x18);
+    assert(amd_mtrr_destination(&s,0xc00,0x20000000,0x20000000)==0);
+    assert(amd_mtrr_destination(&s,0xc00,0x20000000,UINT64_C(0x100000000))==0);
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,AMD_VAR_ENABLE));
+    /* APM 7.9.1: disabled fixed extensions direct accesses to MMIO. */
+    assert(amd_mtrr_destination(&s,0xc00,0x20000000,0)==0);
+    assert(amd_mtrr_destination(&s,0x800,0x20000000,0)==0x18);
+    assert(amd_mtrr_write(&s,AMD_SYSCFG,0));
+    assert(amd_mtrr_destination(&s,0,0x20000000,0x2030000)==0);
     puts("AMD fixed-MTRR masking, routing, boundaries and rejection tests passed");
 }

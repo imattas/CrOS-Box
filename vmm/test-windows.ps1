@@ -18,6 +18,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-memory.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_msr_actions.c -lwinhvplatform -o vmm/build/test-whp-msr-actions.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test build failed' }
+    & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-msr-actions.exe'], check=True, timeout=10)"
+    if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test failed' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-tpm-engine.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native TPM engine lifecycle tests failed' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-vboot-native.ps1

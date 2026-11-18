@@ -32,7 +32,7 @@ bool amd_mtrr_read(const struct amd_mtrr *s,uint32_t msr,uint64_t *value) {
 }
 bool amd_mtrr_write(struct amd_mtrr *s,uint32_t msr,uint64_t value) {
     if(msr==AMD_SYSCFG) {
-        if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY))return false;
+        if(value&~(AMD_FIXED_ENABLE|AMD_FIXED_MODIFY|AMD_VAR_ENABLE))return false;
         s->syscfg=value;return true;
     }
     unsigned bank=index_of(msr);
@@ -55,4 +55,12 @@ unsigned amd_mtrr_route(const struct amd_mtrr *s,unsigned address) {
     else if(address<0xc0000){bank=1+(address-0x80000)/0x20000;byte=(address%0x20000)/0x4000;}
     else {bank=3+(address-0xc0000)/0x8000;byte=(address%0x8000)/0x1000;}
     return (unsigned)(s->fixed[bank]>>(byte*8))&(AMD_DRAM_READ|AMD_DRAM_WRITE);
+}
+unsigned amd_mtrr_destination(const struct amd_mtrr *s,uint64_t def_type,uint64_t top_mem,uint64_t address) {
+    /* APM Vol. 2 section 7.9.1: when fixed routing extensions are disabled,
+     * their destination is MMIO; this is not a TOP_MEM fallback. */
+    if(address<0x100000 && (def_type&0xc00)==0xc00)
+        return amd_mtrr_route(s,(unsigned)address);
+    return (s->syscfg&AMD_VAR_ENABLE) && address<top_mem && address<UINT64_C(0x100000000)?
+           AMD_DRAM_READ|AMD_DRAM_WRITE:0;
 }

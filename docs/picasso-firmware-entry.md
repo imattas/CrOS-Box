@@ -52,7 +52,7 @@ would not implement those semantics; this dependency remains unfinished.
 ### Fixed-MTRR decoder groundwork
 
 `vmm/src/amd_mtrr.c` now models the eleven fixed-range register banks and the
-two fixed-range SYSCFG controls, using the
+two fixed-range SYSCFG controls and low-DRAM enable, using the
 [AMD Family 17h Models 00h-2Fh OSRR, revision 3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf).
 It preserves hidden RdDram/WrDram bits when modification is disabled, masks them
 on reads, rejects writes of one to those fields while disabled, and decodes
@@ -63,8 +63,13 @@ chooses zero for the fixed-bank contents whose hardware reset values are unspeci
 This is a standalone decoder with permanent native tests, **not yet connected
 to WHP MSR interception or guest memory mappings**. Its route result is only the
 fixed-range extension attribute, not a complete physical-memory routing decision.
+The destination helper applies both MTRRdefType enable gates and TOP_MEM when
+SYSCFG bit 20 is enabled, for a profile with disabled IORRs and no RAM above 4 GiB.
+With fixed MTRRs applicable but SYSCFG fixed extensions disabled, it selects
+MMIO, as specified in section 7.9.1 of the
+[AMD architecture manual, volume 2](https://www.sra.uni-hannover.de/Lehre/SS24/V_BSB/doc/amd64_manual_vol2.pdf).
 Other SYSCFG controls are rejected until implemented. Integration still requires
-MTRR enable/precedence rules, variable DRAM ranges and IORRs, and independent
+the remaining variable DRAM/IORR rules and independent
 read/write routing to RAM versus platform MMIO. The original firmware therefore
 still stops at the same WRMSR; this change does not establish further boot progress.
 
@@ -95,7 +100,34 @@ must consult routing before the RAM fallback, including accesses spanning routin
 boundaries. Otherwise a correctly trapped MMIO-routed access would incorrectly
 read or write RAM. Fixed-range applicability also depends on both enable bits in
 MTRRdefType (`0x2ff`, bits 11 and 10), per the OSRR fixed-MTRR descriptions; the
-standalone extension decoder deliberately does not resolve that precedence yet.
+destination helper now resolves those two enable gates, but remains disconnected
+from the running VM.
+
+### WHP MSR interception limitation
+
+An attempted integration failed before guest execution: setting
+`WHvPartitionPropertyCodeMsrActionList` succeeded, but `WHvSetupPartition`
+returned `0xc0350006` when the list included fixed MTRRs, MTRRdefType, or SYS_CFG.
+The attempted runtime integration was removed; the existing diagnostic entry
+still runs and reports the original fixed-MTRR #GP.
+
+`vmm/tests/test_whp_msr_actions.c` isolates each requested register in a fresh
+partition. On this host, all eleven fixed MTRRs, MTRRdefType (`0x2ff`), and
+SYS_CFG (`0xc0010010`) reject interception at setup: thirteen unavailable
+registers. IORRs (`0xc0010016` through `0xc0010019`), TOP_MEM, and an unknown
+control register permit it. For accepted registers, the probe actually executes
+both RDMSR and WRMSR and requires an MSR exit with the correct index/direction.
+The capability test can pass while reporting unavailable registers; it does
+**not** assert that this CPU backend can run the board's firmware contract.
+
+This changes the next implementation decision: direct WHP MSR interception is
+not sufficient here. Handling only the fixed-MTRR write's #GP would leave
+SYS_CFG and fixed-register reads controlled by WHP, inconsistent with a separate
+AMD model. A faithful solution needs a CPU execution path that can control all
+these instructions (for example, interpreting the original firmware instructions
+with an explicit CPU state), or another Windows CPU backend with the necessary
+interception support. Guest instruction patching and fake successful writes are
+not substitutes. No such alternate execution path is implemented yet.
 
 ## Partial AMD MSR support
 

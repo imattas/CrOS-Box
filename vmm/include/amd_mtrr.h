@@ -6,12 +6,13 @@
 #define AMD_SYSCFG UINT32_C(0xc0010010)
 #define AMD_FIXED_ENABLE (UINT64_C(1)<<18)
 #define AMD_FIXED_MODIFY (UINT64_C(1)<<19)
+#define AMD_VAR_ENABLE (UINT64_C(1)<<20)
 #define AMD_DRAM_READ 0x10u
 #define AMD_DRAM_WRITE 0x08u
 #define AMD_ROUTE_OUTSIDE 0x100u
 #define AMD_FIXED_BANKS 11u
 
-/* Fixed-range extension decoder, not a complete CPU memory-map model.
+/* Fixed-range extension and low-DRAM decoder, not a complete CPU memory-map model.
  * Other SYSCFG features are rejected until their semantics are implemented.
  * Reset chooses zero for architecturally unspecified fixed-bank contents. */
 struct amd_mtrr { uint64_t syscfg, fixed[AMD_FIXED_BANKS]; };
@@ -22,4 +23,6 @@ bool amd_mtrr_write(struct amd_mtrr *, uint32_t, uint64_t);
 /* Decodes only the fixed-range DRAM attributes. The caller must separately
  * resolve MTRR enable/precedence, variable ranges and the platform MMIO map. */
 unsigned amd_mtrr_route(const struct amd_mtrr *, unsigned);
+/* Low-DRAM profile with disabled IORRs and no RAM above 4 GiB. */
+unsigned amd_mtrr_destination(const struct amd_mtrr *,uint64_t,uint64_t,uint64_t);
 #endif
