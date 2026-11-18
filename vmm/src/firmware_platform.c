@@ -33,6 +33,7 @@ static bool configure_spi(void *context,uint32_t value) {
 }
 static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(address>=0xfed80000 && address<0xfed90000 && !(p->lpc.acpi_mmio_decode&2))return false;
     if(spi_contains(p,address)) {
         uint64_t value;
         if(!bytes || size>8 || !amd_spi_read(&p->spi,address-(p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK),(unsigned)size,&value))return false;
@@ -46,6 +47,7 @@ static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
 }
 static bool mmio_write(void *context,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(address>=0xfed80000 && address<0xfed90000 && !(p->lpc.acpi_mmio_decode&2))return false;
     if(spi_contains(p,address)) {
         if(!bytes || size>8)return false;
         uint64_t value=0;for(size_t i=0;i<size;i++)value|=(uint64_t)((const uint8_t *)bytes)[i]<<(8*i);

@@ -12,6 +12,26 @@ int main(void) {
     struct amd_fch_lpc d;amd_fch_lpc_init(&d);d.port80=endpoint;
     uint32_t value=99;uint8_t byte=99;
     assert(amd_fch_lpc_resume_ready(&d));
+    assert(amd_fch_lpc_mmio_read(&d,0xfed80304,&value,4) && value==2);
+    for(unsigned index=4;index<8;index++) {
+        assert(amd_fch_lpc_out(&d,0xcd6,1,index));
+        assert(amd_fch_lpc_in(&d,0xcd7,1,&value) && value==(index==4?2u:0u));
+        if(index>4) {
+            assert(!amd_fch_lpc_out(&d,0xcd7,1,1));
+            assert(amd_fch_lpc_out(&d,0xcd7,1,0));
+        }
+    }
+    uint32_t control=1;assert(!amd_fch_lpc_mmio_write(&d,0xfed80304,&control,4)); /* BIOSRAM absent. */
+    control=2;assert(!amd_fch_lpc_mmio_write(&d,0xfed80305,&control,2));
+    assert(!amd_fch_lpc_mmio_read(&d,0xfed80304,&value,3));
+    control=0;assert(amd_fch_lpc_mmio_write(&d,0xfed80304,&control,4));
+    value=99;assert(!amd_fch_lpc_mmio_read(&d,0xfed80304,&value,4) && value==99);
+    assert(!amd_fch_lpc_mmio_read(&d,0xfed803ec,&byte,1));
+    control=2;assert(!amd_fch_lpc_mmio_write(&d,0xfed80304,&control,4));
+    assert(!amd_fch_lpc_resume_ready(&d));
+    assert(amd_fch_lpc_out(&d,0xcd6,1,4) && amd_fch_lpc_out(&d,0xcd7,1,2));
+    assert(amd_fch_lpc_resume_ready(&d));
+    value=99;assert(amd_fch_lpc_mmio_read(&d,0xfed80306,&value,2) && !(value&0xffff));
     assert(amd_fch_lpc_out(&d,0xcd6,1,0xec));
     assert(amd_fch_lpc_in(&d,0xcd7,1,&value) && !value);
     assert(amd_fch_lpc_mmio_read(&d,0xfed803ec,&byte,1) && !byte);

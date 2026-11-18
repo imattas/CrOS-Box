@@ -29,6 +29,9 @@ int main(void) {
     assert(!bus.read(p,first,&value,4));
     value=first;assert(bus.write(p,config,&value,4));
     assert(bus.read(p,first+0x20,&value,2) && (value&0xffff)==1);
+    assert(bus.out(p,0xcd6,1,4) && bus.out(p,0xcd7,1,0));
+    assert(bus.read(p,first+0x20,&value,2) && (value&0xffff)==1);
+    assert(bus.out(p,0xcd7,1,2));
     uint32_t invalid[]={0x1000,0xfed80300,0xf912b000,0xffffffc0,first|1,first|4,first|8,first|16};
     for(unsigned i=0;i<sizeof invalid/sizeof *invalid;i++) {
         assert(!bus.write(p,config,&invalid[i],4));

@@ -40,11 +40,11 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"spi\":{\"bar\":\"%08x\",\"rom_range2\":\"%08x\",\"commands\":%llu,\"errors\":%llu,\"touched\":%s},\"rom_prefetch\":{\"control\":\"%08x\",\"host_reads\":%llu,\"usb_reads\":%llu},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"spi\":{\"bar\":\"%08x\",\"rom_range2\":\"%08x\",\"commands\":%llu,\"errors\":%llu,\"touched\":%s},\"acpi_mmio_decode\":\"%08x\",\"rom_prefetch\":{\"control\":\"%08x\",\"host_reads\":%llu,\"usb_reads\":%llu},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
            valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,
            p->lpc.pm_index,p->lpc.lpc_enable,p->lpc.decode,p->lpc.spi_bar,p->lpc.rom_range2,
            (unsigned long long)p->spi.commands,(unsigned long long)p->spi.errors,p->spi_touched?"true":"false",
-           p->lpc.prefetch,(unsigned long long)p->rom.backing_reads[0],(unsigned long long)p->rom.backing_reads[1],
+           p->lpc.acpi_mmio_decode,p->lpc.prefetch,(unsigned long long)p->rom.backing_reads[0],(unsigned long long)p->rom.backing_reads[1],
            pm->control,pm->status,pm->sleep_type);
 }
 static void trace_device(void *context,bool write,uint32_t address,const void *bytes,size_t size) {

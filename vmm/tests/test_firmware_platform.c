@@ -57,6 +57,19 @@ int main(void) {
     assert(bus.wrmsr(p,0x2ff,0x806));
     assert(!bus.read(p,0xfee00020,&apic_value,4)); /* UC required. */
     assert(bus.wrmsr(p,0x2ff,0x800));
+    /* PM04 gates FCH aliases and PM1, but not independent APIC/ECAM. */
+    assert(bus.out(p,0xcd6,1,4) && bus.out(p,0xcd7,1,0));
+    uint16_t control=0x55aa, attempted=1;
+    assert(!bus.read(p,0xfed80804,&control,2) && control==0x55aa);
+    assert(!bus.write(p,0xfed80804,&attempted,2) && !p->pm.control);
+    assert(!bus.read(p,0xfed803ec,&pmbyte,1));
+    assert(bus.read(p,0xfee00020,&apic_value,4) && apic_value==0);
+    assert(bus.wrmsr(p,0xc0010058,0xf8000019));
+    assert(bus.read(p,0xf80a3048,&decode,4) && decode==0);
+    assert(bus.wrmsr(p,0xc0010058,0));
+    assert(bus.out(p,0xcd7,1,2));
+    assert(bus.read(p,0xfed80804,&control,2) && control==0);
+    assert(bus.out(p,0xcd6,1,0xec));
     struct config_endpoint endpoint={.value=0x12345678};
     p->mmconf.context=&endpoint;p->mmconf.read=config_read;p->mmconf.write=config_write;
     uint32_t config=0;uint64_t msr=99;
@@ -94,6 +107,9 @@ int main(void) {
     p->cpu.r[0]=0x300;p->cpu.r[1]=0xc00110e0;p->cpu.r[2]=0;
     p->cpu.r[4]=0x9000;p->cpu.fp[2].significand=UINT64_C(0x123456789abcdef0);
     struct x86_fw_cpu saved=p->cpu;
+    assert(bus.out(p,0xcd6,1,4) && bus.out(p,0xcd7,1,0));
+    assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !p->resume.captured);
+    assert(bus.out(p,0xcd7,1,2) && bus.out(p,0xcd6,1,0xec));
     assert(bus.out(p,0xcd7,1,1));
     assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !p->resume.captured);
     assert(bus.out(p,0xcd7,1,0));

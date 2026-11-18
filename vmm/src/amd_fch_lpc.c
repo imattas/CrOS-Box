@@ -5,30 +5,53 @@ void amd_fch_lpc_init(struct amd_fch_lpc *d) {
     memset(d,0,sizeof *d);
     /* Explicit 16MiB board range, decode disabled. Not a reset-value claim. */
     d->rom_range2=UINT32_C(0xffffff00);
+    d->acpi_mmio_decode=2; /* Existing post-DRAM diagnostic MMIO entry. */
+}
+static bool pm04_span(unsigned index,unsigned size) {
+    return index>=4 && index<8 && (size==1 || size==2 || size==4) && !(index&(size-1)) && size<=8-index;
+}
+static bool pm_read(const struct amd_fch_lpc *d,unsigned index,unsigned size,uint32_t *value) {
+    if(!value)return false;
+    if(pm04_span(index,size)) {
+        uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
+        *value=(d->acpi_mmio_decode>>((index-4)*8))&mask;return true;
+    }
+    if(index!=0xec || size!=1)return false;
+    *value=d->lpc_enable;return true;
+}
+static bool pm_write(struct amd_fch_lpc *d,unsigned index,unsigned size,uint32_t value) {
+    if(pm04_span(index,size)) {
+        unsigned shift=(index-4)*8;uint32_t mask=size==4?UINT32_MAX:(1u<<(size*8))-1;
+        if(value&~mask)return false;
+        uint32_t next=(d->acpi_mmio_decode&~(mask<<shift))|(value<<shift);
+        if(next&~2u)return false; /* BIOSRAM and remaining bits unimplemented. */
+        d->acpi_mmio_decode=next;return true;
+    }
+    if(index!=0xec || size!=1 || (value&~1u))return false;
+    d->lpc_enable=(uint8_t)value;return true;
 }
 bool amd_fch_lpc_in(struct amd_fch_lpc *d,uint16_t port,unsigned width,uint32_t *value) {
-    if(!value || width!=1 || port!=0xcd7 || d->pm_index!=0xec)return false;
-    *value=d->lpc_enable;return true;
+    return width==1 && port==0xcd7 && pm_read(d,d->pm_index,1,value);
 }
 bool amd_fch_lpc_out(struct amd_fch_lpc *d,uint16_t port,unsigned width,uint32_t value) {
     if(width!=1 || value>255)return false;
     if(port==0xcd6){d->pm_index=(uint8_t)value;return true;}
-    if(port==0xcd7 && d->pm_index==0xec) {
-        /* Other bits need A20 input/AB routing behavior not yet represented. */
-        if(value&~1u)return false;
-        d->lpc_enable=(uint8_t)value;return true;
-    }
+    if(port==0xcd7)return pm_write(d,d->pm_index,1,value);
     if(port==0x80 && d->lpc_enable && (d->decode&PORT80_DECODE) && d->port80)
         return d->port80(d->context,(uint8_t)value);
     return false;
 }
 bool amd_fch_lpc_mmio_read(struct amd_fch_lpc *d,uint32_t address,void *bytes,size_t size) {
-    if(!bytes || size!=1 || address!=0xfed803ec)return false;
-    *(uint8_t *)bytes=d->lpc_enable;return true;
+    uint32_t value;
+    if(!bytes || size>4 || !(d->acpi_mmio_decode&2) || address<0xfed80300 || address>=0xfed80400 ||
+       !pm_read(d,address-0xfed80300,(unsigned)size,&value))return false;
+    for(size_t i=0;i<size;i++)((uint8_t *)bytes)[i]=(uint8_t)(value>>(8*i));
+    return true;
 }
 bool amd_fch_lpc_mmio_write(struct amd_fch_lpc *d,uint32_t address,const void *bytes,size_t size) {
-    if(!bytes || size!=1 || address!=0xfed803ec || (*(const uint8_t *)bytes&~1u))return false;
-    d->lpc_enable=*(const uint8_t *)bytes;return true;
+    if(!bytes || size>4 || !(d->acpi_mmio_decode&2) || address<0xfed80300 || address>=0xfed80400)return false;
+    uint32_t value=0;for(size_t i=0;i<size;i++)value|=(uint32_t)((const uint8_t *)bytes)[i]<<(8*i);
+    return pm_write(d,address-0xfed80300,(unsigned)size,value);
 }
 static bool valid(unsigned bus,unsigned dev,unsigned fn,unsigned offset,unsigned size) {
     return !bus && dev==0x14 && fn==3 && (size==1 || size==2 || size==4) &&
@@ -74,5 +97,5 @@ bool amd_fch_lpc_config_write(void *ctx,unsigned bus,unsigned dev,unsigned fn,un
     return true;
 }
 bool amd_fch_lpc_resume_ready(const struct amd_fch_lpc *d) {
-    return !d->lpc_enable && !d->decode && !d->spi_bar && !d->prefetch && d->rom_range2==UINT32_C(0xffffff00);
+    return !d->lpc_enable && !d->decode && !d->spi_bar && !d->prefetch && d->acpi_mmio_decode==2 && d->rom_range2==UINT32_C(0xffffff00);
 }
