@@ -11,11 +11,11 @@ WHP, QEMU, a Linux runtime, patched guest instructions, or a replacement bootblo
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
 python vmm/tools/extract_picasso_bootblock.py
-vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin
+vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
-the same diagnostic x86 entry used by the WHP loader, and executes 869 steps
+the same diagnostic x86 entry used by the WHP loader, and executes 894 steps
 (including individual repeated-store iterations).
 It emits POST `01`, `10`, `A0`, and `A2`, loads the original GDT at `0x02030058`, sets CR0.PE,
 and takes the original far jump into the flat 32-bit code segment. Its checkpoint
@@ -49,8 +49,9 @@ definition `0xc0010064` as `0x8000000000000828`, calculates and stores 1000 MHz,
 then reads APIC base `0x1b` as `0xfee00100` and tests its bootstrap-core bit.
 It executes LFENCE/RDTSC and carry/borrow arithmetic, enables the LPC controller
 through indexed PM register EC, and clears the LPC decode registers through
-MMCONF. It then stops at `0x0203512f`, bytes `8b 81 a0`, reading the unmodeled
-SPI base register at PCI 00:14.3 offset A0 (`0xf80a30a0`).
+MMCONF. It sets SPI MMIO base FEC10000 and enables chip select 0. It then stops
+at `0x020350f3`, bytes `8b 82 b8`, reading the unmodeled host/USB prefetch
+control at PCI 00:14.3 offset B8 (`0xf80a30b8`).
 The pinned [PCI configuration setup](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/common/block/pci/amd_pci_mmconf.c)
 writes `MMIO_CONF_BASE` to enable PCI configuration-space mapping.
 The requested value selects base `0xf8000000`, bus-range encoding 6 (64 buses),
@@ -133,14 +134,14 @@ emits POST B0, refreshes its timestamp, clears BSS, and rebuilds the stack befor
 calling the bootblock C entry. The regression now executes these original bytes:
 
 ```powershell
-vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin --test-s3-wake
+vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin --test-s3-wake
 ```
 
 After the original capture write succeeds, this explicit test requests S3
 through PM1 and delivers a host wake event. It does not patch instructions or
 skip the capture. The original resume entry emits B0/A0/A2, reads PM1 S3,
 skips the repeated capture, enables MMIO configuration, and reaches the same
-SPI base-register stop after 1,375 total steps (cold prefix plus resumed execution). The log is
+SPI prefetch-control stop after 1,400 total steps (cold prefix plus resumed execution). The log is
 `logs/firmware-s3-entry.log`. This host-triggered contract test is not a
 ChromeOS-initiated suspend cycle, complete firmware resume, or OS return.
 
@@ -352,8 +353,9 @@ WB writes dirty cached lines; reads observe those writes before backing RAM does
 Eviction and WBINVD write dirty lines to RAM; WBINVD then invalidates all lines.
 INVD discards lines without writeback. CR0.CD hits write back and invalidate before
 accessing RAM, with no new allocation. These maintenance rules follow AMD APM
-volume 2 section 7.6.2–3. UC accesses also bypass allocation. WC, WT, WP, undefined
-type overlaps, and paging stop explicitly instead of using WB accidentally.
+volume 2 section 7.6.2–3. UC accesses also bypass allocation. RAM accesses with
+WC, WT, WP, undefined type overlaps, or paging stop explicitly instead of using
+WB accidentally. The separate immutable ROM path supports UC/WP as described below.
 
 All requested bytes, potential line fills, and dirty writeback destinations are
 validated before an access changes cache or RAM state. A dirty line whose write
@@ -459,6 +461,18 @@ This diagnostic post-DRAM entry selects LPC disabled, represented decode/range r
 
 The MMCONF endpoint is PCI 00:14.3. Register 48 bit21 routes port80 only when PMxEC bit0 also enables the controller and an endpoint is attached. Both bits therefore affect actual transaction delivery. Registers 44, 4C, 60 and 90 represent disabled decodes/ranges and currently accept only zero; nonzero configuration, unsupported activation bits, unknown PCI registers and unsupported widths reject. Read/write subword lanes share the same decode word. There is no invented full PCI identity, generic zero-filled configuration space, LPC bus timing, DMA, A20 input or AB-bypass model.
 
-The unmodified firmware enables LPC, then clears offsets 44, 48, 4C, 60 and 90 as observed in both cold and host-triggered resume traces. It next reads SPI base A0, which rejects until SPI/flash routing is attached. The original firmware has not yet enabled port80 decode; delivery gating is covered by device tests, not claimed from this firmware trace.
+The unmodified firmware enables LPC, then clears offsets 44, 48, 4C, 60 and 90 as observed in both cold and host-triggered resume traces. It next programs SPI base A0 and enables chip select 0; the next unsupported access is prefetch control B8. The original firmware has not yet enabled port80 decode; delivery gating is covered by device tests, not claimed from this firmware trace.
 
 The existing S3 test remains an early CPU snapshot contract: capture/sleep/wake reject while controller or decode state is active. The PM index latch is captured and restored. Full chipset suspend/retention is not implemented. The WHP adapter has not yet been migrated to this module; its narrower flash-probe behavior remains separate and is still regression-tested.
+
+## SPI mapping and immutable ROM
+
+The diagnostic runner now requires explicit bootblock and AP-flash paths. Both original artifact hashes are checked before cold/resume tests and their bytes remain unchanged afterward. Flash must be exactly 16 MiB; missing/invalid input is an error. Attachment supplies the same `amd_spi` and `spi_nor` modules used by the Windows backend, with no persistence callback, asserted write protection and status1=9C. This is a declared read-only virtual flash profile, not captured physical flash status.
+
+D14F3xA0 base bits31:6 relocate the 256-byte SPI MMIO window; base zero leaves it unmapped. Every accepted base change affects real routing. Mapping collisions with RAM, FCH, APIC, ECAM or the 4 GiB boundary reject atomically, including attempts to move other devices over SPI. Bit1 represents chip select 0 ROM enable. Alternate chip select, abort and TPM routing controls remain unsupported. With CS0 enabled, this profile reserves the entire top 16 MiB against other device windows, even while range2 decode is disabled; this is a conservative supported-profile restriction.
+
+ROM access additionally requires D14F3x48 bit4 and range2 at x6C/x6E, matching the pinned `lpc_enable_rom` implementation. The explicit diagnostic range starts FF00 and ends FFFF in 64 KiB units, with decode initially off; it is not a silicon reset claim. The supported range stays within FF000000..FFFFFFFF and indexes the original AP bytes at their physical offset. Partial range writes change accessibility; invalid or unsupported ranges reject. Low legacy-ROM mirroring remains absent.
+
+The immutable ROM read path accepts UC or WP memory types, honors decode/range bounds and rejects paging, DRAM routing, cached aliases and writes. WP reads do not allocate modeled cache lines: with immutable backing they return identical data, but cache occupancy, prefetch and timing are not reproduced. Mutable flash would require a separate cache-coherence design before being enabled here. SPI command reads return actual backing bytes; attempted program/erase operations report controller errors and cannot modify the original image.
+
+Tests verify real SPI transactions across relocation, readonly erase failure, ROM range gates, UC/WP reads and instruction fetch, and collision checks. The original bootblock has only configured SPI so far: its stop state records zero SPI commands and no guest ROM fetch is claimed. It stops at prefetch control B8, whose host/USB behavior remains unmodeled. S3 capture/sleep/wake reject changed SPI state and noninitial ROM configuration; no full device suspend support is claimed.

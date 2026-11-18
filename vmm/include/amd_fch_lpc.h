@@ -3,11 +3,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
+#define AMD_FCH_SPI_BASE_MASK UINT32_C(0xffffffc0)
 /* Partial Picasso LPC control, from pinned coreboot e6103af7ae. Explicit
  * diagnostic entry values, not physical reset or PSP initialization. */
 struct amd_fch_lpc {
     uint8_t pm_index,lpc_enable;
     uint32_t decode;
+    uint32_t spi_bar;
+    uint32_t rom_range2; /* D14F3x6C start/end in 64KiB units. */
+    void *spi_context;
+    /* Validate mapping atomically. Presence means an attached SPI controller. */
+    bool (*configure_spi)(void *,uint32_t);
     void *context;
     /* Rejected endpoint writes must leave endpoint state unchanged. */
     bool (*port80)(void *,uint8_t);

@@ -4,17 +4,39 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 
 class FirmwareCpu(unittest.TestCase):
+    def flash_input(self):
+        path=ROOT/'images/gumboz-stock-ap.bin'
+        before=path.read_bytes()
+        self.assertEqual(hashlib.sha256(before).hexdigest(),
+                         '84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec')
+        return path,before
+
+    def test_invalid_flash_inputs(self):
+        exe=str(ROOT/'vmm/build/firmware-cpu.exe')
+        boot=str(ROOT/'images/gumboz-stock-bootblock.bin')
+        self.assertEqual(subprocess.run([exe,boot],capture_output=True,timeout=10).returncode,1)
+        with tempfile.TemporaryDirectory(prefix='cros-box-flash-input-') as directory:
+            path=pathlib.Path(directory)/'invalid.bin'
+            for size in (0,16777217):
+                with path.open('wb') as f: f.truncate(size)
+                p=subprocess.run([exe,boot,str(path)],capture_output=True,timeout=10)
+                self.assertEqual(p.returncode,1)
+                self.assertIn(b'AP flash must be exactly 16777216 bytes',p.stderr)
+                self.assertNotIn(b'FIRMWARE_STATE',p.stdout)
+
     def test_original_s3_resume_entry(self):
         path=ROOT/'images/gumboz-stock-bootblock.bin'
         before=path.read_bytes()
+        flash,flash_before=self.flash_input()
         self.assertEqual(hashlib.sha256(before).hexdigest(),
                          '39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369')
-        p=subprocess.run([str(ROOT/'vmm/build/firmware-cpu.exe'),str(path),'--test-s3-wake'],
+        p=subprocess.run([str(ROOT/'vmm/build/firmware-cpu.exe'),str(path),str(flash),'--test-s3-wake'],
                          capture_output=True,timeout=10)
         (ROOT/'logs/firmware-s3-entry.log').write_bytes(p.stdout+p.stderr)
         self.assertEqual(p.returncode,2,p.stderr)
@@ -34,8 +56,8 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'Platform IN port=0cd7 width=1 value=00000000',p.stdout)
         for offset in (0x44,0x48,0x4c,0x60,0x90):
             self.assertIn(f'PCI config write address={0xf80a3000+offset:08x} size=4 value=00000000'.encode(),p.stdout)
-        self.assertIn(b'Memory read rejected address=f80a30a0 size=4',p.stdout)
-        self.assertIn(b'Stopped result=2 after 1375 steps IP=0203512f',p.stdout)
+        self.assertIn(b'Memory read rejected address=f80a30b8 size=4',p.stdout)
+        self.assertIn(b'Stopped result=2 after 1400 steps IP=020350f3',p.stdout)
         state=json.loads(next(line.removeprefix(b'FIRMWARE_STATE ') for line in p.stdout.splitlines()
                               if line.startswith(b'FIRMWARE_STATE ')))
         self.assertEqual(state['pm1'],{'control':'0c00','status':'8000','sleep_type':0})
@@ -43,16 +65,21 @@ class FirmwareCpu(unittest.TestCase):
         self.assertEqual(state['tsc_hz'],1000000000)
         self.assertEqual(state['apic_bar'],'00000000fee00100')
         self.assertEqual(state['lpc'],{'pm_index':236,'enabled':1,'decode':'00000000'})
+        self.assertEqual(state['spi'],{'bar':'fec10002','rom_range2':'ffffff00','commands':0,'errors':0,'touched':False})
+        self.assertIn(b'PCI config write address=f80a30a0 size=4 value=fec10000',p.stdout)
+        self.assertIn(b'PCI config write address=f80a30a0 size=4 value=fec10002',p.stdout)
         self.assertEqual(path.read_bytes(),before)
+        self.assertEqual(flash.read_bytes(),flash_before)
 
     def test_original_reset_reaches_protected_mode(self):
         subprocess.run([sys.executable,str(ROOT/'vmm/tools/extract_picasso_bootblock.py')],
                        check=True,capture_output=True,timeout=10)
         path=ROOT/'images/gumboz-stock-bootblock.bin'
         before=path.read_bytes()
+        flash,flash_before=self.flash_input()
         self.assertEqual(hashlib.sha256(before).hexdigest(),
                          '39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369')
-        p=subprocess.run([str(ROOT/'vmm/build/firmware-cpu.exe'),str(path)],
+        p=subprocess.run([str(ROOT/'vmm/build/firmware-cpu.exe'),str(path),str(flash)],
                          capture_output=True,timeout=10)
         (ROOT/'logs/firmware-cpu.log').write_bytes(p.stdout+p.stderr)
         self.assertEqual(p.returncode,2,p.stderr)
@@ -90,24 +117,27 @@ class FirmwareCpu(unittest.TestCase):
         self.assertIn(b'Platform IN port=0cd7 width=1 value=00000000',p.stdout)
         for offset in (0x44,0x48,0x4c,0x60,0x90):
             self.assertIn(f'PCI config write address={0xf80a3000+offset:08x} size=4 value=00000000'.encode(),p.stdout)
-        self.assertIn(b'Memory read rejected address=f80a30a0 size=4',p.stdout)
-        self.assertIn(b'Stopped result=2 after 869 steps IP=0203512f',p.stdout)
-        self.assertIn(b'bytes=8b81a0',p.stdout)
+        self.assertIn(b'Memory read rejected address=f80a30b8 size=4',p.stdout)
+        self.assertIn(b'Stopped result=2 after 894 steps IP=020350f3',p.stdout)
+        self.assertIn(b'bytes=8b82b8',p.stdout)
         states=[line.removeprefix(b'FIRMWARE_STATE ') for line in p.stdout.splitlines()
                 if line.startswith(b'FIRMWARE_STATE ')]
         self.assertEqual(len(states),1)
         state=json.loads(states[0])
         self.assertEqual(state['schema'],1)
-        self.assertEqual(state['completed_steps'],869)
+        self.assertEqual(state['completed_steps'],894)
         self.assertEqual(state['result'],2)
         self.assertFalse(state['replayable'])
-        self.assertEqual(state['cpu']['ip'],'0203512f')
+        self.assertEqual(state['cpu']['ip'],'020350f3')
         self.assertEqual(state['cpu']['gpr']['ecx'],'f8000000')
         self.assertEqual(state['tsc_hz'],1000000000)
         self.assertEqual(state['apic_bar'],'00000000fee00100')
         self.assertEqual(state['lpc'],{'pm_index':236,'enabled':1,'decode':'00000000'})
+        self.assertEqual(state['spi'],{'bar':'fec10002','rom_range2':'ffffff00','commands':0,'errors':0,'touched':False})
+        self.assertIn(b'PCI config write address=f80a30a0 size=4 value=fec10000',p.stdout)
+        self.assertIn(b'PCI config write address=f80a30a0 size=4 value=fec10002',p.stdout)
         self.assertEqual(state['mmio_conf_base'],'00000000f8000019')
-        self.assertEqual(state['cpu']['gpr']['edx'],'00000000')
+        self.assertEqual(state['cpu']['gpr']['edx'],'f8000000')
         self.assertEqual(state['cpu']['cr0'],'00000011')
         self.assertEqual(state['memory']['top_mem'],'0000000020000000')
         self.assertEqual(state['memory']['syscfg'],'00000000007c0000')
@@ -118,8 +148,9 @@ class FirmwareCpu(unittest.TestCase):
         self.assertEqual(len(state['cpu']['fp']),8)
         self.assertGreater(state['memory']['cache_valid_lines'],0)
         self.assertGreater(state['memory']['cache_dirty_lines'],0)
-        report={'bootblock_sha256':hashlib.sha256(before).hexdigest(),'stop':state}
+        report={'bootblock_sha256':hashlib.sha256(before).hexdigest(),'ap_flash_sha256':hashlib.sha256(flash_before).hexdigest(),'stop':state}
         (ROOT/'logs/firmware-stop-state.json').write_text(json.dumps(report,indent=2)+'\n')
         self.assertEqual(path.read_bytes(),before)
+        self.assertEqual(flash.read_bytes(),flash_before)
 
 if __name__=='__main__': unittest.main()

@@ -5,6 +5,8 @@
 #include "amd_mmconf.h"
 #include "amd_lapic.h"
 #include "amd_fch_lpc.h"
+#include "amd_spi.h"
+#include "spi_nor.h"
 /* Single CPU diagnostic platform. Internal S3 save storage models the state
  * represented by this interpreter, not AMD's physical CC6 save-area layout.
  * Objects must not move after initialization (callbacks/bindings point here).
@@ -17,6 +19,9 @@ struct firmware_platform {
     struct amd_mmconf mmconf;
     struct amd_lapic lapic;
     struct amd_fch_lpc lpc;
+    struct amd_spi spi;
+    struct spi_nor nor;
+    bool spi_touched;
     uint8_t saved_pm_index;
     uint64_t saved_mmconf;
     uint64_t saved_apic_bar;
@@ -24,6 +29,9 @@ struct firmware_platform {
 };
 /* Constructor for a fresh diagnostic instance, not a platform reset API. */
 bool firmware_platform_init(struct firmware_platform *,uint8_t *,size_t,uint32_t);
+/* Attach once before CPU capture. Caller retains immutable 16MiB backing.
+ * No persistent writes; ROM requires SPI CS0, LPC range2 decode and its bounds. */
+bool firmware_platform_attach_flash(struct firmware_platform *,uint8_t *,size_t);
 struct x86_fw_bus firmware_platform_bus(struct firmware_platform *);
 bool firmware_platform_rdmsr(void *,uint32_t,uint64_t *);
 bool firmware_platform_wrmsr(void *,uint32_t,uint64_t);

@@ -40,9 +40,11 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"spi\":{\"bar\":\"%08x\",\"rom_range2\":\"%08x\",\"commands\":%llu,\"errors\":%llu,\"touched\":%s},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
            valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,
-           p->lpc.pm_index,p->lpc.lpc_enable,p->lpc.decode,pm->control,pm->status,pm->sleep_type);
+           p->lpc.pm_index,p->lpc.lpc_enable,p->lpc.decode,p->lpc.spi_bar,p->lpc.rom_range2,
+           (unsigned long long)p->spi.commands,(unsigned long long)p->spi.errors,p->spi_touched?"true":"false",
+           pm->control,pm->status,pm->sleep_type);
 }
 static void trace_config(void *context,bool write,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
@@ -131,9 +133,18 @@ static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
 static bool lpc_post(void *context,uint8_t value) {
     (void)context;printf("LPC routed POST %02x\n",value);return true;
 }
+static uint8_t *load_flash(const char *path) {
+    FILE *file=fopen(path,"rb");if(!file){perror(path);return NULL;}
+    uint8_t *flash=malloc(SPI_NOR_SIZE);if(!flash){fclose(file);return NULL;}
+    size_t got=fread(flash,1,SPI_NOR_SIZE,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
+    if(got!=SPI_NOR_SIZE || extra!=EOF || bad) {
+        fprintf(stderr,"AP flash must be exactly 16777216 bytes\n");free(flash);return NULL;
+    }
+    return flash;
+}
 int main(int argc,char **argv) {
-    bool test_s3=argc==3 && !strcmp(argv[2],"--test-s3-wake"),woke=false;
-    if(argc!=2 && !test_s3){fprintf(stderr,"Usage: firmware-cpu BOOTBLOCK [--test-s3-wake]\n");return 1;}
+    bool test_s3=argc==4 && !strcmp(argv[3],"--test-s3-wake"),woke=false;
+    if(argc!=3 && !test_s3){fprintf(stderr,"Usage: firmware-cpu BOOTBLOCK AP_FLASH [--test-s3-wake]\n");return 1;}
     LARGE_INTEGER frequency,start;
     uint64_t zero_ticks;
     if(!QueryPerformanceFrequency(&frequency) || frequency.QuadPart<=0 ||
@@ -144,8 +155,10 @@ int main(int argc,char **argv) {
     FILE *file=fopen(argv[1],"rb");if(!file){perror(argv[1]);free(ram);return 1;}
     size_t got=fread(ram+0x2030000,1,65536,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(got!=65536 || extra!=EOF || bad){fprintf(stderr,"Bootblock must be exactly 65536 bytes\n");free(ram);return 1;}
+    uint8_t *flash=load_flash(argv[2]);if(!flash){free(ram);return 1;}
     struct firmware_platform platform;
-    if(!firmware_platform_init(&platform,ram,RAM_SIZE,0x2030000)){free(ram);return 1;}
+    if(!firmware_platform_init(&platform,ram,RAM_SIZE,0x2030000) ||
+       !firmware_platform_attach_flash(&platform,flash,SPI_NOR_SIZE)){free(flash);free(ram);return 1;}
     platform.lpc.port80=lpc_post;
     struct x86_fw_cpu *s=&platform.cpu;
     struct firmware_memory *memory=&platform.memory;
@@ -157,6 +170,7 @@ int main(int argc,char **argv) {
     puts("Diagnostic fixed P0 timing profile: FID=40 DID=8; no physical voltage/current or dynamic P-state model");
     puts("Diagnostic AMD APIC entry: base=fee00000, BSP=1, ID=0, hardware disabled; interrupt delivery absent");
     puts("Diagnostic LPC entry: controller/decodes disabled, PM MMIO alias enabled; not physical reset state");
+    printf("Read-only AP flash: %s; 16777216 bytes; initial SPI base zero and ROM decode disabled\n",argv[2]);
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
     puts("Diagnostic PM1 cold S0 entry: control=0000 status=0000; modeled CPU S3 lifecycle only");
     puts("S3 save storage is internal modeled state, not a physical AMD CC6 layout; no warm reset");
@@ -173,16 +187,16 @@ int main(int argc,char **argv) {
             printf("CS=%04x base=%08x limit=%08x db=%u CR0=%08x GDTR=%08x:%04x\n",
                 s->seg[X86_CS].selector,s->seg[X86_CS].base,s->seg[X86_CS].limit,s->seg[X86_CS].db,
                 s->cr0,s->gdt_base,s->gdt_limit);
-            free(ram);return 2;
+            free(flash);free(ram);return 2;
         }
         if(test_s3 && platform.resume.captured && !woke) {
             const uint8_t request[]={0x00,0x2c}; /* SLP_EN | S3. */
             if(!bus.write(&platform,0xfed80804,request,sizeof request) || !platform.paused ||
                !firmware_platform_wake(&platform)) {
-                fprintf(stderr,"Host-triggered S3 test failed\n");free(ram);return 1;
+                fprintf(stderr,"Host-triggered S3 test failed\n");free(flash);free(ram);return 1;
             }
             printf("Host-triggered S3 test wake: restored IP=%08x\n",s->ip);woke=true;
         }
     }
-    fprintf(stderr,"Instruction budget exhausted\n");free(ram);return 3;
+    fprintf(stderr,"Instruction budget exhausted\n");free(flash);free(ram);return 3;
 }

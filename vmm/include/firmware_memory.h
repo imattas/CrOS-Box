@@ -2,7 +2,8 @@
 #define CROS_BOX_FIRMWARE_MEMORY_H
 #include "amd_mtrr.h"
 #include <stddef.h>
-/* Single CPU, low DRAM only, empty TOM2 window, no enabled IORRs. No MMIO fallback to RAM. */
+/* Single CPU, low DRAM, optional immutable board ROM, empty TOM2, no IORRs.
+ * No MMIO fallback to RAM. */
 struct firmware_cache_line { uint32_t base; bool valid,dirty; uint8_t bytes[64]; };
 struct firmware_memory {
     struct amd_mtrr mtrr; uint8_t *ram; size_t size; uint64_t top_mem;
@@ -12,6 +13,10 @@ struct firmware_memory {
     void *mmio_context;
     bool (*mmio_read)(void *,uint32_t,void *,size_t);
     bool (*mmio_write)(void *,uint32_t,const void *,size_t);
+    /* Immutable board ROM at FF000000..FFFFFFFF, UC/WP read-only path.
+     * No ROM cache allocation or device-side writes are represented. */
+    bool (*rom_read)(void *,uint32_t,void *,size_t);
+    bool (*rom_enabled)(void *);
     struct firmware_cache_line cache[64][8];
     unsigned victim[64]; /* Deterministic round-robin; not physical replacement timing. */
 };

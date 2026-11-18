@@ -112,6 +112,18 @@ static bool mmio_transfer(struct firmware_memory *m,uint32_t address,size_t size
 }
 bool firmware_memory_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_memory *m=context;
+    if(m->rom_read && m->rom_enabled && m->rom_enabled(m->mmio_context) && address>=UINT32_C(0xff000000)) {
+        if(!bytes || !size || size-1>UINT32_MAX-address || !dirty_writable(m) ||
+           (m->cr0 && (*m->cr0&0x80000000u)))return false;
+        for(size_t i=0;i<size;i++) {
+            uint32_t a=address+(uint32_t)i;unsigned type=0;
+            if(amd_mtrr_destination(&m->mtrr,m->mtrr.def_type,m->top_mem,a)&(AMD_DRAM_READ|AMD_ROUTE_OUTSIDE))return false;
+            if(m->cr0 && !(*m->cr0&0x40000000u) &&
+               (!amd_mtrr_type(&m->mtrr,a,&type) || (type!=0 && type!=5)))return false;
+            if(cached(m,a))return false;
+        }
+        return m->rom_read(m->mmio_context,address,bytes,size);
+    }
     if(m->mmio_read && mmio_transfer(m,address,size,AMD_DRAM_READ))
         return m->mmio_read(m->mmio_context,address,bytes,size);
     if(!prepare(m,address,size,AMD_DRAM_READ))return false;

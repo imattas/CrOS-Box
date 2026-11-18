@@ -2,8 +2,37 @@
 #include "amd_pstate.h"
 #include <string.h>
 
+static bool spi_contains(const struct firmware_platform *p,uint32_t address) {
+    uint32_t base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
+    return p->nor.bytes && base && address>=base && address-base<256;
+}
+static bool spi_overlaps(const struct firmware_platform *p,uint64_t base,uint64_t size) {
+    uint32_t spi_base=p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK;
+    return p->nor.bytes && ((spi_base && base<(uint64_t)spi_base+256 && base+size>spi_base) ||
+        ((p->lpc.spi_bar&2) && base+size>UINT64_C(0xff000000)));
+}
+static bool configure_spi(void *context,uint32_t value) {
+    struct firmware_platform *p=context;uint64_t config_base,config_size;
+    if(p->paused || !p->nor.bytes)return false;
+    uint32_t base=value&AMD_FCH_SPI_BASE_MASK;
+    if((value&2) && (p->memory.size>UINT64_C(0xff000000) || (base && (uint64_t)base+256>UINT64_C(0xff000000)) ||
+       ((p->lapic.bar&0x800) && (p->lapic.bar&AMD_APIC_BASE_MASK)+4096>UINT64_C(0xff000000)) ||
+       (amd_mmconf_window(&p->mmconf,&config_base,&config_size) && config_base+config_size>UINT64_C(0xff000000))))return false;
+    if(!base)return true;
+    uint64_t end=(uint64_t)base+256;
+    return base>=p->memory.size && end<=UINT64_C(0x100000000) &&
+        !(base<UINT64_C(0xfed90000) && end>UINT64_C(0xfed80000)) &&
+        !((p->lapic.bar&0x800) && base<(p->lapic.bar&AMD_APIC_BASE_MASK)+4096 && end>(p->lapic.bar&AMD_APIC_BASE_MASK)) &&
+        !(amd_mmconf_window(&p->mmconf,&config_base,&config_size) && base<config_base+config_size && end>config_base);
+}
 static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(spi_contains(p,address)) {
+        uint64_t value;
+        if(!bytes || size>8 || !amd_spi_read(&p->spi,address-(p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK),(unsigned)size,&value))return false;
+        for(size_t i=0;i<size;i++)((uint8_t *)bytes)[i]=(uint8_t)(value>>(8*i));
+        return true;
+    }
     if(address>=0xfed80300 && address<0xfed80400)return amd_fch_lpc_mmio_read(&p->lpc,address,bytes,size);
     if(amd_lapic_contains(&p->lapic,address))return amd_lapic_read(&p->lapic,address,bytes,size);
     if(amd_mmconf_contains(&p->mmconf,address))return amd_mmconf_read(&p->mmconf,address,bytes,size);
@@ -11,16 +40,34 @@ static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
 }
 static bool mmio_write(void *context,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(spi_contains(p,address)) {
+        if(!bytes || size>8)return false;
+        uint64_t value=0;for(size_t i=0;i<size;i++)value|=(uint64_t)((const uint8_t *)bytes)[i]<<(8*i);
+        if(!amd_spi_write(&p->spi,address-(p->lpc.spi_bar&AMD_FCH_SPI_BASE_MASK),(unsigned)size,value))return false;
+        p->spi_touched=true;return true;
+    }
     if(address>=0xfed80300 && address<0xfed80400)return amd_fch_lpc_mmio_write(&p->lpc,address,bytes,size);
     if(amd_lapic_contains(&p->lapic,address))return amd_lapic_write(&p->lapic,address,bytes,size);
     if(amd_mmconf_contains(&p->mmconf,address))return amd_mmconf_write(&p->mmconf,address,bytes,size);
     return amd_pm_write(&p->pm,address,bytes,size);
 }
+static bool rom_read(void *context,uint32_t address,void *bytes,size_t size) {
+    struct firmware_platform *p=context;
+    if(p->paused || !p->nor.bytes || !(p->lpc.spi_bar&2) || !(p->lpc.decode&0x10) || !bytes || address<UINT32_C(0xff000000) ||
+       !size || size>UINT64_C(0x100000000)-address)return false;
+    uint64_t start=(uint64_t)(p->lpc.rom_range2&0xffff)<<16;
+    uint64_t end=((uint64_t)(p->lpc.rom_range2>>16)+1)<<16;
+    if(address<start || address>=end || size>end-address)return false;
+    memcpy(bytes,p->nor.bytes+(address-UINT32_C(0xff000000)),size);return true;
+}
+static bool rom_enabled(void *context) {
+    struct firmware_platform *p=context;return p->nor.bytes && (p->lpc.spi_bar&2) && (p->lpc.decode&0x10);
+}
 
 static bool sleep_request(void *context,unsigned type) {
     struct firmware_platform *p=context;
     if(type!=3 || p->paused || !amd_lapic_resume_ready(&p->lapic) ||
-       !amd_fch_lpc_resume_ready(&p->lpc) || !firmware_resume_suspend(&p->resume))return false;
+       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched || !firmware_resume_suspend(&p->resume))return false;
     p->paused=true;return true;
 }
 bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size,uint32_t base) {
@@ -35,6 +82,15 @@ bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size
     p->mmconf.context=&p->lpc;p->mmconf.read=amd_fch_lpc_config_read;p->mmconf.write=amd_fch_lpc_config_write;
     p->pm.context=p;p->pm.sleep_request=sleep_request;
     p->memory.mmio_context=p;p->memory.mmio_read=mmio_read;p->memory.mmio_write=mmio_write;
+    return true;
+}
+bool firmware_platform_attach_flash(struct firmware_platform *p,uint8_t *flash,size_t size) {
+    if(!p || !flash || size!=SPI_NOR_SIZE || p->nor.bytes || p->paused || p->resume.captured)return false;
+    spi_nor_init(&p->nor,flash,NULL,NULL);p->nor.status1=0x9c;p->nor.wp_asserted=true;
+    amd_spi_init(&p->spi,spi_nor_transfer,&p->nor);
+    p->lpc.spi_context=p;p->lpc.configure_spi=configure_spi;
+    p->memory.rom_read=rom_read;
+    p->memory.rom_enabled=rom_enabled;
     return true;
 }
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
@@ -81,7 +137,7 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
         if(!amd_lapic_configure(&candidate,value))return false;
         uint64_t base=value&AMD_APIC_BASE_MASK;
         if((value&0x800) && (base<p->memory.size || base+4096>UINT64_C(0x100000000) ||
-           (base<UINT64_C(0xfed90000) && base+4096>UINT64_C(0xfed80000)) ||
+           (base<UINT64_C(0xfed90000) && base+4096>UINT64_C(0xfed80000)) || spi_overlaps(p,base,4096) ||
            (amd_mmconf_window(&p->mmconf,&config_base,&config_size) &&
             base<config_base+config_size && base+4096>config_base)))return false;
         p->lapic=candidate;return true;
@@ -94,7 +150,7 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
          * supported-profile restriction, not a claimed silicon fault rule. */
         if(amd_mmconf_window(&candidate,&base,&size) &&
            (base<p->memory.size || base+size>UINT64_C(0x100000000) ||
-            (base<UINT64_C(0xfed90000) && base+size>UINT64_C(0xfed80000)) ||
+            (base<UINT64_C(0xfed90000) && base+size>UINT64_C(0xfed80000)) || spi_overlaps(p,base,size) ||
             ((p->lapic.bar&0x800) && base<(p->lapic.bar&AMD_APIC_BASE_MASK)+4096 &&
              base+size>(p->lapic.bar&AMD_APIC_BASE_MASK))))return false;
         p->mmconf=candidate;return true;
@@ -104,7 +160,7 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
      * writes reject; the interpreter still cannot deliver the hardware fault.
      * Capture precedes WRMSR's IP commit, but replaces the saved IP with entry. */
     if(index==0xc00110e0) {
-        if(!amd_lapic_resume_ready(&p->lapic) || !amd_fch_lpc_resume_ready(&p->lpc))return false;
+        if(!amd_lapic_resume_ready(&p->lapic) || !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched)return false;
         if(!firmware_resume_capture(&p->resume,&p->cpu,&p->memory,value))return false;
         p->saved_mmconf=p->mmconf.value;p->saved_apic_bar=p->lapic.bar;p->saved_pm_index=p->lpc.pm_index;return true;
     }
@@ -121,7 +177,7 @@ enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const stru
 }
 bool firmware_platform_wake(struct firmware_platform *p) {
     if(!p->paused || p->pm.sleep_type!=3 || !p->resume.suspended || !amd_lapic_resume_ready(&p->lapic) ||
-       !amd_fch_lpc_resume_ready(&p->lpc))return false;
+       !amd_fch_lpc_resume_ready(&p->lpc) || p->spi_touched)return false;
     if(!firmware_resume_restore(&p->resume))return false;
     p->mmconf.value=p->saved_mmconf;
     p->lapic.bar=p->saved_apic_bar;
