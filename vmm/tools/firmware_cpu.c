@@ -40,12 +40,20 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
     for(unsigned i=0;i<AMD_FIXED_BANKS;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.fixed[i]);
     printf("],\"variable\":[");
     for(unsigned i=0;i<16;i++)printf("%s\"%016llx\"",i?",":"",(unsigned long long)m->mtrr.variable[i]);
-    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
-           valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,pm->control,pm->status,pm->sleep_type);
+    printf("],\"cache_valid_lines\":%u,\"cache_dirty_lines\":%u},\"mmio_conf_base\":\"%016llx\",\"apic_bar\":\"%016llx\",\"lpc\":{\"pm_index\":%u,\"enabled\":%u,\"decode\":\"%08x\"},\"pm1\":{\"control\":\"%04x\",\"status\":\"%04x\",\"sleep_type\":%u}}\n",
+           valid,dirty,(unsigned long long)p->mmconf.value,(unsigned long long)p->lapic.bar,
+           p->lpc.pm_index,p->lpc.lpc_enable,p->lpc.decode,pm->control,pm->status,pm->sleep_type);
+}
+static void trace_config(void *context,bool write,uint32_t address,const void *bytes,size_t size) {
+    struct firmware_platform *p=context;
+    if(size>4 || !amd_mmconf_contains(&p->mmconf,address))return;
+    uint32_t value=0;for(size_t i=0;i<size;i++)value|=(uint32_t)((const uint8_t *)bytes)[i]<<(i*8);
+    printf("PCI config %s address=%08x size=%zu value=%08x\n",write?"write":"read",address,size,value);
 }
 static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
     if(bus.read(context,address,bytes,size)) {
+        trace_config(context,false,address,bytes,size);
         if(address==0xfed80804 && size>=2)
             printf("PM1 read address=%08x size=%zu value=%02x%02x\n",address,size,
                    ((uint8_t *)bytes)[1],((uint8_t *)bytes)[0]);
@@ -56,6 +64,7 @@ static bool read_memory(void *context,uint32_t address,void *bytes,size_t size) 
 static bool write_memory(void *context,uint32_t address,const void *bytes,size_t size) {
     struct x86_fw_bus bus=firmware_platform_bus(context);
     if(bus.write(context,address,bytes,size)) {
+        trace_config(context,true,address,bytes,size);
         /* Observation only: the pinned bootblock's tsc_freq_mhz stores at this
          * address. Log actual successful writes without altering guest data. */
         if(address==0x203b50c && size==4) {
@@ -101,10 +110,26 @@ static bool timestamp(void *context,uint64_t *ticks) {
     return amd_pstate_ticks(elapsed,clock_frequency,ticks);
 }
 static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
-    (void)context;if(port!=0x80 || width!=1) {
-        printf("Unmodeled OUT port=%04x width=%u value=%08x\n",port,width,value);return false;
+    struct firmware_platform *p=context;struct x86_fw_bus bus=firmware_platform_bus(p);
+    if(port==0x80 && width==1) {
+        /* Observe CPU POST cycles even before the LPC bus decodes port 80. */
+        printf("POST %02x\n",value);
+        if(!p->lpc.lpc_enable || !(p->lpc.decode&0x200000))return true;
     }
-    printf("POST %02x\n",value);return true;
+    if(bus.out(context,port,width,value)) {
+        printf("Platform OUT port=%04x width=%u value=%08x\n",port,width,value);return true;
+    }
+    printf("Unmodeled OUT port=%04x width=%u value=%08x\n",port,width,value);return false;
+}
+static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
+    struct x86_fw_bus bus=firmware_platform_bus(context);
+    if(bus.in(context,port,width,value)) {
+        printf("Platform IN port=%04x width=%u value=%08x\n",port,width,*value);return true;
+    }
+    printf("Unmodeled IN port=%04x width=%u\n",port,width);return false;
+}
+static bool lpc_post(void *context,uint8_t value) {
+    (void)context;printf("LPC routed POST %02x\n",value);return true;
 }
 int main(int argc,char **argv) {
     bool test_s3=argc==3 && !strcmp(argv[2],"--test-s3-wake"),woke=false;
@@ -121,15 +146,17 @@ int main(int argc,char **argv) {
     if(got!=65536 || extra!=EOF || bad){fprintf(stderr,"Bootblock must be exactly 65536 bytes\n");free(ram);return 1;}
     struct firmware_platform platform;
     if(!firmware_platform_init(&platform,ram,RAM_SIZE,0x2030000)){free(ram);return 1;}
+    platform.lpc.port80=lpc_post;
     struct x86_fw_cpu *s=&platform.cpu;
     struct firmware_memory *memory=&platform.memory;
     struct x86_fw_bus bus=firmware_platform_bus(&platform);
-    bus.read=read_memory;bus.write=write_memory;bus.out=out;bus.tsc=timestamp;
+    bus.read=read_memory;bus.write=write_memory;bus.out=out;bus.in=in;bus.tsc=timestamp;
     bus.cpuid=cpuid;bus.rdmsr=rdmsr;bus.wrmsr=wrmsr;
     puts("Native partial firmware interpreter; PSP not executed; no Verified Boot claim");
     printf("Virtual TSC: %llu ticks/second, elapsed Windows performance-counter time\n",(unsigned long long)amd_pstate_tsc_hz());
     puts("Diagnostic fixed P0 timing profile: FID=40 DID=8; no physical voltage/current or dynamic P-state model");
     puts("Diagnostic AMD APIC entry: base=fee00000, BSP=1, ID=0, hardware disabled; interrupt delivery absent");
+    puts("Diagnostic LPC entry: controller/decodes disabled, PM MMIO alias enabled; not physical reset state");
     puts("Diagnostic DRAM entry: 512 MiB backing, TOP_MEM=20000000, SYS_CFG=00100000, TOM2=0; no IORRs");
     puts("Diagnostic PM1 cold S0 entry: control=0000 status=0000; modeled CPU S3 lifecycle only");
     puts("S3 save storage is internal modeled state, not a physical AMD CC6 layout; no warm reset");

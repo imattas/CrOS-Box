@@ -32,6 +32,8 @@ struct x86_fw_bus {
     /* Complete prior loads before subsequent execution; no cache flush.
      * False must leave backend state unchanged. */
     bool (*load_fence)(void *);
+    /* Input value is committed only when the backend accepts the access. */
+    bool (*in)(void *,uint16_t,unsigned,uint32_t *);
 };
 void x86_fw_reset(struct x86_fw_cpu *,uint32_t cs_base);
 /* Partial instruction interpreter. Failure leaves CPU state unchanged.

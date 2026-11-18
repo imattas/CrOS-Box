@@ -71,11 +71,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD local APIC test build failed' }
     & ./build/test-amd-lapic.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD local APIC tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_platform.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c src/amd_lapic.c -o build/test-firmware-platform.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_fch_lpc.c src/amd_fch_lpc.c -o build/test-amd-fch-lpc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'FCH LPC test build failed' }
+    & ./build/test-amd-fch-lpc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'FCH LPC tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_platform.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c src/amd_lapic.c src/amd_fch_lpc.c -o build/test-firmware-platform.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware platform test build failed' }
     & ./build/test-firmware-platform.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware platform tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/firmware_cpu.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c src/amd_lapic.c -o build/firmware-cpu.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/firmware_cpu.c src/firmware_platform.c src/firmware_resume.c src/x86_firmware.c src/amd_mtrr.c src/firmware_memory.c src/amd_pm.c src/amd_mmconf.c src/amd_pstate.c src/amd_lapic.c src/amd_fch_lpc.c -o build/firmware-cpu.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU runner build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_nvme.c src/nvme.c src/boot.c -o build/test-nvme.exe
     if ($LASTEXITCODE -ne 0) { throw 'NVMe test build failed' }

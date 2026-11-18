@@ -4,12 +4,14 @@
 
 static bool mmio_read(void *context,uint32_t address,void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(address>=0xfed80300 && address<0xfed80400)return amd_fch_lpc_mmio_read(&p->lpc,address,bytes,size);
     if(amd_lapic_contains(&p->lapic,address))return amd_lapic_read(&p->lapic,address,bytes,size);
     if(amd_mmconf_contains(&p->mmconf,address))return amd_mmconf_read(&p->mmconf,address,bytes,size);
     return amd_pm_read(&p->pm,address,bytes,size);
 }
 static bool mmio_write(void *context,uint32_t address,const void *bytes,size_t size) {
     struct firmware_platform *p=context;
+    if(address>=0xfed80300 && address<0xfed80400)return amd_fch_lpc_mmio_write(&p->lpc,address,bytes,size);
     if(amd_lapic_contains(&p->lapic,address))return amd_lapic_write(&p->lapic,address,bytes,size);
     if(amd_mmconf_contains(&p->mmconf,address))return amd_mmconf_write(&p->mmconf,address,bytes,size);
     return amd_pm_write(&p->pm,address,bytes,size);
@@ -17,7 +19,8 @@ static bool mmio_write(void *context,uint32_t address,const void *bytes,size_t s
 
 static bool sleep_request(void *context,unsigned type) {
     struct firmware_platform *p=context;
-    if(type!=3 || p->paused || !amd_lapic_resume_ready(&p->lapic) || !firmware_resume_suspend(&p->resume))return false;
+    if(type!=3 || p->paused || !amd_lapic_resume_ready(&p->lapic) ||
+       !amd_fch_lpc_resume_ready(&p->lpc) || !firmware_resume_suspend(&p->resume))return false;
     p->paused=true;return true;
 }
 bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size,uint32_t base) {
@@ -28,6 +31,8 @@ bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size
     amd_pm_cold_reset(&p->pm);firmware_resume_init(&p->resume);
     amd_mmconf_init(&p->mmconf);
     amd_lapic_init(&p->lapic,0,true);
+    amd_fch_lpc_init(&p->lpc);
+    p->mmconf.context=&p->lpc;p->mmconf.read=amd_fch_lpc_config_read;p->mmconf.write=amd_fch_lpc_config_write;
     p->pm.context=p;p->pm.sleep_request=sleep_request;
     p->memory.mmio_context=p;p->memory.mmio_read=mmio_read;p->memory.mmio_write=mmio_write;
     return true;
@@ -50,6 +55,14 @@ static bool load_fence(void *context) {
      * outstanding transactions. Dirty WB lines remain resident: LFENCE does
      * not imply WBINVD, INVD, or completion of stores to backing RAM. */
     return !p->paused;
+}
+static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
+    struct firmware_platform *p=context;
+    return !p->paused && amd_fch_lpc_in(&p->lpc,port,width,value);
+}
+static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
+    struct firmware_platform *p=context;
+    return !p->paused && amd_fch_lpc_out(&p->lpc,port,width,value);
 }
 bool firmware_platform_rdmsr(void *context,uint32_t index,uint64_t *value) {
     struct firmware_platform *p=context;
@@ -91,14 +104,14 @@ bool firmware_platform_wrmsr(void *context,uint32_t index,uint64_t value) {
      * writes reject; the interpreter still cannot deliver the hardware fault.
      * Capture precedes WRMSR's IP commit, but replaces the saved IP with entry. */
     if(index==0xc00110e0) {
-        if(!amd_lapic_resume_ready(&p->lapic))return false;
+        if(!amd_lapic_resume_ready(&p->lapic) || !amd_fch_lpc_resume_ready(&p->lpc))return false;
         if(!firmware_resume_capture(&p->resume,&p->cpu,&p->memory,value))return false;
-        p->saved_mmconf=p->mmconf.value;p->saved_apic_bar=p->lapic.bar;return true;
+        p->saved_mmconf=p->mmconf.value;p->saved_apic_bar=p->lapic.bar;p->saved_pm_index=p->lpc.pm_index;return true;
     }
     return firmware_memory_wrmsr(&p->memory,index,value);
 }
 struct x86_fw_bus firmware_platform_bus(struct firmware_platform *p) {
-    return (struct x86_fw_bus){.context=p,.read=read_memory,.write=write_memory,
+    return (struct x86_fw_bus){.context=p,.read=read_memory,.write=write_memory,.in=in,.out=out,
         .rdmsr=firmware_platform_rdmsr,.wrmsr=firmware_platform_wrmsr,.cache=cache,.load_fence=load_fence};
 }
 enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const struct x86_fw_bus *bus) {
@@ -107,10 +120,12 @@ enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const stru
     return x86_fw_step(&p->cpu,bus);
 }
 bool firmware_platform_wake(struct firmware_platform *p) {
-    if(!p->paused || p->pm.sleep_type!=3 || !p->resume.suspended || !amd_lapic_resume_ready(&p->lapic))return false;
+    if(!p->paused || p->pm.sleep_type!=3 || !p->resume.suspended || !amd_lapic_resume_ready(&p->lapic) ||
+       !amd_fch_lpc_resume_ready(&p->lpc))return false;
     if(!firmware_resume_restore(&p->resume))return false;
     p->mmconf.value=p->saved_mmconf;
     p->lapic.bar=p->saved_apic_bar;
+    p->lpc.pm_index=p->saved_pm_index;
     /* sleep_type was checked above and restore cannot change PM1. */
     amd_pm_wake(&p->pm);p->paused=false;return true;
 }

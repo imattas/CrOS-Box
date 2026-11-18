@@ -35,6 +35,19 @@ int main(void) {
     assert(bus.wrmsr(p,0x200,6));
     assert(bus.wrmsr(p,0x201,UINT64_C(0xffffff000800)));
     assert(bus.wrmsr(p,0x2ff,0x800));
+    /* Real platform paths: indexed port and MMIO share the same PM register. */
+    uint32_t pmvalue=99;uint8_t pmbyte=99;
+    assert(bus.out(p,0xcd6,1,0xec) && bus.in(p,0xcd7,1,&pmvalue) && !pmvalue);
+    assert(bus.out(p,0xcd7,1,1));
+    assert(bus.read(p,0xfed803ec,&pmbyte,1) && pmbyte==1);
+    pmbyte=0;assert(bus.write(p,0xfed803ec,&pmbyte,1));
+    assert(bus.in(p,0xcd7,1,&pmvalue) && !pmvalue);
+    assert(bus.wrmsr(p,0xc0010058,0xf8000019));
+    uint32_t decode=0x200000;
+    assert(bus.write(p,0xf80a3048,&decode,4) && p->lpc.decode==decode);
+    decode=0;assert(bus.read(p,0xf80a3048,&decode,4) && decode==0x200000);
+    decode=0;assert(bus.write(p,0xf80a3048,&decode,4) && !p->lpc.decode);
+    assert(bus.wrmsr(p,0xc0010058,0));
     assert(bus.wrmsr(p,0x1b,0xfee00900));
     assert(bus.read(p,0xfee00020,&apic_value,4) && apic_value==0);
     assert(!bus.wrmsr(p,0x1b,0x900)); /* RAM overlap. */
@@ -81,12 +94,18 @@ int main(void) {
     p->cpu.r[0]=0x300;p->cpu.r[1]=0xc00110e0;p->cpu.r[2]=0;
     p->cpu.r[4]=0x9000;p->cpu.fp[2].significand=UINT64_C(0x123456789abcdef0);
     struct x86_fw_cpu saved=p->cpu;
+    assert(bus.out(p,0xcd7,1,1));
+    assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !p->resume.captured);
+    assert(bus.out(p,0xcd7,1,0));
     assert(bus.wrmsr(p,0x1b,0xfee00900));
     assert(firmware_platform_step(p,&bus)==X86_FW_UNSUPPORTED && !p->resume.captured);
     assert(bus.wrmsr(p,0x1b,0xfee00100));
     assert(firmware_platform_step(p,&bus)==X86_FW_OK);
     assert(p->cpu.ip==0x102 && p->resume.captured && p->resume.saved_cpu.ip==0x300);
     struct firmware_resume snapshot=p->resume;
+    assert(bus.out(p,0xcd7,1,1));
+    assert(!bus.write(p,0xfed80804,&sleep,2) && !p->paused);
+    assert(bus.out(p,0xcd7,1,0) && bus.out(p,0xcd6,1,0xed));
     assert(bus.wrmsr(p,0x1b,0xfec00800));
     assert(!bus.write(p,0xfed80804,&sleep,2) && !p->paused); /* APIC suspend unimplemented. */
     assert(bus.wrmsr(p,0x1b,0xfec00000));
@@ -121,6 +140,7 @@ int main(void) {
     assert(!bus.write(p,0x900000,&byte,1));
     assert(!bus.read(p,0x900000,&byte,1));
     assert(!bus.load_fence(p));
+    assert(!bus.out(p,0xcd6,1,0xec) && !bus.in(p,0xcd7,1,&pmvalue));
     assert(!bus.wrmsr(p,0x2ff,0));
     assert(!bus.rdmsr(p,0x2ff,&value));
     assert(!bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
@@ -144,6 +164,7 @@ int main(void) {
     assert(p->lapic.bar==0xfee00100);
     assert(bus.read(p,0xf912babc,&config,4) && config==0xdeadbeef);
     assert(!p->paused && p->pm.status==0x8000 && p->pm.control==0xc00 && !p->pm.sleep_type);
+    assert(p->lpc.pm_index==0xec && bus.in(p,0xcd7,1,&pmvalue) && !pmvalue);
     assert(bus.rdmsr(p,0xc0010064,&timing) && timing==UINT64_C(0x8000000000000828));
     assert(firmware_platform_step(p,&bus)==X86_FW_OK && p->cpu.r[0]==0x12345678);
     assert(!bus.wrmsr(p,0xc00110e0,0x400));

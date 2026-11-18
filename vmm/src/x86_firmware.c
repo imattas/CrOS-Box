@@ -328,6 +328,12 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         GET(1,value);d.next=(d.next+(uint32_t)(int32_t)(int8_t)value)&mask(s->seg[X86_CS].db?4:2);
         if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
         break;
+    case 0xe4:case 0xe5:case 0xec:case 0xed: {
+        unsigned w=(op&1)?width:1;uint32_t input;
+        if(op&8)value=reg(s,2,2);else {GET(1,value);}
+        if(!bus->in || !bus->in(bus->context,(uint16_t)value,w,&input))return X86_FW_UNSUPPORTED;
+        set_reg(s,0,w,input);break;
+    }
     case 0xe6:case 0xe7:case 0xee:case 0xef: {
         unsigned w=(op&1)?width:1;
         if(op&8)value=reg(s,2,2);else {GET(1,value);}

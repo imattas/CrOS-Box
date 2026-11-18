@@ -1,0 +1,24 @@
+#ifndef CROS_BOX_AMD_FCH_LPC_H
+#define CROS_BOX_AMD_FCH_LPC_H
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+/* Partial Picasso LPC control, from pinned coreboot e6103af7ae. Explicit
+ * diagnostic entry values, not physical reset or PSP initialization. */
+struct amd_fch_lpc {
+    uint8_t pm_index,lpc_enable;
+    uint32_t decode;
+    void *context;
+    /* Rejected endpoint writes must leave endpoint state unchanged. */
+    bool (*port80)(void *,uint8_t);
+};
+void amd_fch_lpc_init(struct amd_fch_lpc *);
+/* The represented PM MMIO alias is enabled at this diagnostic entry. */
+bool amd_fch_lpc_in(struct amd_fch_lpc *,uint16_t,unsigned,uint32_t *);
+bool amd_fch_lpc_out(struct amd_fch_lpc *,uint16_t,unsigned,uint32_t);
+bool amd_fch_lpc_mmio_read(struct amd_fch_lpc *,uint32_t,void *,size_t);
+bool amd_fch_lpc_mmio_write(struct amd_fch_lpc *,uint32_t,const void *,size_t);
+bool amd_fch_lpc_config_read(void *,unsigned,unsigned,unsigned,unsigned,unsigned,uint32_t *);
+bool amd_fch_lpc_config_write(void *,unsigned,unsigned,unsigned,unsigned,unsigned,uint32_t);
+bool amd_fch_lpc_resume_ready(const struct amd_fch_lpc *);
+#endif
