@@ -1,0 +1,38 @@
+{
+  "purpose": "Published hardware reference; not an executable VM profile",
+  "observed_date": "2026-11-18",
+  "board_family": {
+    "code_name": "Gumboz", "board": "zork", "baseboard": "dalboz",
+    "platform": "Pollock", "product_family": "HP Chromebook x360 14a",
+    "source": "chromium_device_reference"
+  },
+  "product_family_hardware": {
+    "model_family": "14a-cb0xxx / 14az-cb000", "processor": "AMD 3015Ce",
+    "graphics": "Integrated AMD Radeon, UMA", "ram_gib_options": [4, 8],
+    "storage": "eMMC 5.0", "storage_gb_options": [32, 64, 128],
+    "panel_interface": "eDP", "panel_resolution_options": [[1366, 768], [1920, 1080]],
+    "source": "hp_service_guide",
+    "scope": "Product family; exact configuration for ChromeOS SKU 1518796801 is not established"
+  },
+  "unresolved_exact_profile": {
+    "cpu_cpuid_eax": null, "fsp_silicon_id": null, "gpu_pci_device_id": null,
+    "gpu_pci_revision": null, "gpu_subsystem_ids": null, "gpu_nbio_strap0": null,
+    "gpu_bar_sizes": null, "gpu_uma_reservation": null, "selected_board_gpu": null,
+    "selected_rom": null, "panel_edid": null
+  },
+  "sources": {
+    "chromium_device_reference": {
+      "url": "https://www.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/",
+      "local_file": "downloads/chromium-device-reference-current.html",
+      "sha256": "69c57a5df87a93c38102302e23b22cf73e202397466be09a0da79c7aed76ff23",
+      "locator": "Gumboz row"
+    },
+    "hp_service_guide": {
+      "url": "https://kaas.hpcloud.hp.com/pdf-public/pdf_12141339_en-US-1.pdf",
+      "local_file": "downloads/hp-gumboz-service-guide.pdf",
+      "sha256": "5a7ab0b87b2c1a66d06301d86765bd7156bbf240f4313a2ecad2d7207910709c",
+      "document": "M73770-001, first edition June 2021",
+      "locator": "Product description, table 1-1; system-board parts listing"
+    }
+  }
+}

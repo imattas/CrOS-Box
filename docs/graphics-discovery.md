@@ -1,5 +1,26 @@
 # Original ChromeOS graphics failure and available drivers
 
+## Published board-family identity
+
+The [Chromium device reference](https://www.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)
+identifies Gumboz as an HP Chromebook x360 14a on zork/dalboz with the **Pollock**
+platform. The `soc/amd/picasso` coreboot directory name covers multiple related
+SoCs and is not evidence that Gumboz is specifically Picasso B1.
+
+HP's [June 2021 service guide, M73770-001](https://kaas.hpcloud.hp.com/pdf-public/pdf_12141339_en-US-1.pdf)
+identifies the 14a-cb0xxx / 14az-cb000 family with an AMD 3015Ce and integrated
+Radeon graphics using shared memory. It lists 4/8-GB memory, eMMC storage, and
+HD/FHD eDP panel options. These are family-level facts, not a mapping of ChromeOS
+SKU 1518796801 to an exact motherboard, panel, GPU revision or memory reservation.
+
+The machine-readable [hardware reference](gumboz-hardware-profile.json) preserves
+these source URLs and downloaded hashes, with unresolved low-level fields null.
+Do not use the generic source-directory name, ROM suffix or GPU fixture values
+to fill those fields. Published platform identity narrows the target but does not
+authenticate CPUID, FSP silicon-ID, PCI revision, NBIO strap or panel EDID values.
+The existing diagnostic VM's 512-MiB RAM and NVMe disk are compatibility choices,
+not proof of a stock-equivalent Gumboz hardware configuration.
+
 The installed Google kernel mounts its original verified root, starts `/sbin/init`,
 and reaches the stock serial login. The existing `chronos` account can log in with
 no password. `sudo -n` requests a password, but the UI/Chrome log files are readable

@@ -1,5 +1,13 @@
 # Gumboz ASF01 investigation
 
+Board-identity qualification (2026-11-18): Chromium's device reference identifies
+Gumboz as **Pollock**, not specifically Picasso B1. See the
+[published hardware reference](gumboz-hardware-profile.json). References below to
+Picasso source describe the shared coreboot implementation, not a verified exact
+silicon match. AMD55570-B1 remains comparative evidence; it is not established as
+the target's exact register manual. Resolving ASF01 still requires the relevant
+Gumboz/Pollock contract. The original unsupported access remains unchanged.
+
 The unmodified bootblock is stopped on an unresolved device contract, not an
 unsupported CPU instruction. No ASF01 success response or guest patch was added.
 
