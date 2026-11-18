@@ -23,6 +23,11 @@ static bool transfer(struct amd_sdma *d,uint64_t a,uint8_t *data,size_t n,bool w
 static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,size_t *used) {
     if(n<4)return AMD_SDMA_TRUNCATED;
     uint32_t header=word(p);
+    if(!(header&0xc000ffffu)) { /* NOP with 14-bit extra-dword count. */
+        size_t bytes=((size_t)(header>>16)+1)*4;
+        if(n<bytes)return AMD_SDMA_TRUNCATED;
+        *used=bytes;return AMD_SDMA_OK;
+    }
     if(header==1) { /* COPY_LINEAR, no encryption, broadcast or endian swap. */
         if(n<28)return AMD_SDMA_TRUNCATED;
         if(word(p+4)>0x3fffff || word(p+8))return AMD_SDMA_UNSUPPORTED;

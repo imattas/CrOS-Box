@@ -17,8 +17,8 @@ struct amd_sdma {
     bool (*write)(void *,uint64_t,const void *,size_t);
     bool stopped;
 };
-/* COPY_LINEAR, WRITE_LINEAR and FENCE only, with zero option fields.
- * No ring frontend, interrupts, microcode or cache model; full scope and pinned
+/* COPY_LINEAR, WRITE_LINEAR and FENCE with zero option fields; counted NOP.
+ * No guest MMIO, interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.
  * Execute immutable little-endian packet bytes in order. completed receives
  * bytes of fully executed packets. Any error latches stopped: subsequent calls

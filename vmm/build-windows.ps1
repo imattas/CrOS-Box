@@ -40,6 +40,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA packet test build failed' }
     & ./build/test-amd-sdma.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA packet execution tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma_ring.c src/amd_sdma_ring.c src/amd_sdma.c -o build/test-amd-sdma-ring.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring test build failed' }
+    & ./build/test-amd-sdma-ring.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring consumption tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_pci_memory_bar.c src/pci_memory_bar.c -o build/test-pci-memory-bar.exe
     if ($LASTEXITCODE -ne 0) { throw 'PCI memory BAR test build failed' }
     & ./build/test-pci-memory-bar.exe

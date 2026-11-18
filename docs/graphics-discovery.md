@@ -446,6 +446,7 @@ emitters and AMD's
 | COPY_LINEAR, opcode 1 | Seven dwords; byte count minus one, up to 4 MiB; zero endian-swap/options; 64-bit source and destination |
 | WRITE_LINEAR, opcode 2 | Four header dwords, then count-plus-one data dwords; aligned destination; zero options |
 | FENCE, opcode 5 | Four dwords; aligned destination and an actual little-endian 32-bit memory write |
+| NOP, opcode 0 | Header count bits 29:16 encode extra padding dwords; reserved/header option bits reject |
 
 These layouts are evidenced by `sdma_v4_0_emit_copy_buffer`,
 `sdma_v4_0_ring_test_ring`, and `sdma_v4_0_ring_emit_fence`. The original driver
@@ -483,6 +484,56 @@ Source SHA-256:
 | --- | --- |
 | sdma_v4_0.c | `26fabc51a9925945dfa2332888b81dd59046b144b4433cabb9c2319c6dd5d7a9` |
 | vega10_sdma_pkt_open.h | `67b76881b8dac15c02e073f6a9a7d8970ce9a5a03c52949d46198dbb06a24168` |
+
+## SDMA ring consumption component
+
+`vmm/src/amd_sdma_ring.c` connects memory-backed ring storage to the packet
+executor. The matching driver's `sdma_v4_0_ring_get_rptr` and
+`sdma_v4_0_ring_set_wptr` establish byte-valued hardware pointers (driver dword
+counters shift by two). `sdma_v4_0_gfx_resume` programs the ring base in 256-byte
+units, a read-pointer writeback address with four-byte alignment, and writeback
+enable. `sdma_v4_0_ring_insert_nop` emits counted NOP padding; the published
+packet header describes its 14-bit count field.
+
+The original
+[amdgpu_ring_write](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ring.h)
+masks the pointer for storage indexing while retaining the logical counter.
+[amdgpu_ring.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ring.c)
+sets the buffer mask from its power-of-two capacity and selects full-width
+counters for engines with 64-bit pointer support, including this SDMA driver.
+The consumer keeps byte counters separate from circular buffer offsets, including
+unsigned counter rollover. Configuration rejects misalignment, invalid capacity,
+overflowing address ranges, overrun and writeback overlapping the ring.
+
+The host supplies decoded configuration; guest register programming is not yet
+connected. The consumer snapshots the submitted range through the memory backend,
+splitting reads at ring and page boundaries, then runs the existing executor.
+It advances `rptr` only by complete packets and writes that value to the configured
+memory address when enabled. A command failure preserves the completed prefix;
+a writeback failure preserves executed commands and latches a host stop. Empty
+submissions do no work. Counted NOP payload is consumed as padding, not interpreted
+as more commands. Command writes overlapping ring or writeback addresses reject.
+
+This is a synchronous functional component, not evidence that the original
+driver has initialized a hardware queue. Snapshotting, partial-fault effects and
+writeback transaction granularity are implementation limits, not asserted physical
+timing or atomicity. Concurrent producers, self-modifying rings and physical
+aliases remain unsupported. The memory backend still must resolve GPU address
+domains and enforce translation/cache/permission semantics; the test's RAM backend
+is a fixture, not the selected Gumboz memory map. Doorbells, MMIO controls,
+microcode execution, VMID selection and interrupts remain separate missing work.
+
+`test_amd_sdma_ring.c` covers a wrapped write packet, cross-page fetch, counted
+NOPs, logical counter rollover, progress after a failed command, fetch/writeback
+failure, protected storage, malformed configuration and disabled writeback. It
+runs with the packet executor in the required native Windows suite.
+
+Additional source SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| amdgpu_ring.h | `9a8cc7499302a9fc7b904a7924d758d1845a435835ef927a2ec09d815eafc2e9` |
+| amdgpu_ring.c | `3da24e83bb74dd3b21cb77d09e6801beaa3d17a8020660a69ad18df3eefbdf9e` |
 
 ## ATOM data-table contract (inventory)
 
