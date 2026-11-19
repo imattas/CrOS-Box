@@ -839,6 +839,57 @@ driver queue initialization, a guest-visible DRM device or rendered output.
 In particular `MINOR_PTR_UPDATE`, polling, captured-doorbell status, microcode,
 interrupts and the coherent physical GPU profile remain unresolved.
 
+## MMHUB0 register-controlled flat translation
+
+The matching `sdma_v4_0_sw_init` selects MMHUB0 for the Raven-family SDMA
+instance. Its Arcturus-specific MMHUB1 branch does not apply to this target.
+Consequently the SDMA connection uses MMHUB0 registers, not similarly named
+GFXHUB registers. At kernel revision `f1167629f209`,
+[mmhub_v1_0.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/mmhub_v1_0.c)
+programs VMID-zero depth zero. Start/end are logical 4 KiB page numbers, with
+the end inclusive. `amdgpu_gmc_pd_addr` supplies a PDE (address plus flags),
+not a shifted page number, to the table-base register pair.
+
+The Vega10 MMHUB segment0 base is `0x1a000` dwords. Matching
+[offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_1_0_offset.h)
+and [fields](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_1_0_sh_mask.h)
+give this supported subset:
+
+| BAR5 byte offset | VM_CONTEXT0 register | Supported interpretation |
+| --- | --- | --- |
+| `0x69b00` | CNTL | Enable bit only; depth/block size/fault policies zero |
+| `0x69cac`, `0x69cb0` | PAGE_TABLE_BASE_ADDR_LO32/HI32 | 48-bit, 4 KiB-aligned VRAM root address plus valid bit |
+| `0x69d2c`, `0x69d30` | PAGE_TABLE_START_ADDR_LO32/HI32 | 36-bit first logical page |
+| `0x69dac`, `0x69db0` | PAGE_TABLE_END_ADDR_LO32/HI32 | 36-bit last logical page, inclusive |
+
+`amd_gpu_mmhub` starts with all seven registers unknown. Each becomes readable
+after an explicit supported write; translation requires all seven to be known
+and the context enabled. An invalid root entry fails before any table read.
+Unsupported flags, system/snooped roots, non-4-KiB root alignment, multilevel
+tables and nonzero fault-policy fields reject without changing state. These
+are explicit model limits, not claims that the hardware lacks those features.
+
+Translation derives a fresh flat-table configuration from the programmed
+registers and invokes the existing GART walker. Output is unchanged on error.
+There is no translation cache, invalidation acknowledgment, default-page fault
+handling, hardware fault reporting, other VMID or FB/AGP bypass implementation.
+The original driver's complete MMHUB initialization therefore remains unsupported.
+
+The shared aperture adapter optionally binds this MMHUB backend. Its connected
+regression now programs the table base and range through BAR5 rather than
+injecting a `struct amd_gpu_gart` map. The queue's memory backend calls the same
+MMHUB object. Standalone tests cover missing initialization, disabled context,
+invalid PDE validity, direct/indexed agreement, high root-address bits,
+permission failure, reversed ranges, last-page inclusion and the top of the
+48-bit address space. This does not attach the GPU to WHP or advance the
+original guest past the unresolved strap read.
+
+| Matching source | SHA-256 |
+| --- | --- |
+| mmhub_v1_0.c | `0d4d6e13605251230f9e23b68273d1e3a3cc1da0f860dd36404e6ce5f7c0a7a1` |
+| mmhub_1_0_offset.h | `671a8e556ec48f1ba071c0ebf787f82f029e80ca55ba2becf5837d68dd4f570f` |
+| mmhub_1_0_sh_mask.h | `4826c68e3e7699f1ac7f0e7b07a67b14e54387630f0a37174798bdd11da53fe4` |
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and

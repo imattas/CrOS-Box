@@ -36,6 +36,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU GART test build failed' }
     & ./build/test-amd-gpu-gart.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU GART translation tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_mmhub.c src/amd_gpu_mmhub.c src/amd_gpu_gart.c src/amd_gpu_regs.c -o build/test-amd-gpu-mmhub.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD MMHUB test build failed' }
+    & ./build/test-amd-gpu-mmhub.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD MMHUB register tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma.c src/amd_sdma.c src/amd_gpu_gart.c -o build/test-amd-sdma.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA packet test build failed' }
     & ./build/test-amd-sdma.exe
@@ -44,12 +48,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring test build failed' }
     & ./build/test-amd-sdma-ring.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring consumption tests failed' }
-    $sdmaLinkSources = @('src/amd_gpu_sdma_link.c','src/amd_sdma_queue.c','src/amd_sdma_ring.c','src/amd_sdma.c','src/amd_gpu_regs.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/pci_memory_bar.c')
+    $sdmaLinkSources = @('src/amd_gpu_sdma_link.c','src/amd_gpu_mmhub.c','src/amd_gpu_gart.c','src/amd_sdma_queue.c','src/amd_sdma_ring.c','src/amd_sdma.c','src/amd_gpu_regs.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/pci_memory_bar.c')
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma_queue.c @sdmaLinkSources -o build/test-amd-sdma-queue.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA queue register test build failed' }
     & ./build/test-amd-sdma-queue.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA queue register tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_sdma_link.c @sdmaLinkSources src/amd_gpu_gart.c -o build/test-amd-gpu-sdma-link.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_sdma_link.c @sdmaLinkSources -o build/test-amd-gpu-sdma-link.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU linked SDMA test build failed' }
     & ./build/test-amd-gpu-sdma-link.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU linked SDMA tests failed' }

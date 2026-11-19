@@ -3,11 +3,13 @@
  * rejected accesses; unsupported queue requests remain rejected by NBIO too. */
 static bool read_register(void *ctx,uint32_t a,uint32_t *v) {
     struct amd_gpu_sdma_link *l=ctx;
-    return amd_sdma_queue_read(l->queue,a,v) || amd_gpu_nbio_read(&l->apertures->nbio,a,v);
+    return amd_sdma_queue_read(l->queue,a,v) || amd_gpu_nbio_read(&l->apertures->nbio,a,v) ||
+           (l->mmhub && amd_gpu_mmhub_read(l->mmhub,a,v));
 }
 static bool write_register(void *ctx,uint32_t a,uint32_t v) {
     struct amd_gpu_sdma_link *l=ctx;
-    return amd_sdma_queue_write(l->queue,a,v) || amd_gpu_nbio_write(&l->apertures->nbio,a,v);
+    return amd_sdma_queue_write(l->queue,a,v) || amd_gpu_nbio_write(&l->apertures->nbio,a,v) ||
+           (l->mmhub && amd_gpu_mmhub_write(l->mmhub,a,v));
 }
 static bool doorbell(void *ctx,uint64_t offset,const void *data,size_t size) {
     struct amd_gpu_sdma_link *l=ctx;
@@ -16,7 +18,7 @@ static bool doorbell(void *ctx,uint64_t offset,const void *data,size_t size) {
 }
 bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *l,struct amd_gpu_apertures *a,
                             struct amd_sdma_queue *q) {
-    if(!l || l->apertures || l->queue || !a || !q || !a->nbio.memory ||
+    if(!l || l->apertures || l->queue || l->mmhub || !a || !q || !a->nbio.memory ||
        !q->executor.read || !q->executor.write || q->executor.stopped ||
        a->regs.context!=&a->nbio || a->regs.read!=amd_gpu_nbio_read ||
        a->regs.write!=amd_gpu_nbio_write || a->bars[2].size<0x4c30 ||
@@ -25,6 +27,11 @@ bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *l,struct amd_gpu_apertures
     a->regs.context=l;a->regs.read=read_register;a->regs.write=write_register;
     a->doorbell_context=l;a->doorbell_write=doorbell;
     return true;
+}
+bool amd_gpu_sdma_link_bind_mmhub(struct amd_gpu_sdma_link *l,struct amd_gpu_mmhub *h) {
+    if(!l || !h || !h->read_table || l->mmhub || !l->apertures || !l->queue ||
+       l->apertures->regs.context!=l || l->apertures->regs.aperture_bytes<0x69db4)return false;
+    l->mmhub=h;return true;
 }
 enum amd_sdma_status amd_gpu_sdma_link_service(struct amd_gpu_sdma_link *l,bool master) {
     if(!l || !l->apertures || !l->queue || l->apertures->regs.context!=l ||

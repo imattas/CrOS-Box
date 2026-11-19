@@ -2,6 +2,7 @@
 #define CROS_BOX_AMD_GPU_SDMA_LINK_H
 #include "amd_gpu_apertures.h"
 #include "amd_sdma_queue.h"
+#include "amd_gpu_mmhub.h"
 
 /* Borrow initialized, stationary objects for the lifetime of the binding.
  * No register reset values, PCI identity, memory map or hardware profile are
@@ -11,9 +12,13 @@
 struct amd_gpu_sdma_link {
     struct amd_gpu_apertures *apertures;
     struct amd_sdma_queue *queue;
+    struct amd_gpu_mmhub *mmhub;
 };
 bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *,struct amd_gpu_apertures *,
                             struct amd_sdma_queue *);
+/* Optional stationary MMHUB backend, attached before scheduling work. The owner
+ * must also use it in the queue memory backend; binding cannot invent a map. */
+bool amd_gpu_sdma_link_bind_mmhub(struct amd_gpu_sdma_link *,struct amd_gpu_mmhub *);
 /* Explicit scheduler service. PCI bus mastering gates DMA, independently of
  * memory-space enable (which gates CPU BAR accesses in amd_gpu_apertures). */
 enum amd_sdma_status amd_gpu_sdma_link_service(struct amd_gpu_sdma_link *,bool bus_master);

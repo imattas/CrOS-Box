@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-struct memory { uint8_t *bytes;struct amd_gpu_gart gart;unsigned reads,writes; };
+struct memory { uint8_t *bytes;struct amd_gpu_mmhub hub;unsigned reads,writes; };
 static void put32(uint8_t *p,uint32_t v) { for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i)); }
 static bool table(void *ctx,uint64_t a,uint8_t out[8]) {
     struct memory *m=ctx;if(a<0x1000 || a>0x1010)return false;
@@ -13,7 +13,7 @@ static bool table(void *ctx,uint64_t a,uint8_t out[8]) {
 }
 static bool transfer(struct memory *m,uint64_t a,void *data,size_t n,bool write) {
     struct amd_gpu_gart_translation t;
-    if(amd_gpu_gart_translate(&m->gart,a,n,write?AMD_GART_WRITE:AMD_GART_READ,&t)!=AMD_GART_OK ||
+    if(amd_gpu_mmhub_translate(&m->hub,a,n,write?AMD_GART_WRITE:AMD_GART_READ,&t)!=AMD_GART_OK ||
        t.system || t.snooped || t.memory_type || t.physical>=0x100000 || n>0x100000-t.physical)return false;
     if(write)memcpy(m->bytes+t.physical,data,n);
     else memcpy(data,m->bytes+t.physical,n);
@@ -30,7 +30,7 @@ static void reg(struct amd_gpu_apertures *a,uint32_t offset,uint32_t v) {
 }
 int main(void) {
     struct memory m={0};m.bytes=calloc(1,0x100000);assert(m.bytes);
-    m.gart=(struct amd_gpu_gart){0x80000000,0x3000,0x1000,&m,table};
+    assert(amd_gpu_mmhub_init(&m.hub,&m,table));
     struct pci_memory_bar bars[3];
     assert(pci_memory_bar_init(&bars[0],0x100000,0xc0000000,true,true));
     assert(pci_memory_bar_init(&bars[1],0x2000,0xd0000000,true,true));
@@ -47,6 +47,8 @@ int main(void) {
     assert(!memcmp(&a,&unchanged,sizeof a) && !link.apertures && !link.queue);
     assert(amd_gpu_sdma_link_service(&link,true)==AMD_SDMA_CONFIG);
     assert(amd_gpu_sdma_link_bind(&link,&a,&q));
+    assert(amd_gpu_sdma_link_bind_mmhub(&link,&m.hub));
+    assert(!amd_gpu_sdma_link_bind_mmhub(&link,&m.hub));
     struct amd_gpu_sdma_link other={0};
     assert(!amd_gpu_sdma_link_bind(&other,&a,&q) && !other.apertures && !other.queue);
     uint32_t value=99;
@@ -62,6 +64,9 @@ int main(void) {
         5,0x80002000,0,0xabcdef01,0x60000,0,0,0,0,0,0};
     for(unsigned i=0;i<16;i++)put32(commands+4*i,packet[i]);
     assert(amd_gpu_apertures_write(&a,true,0xc0004000,commands,64));
+    reg(&a,0x69cac,0x1001);reg(&a,0x69cb0,0);
+    reg(&a,0x69d2c,0x80000);reg(&a,0x69d30,0);
+    reg(&a,0x69dac,0x80002);reg(&a,0x69db0,0);reg(&a,0x69b00,1);
     reg(&a,0x4b80,0x100c);reg(&a,0x4b84,0x800000);reg(&a,0x4ba4,0x80002010);
     reg(&a,0x4c2c,0x200);reg(&a,0x4bc8,0x10000000);
     reg(&a,0x3780,1);reg(&a,0x3bc0,0x00040200);
