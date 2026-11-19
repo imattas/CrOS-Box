@@ -292,3 +292,31 @@ failure. The full native Windows suite exited 0; log:
 `logs/native-suite-ata-device.log`. Makefile registration was updated but no
 Linux runtime test was run. This validates device-layer behavior and preserves
 existing Windows regressions, not AHCI publication or original Link discovery.
+
+Controller integration research identified a correction to the initial reset
+design: transport acceptance and guest-memory publication need distinct ownership
+states. The receive-path source references and proposed integration cases are in
+`docs/sata-device-reset-design.md`. The SATA D2H interrupt bit must also be kept
+independent of nIEN; reset-specific interrupt policy remains unimplemented.
+No runtime behavior changed and no tests were rerun for this documentation-only
+pass. The latest full native suite remains `logs/native-suite-ata-device.log` at
+`a6daf76`. Neither Gumboz blocker nor Link guest discovery is resolved.
+
+Implemented an internal D2H receiver with copied FIFO ownership, deferred stopped
+publication, running active-command completion, fatal taskfile handling and
+generation invalidation. Tests check real memory effects and unchanged state on
+publication faults. It is registered in the Windows build suite and Makefile.
+This does not attach an AHCI controller, generate reset FISes or implement global
+interrupt delivery. The device acknowledgement API remains unwired.
+
+Independent read-only review found no P1/P2 issues in the scoped implementation.
+Both suggested coverage additions (stopped FB relocation and stale publication
+while a newer FIFO is pending) were added and passed the focused test.
+
+Validation: full native Windows suite exit 0 in
+`logs/native-suite-ahci-receive.log`. The final two review-driven test additions
+also passed in `test-ahci-receive-review.exe`; device implementation was unchanged
+during the full run. Evidence recording now includes receiver source, tests,
+binaries and the suite log. Makefile registration is present; no Linux execution
+was performed. Task 2 remains incomplete: this is a receive component, not the
+complete AHCI controller or a new guest boot milestone.

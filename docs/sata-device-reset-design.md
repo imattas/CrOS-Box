@@ -1,7 +1,9 @@
 # SATA device reset implementation design
 
 The device-layer SRST lifecycle is implemented in `vmm/src/ata_device.c`.
-Controller publication, attachment and guest reset acceptance remain unimplemented.
+A separate internal D2H receiver now implements FIFO ownership and publication.
+Device-to-controller reset wiring, attachment and guest reset acceptance remain
+unimplemented.
 Source provenance is in `ata-reset-source-inventory.json`. The full SATA 3.0
 Gold PDF is now available locally, removing the previous document-access gap for
 software reset. Physical Link controller identity remains unresolved.
@@ -36,9 +38,11 @@ to reproduce a manufacturer's internal physical-drive self-test. A failure must
 remain failure when constructing the pending result. This is separate from ATA
 command I/O errors and HBA DMA faults.
 
-Pending status must remain available until the controller accepts it. Acceptance
-must follow successful completion-area validation/publication. Polling or reading
-a property must not consume the result. A reset generation must invalidate old
+Pending status must remain available until the controller accepts it. The current
+device API conservatively requires publication before acknowledgement; a complete
+controller must distinguish transport acceptance from later DMA publication (see
+the integration correction below). Polling or reading a property must not consume
+the result. A reset generation must invalidate old
 pending work and acknowledgements, including after a new reset has reached the
 same phase.
 
@@ -92,3 +96,92 @@ Initialization starts unavailable and is only for a new object lifetime; it is
 not a shortcut for power-on, COMRESET or resetting an existing instance. No new
 device is attached to the VM. IDENTIFY, settings negotiation and protocol-specific
 FIS completion remain required before original guest discovery.
+
+## Controller integration correction (2026-11-18)
+
+Published evidence establishes a boundary missing from the initial design.
+[Intel AHCI 1.3.1](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf),
+sections 5.3.2.3, 5.3.2.7-8 and 5.3.5.3, separates receive-FIFO acceptance from
+guest-memory publication. With taskfile ownership, a stopped port can update
+its signature while FRE is clear; posting is deferred. With BSY and DRQ both
+clear, NDR:Accept instead acknowledges and ignores the FIS. Evaluate these
+branches in the specified priority order.
+
+Sections 5.3.6.1-4 distinguish reset-header processing, transmission and
+clear-busy-on-R_OK from device diagnostic completion. Sections 5.3.8.1-8 separate
+DMA, taskfile update, command completion, interrupt handling and conditional
+signature update. Do not implement these as one unconditional completion write.
+
+SATA 3.0 Gold section 10.3.5 specifies that the D2H FIS interrupt bit does not
+depend on the received nIEN bit. Sections 10.5.2 and 11.3 distinguish successful
+FIS transmission from requesting transmission. See the archived PDF and hashes
+in [the source inventory](ata-reset-source-inventory.json). These statements do
+not by themselves determine the reset response's interrupt bit; that decision
+still needs the applicable application-layer interrupt rule.
+
+### Implementation decision
+
+Do not connect `ata_device_accept_reset` directly to a guest-memory write helper.
+First implement controller-owned receive state with explicit ownership transfer.
+The present API comment describes a stricter temporary contract; changing that
+contract requires code, tests and review together. No caller or behavior changed
+in this research pass.
+
+The controller should retain an immutable accepted response, its reset generation
+and its publication phase. This is a proposed software representation, not a
+claim that hardware uses these fields. A pending device result and an accepted
+controller response must never both be independently deliverable. A failed DMA
+must not silently become a successful publication or duplicate device transfer.
+Its AHCI error mapping remains to be specified before attachment.
+
+### Required integration tests
+
+- Exercise the original driver's two control FISes: assertion transmission may
+  complete while device diagnostics remain pending; deassertion must initiate
+  the actual diagnostic lifecycle.
+- Exercise a stopped port with receive disabled, then enable reception. Observe
+  signature, taskfile and guest-memory effects separately, including retained
+  response ownership between the two operations.
+- Feed a response with neither BSY nor DRQ ownership and check that reception
+  does not turn into an unsolicited taskfile update.
+- Cover receive-buffer relocation, an invalid destination, a new reset between
+  acceptance and publication, and duplicate acknowledgements. Assert no stale
+  DMA and no fabricated success.
+- Vary nIEN independently from the supplied FIS interrupt bit. Test port/global
+  interrupt enables and acknowledgement only after their register semantics
+  are implemented; do not infer reset interrupt policy from nIEN.
+
+These are integration acceptance criteria. The device-layer suite alone does not
+exercise AHCI receive ownership or DMA publication. Link guest discovery,
+controller attachment and physical controller identity remain open.
+
+## Implemented receiver subset
+
+`vmm/src/ahci_receive.c` now owns a copied D2H response independently of the
+sender. Its internal API distinguishes accepted, ignored, deferred, published,
+rejected, busy, unsupported and DMA-fault outcomes. Acceptance is not a successful
+guest-memory write. The stopped path retains the response until publication is
+enabled. The running active-command path writes the received FIS and taskfile,
+then performs the applicable PRDBC/CI, signature and interrupt-cause updates.
+Fatal taskfile status retains command activity instead of retiring it as success.
+
+Publication validates every required destination before changing guest RAM or
+completion state. Invalid ranges remain explicit internal faults with the FIFO
+retained. The owning HBA still needs real fault mapping. The substate accumulates
+port interrupt causes; it does not drive a global interrupt line or implement
+interrupt enable/acknowledgement registers. Unsupported modes are not accepted as
+working hardware.
+
+Tests inspect exact FIS bytes, DMA writes and preserved sentinels. They cover
+stopped buffer relocation, old callbacks with a newer response pending, duplicate
+publication, missing taskfile ownership, taskfile errors, retained BSY/DRQ,
+signature fields, interrupt-cause accumulation, address-width behavior, invalid
+and aliased buffers, and reserved input fields. The sender's input can change
+after acceptance without altering the receiver's copied response.
+
+This is an internal directly attached, non-NCQ device path, not a PCI-attached
+AHCI controller. Engine lifecycle, reset response generation, power-on/COMRESET,
+PIO IDENTIFY, interrupt delivery and original Link guest discovery remain work.
+In particular, `ata_device_accept_reset` has not been connected or relaxed: the
+new receiver must first be integrated with an evidence-backed reset FIS producer
+and complete controller lifecycle. No reset interrupt bit has been invented.
