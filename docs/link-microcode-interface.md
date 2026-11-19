@@ -1,5 +1,39 @@
 # Link Intel initialization: microcode signature interface
 
+## Host register API alternative: IA32_MISC_ENABLE
+
+The separate WHP register identifier `WHvX64RegisterMsrIa32MiscEnable`
+(000020A0h in Windows SDK 10.0.26100.0) suggested another possible route for
+the earlier 1A0h dependency. The documented
+[get](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetvirtualprocessorregisters)
+and [set](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvsetvirtualprocessorregisters)
+APIs operate on virtual processor state; the identifier's presence alone does
+not establish support on the current host.
+
+`vmm/tools/whp_misc_register_probe.c` tests this route in two fresh partitions.
+Each first sets and reads RIP=1234h as a positive API control, then attempts a
+read, a synthetic write, and a second read of the candidate register. The
+synthetic write operands are zero and bit 22 alone, not physical Link snapshots.
+Both controls succeed. All six candidate calls return `c0350005`. No failed
+read buffer is presented as a register value. The aggregate process exit is 1,
+preserving a failed capability test rather than calling rejection a pass.
+
+Reproduction (compile succeeded with warnings as errors):
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_misc_register_probe.c -lwinhvplatform -o vmm/build/whp-misc-register-probe.exe
+python -c "import subprocess; r=subprocess.run(['vmm/build/whp-misc-register-probe.exe'], timeout=10); raise SystemExit(r.returncode)"
+```
+
+Output and exit status are preserved in `logs/whp-misc-register.log` and
+`logs/whp-misc-register.exit`. This rules out direct host-API storage through
+this register identifier on the tested host. It does not test a complete
+Intel profile, establish guest MSR semantics, or resolve the separate 8Bh
+write-observation problem. No production device model changed, so the full
+Windows suite was not rerun for this standalone experiment. The next CPU work
+must use the existing explicit emulation path for 1A0h and establish a sound
+8Bh interception mechanism; it must not depend on this unavailable API route.
+
 2026-11-19. This is backend evidence, not an implemented Intel CPU profile.
 Original Link kernel source `early_init_intel`, pinned in
 [the CPU contract](link-cpu-contract.md), writes zero to MSR 8Bh, executes

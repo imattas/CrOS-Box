@@ -1,5 +1,28 @@
 # Original Link kernel: loader probe, not AHCI integration
 
+## Recheck after PIO output integration
+
+At source commit `bd76e51`, the same bounded original-kernel diagnostic again
+reached `Booting the kernel.` and then its 12-second deadline. The saved frame
+still contains vector 13, error 0, RIP `ffffffff8154d8ab`, and RCX `c0010015`.
+This reproduces the CPU-initialization prerequisite failure; it does not
+provide any AHCI transactions. Exact invocation, executable hash, timestamp,
+source revision and output hash are recorded in
+`logs/link-storage-prerequisite-current.json`, with output in
+`logs/link-storage-prerequisite-current.log`.
+
+The existing harness still has no attached AHCI controller or disk, and its
+original `%U` placeholder remains unresolved. Thus this is a prerequisite
+probe, not the requested controller/disk/root integration test. Host exit 0
+only reports completion of the diagnostic deadline. L1, L2 and L3 remain
+unachieved. Adding ATA commands alone cannot resolve these prerequisites.
+
+The completed device regression result is
+`logs/native-suite-ahci-pio-write.log` with `.exit` equal to 0. That result
+validates the tested components and existing regressions, not Link storage
+discovery. This diagnostic recheck changes no device or guest software and
+does not constitute a new full-suite run.
+
 ## Storage integration prerequisite recheck — 2026-11-19
 
 At source commit `a11a00e`, reran the preserved original Link KERN-B kernel
