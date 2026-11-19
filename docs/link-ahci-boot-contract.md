@@ -4,6 +4,37 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Global register routing (2026-11-19)
+
+`ahci_hba` routes port-relative accesses through the AHCI register-bank layout
+and owns the global interrupt-enable gate. IS and PI share the existing
+interrupt owner's state; global acknowledgment retains/reasserts latches while
+enabled port causes remain. PCI interrupt disable independently gates the pin
+level. Reads do not execute commands or synchronize previously unreported source
+events; event producers must synchronize first, as required by the IRQ contract.
+
+This internal subset is explicitly AHCI-only: AE reads one and ignores writes,
+MRSM reads zero in pin mode, and IE is writable. HR requests reject the entire
+write without changing IE. CAP, VS, CAP2, other unsupported global registers,
+unimplemented port banks and unsupported access widths return explicit stops.
+No complete capability profile or physical HM75 identity is implied. A future
+PCI function must decode BAR/memory-enable before calling this offset router.
+Normative references: AHCI 1.3.1 sections 3.1.2–4 and 3.3.
+
+Initialization validates each implemented port's interrupt/source binding,
+distinct device/engine state, and consistent slot counts and address widths.
+The integration test routes real backend reads on ports 0 and 31 and exercises
+independent completion causes, acknowledgment ordering, late global enable,
+PCI pin masking, link/BME gates and atomic unsupported reset handling. The
+initial test failed to link because the router implementation was absent.
+
+This still requires coherent capability/version reporting, HBA reset,
+PHY/COMRESET, discovery/IDENTIFY, a controller event loop and PCI attachment.
+
+Validation: focused native test and full Windows suite passed exit 0
+(`logs/native-suite-ahci-hba.log` and `.exit`). Read-only review found no
+actionable defects. No original Link guest-integration gate is established.
+
 ## Engine-owned reset progress (2026-11-19)
 
 After transmitting SRST deassertion, the engine captures device and receiver

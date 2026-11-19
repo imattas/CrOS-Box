@@ -681,3 +681,13 @@ suite passed exit0 (native-suite-ahci-reset-progress); expanded focused tests
 passed (ahci-reset-progress-focused). Static review found no actionable defects.
 The full HBA event loop, interrupt policy, PHY/COMRESET, IDENTIFY and PCI
 attachment remain open; no original Link guest discovery is demonstrated.
+
+Added ahci_hba as an internal AHCI-only global/register router over existing
+ports and IRQ state. Routes 100h+n*80h banks, exposes shared IS/PI and IE gating,
+and preserves sticky interrupt acknowledgment semantics. HR, capability/version
+registers and other unsupported accesses stop explicitly. Bindings reject shared
+device state and inconsistent slot counts/address widths. A two-port 0/31 test
+executes actual backend DMA through the router and verifies source isolation,
+late enable, PCI pin masking, gating and atomic HR rejection. Focused and full
+native suite passed exit0 (native-suite-ahci-hba); review found no actionable
+defects. This is not the physical HM75 capability profile or PCI attachment.
