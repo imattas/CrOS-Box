@@ -158,5 +158,34 @@ int main(void){
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT && !memcmp(snapshot,m.data,sizeof snapshot));
     MM(0x110,0x40000000);MM(8,1);assert(!ahci_pci_interrupt(&pci));
     assert(rx[0].fatal_taskfile && rx[0].ci==1); /* IRQ acknowledgment is not recovery. */
+    uint64_t error_epoch=rx[0].generation;
+    MM(0x118,0x11); /* Rewriting ST=1 cannot recover a failed command. */
+    assert(rx[0].fatal_taskfile && rx[0].generation==error_epoch);
+    for(unsigned busy=0;busy<3;busy++){
+        struct ahci_receive original=rx[0];
+        if(busy==0)rx[0].tfd|=0x80;
+        if(busy==1)rx[0].pending=true;
+        if(busy==2)rx[0].pio_active=true;
+        struct ahci_receive held=rx[0];struct ahci_engine held_engine=e[0];
+        assert(ahci_pci_mmio_write(&pci,3,0xd1000118,4,0x10)==AHCI_PCI_UNSUPPORTED);
+        assert(!memcmp(&rx[0],&held,sizeof held) && !memcmp(&e[0],&held_engine,sizeof held_engine));
+        rx[0]=original;
+    }
+    MM(0x118,0x10);
+    assert(!rx[0].ci && rx[0].slot==32 && !rx[0].fatal_taskfile);
+    assert(rx[0].generation==error_epoch+1 && rx[0].tfd==0x441);
+    assert(ahci_pci_mmio_read(&pci,0xd1000118,4).value==0x4010);
+    assert(!memcmp(&d[0],&unchanged,sizeof unchanged) && !memcmp(m.data+0x840,aborted,20));
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==0xdeadbeef);
+    MM(0x118,0x11);m.data[0x300c]=0x45;MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(d[0].transfer.dma_kind==0x40 && d[0].transfer.dma_mode==5 && rx[0].tfd==0x40);
+    /* Stop also preserves unacknowledged TFES; lifecycle and IRQ are distinct. */
+    MM(0x110,1);MM(8,1);m.data[0x300c]=0x46;MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_DEVICE_ERROR);
+    MM(0x118,0x10);
+    assert(rx[0].interrupt_status==0x40000000 && ahci_pci_interrupt(&pci));
+    assert(!rx[0].fatal_taskfile && !rx[0].ci && rx[0].tfd==0x441);
+    MM(0x110,0x40000000);MM(8,1);assert(!ahci_pci_interrupt(&pci));
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR relocation, decode, DMA and atomic BME stop passed");return 0;
 }

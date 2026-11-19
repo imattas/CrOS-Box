@@ -76,9 +76,16 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
 bool ahci_issue_quiesced_stop(struct ahci_issue *q){
     if(!valid(q))return false;
     struct ahci_receive *p=q->receiver;
+    /* A fully published, non-busy taskfile error is no longer in-flight work.
+     * AHCI 5.3.16.6/6.2.2.1 permits ST-clear recovery without a device reset.
+     * Other active slots, unfinished reception and busy devices remain stops. */
+    bool failed_idle=p->fatal_taskfile && (p->tfd&1) && !(p->tfd&0x88) &&
+        p->slot<q->slots && (p->ci&(UINT32_C(1)<<p->slot));
     if(p->generation!=q->generation || p->generation==UINT64_MAX ||
-       p->slot!=32 || p->pending || p->pio_active)return false;
+       (p->slot!=32 && !failed_idle) || (p->fatal_taskfile && !failed_idle) ||
+       p->pending || p->pio_active)return false;
     if(!ahci_receive_invalidate(p,p->generation+1))return false;
+    p->slot=32;p->fatal_taskfile=false;
     p->ci=0;q->generation=p->generation;q->cursor=q->slots-1;
     q->current_slot=0; /* AHCI 1.3.1 5.3.2.10 P:StartBitCleared: PxCMD.CCS */
     return true;

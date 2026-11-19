@@ -39,9 +39,11 @@ bool ahci_issue_write(struct ahci_issue *,const struct ahci_issue_gates *,uint32
 struct ahci_issue_result ahci_issue_step(struct ahci_issue *,const struct ahci_issue_gates *,
     struct ata_device *,struct guest_memory *);
 /* Commit ST falling-edge work only after owner has established a quiescent
- * engine. Rejects active receive/command work; does not pretend to drain it or
+ * engine. A published non-busy taskfile error may be discarded here; normal
+ * active receive/command work is rejected, without pretending to drain it or
  * update CR/FR. Clears CI/current slot and resets selection cursor, invalidates old receiver
- * tokens; preserves ATA state, TFD, signature, causes and DMA base addresses.
+ * tokens; leaves fatal-error wait state, preserves ATA state, TFD, signature,
+ * interrupt causes, guest PRDBC/FIS memory and DMA base addresses.
  * HBA/COMRESET/SRST are separate lifecycle operations. */
 bool ahci_issue_quiesced_stop(struct ahci_issue *);
 #endif

@@ -5,7 +5,7 @@
  * owner. READ VERIFY EXT and SET FEATURES transfer mode (EFh/03h), nIEN=0,
  * no PRDT. SET FEATURES stages state until completion preflight succeeds.
  * Unsupported modes return a published ATA ABRT/TFES DEVICE_ERROR, with CI
- * retained and the receiver halted pending unimplemented error recovery.
+ * retained and the receiver halted until the owner's supported ST-clear recovery.
  * Unsupported subcommands still stop explicitly. Uses the existing
  * dispatch result enum; its legacy DMA_READ prefix does not imply payload DMA.
  * Owner checks ST/FRE/link/BME. Other failures stop explicitly without queue

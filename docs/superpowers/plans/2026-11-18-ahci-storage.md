@@ -741,3 +741,14 @@ acknowledgment does not recover the receiver. Its behavioral assertion failed
 before implementation, then passed. Review found no actionable defects. Full
 native Windows suite passed exit 0 (native-suite-ahci-abort). Other ATA errors
 and controller recovery remain unfinished; no new original Link boot gate passed.
+
+Added AHCI non-busy taskfile-error stop/restart recovery. ST clearing discards
+failed queue ownership and exits the error-wait state while retaining device
+state, TFD, IRQ causes and completion memory. Tests exercise actual ABRT,
+ineffective IRQ acknowledgment/ST rewrite, rejection of busy/pending/PIO work,
+restart and successful mode selection, and unacknowledged TFES across stop.
+Normative AHCI 5.3.16.6 permits retaining CR until ST is cleared; that existing
+policy is unchanged. Focused assertion failed before implementation and passed
+afterward; independent review found no actionable defects. Full native Windows
+suite passed exit 0 (native-suite-ahci-error-restart). This does not implement
+hung-device, asynchronous DMA or COMRESET recovery, or prove Link discovery.

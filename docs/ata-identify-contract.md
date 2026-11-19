@@ -215,3 +215,28 @@ The assertion failed on the prior explicit-stop implementation and passed with
 the error path. Validation artifacts: `logs/native-suite-ahci-abort.log` and
 `.exit`. This is only the defined mode-rejection case; general ATA error mapping
 and the controller stop/reset/restart recovery sequence remain unfinished.
+
+## Non-busy taskfile-error restart (2026-11-19)
+
+The port now implements the stop/restart portion of AHCI 1.3.1 sections
+5.3.2.10, 5.3.16.6 and 6.2.2.1 for a fully published non-busy taskfile error.
+Clearing ST discards CI and the selected slot, resets CCS, invalidates the old
+receiver epoch and leaves the fatal-error wait state. Device settings, TFD,
+interrupt causes, received FIS and guest PRDBC remain intact. Restart permits a
+new command; its actual response replaces the prior error taskfile.
+
+The normative ERR:WaitForClear definition allows CR to remain set until ST is
+cleared. CrOS-Box retains that option rather than changing the engine invariant
+based only on section 6.2.2's earlier prose. Writing ST=1 again, or acknowledging
+TFES, does not recover the port. Busy/DRQ, pending receive, PIO and ordinary
+active-command cases remain explicit unsupported drains.
+
+The pinned Link `ahci_error_handler` calls stop/start for a non-frozen port;
+`ahci_stop_engine` clears ST and polls CR. The host-driven PCI test follows that
+register sequence after a real unsupported-mode ABRT, then completes a valid
+mode command. It also checks rejected busy/incomplete work and retention of an
+unacknowledged TFES across stop. The first test failed at the ST-clear write
+before this implementation. Full-suite artifacts are
+`logs/native-suite-ahci-error-restart.log` and `.exit`. This does not implement
+COMRESET, NCQ, SError reporting, asynchronous draining, or the entire original
+kernel error handler. No original Link storage discovery gate is established.
