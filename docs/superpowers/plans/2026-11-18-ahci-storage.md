@@ -612,3 +612,11 @@ CR/FR and register/PCI state remain outside this module. Tests exercise fairness
 Full native suite passed exit0 (native-suite-ahci-issue); static review found no
 defects. Next integration still requires the actual engine/register owner and
 discovery/reset path. This does not enable original Link AHCI enumeration.
+
+Engine-contract follow-up found that quiescent stop retained current_slot,
+contrary to AHCI1.3.1 P:StartBitCleared (5.3.2.10), which clears CCS. Added a
+regression completing slot31 before stop; it failed on the old implementation.
+The stop hook now clears current_slot; focused and full native Windows suite
+passed exit0 (native-suite-ahci-stop-ccs). Original Link source confirms separate
+CR/FR waits. Engine control, FIFO retention and buffer-relocation guards remain
+the next implementation work; no new guest discovery claim.

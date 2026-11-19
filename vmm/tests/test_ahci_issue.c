@@ -77,6 +77,8 @@ int main(void){
     assert(ahci_issue_write(&q32,&gates,0x80000001u));
     r=ahci_issue_step(&q32,&gates,&d,&m);assert(r.status==AHCI_ISSUE_COMPLETE && r.slot==0);
     r=ahci_issue_step(&q32,&gates,&d,&m);assert(r.status==AHCI_ISSUE_COMPLETE && r.slot==31 && !p32.ci);
+    assert(q32.current_slot==31);
+    assert(ahci_issue_quiesced_stop(&q32) && q32.current_slot==0);
     struct ahci_receive p1=p32;struct ahci_issue q1={0};assert(ahci_issue_init(&q1,&p1,1));
     assert(ahci_issue_write(&q1,&gates,1));
     r=ahci_issue_step(&q1,&gates,&d,&m);assert(r.status==AHCI_ISSUE_COMPLETE && r.slot==0);

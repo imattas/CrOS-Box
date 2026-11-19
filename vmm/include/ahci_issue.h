@@ -30,7 +30,7 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *,const struct ahci_i
     struct ata_device *,struct guest_memory *);
 /* Commit ST falling-edge work only after owner has established a quiescent
  * engine. Rejects active receive/command work; does not pretend to drain it or
- * update CR/FR. Clears CI and resets selection cursor, invalidates old receiver
+ * update CR/FR. Clears CI/current slot and resets selection cursor, invalidates old receiver
  * tokens; preserves ATA state, TFD, signature, causes and DMA base addresses.
  * HBA/COMRESET/SRST are separate lifecycle operations. */
 bool ahci_issue_quiesced_stop(struct ahci_issue *);

@@ -63,7 +63,7 @@ diagnostic result. They are not repeatedly polled to manufacture completion.
 
 On an ST falling edge, the engine owner must explicitly call the quiescent-stop
 operation after establishing that active work has drained. This clears CI,
-resets the selection cursor, and advances the receiver generation. It preserves
+clears the current command slot, resets the selection cursor, and advances the receiver generation. It preserves
 the device, taskfile, signature, interrupt causes and base addresses. A false
 ST execution gate alone does not perform the stop transition. Active receive
 work and generation overflow reject the stop; CR/FR and asynchronous drain
@@ -76,6 +76,21 @@ integration, not a guest-visible AHCI controller. Focused tests and the full
 native Windows suite passed on 2026-11-19, exit 0, recorded in
 `logs/native-suite-ahci-issue.log` and `.exit`. Static review found no correctness
 defects. No new original-kernel storage milestone is established.
+
+Follow-up inspection of AHCI 1.3.1 section 5.3.2.10 found a missing stop effect:
+PxCMD.CCS must clear. The first implementation retained `current_slot`, and its
+stop test happened to follow slot 0. A new assertion completing slot 31 before
+stopping failed on that implementation; clearing `current_slot` makes it pass.
+The correction passed the full native Windows suite on 2026-11-19 with exit 0;
+see `logs/native-suite-ahci-stop-ccs.log` and `.exit`.
+
+For the forthcoming engine owner, sections 10.3.1–10.3.2 distinguish command
+processing from FIS reception. FRE cannot clear while ST or CR remains set;
+FB relocation requires both FRE and FR clear. Disabling FIS DMA retains received
+FISes in the internal FIFO, rather than discarding them. Starting command DMA
+requires FRE, a valid command-list base, and a ready device. Register reads must
+observe these states, not manufacture drain completion. Existing issue gates
+and the quiescent-stop helper do not themselves implement those engines.
 
 ## Pinned evidence
 

@@ -51,5 +51,7 @@ bool ahci_issue_quiesced_stop(struct ahci_issue *q){
     if(p->generation!=q->generation || p->generation==UINT64_MAX ||
        p->slot!=32 || p->pending || p->pio_active)return false;
     if(!ahci_receive_invalidate(p,p->generation+1))return false;
-    p->ci=0;q->generation=p->generation;q->cursor=q->slots-1;return true;
+    p->ci=0;q->generation=p->generation;q->cursor=q->slots-1;
+    q->current_slot=0; /* AHCI 1.3.1 5.3.2.10 P:StartBitCleared: PxCMD.CCS */
+    return true;
 }

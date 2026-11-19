@@ -32,6 +32,7 @@ def main():
              'vmm/include/ahci_issue.h', 'vmm/src/ahci_issue.c',
              'vmm/tests/test_ahci_issue.c', 'vmm/build/test-ahci-issue.exe',
              'logs/native-suite-ahci-issue.log', 'logs/native-suite-ahci-issue.exit',
+             'logs/native-suite-ahci-stop-ccs.log', 'logs/native-suite-ahci-stop-ccs.exit',
              'logs/native-suite-ahci-control-reviewed.log',
              'vmm/include/pch_sata_ports.h', 'vmm/src/pch_sata_ports.c',
              'vmm/tests/test_pch_sata_ports.c', 'vmm/build/test-pch-sata-ports.exe',
