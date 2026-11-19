@@ -28,6 +28,16 @@ bool ahci_engine_base(struct ahci_engine *e,bool fis,uint64_t address){
     }
     return true;
 }
+enum ahci_engine_status ahci_engine_base_register(struct ahci_engine *e,bool fis,bool upper,uint32_t value){
+    if(!valid(e))return AHCI_ENGINE_INVALID;
+    struct ahci_receive *p=e->issue.receiver;
+    if(upper && !p->address64)return AHCI_ENGINE_OK;
+    if(fis?(e->receive || e->fis_running):(e->start || e->command_running))return AHCI_ENGINE_UNSUPPORTED;
+    uint64_t *base=fis?&p->fis_base:&p->command_list;
+    if(upper)*base=(*base&UINT64_C(0xffffffff))|((uint64_t)value<<32);
+    else *base=(*base&UINT64_C(0xffffffff00000000))|(value&~(fis?255u:1023u));
+    return AHCI_ENGINE_OK;
+}
 enum ahci_engine_status ahci_engine_control(struct ahci_engine *e,const struct ahci_engine_host *h,
     bool start,bool receive){
     if(!valid(e) || !h)return AHCI_ENGINE_INVALID;

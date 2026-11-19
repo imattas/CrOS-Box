@@ -4,6 +4,41 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Partial port-register adapter (2026-11-19)
+
+`ahci_port` connects DWORD port-relative CLB/CLBU, FB/FBU, IS/IE, CMD,
+TFD/SIG and CI accesses to the shared engine and interrupt owners. The
+scheduler calls explicit receive/step operations, which synchronize interrupt
+tiers after actual processing; reads never execute a queued command. Binding
+validation requires that the selected interrupt port use the engine receiver's
+own status word. Unsupported results must stop the future MMIO caller, not
+become a successful read returning zero.
+
+Raw base-register writes retain intermediate split addresses while stopped;
+activation validates the eventual DMA buffers. Low alignment bits are masked,
+and upper halves read zero/ignore writes without S64A. CMD supports ST/FRE and
+observed CR/FR/CCS; other requested bits stop explicitly. TFD/SIG are read-only,
+CI uses the issue owner's W1S behavior, and IS/IE use the interrupt owner's
+masks. Basis: AHCI 1.3.1 sections 3.3.1–4, 3.3.5–8, 3.3.9 and 3.3.14.
+
+The focused test drives register programming, engine activation, a real
+file-backed read, DMA completion and interrupt acknowledgment. It also checks
+invalid accesses, temporarily unmapped split addresses, read-only fields,
+32-bit addressing, disabled bus mastering, stale owners and forbidden buffer
+relocation. The initial link failed for the absent adapter implementation.
+
+This is still an internal partial register interface, not a PCI-visible HBA or
+a coherent physical Link controller profile. SSTS/SCTL/SError, resets,
+discovery/IDENTIFY, global HBA registers and PCI interrupt routing remain
+required. The original Link CPU initialization blocker is independent.
+
+Validation: full native Windows suite passed exit 0
+(`logs/native-suite-ahci-port.log` and `.exit`). Read-only review found no
+blocking defect. Added slot-31, mismatched source binding, running upper-address
+write and unsupported IDENTIFY tests passed separately after the suite's C-test
+phase (`logs/ahci-port-reviewed.log` and `.exit`); implementation was unchanged.
+No Link driver binding, disk discovery or root mount is demonstrated.
+
 ## Integrated DMA-read dispatcher (2026-11-19)
 
 `ahci_dma_read` now connects command-list/FIS/PRDT decoding, the ready ATA

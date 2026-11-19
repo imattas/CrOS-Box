@@ -631,3 +631,14 @@ no blocking defects. Review-requested gate/address/PIO rejection tests passed
 separately (ahci-engine-reviewed), with implementation unchanged during suite.
 Next: PCI/MMIO register integration and discovery/reset/IDENTIFY, retaining the
 separate CPU initialization blocker and open L1/L2/L3 gates.
+
+Added an internal ahci_port DWORD register adapter over the shared engine and
+IRQ owners. CLB/FB split writes preserve intermediate addresses while stopped;
+activation validates buffers. CI submission and explicit scheduling perform
+actual file-backed DMA/completion, with IRQ synchronization and pure reads.
+Unsupported registers/commands stop explicitly. Full native suite passed exit0
+(native-suite-ahci-port). Review found no blocking defects; extra slot31,
+source-binding, upper-write and unsupported IDENTIFY coverage passed separately
+(ahci-port-reviewed), with implementation unchanged. PCI attachment, global HBA
+registers, PHY/reset and coherent discovery/IDENTIFY remain open; this does not
+cross any original Link guest-integration gate.

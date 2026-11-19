@@ -20,6 +20,9 @@ struct ahci_engine_view { enum ahci_engine_status status;uint32_t command; };
 bool ahci_engine_init(struct ahci_engine *,struct ahci_receive *,struct guest_memory *,struct ata_device *,unsigned slots);
 /* Validated configuration helpers, not raw MMIO reserved-bit semantics. */
 bool ahci_engine_base(struct ahci_engine *,bool fis,uint64_t address);
+/* Raw split-register programming masks RO alignment bits and ignores upper
+ * writes without S64A. RAM validation is deferred until activation. */
+enum ahci_engine_status ahci_engine_base_register(struct ahci_engine *,bool fis,bool upper,uint32_t value);
 enum ahci_engine_status ahci_engine_control(struct ahci_engine *,const struct ahci_engine_host *,bool start,bool receive);
 /* Pure observation. No DMA, state transition or implied completion. Only the
  * implemented ST/FRE/CR/FR/CCS fields are returned; not a complete PxCMD profile. */
