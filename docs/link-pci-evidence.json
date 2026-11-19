@@ -1,0 +1,90 @@
+{
+  "reviewed_on": "2026-11-18",
+  "source": {
+    "repository": "https://review.coreboot.org/board-status.git",
+    "commit": "74c33f8bbe32b465b7383174c278577ecbdeebd3",
+    "directory": "google/link/4.0-6588-g4acd8ea-dirty/",
+    "method": "git object extraction; exact blob SHA-1 and payload SHA-256 checked",
+    "checkout_note": "Windows checkout failed on colon-containing paths elsewhere in archive; no checkout used for evidence"
+  },
+  "artifacts": [
+    {
+      "repository_path": "google/link/4.0-6588-g4acd8ea-dirty/kernel_log.txt",
+      "local_path": "downloads/link-board-status-2014-kernel_log.txt",
+      "bytes": 54829,
+      "git_blob_sha1": "f4436924e8f2c385d264a043bc135d05dc76e759",
+      "sha256": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302"
+    },
+    {
+      "repository_path": "google/link/4.0-6588-g4acd8ea-dirty/config.txt",
+      "local_path": "downloads/link-board-status-2014-config.txt",
+      "bytes": 4482,
+      "git_blob_sha1": "16a7841f27b4c261d4c68049865e2fad744c9ef9",
+      "sha256": "cdb775b4fc6be9fcfed24cdc261f30223ccc5a9c19df78409f1acdf324d30b60"
+    },
+    {
+      "repository_path": "google/link/4.0-6588-g4acd8ea-dirty/cbfs.txt",
+      "local_path": "downloads/link-board-status-2014-cbfs.txt",
+      "bytes": 1207,
+      "git_blob_sha1": "da5b04e2e5a5708f472d15f5ec9a2a2210ccf91b",
+      "sha256": "4ea368d4939cc958fe05acecd6c38e3472fa055052a6b5321f47fe8f50e65a3a"
+    },
+    {
+      "repository_path": "google/link/4.0-6588-g4acd8ea-dirty/coreboot_console.txt",
+      "local_path": "downloads/link-board-status-2014-coreboot_console.txt",
+      "bytes": 36,
+      "git_blob_sha1": "0f19d897104a60c54969f490998863e33640265c",
+      "sha256": "90be0bec37ece33f6d334c57b53321e426d008c289133de06006aa36b81b1a84"
+    },
+    {
+      "repository_path": "google/link/4.0-6588-g4acd8ea-dirty/coreboot_timestamps.txt",
+      "local_path": "downloads/link-board-status-2014-coreboot_timestamps.txt",
+      "bytes": 39,
+      "git_blob_sha1": "5acef369a639b61c24b842b745315acf03090655",
+      "sha256": "6402cd9a567a81ffba603f228fb4c8115cd149098c3e0ee9687eafad530a9b1a"
+    }
+  ],
+  "observation": {
+    "board": "GOOGLE Link/Link",
+    "firmware": "4.0-6588-g4acd8ea-dirty",
+    "firmware_date": "09/04/2014",
+    "os": "Fedora Linux 3.17.7-300.fc21.x86_64",
+    "sata_pci_bdf": "0000:00:1f.2",
+    "sata_vendor_device": "8086:1e03",
+    "pci_class": "010601",
+    "abar_observed": "0xe0505000-0xe05057ff",
+    "ahci_version": "0001.0300",
+    "slots": 32,
+    "ports": 6,
+    "ports_implemented": "0x1",
+    "decoded_flags": [
+      "64bit",
+      "ncq",
+      "sntf",
+      "ilck",
+      "stag",
+      "pm",
+      "led",
+      "clo",
+      "pio",
+      "slum",
+      "part",
+      "apst"
+    ],
+    "gpu_vendor_device": "8086:0166",
+    "disk_model": "SanDisk SSD i100 32GB",
+    "disk_firmware": "11.56.00",
+    "disk_sectors": 62533296
+  },
+  "limits": [
+    "Single published board-test observation; not independently repeated on physical hardware here.",
+    "Replacement coreboot, not selected Google_Link.2695.1.169 firmware.",
+    "PCI revision, subsystem IDs and full configuration space not established by this log.",
+    "Decoded AHCI flags do not establish every CAP/CAP2 bit or register reset value.",
+    "BAR allocation is an observed runtime assignment, not a reset default.",
+    "Observed optional capabilities must not be advertised before implementation.",
+    "No original ChromeOS Link guest boot or controller attachment demonstrated.",
+    "The console and timestamp artifacts contain absence messages, not original firmware execution traces."
+  ],
+  "next_action": "Correlate chipset register definitions and original firmware configuration with this observed PCI identity; implement missing controller lifecycle and commands before attachment."
+}

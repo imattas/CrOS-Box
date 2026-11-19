@@ -103,5 +103,11 @@ to zeroing the controller structure or echoing ST/FRE into CR/FR.
    transfers. Verify guest-RAM and disk effects, not only register values.
 
 Still open: complete writable/reserved masks and error mapping, PHY/device
-timing, disk IDENTIFY contract, physical PCI identity and attachment. This
+timing, disk IDENTIFY contract, complete PCI configuration profile and attachment. This
 document narrows implementation requirements; it does not close those gaps.
+
+Follow-up hardware evidence: `docs/link-pci-evidence.json` records a published
+coreboot board-test log identifying Link's SATA function as `8086:1e03` at
+`00:1f.2`. This resolves the absence of any direct board observation for that ID,
+but its replacement firmware and incomplete register inventory do not establish
+the selected Google firmware's complete controller state.

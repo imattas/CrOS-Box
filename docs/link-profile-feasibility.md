@@ -244,9 +244,39 @@ Pinned source: kernel `4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`,
 
 The driver lists Intel Panther Point AHCI IDs 1e02 and 1e03, and a generic AHCI
 class match. These are supported IDs, not proof of Link's exact silicon ID.
+The published board-test observation below separately establishes `8086:1e03`
+on one Link running replacement firmware; it does not close the full profile.
 For the ordinary PCI AHCI path, `ahci_init_one()` maps ABAR, tries MSI with INTx
 fallback, saves capabilities and the port map, configures DMA, resets and
 initializes the controller, then activates the ATA host.
+
+### Published Link board-test observation
+
+The [coreboot board-status repository](https://review.coreboot.org/board-status.git)
+at commit `74c33f8bbe32b465b7383174c278577ecbdeebd3` contains
+`google/link/4.0-6588-g4acd8ea-dirty/`. Its kernel log pairs `GOOGLE Link/Link`
+with SATA controller `8086:1e03`, BDF `00:1f.2`, class `010601`. It reports AHCI
+version `0001.0300`, 32 slots, six ports and implemented-port mask `0x1`.
+The accompanying config selects Google Link and Intel C216. The log also records
+GPU `8086:0166` and a SanDisk i100 32GB disk. This is a published hardware
+observation, not a PCI ID inferred from a driver match table.
+
+Provenance, extracted-file hashes and limits are in
+[link-pci-evidence.json](link-pci-evidence.json). Original Git blobs were extracted
+without checkout and checked against their object IDs. The repository includes
+Windows-invalid timestamp paths elsewhere; checkout failed, but object reads and
+hash validation succeeded. Console/timestamp files contain absence messages,
+not firmware execution traces.
+
+The observed firmware is replacement coreboot `4.0-6588-g4acd8ea-dirty`, dated
+September 4, 2014, with Fedora Linux 3.17.7. It is not the selected Google firmware.
+PCI revision, subsystem IDs, complete CAP/CAP2 values and register reset defaults
+remain unestablished. Its ABAR address is a runtime allocation. Do not copy
+decoded optional capability flags into the emulator until their behavior exists.
+This narrows the identity research; it does not authorize a complete chipset
+compatibility claim or establish stock firmware state.
+
+### Original driver requirements (continued)
 
 Required observable behavior includes:
 

@@ -18,8 +18,9 @@ kernel `4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`, drivers/ata.
 
 Original guest software remains unchanged. No success response without the
 corresponding state transition or completed transfer. Unknown hardware behavior
-remains explicit. Link's physical PCI identity/capabilities are not established;
-do not attach a guessed Intel chipset profile. Generic controller component
+remains explicit. A published Link board-test log now records SATA `8086:1e03`;
+the complete PCI/capability profile is still not established. Do not attach a
+guessed Intel chipset profile. Generic controller component
 tests are not Link compatibility evidence.
 
 Intel's specification was accessible through the browser PDF reader on
@@ -348,3 +349,12 @@ the byte-counter clarification and is not used as evidence for that change.
 Focused integration tests also passed. Makefile registration was updated without
 a Linux execution claim. Original guest images were not patched. End-to-end reset,
 Link discovery and firmware-to-kernel handoff remain unverified.
+
+Hardware-evidence pass recovered the coreboot board-status Git archive and
+extracted its Link kernel log/config at a pinned commit. This provides a direct
+published observation of SATA `8086:1e03`, class `010601`, AHCI 1.3, 32 slots,
+six ports and mask `0x1`. It replaces reliance on an ambiguous Debian page or
+the driver's list of supported IDs. See `docs/link-pci-evidence.json` for blob
+and SHA-256 verification. The observation uses replacement coreboot, not the
+selected Google firmware; revision/subsystem IDs, complete capabilities and
+reset values remain open. No runtime behavior changed or guest test was run.
