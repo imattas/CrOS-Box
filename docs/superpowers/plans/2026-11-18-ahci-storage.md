@@ -174,3 +174,30 @@ Focused tests pass. Full `vmm/test-windows.ps1` run exited 0; log:
 `logs/native-suite-ahci-prdt.log`. Independent read-only review found no
 actionable issues within this component's contract. Linux build registration
 was updated but no Linux runtime test was run. No new guest device is attached.
+
+Ruling: implement the decoded ATA data-transfer executor independently of the
+unfinished controller. `ata_disk.h/.c` supports READ/WRITE DMA EXT and FLUSH
+CACHE/CACHE EXT; other commands remain explicitly unsupported. This is partial
+Task 3 work, not an ATA IDENTIFY implementation or completed AHCI transport.
+
+The matching Link kernel commit
+`4e8877d9fb53d62ccb8f1be73f3d11452f6fb495` supplies command constants in
+`include/linux/ata.h` and LBA48 taskfile/count handling in
+`drivers/ata/libata-core.c`. The executor enforces 512-byte sectors, 48-bit LBA
+bounds, zero-count meaning 65536 sectors, disk capacity, direction and readonly
+policy. Validated PRDT snapshots scatter/gather real disk data. Reads stage the
+whole transfer before publishing to guest RAM; writes require real host flush
+before success. Failed writes may have partial persistent effects.
+
+The return value is internal execution status, not ATA status/error bits or HBA
+completion. FIS validation, PRDBC, PxCI, interrupt delivery and reset lifecycle
+belong to the future controller. Tests cover real data movement, both flush
+commands, readonly/direction/range errors, unsupported commands, missing DMA
+descriptors, truncated host reads and closed-file failures. Windows and Makefile
+test builds include the component; it remains unattached to the guest platform.
+
+Focused ATA tests passed. The full Windows suite exited 0; log:
+`logs/native-suite-ata-disk.log`. Independent read-only review found no actionable
+issues under the documented validated-PRDT contract. No Linux runtime test was
+run. These results preserve existing Gumboz compatibility and validate the host
+component; they do not establish a Link boot, desktop or firmware handoff.
