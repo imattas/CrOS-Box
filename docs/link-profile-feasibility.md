@@ -341,5 +341,7 @@ Before implementing a Link device profile:
    rendering, scanout and input separately. Present-day sign-in and service
    compatibility of R69 remain untested.
 
-No Link kernel has been executed, no device semantics changed, and no desktop
-or original firmware handoff is claimed by this investigation.
+This inventory did not execute a Link kernel or establish a desktop/firmware
+handoff. A subsequent [loader probe](link-loader-probe.md) executed original
+KERN-B on the existing Gumboz harness and reached kernel entry after correcting
+the Linux handoff GDT. That is not a Link hardware profile or disk discovery.

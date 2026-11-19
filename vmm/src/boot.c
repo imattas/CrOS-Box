@@ -46,6 +46,11 @@ int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
     e820(bp+0x2e4,0x9fc00,0x60400,2);
     e820(bp+0x2f8,0x100000,m->size-0x100000,1);
     memcpy(command,c,command_size);
+    /* Linux 32-bit entry requires a real GDT: BOOT_CS=10h, BOOT_DS=18h.
+     * Older kernels reload segments before installing their own table. */
+    memset(m->data+0x30000,0,32);
+    wr64(m->data+0x30010,UINT64_C(0x00cf9b000000ffff));
+    wr64(m->data+0x30018,UINT64_C(0x00cf93000000ffff));
     memcpy(m->data+0x100000,b+offset,n-offset);
     return 0;
 #undef REJECT

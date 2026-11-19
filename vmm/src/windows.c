@@ -541,14 +541,17 @@ boot_again:
     if(kernel) {
         WHV_REGISTER_NAME kn[]={WHvX64RegisterCs,WHvX64RegisterDs,WHvX64RegisterEs,WHvX64RegisterFs,
             WHvX64RegisterGs,WHvX64RegisterSs,WHvX64RegisterCr0,WHvX64RegisterCr3,WHvX64RegisterCr4,
-            WHvX64RegisterEfer,WHvX64RegisterRip,WHvX64RegisterRsi,WHvX64RegisterRsp};
-        WHV_REGISTER_VALUE kv[13]={0};
+            WHvX64RegisterEfer,WHvX64RegisterRip,WHvX64RegisterRsi,WHvX64RegisterRsp,
+            WHvX64RegisterGdtr,WHvX64RegisterRbp,WHvX64RegisterRdi,WHvX64RegisterRbx,
+            WHvX64RegisterRflags};
+        WHV_REGISTER_VALUE kv[18]={0};
         for(unsigned i=0;i<6;i++) {
-            kv[i].Segment.Limit=0xffffffff;kv[i].Segment.Selector=i?16:8;
+            kv[i].Segment.Limit=0xffffffff;kv[i].Segment.Selector=i?0x18:0x10;
             kv[i].Segment.Attributes=i?0xc093:0xc09b;
         }
         kv[6].Reg64=0x11;kv[10].Reg64=0x100000;kv[11].Reg64=0x10000;kv[12].Reg64=0x90000;
-        TRY(WHvSetVirtualProcessorRegisters(m.partition,0,kn,13,kv));
+        kv[13].Table.Base=0x30000;kv[13].Table.Limit=31;kv[17].Reg64=2;
+        TRY(WHvSetVirtualProcessorRegisters(m.partition,0,kn,18,kv));
     }
     if(smoke) {
     uint8_t *bytes=ram;size_t p=0x1000;

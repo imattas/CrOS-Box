@@ -442,3 +442,18 @@ Mode validation completed: full native Windows suite exit 0, recorded in
 the user is an original-Link integration probe and first AHCI transactions,
 before further isolated command expansion. Keep driver binding, disk discovery
 and verified root mount as separate acceptance gates.
+
+Original-Link probe exposed a prerequisite before AHCI transactions: the stock
+KERN-B entry reloads DS=18h, but the Windows loader had no matching guest GDT.
+The first run stopped at 100010h. Corrected the documented Linux 32-bit handoff
+with a real guest GDT and matching register selectors, without kernel patches
+or KEEP_SEGMENTS bypass. Repeating the same bounded command passes decompression
+and kernel entry, then times out before observed PCI enumeration. Added the
+original-kernel loader regression. Scope/provenance: `docs/link-loader-probe.md`.
+This uses the existing Gumboz harness with no disks or persistent attachments;
+it is not Link-platform/AHCI integration evidence.
+
+Loader validation completed: full Windows suite exit 0, including the new
+original-Link test (`logs/native-suite-link-gdt.log`). L1 AHCI binding, L2 disk
+discovery and L3 verified root mount remain open. No additional ATA command was
+added after the user's integration-first direction.

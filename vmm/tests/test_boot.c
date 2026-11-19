@@ -25,6 +25,9 @@ int main(void) {
     assert(!strcmp((char*)m.data+0x20000,"console=ttyS0"));
     uint32_t pointer; memcpy(&pointer,m.data+0x10000+0x228,4);
     assert(pointer==0x20000);
+    uint64_t code,data;memcpy(&code,m.data+0x30010,8);memcpy(&data,m.data+0x30018,8);
+    assert(code==UINT64_C(0x00cf9b000000ffff));
+    assert(data==UINT64_C(0x00cf93000000ffff));
     assert(boot_prepare(&m,b,100,"",error,sizeof error)<0);
     b[0x202]='X'; assert(boot_prepare(&m,b,sizeof b,"",error,sizeof error)<0); b[0x202]='H';
     assert(boot_prepare(&m,b,sizeof b-1,"",error,sizeof error)<0);

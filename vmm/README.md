@@ -20,6 +20,9 @@ mounting the original verified root and starting userspace. See the
 helpers do not establish shared board identity: Gumboz ACPI, TPM, chipset and GPU
 behavior must not be silently reused as Link hardware. No selectable, complete
 Link machine profile is currently attached to WHP.
+An [original Link loader probe](../docs/link-loader-probe.md) on the existing
+harness now passes decompression and kernel entry; it has not shown PCI/AHCI
+enumeration or a root mount.
 
 Active development milestone: boot the original installed ChromeOS kernel under
 WHP, initialize a supported DRM/KMS device, and reach Google's original graphical
