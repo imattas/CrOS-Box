@@ -58,6 +58,8 @@ def main():
              'logs/link-original-vmlinux.elf', 'downloads/link-cpu-amd.c',
              'logs/link-nokaslr-probe.log', 'logs/link-nokaslr-probe.json',
              'logs/link-stack-probe.log', 'logs/link-stack-probe.json',
+             'logs/link-storage-prerequisite-probe.log',
+             'logs/link-storage-prerequisite-probe.json',
              'logs/link-hwcr-capability.log', 'logs/native-suite-link-exception.log',
              'logs/native-suite-link-exception-resumed.log',
              'logs/native-suite-link-exception-final.log',

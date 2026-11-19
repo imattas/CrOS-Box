@@ -1,5 +1,42 @@
 # Original Link kernel: loader probe, not AHCI integration
 
+## Storage integration prerequisite recheck — 2026-11-19
+
+At source commit `a11a00e`, reran the preserved original Link KERN-B kernel
+using the existing bounded `--debug-stack` command. The exact arguments,
+timestamp, executable/kernel hashes and log hash are in
+`logs/link-storage-prerequisite-probe.json`; output is in the corresponding
+`.log`. No disk or persistent state was attached, and `%U` remains unresolved.
+This is a prerequisite diagnostic, not an AHCI integration attempt.
+
+The kernel again decompressed and entered its early exception handler. The
+saved frame contains vector 13, error 0, fault RIP `ffffffff8154d8ab` and RCX
+`c0010015`, matching the previously correlated AMD HWCR RDMSR below. The host
+process returned 0 because the configured 12-second deadline completed; that
+exit code does not mean the guest booted successfully.
+
+There is a separate integration prerequisite: the executable link command in
+`vmm/build-windows.ps1` does not include the AHCI components, and
+`vmm/src/windows.c` does not attach a PCI-visible AHCI controller. Therefore
+this run cannot establish controller binding, disk discovery or root mounting,
+nor supply the requested first AHCI transactions. The internal command/FIS
+engine tests are not a substitute for that attachment.
+
+Before expanding commands based on purported guest demand, establish a coherent
+Link CPU execution path and connect the AHCI controller's PCI/MMIO, DMA and
+interrupt interfaces. Then capture actual guest transactions, implement the
+required device discovery/reset/IDENTIFY behavior, and evaluate separately:
+
+1. Original kernel AHCI driver binding.
+2. Original kernel disk identification and partition-table reads.
+3. Original dm-verity root mount and normal userspace initialization.
+
+All three gates remain unachieved. The prior full Windows regression run in
+`logs/native-suite-ahci-engine.log` has exit 0; the additional focused engine
+coverage in `logs/ahci-engine-reviewed.log` also has exit 0. This recheck changes
+no device implementation or guest software and does not claim a new full-suite
+run or a new compatibility milestone.
+
 On 2026-11-18, ran the preserved KERN-B kernel on the existing Gumboz development
 harness, with no disk, target, flash or TPM state attached. This is deliberately
 not a Link hardware profile. The original command line was retained except for
