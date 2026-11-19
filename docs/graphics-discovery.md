@@ -1409,3 +1409,13 @@ timing. A timing backend must establish these semantics and connect reference
 clock changes to an observable timing consumer before a mailbox completion can
 support a display claim. No pixel-clock backend was added based on the incomplete
 contract in this step; no device behavior or guest boot result changed.
+
+## Additional primary-source PCI assignment
+
+AMD's [55772-A1 revision 3.08](https://docs.amd.com/v/u/en-US/55772-A1-PUB_3.08),
+table 13 on page 34, assigns `1002:15D8` to the Model 2Xh internal GPU.
+The hardware manifest now records that family-level assignment separately from
+the unresolved exact board profile. It does not supply a raw NBIO strap, PCI
+revision, or SKU-specific ROM selection. The probe's unknown-strap rejection
+therefore remains necessary. Source PDF/archive hashes are preserved in the
+manifest; no virtual device values changed.

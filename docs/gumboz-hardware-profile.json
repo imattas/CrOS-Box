@@ -20,7 +20,22 @@
     "gpu_bar_sizes": null, "gpu_uma_reservation": null, "selected_board_gpu": null,
     "selected_rom": null, "panel_edid": null
   },
+  "published_family_gpu": {
+    "family": "17h", "model_class": "2Xh",
+    "vendor_id": "1002", "device_id": "15D8",
+    "source": "amd_55772_a1",
+    "scope": "Family-level PCI assignment; does not establish the selected Gumboz SKU's revision, raw NBIO strap or ROM pairing"
+  },
   "sources": {
+    "amd_55772_a1": {
+      "url": "https://docs.amd.com/v/u/en-US/55772-A1-PUB_3.08",
+      "local_file": "downloads/amd-55772-A1-PUB-3.08.pdf",
+      "sha256": "ecff8afbc22a3f7f5244c319b02e3f88f3e9067f716b038389c7bcd51e810175",
+      "archive_file": "downloads/amd-55772-A1-PUB-3.08.zip",
+      "archive_sha256": "4285fa96d0cc035d76951bf2309ef5e8dc41e9836ad709bb1490b75ac62db4fe",
+      "document": "AMD 55772-A1 revision 3.08; PDF dated April 14, 2021; portal release June 15, 2021",
+      "locator": "Table 13, page 34"
+    },
     "chromium_device_reference": {
       "url": "https://www.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/",
       "local_file": "downloads/chromium-device-reference-current.html",

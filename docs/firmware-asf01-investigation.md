@@ -149,3 +149,16 @@ These bounded checks neither prove a register absent nor establish ignored-write
 behavior. The mode-remapping hypothesis has no support in the checked published
 sources. Device behavior is unchanged. Do not repeat these same searches as if
 they were new evidence; further progress requires a different substantive source.
+
+### Family 17h Model 20h A1 public PPR
+
+AMD's [55772-A1 revision 3.08](https://docs.amd.com/v/u/en-US/55772-A1-PUB_3.08)
+provides another primary source. Table 78 on page 491 assigns ACPI-MMIO offsets
+`0900h–09FFh` to ASF and `0A00h–0AFFh` to SMBus. This supports keeping the two
+banks distinct. It does not define the behavior of the ASF byte at offset 01.
+No ignored-write or SMBus slave-status alias is inferred. The firmware blocker
+and all three regressions remain unchanged.
+
+The PDF and archive hashes are recorded in
+[gumboz-hardware-profile.json](gumboz-hardware-profile.json). This is a family
+reference, not proof that every register detail matches the selected SKU.
