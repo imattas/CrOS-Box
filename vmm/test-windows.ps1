@@ -27,6 +27,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP exception delivery test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-exception-delivery.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP exception delivery tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -I vmm/include vmm/tests/test_whp_intel_misc.c vmm/src/intel_misc.c -lwinhvplatform -o vmm/build/test-whp-intel-misc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP Intel misc integration test build failed' }
+    & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-intel-misc.exe'], check=True, timeout=10)"
+    if ($LASTEXITCODE -ne 0) { throw 'WHP Intel misc integration tests failed' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-tpm-engine.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native TPM engine lifecycle tests failed' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-vboot-native.ps1

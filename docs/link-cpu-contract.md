@@ -149,3 +149,39 @@ preserved in `logs/native-suite-intel-misc.log` and `.exit`. Independent read-on
 review found no blocking issues within this partial scope. It suggested optional
 future coverage with every allowed snapshot field populated; this run covers
 the synthetic kernel-sequence snapshot and individual unsupported bit changes.
+
+## WHP execution of the register transition
+
+`vmm/tests/test_whp_intel_misc.c` executes a synthetic long-mode instruction
+sequence using CPUID, RDMSR and WRMSR. It starts from the explicitly synthetic
+snapshot 401801h, saves CPUID's limited maximum, clears bit 22 through actual
+guest instructions, saves the restored maximum and reads back 1A0h. A test-only
+exit loop connects these operations to `intel_misc`. On the tested host, the
+guest records 2 then 13, and register readback 1801h.
+
+The test uses [WHP CPUID access exits](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/cpuidaccess)
+and checks the default vendor-register outputs remain unchanged. It does not
+claim an Intel CPU identity or a coherent complete CPUID profile. It only asks
+for leaf 0. Code is an immutable bounded fixture with known identity mappings;
+its decoder must not be copied into production as an arbitrary guest-RIP reader.
+
+Three independent partitions check:
+
+- Successful transition and guest-visible readback, with exact exit counts.
+- A write changing unsupported bit 0 stops at WRMSR without advancing RIP,
+  changing the retained state, injecting #GP or executing the following HLT.
+- An unrelated DEADBEEFh MSR read is reinjected as #GP(0). The guest's actual
+  IDT handler executes, and its six-qword frame preserves the faulting RIP and
+  original stack state.
+
+The native suite compiles this test with warnings as errors and uses a ten-second
+process deadline plus a bounded exit loop. This is execution evidence for the
+register component and test-only dispatch, not original ChromeOS integration.
+`windows.c` remains unchanged and no Link storage gate is established.
+
+Validation on 2026-11-19: focused execution and the full native Windows suite
+passed (exit 0), recorded in `logs/native-suite-whp-intel-misc.log` and `.exit`.
+Read-only review found no blocking issue within fixture scope. This integration
+test checks the exception error/RIP/CS and saved SS:RSP fields; full-frame
+comparison including saved RFLAGS and handler RSP remains the responsibility
+of the separate `test_whp_exception_delivery.c` regression.

@@ -59,6 +59,8 @@ def main():
               'logs/native-suite-long-exception-delivery.log', 'logs/native-suite-long-exception-delivery.exit',
               'vmm/include/intel_misc.h', 'vmm/src/intel_misc.c', 'vmm/tests/test_intel_misc.c',
               'logs/native-suite-intel-misc.log', 'logs/native-suite-intel-misc.exit',
+              'vmm/tests/test_whp_intel_misc.c',
+              'logs/native-suite-whp-intel-misc.log', 'logs/native-suite-whp-intel-misc.exit',
               'downloads/intel-sdm-vol4-335592.txt',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',

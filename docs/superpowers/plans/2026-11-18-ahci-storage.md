@@ -521,3 +521,11 @@ original kernel's read/clear/write algorithm host-side and cover failure/state
 preservation. Full native suite passed exit0 (native-suite-intel-misc.log and
 .exit); read-only review found no blocking issues. Complete CPUID dispatch,
 other feature ownership and runtime MSR bridge remain prerequisites to attachment.
+
+WHP component integration: synthetic long-mode code now exercises CPUID, RDMSR,
+clear-bit22/WRMSR and readback through a test-only dispatch loop. Guest observes
+maximum 2 then 13 with readback1801h; unsupported bit0 write stops at WRMSR;
+unrelated MSR fault reaches its IDT handler. Default vendor outputs preserved.
+Three partitions passed focused execution and full native suite exit0
+(native-suite-whp-intel-misc.log/.exit), with no blocking review findings.
+No production decoder or original-guest Intel profile was added.
