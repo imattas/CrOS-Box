@@ -28,6 +28,7 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 #include <share.h>
 
 struct machine {
+    bool debug_stack;
     bool gpu_probe;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
@@ -343,6 +344,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
+        else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
@@ -694,6 +696,26 @@ boot_again:
     }
     if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
 cleanup:
+    if(m.debug_stack && created) {
+        WHV_REGISTER_NAME regs[]={WHvX64RegisterRsp,WHvX64RegisterCr2,WHvX64RegisterCr3};
+        WHV_REGISTER_VALUE values[3];
+        if(SUCCEEDED(WHvGetVirtualProcessorRegisters(m.partition,0,regs,3,values))) {
+            fprintf(stderr,"DEBUG RSP=%llx CR2=%llx CR3=%llx\n",
+                (unsigned long long)values[0].Reg64,(unsigned long long)values[1].Reg64,
+                (unsigned long long)values[2].Reg64);
+            for(unsigned i=0;i<32;i++) {
+                if(values[0].Reg64>UINT64_MAX-(uint64_t)i*8)break;
+                uint64_t va=values[0].Reg64+(uint64_t)i*8,pa=0,value;
+                WHV_TRANSLATE_GVA_RESULT translated;
+                if((va&0xfff)>0xff8 || FAILED(WHvTranslateGva(m.partition,0,va,
+                    WHvTranslateGvaFlagValidateRead,&translated,&pa)) ||
+                    translated.ResultCode!=WHvTranslateGvaResultSuccess)break;
+                void *bytes=guest_ptr(&m.memory,pa,8);if(!bytes)break;
+                memcpy(&value,bytes,8);
+                fprintf(stderr,"DEBUG STACK +%03x %016llx\n",i*8,(unsigned long long)value);
+            }
+        }
+    }
     if(kernel || bootblock)fprintf(stderr,"VM exits: %llu iterations, %llu interrupts, %llu cancellations\n",(unsigned long long)m.iterations,(unsigned long long)m.interrupts,(unsigned long long)m.cancellations);
     if((kernel || bootblock) && created) {
         WHV_REGISTER_NAME debug_names[]={WHvX64RegisterRip,WHvX64RegisterRflags,WHvRegisterPendingEvent,WHvRegisterInternalActivityState,WHvRegisterPendingInterruption,WHvRegisterInterruptState};

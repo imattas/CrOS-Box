@@ -457,3 +457,21 @@ Loader validation completed: full Windows suite exit 0, including the new
 original-Link test (`logs/native-suite-link-gdt.log`). L1 AHCI binding, L2 disk
 discovery and L3 verified root mount remain open. No additional ATA command was
 added after the user's integration-first direction.
+
+Post-entry investigation: original Link kernel is in its early-exception halt
+loop, not waiting for storage. Stabilized addresses with diagnostic nokaslr,
+extracted the original ELF, and captured the saved exception frame with an opt-in
+bounded host-side stack reader. Vector13/error0 occurs at RDMSR C0010015 in the
+pinned AMD CPU initialization path. WHP's explicit read/write interception test
+for this MSR succeeds; no register value or write behavior has been invented.
+CPU/profile coherence is a prerequisite to the requested AHCI transaction trace.
+Exact source, ELF hashes and commands are in `docs/link-loader-probe.md`.
+
+Exception-diagnostic validation completed on 2026-11-19: two interrupted runs
+remain recorded as incomplete; a separately tracked final process completed the
+full native Windows suite with exit 0 (`native-suite-link-exception-final.log`
+and `.exit`). A new read-only initial WHP CPUID query reports AuthenticAMD,
+signature 00a60f12 and extended-power EDX 100h. It compiled cleanly and returned
+valid JSON. This confirms the current CPU exposure independently of the kernel
+exception trace; it is not a Link/Intel CPU implementation. Next work remains
+CPU-profile coherence before an honest AHCI guest transaction trace.
