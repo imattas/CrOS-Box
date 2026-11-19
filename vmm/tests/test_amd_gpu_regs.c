@@ -67,5 +67,36 @@ int main(void) {
     amd_gpu_regs_reset(&g);
     assert(!amd_gpu_regs_read(&g,0x3c,4,&v));
     assert(b.scratch==old.scratch); /* Backend reset belongs to device lifecycle. */
+    /* Original ATOM commands use MM_INDEX/MM_DATA, independently of INDEX2. */
+    v=77;assert(!amd_gpu_regs_read(&g,0,4,&v) && v==77);
+    assert(!amd_gpu_regs_read(&g,4,4,&v) && v==77);
+    assert(amd_gpu_regs_write(&g,0,4,0x50000));
+    assert(amd_gpu_regs_write(&g,4,4,0x13579bdf));
+    assert(amd_gpu_regs_read(&g,0x50000,4,&v) && v==0x13579bdf);
+    assert(amd_gpu_regs_write(&g,0x38,4,0x90000));
+    assert(amd_gpu_regs_read(&g,0,4,&v) && v==0x50000);
+    assert(amd_gpu_regs_read(&g,4,4,&v) && v==0x13579bdf);
+    assert(amd_gpu_regs_read(&g,0x3c,4,&v) && v==0xfedcba98);
+    saved=g;old=b;
+    assert(!amd_gpu_regs_write(&g,0,4,0x80050000)); /* MM_APER mode unsupported. */
+    assert(!amd_gpu_regs_write(&g,0,4,0x50001));
+    assert(!amd_gpu_regs_write(&g,0,2,0x50000));
+    v=77;assert(!amd_gpu_regs_read(&g,4,8,&v) && v==77);
+    assert(!memcmp(&g,&saved,sizeof g) && !memcmp(&b,&old,sizeof b));
+    assert(amd_gpu_regs_write(&g,0,4,0x70000));
+    assert(!amd_gpu_regs_read(&g,4,4,&v) && v==77);
+    assert(!amd_gpu_regs_write(&g,4,4,42));
+    const uint32_t ports[]={0,4,0x38,0x3c};
+    for(unsigned i=0;i<4;i++)for(unsigned pair=0;pair<2;pair++) {
+        uint32_t index=pair?0x38:0;
+        assert(amd_gpu_regs_write(&g,index,4,ports[i]));
+        v=77;assert(!amd_gpu_regs_read(&g,index+4,4,&v) && v==77);
+        assert(!amd_gpu_regs_write(&g,index+4,4,42));
+    }
+    assert(!memcmp(&b,&old,sizeof b));
+    amd_gpu_regs_reset(&g);
+    for(unsigned i=0;i<4;i++) {
+        v=77;assert(!amd_gpu_regs_read(&g,ports[i],4,&v) && v==77);
+    }
     puts("AMD GPU register access tests passed");return 0;
 }

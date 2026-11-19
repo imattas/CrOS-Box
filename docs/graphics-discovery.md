@@ -1234,3 +1234,30 @@ and `amdgpu_atombios.c`
 Permanent tests cover branch targets, loops, returns, ignored unreachable bytes,
 operand widths, unsupported instructions, and both original ROM graphs.
 No guest or device behavior changes in this investigation.
+
+## Original INDEX/DATA register transport
+
+The shared register model now supports BAR5 byte offsets `0`/`4` in addition to
+INDEX2/DATA2 at `0x38`/`0x3c`. Each pair has independent selector state and reaches
+the same register backend as direct accesses. The original ATOM interpreter
+already shifts index-zero values into byte addresses; the device model does not
+shift again. Registers at the selected addresses must still implement their own
+behavior; no generic register-storage or successful-response fallback exists.
+
+The pinned
+[NBIO field definitions](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_sh_mask.h)
+identify INDEX bit 31 as `MM_APER` and bits 30:0 as `MM_OFFSET`.
+[amdgpu_device_mm_access](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c)
+sets bit 31 for VRAM transfers. This change supports only aligned register-mode
+addresses; VRAM mode, MM_INDEX_HI, and indirect access to any of the four
+transport registers remain explicitly unsupported. Unsupported index writes
+preserve both selectors. Reset invalidates both selectors without asserting
+physical reset values or changing backend device state.
+
+Permanent tests verify pair independence, direct/indirect coherence, rejected
+widths, unaligned selectors, VRAM-mode rejection, unknown targets, cross-pair
+self-access rejection, reset, PCI memory-enable gating and BAR relocation.
+The aperture test deliberately selects the original clock helper's `0x58a6c`
+target and confirms accesses still fail: transport support does not supply
+clock-request completion. The unknown strap at `0xD10034BC` and original firmware
+blocker at `0xFED80901` remain unchanged.

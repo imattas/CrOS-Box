@@ -30,6 +30,18 @@ int main(void) {
     assert(pci_memory_bar_write(&d.bars[2],0,4,0xe3000000));
     value=99;assert(!amd_gpu_apertures_read(&d,true,0xe200378c,&value,4) && value==99);
     assert(amd_gpu_apertures_read(&d,true,0xe300003c,&value,4) && value==1);
+    /* ATOM INDEX/DATA reaches the same register backend after BAR relocation. */
+    assert(amd_gpu_apertures_write(&d,true,0xe3000000,&index,4));
+    gate=3;
+    assert(!amd_gpu_apertures_write(&d,false,0xe3000004,&gate,4));
+    assert(amd_gpu_apertures_read(&d,true,0xe300003c,&value,4) && value==1);
+    assert(amd_gpu_apertures_write(&d,true,0xe3000004,&gate,4));
+    assert(amd_gpu_apertures_read(&d,true,0xe300003c,&value,4) && value==3);
+    assert(amd_gpu_apertures_write(&d,true,0x100000003ULL,&data,4));
+    index=0x58a6c; /* Original clock-helper target; no target behavior modeled. */
+    assert(amd_gpu_apertures_write(&d,true,0xe3000000,&index,4));
+    value=99;assert(!amd_gpu_apertures_read(&d,true,0xe3000004,&value,4) && value==99);
+    assert(!amd_gpu_apertures_write(&d,true,0xe3000004,&gate,4));
     value=99;
     assert(!amd_gpu_apertures_read(&d,true,0xe1000000,&value,4) && value==99);
     assert(!amd_gpu_apertures_write(&d,true,0xe1000000,&data,4));
