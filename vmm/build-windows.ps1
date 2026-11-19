@@ -28,6 +28,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU register access test build failed' }
     & ./build/test-amd-gpu-regs.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU register access tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_clock_mailbox.c src/amd_clock_mailbox.c src/amd_gpu_regs.c -o build/test-amd-clock-mailbox.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD clock mailbox test build failed' }
+    & ./build/test-amd-clock-mailbox.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD clock mailbox tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_nbio.c src/amd_gpu_nbio.c src/amd_gpu_regs.c -o build/test-amd-gpu-nbio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU NBIO memory test build failed' }
     & ./build/test-amd-gpu-nbio.exe

@@ -1261,3 +1261,52 @@ The aperture test deliberately selects the original clock helper's `0x58a6c`
 target and confirms accesses still fail: transport support does not supply
 clock-request completion. The unknown strap at `0xD10034BC` and original firmware
 blocker at `0xFED80901` remain unchanged.
+
+## MP1 VBIOS clock mailbox contract
+
+The matching
+[rv1_clk_mgr_vbios_smu.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/clk_mgr/dcn10/rv1_clk_mgr_vbios_smu.c)
+identifies the original ATOM helper's three targets as MP1 C2PMSG registers.
+The matching
+[mp_9_0_offset.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/mp/mp_9_0_offset.h)
+agrees with their offsets relative to the `0x16000`-dword MP1 segment.
+
+| Byte address | Register | Observed source contract |
+| --- | --- | --- |
+| `0x58a0c` | C2PMSG_67 | Request trigger; 4 sets display clock, 5 sets reference clock |
+| `0x58a4c` | C2PMSG_83 | Requested MHz before trigger; actual applied MHz after completion |
+| `0x58a6c` | C2PMSG_91 | Guest clears to zero/busy, polls until nonzero; success is one |
+
+The published caller sends clear, parameter, then request. It defines failure
+codes `ff`, `fe`, `fd`, `fc`, but these constants do not by themselves establish
+all conditions that produce those responses. Nor does the caller establish
+physical clock quantization, reset values, timing or a complete SMU lifecycle.
+
+`amd_clock_mailbox` implements this serialized sequence with initially unknown
+register contents. Only zero response writes and requests 4/5 are supported.
+A request requires a response clear and a fresh parameter write. This ordering
+is an explicit supported-subset boundary, not a claim that silicon rejects all
+other orderings. Request-register reads, other commands, nonzero guest response
+writes and unaligned/unknown addresses reject without mutating mailbox state.
+No hardware reset frequency or mailbox reset value is invented.
+
+The owner must supply a synchronous clock backend. Its callback must apply the
+change to the clock's consumers and return the actual MHz before the mailbox
+publishes success. A missing or rejecting backend causes an unsupported host
+access, preserving the mailbox, rather than generating a success or guessed
+SMU error code. Callbacks must preserve backend state on rejection and must not
+reenter the mailbox. Asynchronous requests and overlapping producers are outside
+this subset. Reinitializing the mailbox does not reset the external clock backend.
+
+Permanent tests use an explicitly synthetic backend with observable rate state
+and rounding; they check actual-versus-requested values, repeated transactions,
+missing/rejecting backends, rejection state preservation, and INDEX/DATA access.
+The model is not attached to WHP and there is no production clock generator or
+display timing consumer yet. These tests establish mailbox behavior, not a
+working SMU, real clock programming or display output. The unresolved strap and
+firmware boundaries remain unchanged.
+
+Source SHA-256: `rv1_clk_mgr_vbios_smu.c`
+`d252df5a503e3546b52ef735291f332f2e64ff01ed990ad394984953a19c9b5a`;
+`mp_9_0_offset.h`
+`87f000c8a08716f84943a2a9f973076d29003656b2d876e32a9a9aec0fb240f6`.
