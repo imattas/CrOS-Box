@@ -13,6 +13,8 @@ struct ahci_engine {
     struct guest_memory *memory;
     struct ata_device *device;
     bool start,receive,command_running,fis_running;
+    bool reset_pending;
+    uint64_t reset_receiver_generation,reset_device_generation;
 };
 struct ahci_engine_host { bool ahci_enabled,link_active,bus_master; };
 enum ahci_engine_status { AHCI_ENGINE_OK,AHCI_ENGINE_INVALID,AHCI_ENGINE_UNSUPPORTED };
@@ -31,4 +33,13 @@ enum ahci_receive_result ahci_engine_d2h(struct ahci_engine *,const uint8_t *,si
 enum ahci_receive_result ahci_engine_receive(struct ahci_engine *,const struct ahci_engine_host *);
 bool ahci_engine_issue(struct ahci_engine *,const struct ahci_engine_host *,uint32_t bits);
 struct ahci_issue_result ahci_engine_step(struct ahci_engine *,const struct ahci_engine_host *);
+enum ahci_reset_interrupt { AHCI_RESET_INTERRUPT_UNKNOWN,AHCI_RESET_INTERRUPT_CLEAR,AHCI_RESET_INTERRUPT_ASSERTED };
+enum ahci_reset_progress { AHCI_RESET_IDLE,AHCI_RESET_WAIT,AHCI_RESET_DIAGNOSED,
+    AHCI_RESET_NEEDS_INTERRUPT,AHCI_RESET_DELIVERED,AHCI_RESET_STALE,AHCI_RESET_STOP };
+/* Scheduler-owned progress for a transmitted SRST deassertion. One phase per
+ * call: actual backend diagnostics, then response delivery to receive FIFO.
+ * UNKNOWN never selects an interrupt value. The application supplies evidence-
+ * backed interrupt state before delivery. Neither phase performs host DMA;
+ * ahci_engine_receive separately publishes the accepted response. */
+enum ahci_reset_progress ahci_engine_reset_progress(struct ahci_engine *,const struct ahci_engine_host *,enum ahci_reset_interrupt);
 #endif

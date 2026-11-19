@@ -669,3 +669,15 @@ a fake successful engine stop. Full native suite passed exit0
 interrupt policy and automatic diagnostic/response service remain explicit
 dependencies, as do PHY/COMRESET, discovery/IDENTIFY and PCI attachment. No
 original Link guest integration gate has been crossed.
+
+Engine now owns pending SRST diagnostic work and captures receiver/device
+epochs at successful deassertion transmission. Explicit scheduler progress
+runs actual diagnostics, then requires a known application interrupt state
+before transferring the response to the FIFO; UNKNOWN returns a distinct
+unresolved-policy result. Host DMA remains separate. Tests cover stale epochs,
+failed diagnostics, backpressure, disabled DMA, a retired control slot with
+still-owned diagnostics, and cancellation by a newer assertion. Full native
+suite passed exit0 (native-suite-ahci-reset-progress); expanded focused tests
+passed (ahci-reset-progress-focused). Static review found no actionable defects.
+The full HBA event loop, interrupt policy, PHY/COMRESET, IDENTIFY and PCI
+attachment remain open; no original Link guest discovery is demonstrated.

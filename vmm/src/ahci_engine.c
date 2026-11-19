@@ -1,4 +1,5 @@
 #include "ahci_engine.h"
+#include "ahci_control.h"
 static bool valid(const struct ahci_engine *e){
     return e && e->memory && e->memory->data && e->device && e->issue.receiver &&
         e->issue.slots>=1 && e->issue.slots<=32 && e->issue.cursor<e->issue.slots &&
@@ -43,6 +44,7 @@ enum ahci_engine_status ahci_engine_control(struct ahci_engine *e,const struct a
     if(!valid(e) || !h)return AHCI_ENGINE_INVALID;
     struct ahci_receive *p=e->issue.receiver;
     if(!h->ahci_enabled || (start && !receive))return AHCI_ENGINE_UNSUPPORTED;
+    if(e->reset_pending && !start)return AHCI_ENGINE_UNSUPPORTED;
     if(receive!=e->receive && (e->start || e->command_running || p->pio_active || (p->pending && p->running)))
         return AHCI_ENGINE_UNSUPPORTED;
     if(receive && !e->receive && !base_valid(e,true,p->fis_base))return AHCI_ENGINE_UNSUPPORTED;
@@ -89,5 +91,34 @@ bool ahci_engine_issue(struct ahci_engine *e,const struct ahci_engine_host *h,ui
 }
 struct ahci_issue_result ahci_engine_step(struct ahci_engine *e,const struct ahci_engine_host *h){
     if(!valid(e) || !h)return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
-    struct ahci_issue_gates g=gates(e,h);return ahci_issue_step(&e->issue,&g,e->device,e->memory);
+    struct ahci_issue_gates g=gates(e,h);
+    struct ahci_issue_result result=ahci_issue_step(&e->issue,&g,e->device,e->memory);
+    if(result.status==AHCI_ISSUE_CONTROL_TRANSMITTED){
+        e->reset_pending=e->device->phase==ATA_DEVICE_DIAGNOSTICS;
+        e->reset_receiver_generation=e->issue.generation;
+        e->reset_device_generation=e->device->generation;
+    }
+    return result;
+}
+enum ahci_reset_progress ahci_engine_reset_progress(struct ahci_engine *e,
+    const struct ahci_engine_host *h,enum ahci_reset_interrupt interrupt){
+    if(!e || !h || !e->device || !e->issue.receiver)return AHCI_RESET_STOP;
+    if(e->reset_pending && (e->reset_receiver_generation!=e->issue.receiver->generation ||
+       e->reset_device_generation!=e->device->generation))return AHCI_RESET_STALE;
+    if(!valid(e) || interrupt<AHCI_RESET_INTERRUPT_UNKNOWN || interrupt>AHCI_RESET_INTERRUPT_ASSERTED)
+        return AHCI_RESET_STOP;
+    if(!e->reset_pending)return AHCI_RESET_IDLE;
+    if(!h->ahci_enabled || !h->link_active || !e->start)return AHCI_RESET_WAIT;
+    if(e->device->phase==ATA_DEVICE_DIAGNOSTICS){
+        if(!ata_device_run_diagnostics(e->device,e->reset_device_generation))return AHCI_RESET_STOP;
+        return AHCI_RESET_DIAGNOSED;
+    }
+    if(e->device->phase!=ATA_DEVICE_STATUS_PENDING)return AHCI_RESET_STOP;
+    if(interrupt==AHCI_RESET_INTERRUPT_UNKNOWN)return AHCI_RESET_NEEDS_INTERRUPT;
+    enum ahci_receive_result result=ahci_control_reset_response(e->issue.receiver,e->device,
+        e->reset_receiver_generation,e->reset_device_generation,e->start,
+        interrupt==AHCI_RESET_INTERRUPT_ASSERTED);
+    if(result==AHCI_RECEIVE_BUSY)return AHCI_RESET_WAIT;
+    if(result!=AHCI_RECEIVE_ACCEPTED && result!=AHCI_RECEIVE_IGNORED)return AHCI_RESET_STOP;
+    e->reset_pending=false;return AHCI_RESET_DELIVERED;
 }

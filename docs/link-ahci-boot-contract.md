@@ -4,6 +4,38 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Engine-owned reset progress (2026-11-19)
+
+After transmitting SRST deassertion, the engine captures device and receiver
+generations and owns the pending diagnostic operation. Its scheduler-facing
+`ahci_engine_reset_progress` advances one phase per call: real backend
+diagnostics, then diagnostic-response FIFO delivery. A completed diagnostic
+phase does not imply a passing result. Failed diagnostics retain failed status
+and device unavailability through response delivery.
+
+Unknown application interrupt state returns NEEDS_INTERRUPT without consuming
+the response. No interrupt policy has been selected to make this path proceed.
+Once independently justified state is supplied, receiver acceptance retires
+device transmission. BME gates the later receive DMA, not FIFO delivery.
+Stale epochs, disabled host/link gates, receive backpressure and invalid inputs
+remain explicit outcomes; register reads do not invoke this work. Engine stop
+is rejected while diagnostics/response work remains owned, including when a
+control header's C flag has already retired its command slot.
+
+The port test now uses the engine service instead of direct diagnostic and
+reset-response helper calls. It covers both generations, actual failed backend
+diagnostics, unknown policy, PIO backpressure and delivery with DMA disabled,
+then actual publication and resumed data I/O. A standalone HBA event loop,
+reset interrupt policy, PHY/COMRESET, discovery/IDENTIFY and PCI attachment
+remain required before original Link guest integration.
+
+Validation: full native Windows suite passed exit 0
+(`logs/native-suite-ahci-reset-progress.log` and `.exit`). Read-only review
+found no actionable defects. Added clear-busy deassertion/stop and newer-reset
+cancellation tests passed separately after the C-test phase
+(`logs/ahci-reset-progress-focused.log` and `.exit`), with implementation
+unchanged. These are internal component results, not original-driver evidence.
+
 ## Scheduled SRST control delivery (2026-11-19)
 
 The issue owner now decodes a selected command before applying the ATA

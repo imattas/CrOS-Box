@@ -247,8 +247,10 @@ stopped FIFO retention across disabled reception and DMA faults, and transport
 acknowledgment without taskfile ownership. Failed diagnostics never set device
 availability. The initial link failed for the absent response function.
 
-Remaining work includes scheduler/engine integration, reset cancellation during
-pending reception, PHY/COMRESET, complete HBA/PCI attachment and IDENTIFY.
+The engine now owns diagnostic/response progress for its transmitted SRST
+deassertions; see `link-ahci-boot-contract.md` for phase and generation tracking.
+Remaining work includes a complete HBA event loop, reset cancellation across
+all domains, PHY/COMRESET, complete PCI attachment and IDENTIFY.
 This helper does not establish original Link driver discovery or root mounting.
 
 Validation: final full native Windows suite passed exit 0, recorded in

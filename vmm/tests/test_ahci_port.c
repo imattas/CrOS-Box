@@ -79,6 +79,22 @@ int main(void){
     assert(read32(&p,0x38)==0 && !(read32(&p,0x20)&0x80));
     assert(m.data[0x7e4]==1 && m.data[0x7e7]==0xab); /* No fabricated PRDBC DMA. */
     for(unsigned i=0;i<5;i++)assert(read32(&p,0x38)==0 && d.phase==ATA_DEVICE_RESET_ASSERTED);
+    /* C on deassertion retires the slot before diagnostics. The engine must
+     * still own that work and reject stop; a newer assertion cancels it. */
+    struct ahci_engine c_engine=e;struct ahci_receive c_rx=rx;struct ata_device c_device=d;
+    c_engine.issue.receiver=&c_rx;c_engine.device=&c_device;
+    cf[15]=0;put32(m.data+0x7e0,0x405);
+    assert(ahci_engine_issue(&c_engine,&h,0x80000000));
+    assert(ahci_engine_step(&c_engine,&h).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
+    assert(c_engine.reset_pending && c_rx.slot==32 && !c_rx.ci && !(c_rx.tfd&0x80));
+    assert(ahci_engine_control(&c_engine,&h,false,true)==AHCI_ENGINE_UNSUPPORTED);
+    uint64_t cancelled_epoch=c_device.generation;
+    cf[15]=4;put32(m.data+0x7e0,0x505);
+    assert(ahci_engine_issue(&c_engine,&h,0x80000000));
+    assert(ahci_engine_step(&c_engine,&h).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
+    assert(!c_engine.reset_pending && c_device.generation==cancelled_epoch+1);
+    assert(c_device.phase==ATA_DEVICE_RESET_ASSERTED);
+    assert(ahci_engine_reset_progress(&c_engine,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_IDLE);
     /* Probe ordinary-command readiness in a separate cloned fixture, leaving
      * the original two-FIS sequence free of guest command-table rewrites. */
     struct ahci_receive held_rx=rx;struct ahci_issue held_issue=e.issue;
@@ -96,10 +112,49 @@ int main(void){
     assert(read32(&p,0x38)==0x80000000 && rx.slot==31);
     assert(ahci_port_write(&p,&h,0x18,4,0x10)==AHCI_ENGINE_UNSUPPORTED);
     assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_WAIT);
-    assert(ata_device_run_diagnostics(&d,d.generation));
-    assert(read32(&p,0x38)==0x80000000 && d.phase==ATA_DEVICE_STATUS_PENDING);
-    /* Explicit fixture interrupt state, not an established SRST policy. */
-    assert(ahci_control_reset_response(&rx,&d,rx.generation,d.generation,true,false)==AHCI_RECEIVE_ACCEPTED);
+    assert(e.reset_pending);
+    assert(e.reset_receiver_generation==rx.generation && e.reset_device_generation==d.generation);
+    uint64_t diagnostic_epoch=d.generation;
+    d.generation++;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_STALE);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS && e.reset_pending);d.generation=diagnostic_epoch;
+    rx.generation++;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_STALE);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS);rx.generation--;
+    h.ahci_enabled=false;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS);h.ahci_enabled=true;
+    h.link_active=false;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS);h.link_active=true;
+    /* Independently cloned failing device: completed diagnostics are not the
+     * same as passed diagnostics. No host DMA is performed by progress. */
+    struct ahci_engine failed_engine=e;struct ahci_receive failed_rx=rx;
+    struct ata_device failed_device=d;failed_device.disk.fd=-1;
+    failed_engine.issue.receiver=&failed_rx;failed_engine.device=&failed_device;
+    assert(ahci_engine_reset_progress(&failed_engine,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
+    assert(!failed_device.reset_result.passed && !failed_device.available);
+    assert(ahci_engine_reset_progress(&failed_engine,&h,AHCI_RESET_INTERRUPT_ASSERTED)==AHCI_RESET_DELIVERED);
+    assert(failed_rx.pending && failed_rx.fis[1]==0x40 && failed_rx.fis[2]==0 && failed_rx.fis[3]==0);
+    assert(failed_device.phase==ATA_DEVICE_IDLE && !failed_device.available);
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
+    assert(read32(&p,0x38)==0x80000000 && d.phase==ATA_DEVICE_STATUS_PENDING && !d.available);
+    before_control=rx;before_device=d;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_NEEDS_INTERRUPT);
+    assert(!memcmp(&rx,&before_control,sizeof rx) && !memcmp(&d,&before_device,sizeof d));
+    rx.pio_active=true;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_WAIT);
+    assert(d.phase==ATA_DEVICE_STATUS_PENDING && e.reset_pending && !d.available);rx.pio_active=false;
+    assert(ahci_engine_reset_progress(&e,&h,(enum ahci_reset_interrupt)99)==AHCI_RESET_STOP);
+    assert(d.phase==ATA_DEVICE_STATUS_PENDING && e.reset_pending);
+    /* Explicit fixture interrupt state, not an established SRST policy. Device
+     * transmission is independent of bus-master enable, unlike host DMA. */
+    h.bus_master=false;
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_DELIVERED);
+    assert(!e.reset_pending && rx.pending && d.available);
+    assert(ahci_engine_reset_progress(&e,&h,AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_IDLE);
+    assert(ahci_port_receive(&p,&h)==AHCI_RECEIVE_DEFERRED);
+    h.bus_master=true;
     assert(ahci_port_receive(&p,&h)==AHCI_RECEIVE_PUBLISHED);
     assert(read32(&p,0x38)==0 && read32(&p,0x20)==0x140 && read32(&p,0x24)==0x101);
     assert(!read32(&p,0x10) && d.available);
