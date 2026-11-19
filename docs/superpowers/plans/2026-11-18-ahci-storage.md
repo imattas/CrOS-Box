@@ -255,3 +255,10 @@ identity, SHA-256, inspected pages and access failures are recorded in
 `docs/ata-reset-source-inventory.json`. This adds command/settings evidence but
 does not close the transport contract. No device code or tests changed in this
 research pass; the latest full-suite result remains the run at `aa1ea4d`.
+
+The next research pass recovered the full SATA 3.0 Gold specification through a
+dated archive snapshot. Its payload SHA-1 matches the archive CDX digest; SHA-256,
+revision, size and inspected pages are recorded in the source inventory. See
+`docs/sata-device-reset-design.md` for implementation ownership and acceptance
+tests. The software-reset source-access gap is resolved for this revision; the
+device/controller implementation and profile selection are still open.

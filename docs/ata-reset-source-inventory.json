@@ -13,7 +13,11 @@
     "pdf_pages": 577,
     "hosting": "Harvard course archive; original T13 document, not a Harvard interpretation",
     "warning": "URL filename and search title incorrectly suggest ATA8",
-    "visually_inspected_pdf_pages_one_based": [1, 82, 370],
+    "visually_inspected_pdf_pages_one_based": [
+      1,
+      82,
+      370
+    ],
     "rendered_pages": [
       "logs/acs3-r5-page-1.png",
       "logs/acs3-r5-page-82.png",
@@ -49,10 +53,53 @@
     }
   ],
   "remaining_work": [
-    "Establish the complete transport status/signature and reset sequencing contract",
+    "Implement the verified SATA 3.0 software-reset state sequence; finish host-controller/FIS interrupt integration and other reset paths",
     "Choose and implement an explicit virtual disk capability/state profile",
     "Map each supported setting to power-on, COMRESET and SRST preservation rules",
     "Implement and test real diagnostics/state reset before publishing reset completion",
     "Integrate the command decoder, ATA device and AHCI controller; then test original Link guest discovery"
+  ],
+  "additional_downloaded_sources": [
+    {
+      "url": "https://web.archive.org/web/20150412072954id_/http://www.lttconn.com:80/res/lttconn/pdres/201005/20100521170123066.pdf",
+      "discovery": "OSDev technical-specifications index -> LTT connector mirror -> Internet Archive CDX",
+      "path": "downloads/sata-3.0-gold-archive.pdf",
+      "bytes": 8936880,
+      "pdf_pages": 663,
+      "sha256": "44f97a66a8aab2df66e7193bdc85b6c9dfe120fb693026d2d65ee0c3b9c64fb0",
+      "archive_timestamp": "20150412072954",
+      "archive_cdx_sha1_base32": "XDDUMLWBWBWG7UT3YUOWXCTKPPACTFXJ",
+      "archive_payload_digest_verified": true,
+      "actual_title": "Serial ATA Revision 3.0",
+      "date": "2009-06-02",
+      "status": "Gold Revision",
+      "transport_revision_scope": "SATA 3.0; not proof of physical Link controller identity or later optional features",
+      "visually_inspected_pdf_pages_one_based": [
+        1,
+        438,
+        439,
+        471
+      ],
+      "implementation_references": [
+        "11.3: software reset states and output registers",
+        "13.1.1: host timing versus device FIS arrival"
+      ],
+      "fetch_note": "PowerShell Invoke-WebRequest succeeded with normal Windows TLS validation; Python trust-store failure was not bypassed"
+    },
+    {
+      "url": "https://hddguru.com/download/documentation/ATA-ATAPI-standard-8/d1700r2-ATA8-Architecture-Model.pdf",
+      "path": "downloads/t13-ata8-aam-r2.pdf",
+      "bytes": 670077,
+      "pdf_pages": 55,
+      "sha256": "6232ad25a8276e2fa0a1c610b379885e0385e84d1f1c77d34cfb370a805e3b81",
+      "actual_title": "AT Attachment - 8 Architecture Model (ATA8-AAM)",
+      "document": "T13/1700-D Revision 2",
+      "date": "2005-11-04",
+      "status": "internal working draft",
+      "implementation_references": [
+        "5.2 device-management procedure: execution precedes completion notification"
+      ],
+      "scope": "Architecture corroboration, not current normative transport authority"
+    }
   ]
 }
