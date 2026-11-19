@@ -64,6 +64,8 @@ operation. Preserve these distinctions in tests; clearing every register is wron
 
 ## Task 3: ATA disk and DMA command processing
 
+- [x] Implement a reusable validated PRDT snapshot and bounded RAM slice copies.
+  This does not decode ATA commands, generate FISes, update PRDBC or signal IRQs.
 - [ ] Add `vmm/include/ata_disk.h`, `vmm/src/ata_disk.c` and
   `vmm/tests/test_ata_disk.c`. Test capacity boundaries and actual backend effects.
 - [ ] Implement bounded command-table/PRDT parsing and real FIS/status updates.
@@ -147,3 +149,28 @@ exited 0; log: `logs/native-suite-disk-backend.log`. Independent read-only revie
 found no actionable issues. The Makefile path was updated but no Linux runtime
 test was run. This verifies the shared backend and preserves existing Windows
 regressions; it does not verify AHCI or boot Link.
+
+Ruling: separate descriptor preparation from the controller state machine —
+`ahci_prdt.h/.c` can establish safe data movement without inventing PCI identity
+or completion state. The eventual controller owns command lifetime, reset
+cancellation, transferred-byte accounting and interrupt delivery.
+
+The component follows AHCI 1.3.1 sections 4.2.2–4.2.3: command-table alignment,
+PRDT placement, descriptor address/length fields and S64A address handling. It
+preserves each IOC flag for the future controller. Reserved-field violations are
+explicitly rejected as unsupported input; no ATA or HBA error status is invented.
+
+Preparation validates and snapshots the complete descriptor list before data
+movement. Copies operate on slices of that snapshot while guest RAM is stable;
+host buffers must be disjoint from guest RAM. Rejecting an invalid later
+descriptor cannot partially modify an earlier destination. Guest overwrites of
+the original descriptor bytes do not change a prepared transfer.
+
+Tests cover both transfer directions, slices across descriptor boundaries,
+invalid final ranges, odd addresses/counts, reserved fields, truncated tables,
+address overflow, ignored upper addresses in 32-bit mode, 4 MiB entries,
+65535 entries, zero-entry lists, release/reuse, and descriptor-overwriting DMA.
+Focused tests pass. Full `vmm/test-windows.ps1` run exited 0; log:
+`logs/native-suite-ahci-prdt.log`. Independent read-only review found no
+actionable issues within this component's contract. Linux build registration
+was updated but no Linux runtime test was run. No new guest device is attached.

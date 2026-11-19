@@ -16,6 +16,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }
     & ./build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_prdt.c src/ahci_prdt.c src/boot.c -o build/test-ahci-prdt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI PRDT test build failed' }
+    & ./build/test-ahci-prdt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI PRDT tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_boot.c src/boot.c -o build/test-boot.exe
     if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }
     & ./build/test-boot.exe
