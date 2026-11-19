@@ -382,3 +382,20 @@ its initialization coverage suggestion was applied. The full native Windows
 suite exited 0 (`logs/native-suite-pch-sata-ports.log`), including existing guest
 regressions and the new component tests. This does not establish Link boot or
 advance either unsupported Gumboz register boundary.
+
+Task 3 interrupt progress: added pin-mode interrupt tiers borrowing the D2H
+receiver's actual cause storage. Tests use real receive DMA and cover masking,
+late enable, multiple ports, W1C ordering, SError-owned RO causes and error
+completion without command retirement. The owner must synchronize after each
+source transition; no PCI/IOAPIC attachment or Link boot is claimed.
+Ruling: implement the documented interrupt tier before a complete MMIO engine,
+because the existing receive component already supplies real publication
+events. This exposes the shared status/ownership contract without inventing
+missing PHY, reset, IDENTIFY or board-profile behavior. Full AHCI acceptance
+remains the original Link kernel discovering and using the virtual disk.
+
+Interrupt validation: the initial native test failed for the missing module;
+the completed focused test and full native Windows suite passed (exit 0,
+`logs/native-suite-ahci-interrupt.log`). README now distinguishes the two target
+states and explicitly identifies the absent Link attachment. Task 3 remains
+incomplete: PIO/IDENTIFY and controller-level completion are still required.

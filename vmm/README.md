@@ -6,6 +6,21 @@ The Windows executable needs no Linux installation or WSL. The runtime does not 
 QEMU, VirtualBox or Brunch. This is an early hardware implementation, **not yet
 a usable ChromeOS desktop**.
 
+Hardware targets have separate evidence and acceptance gates:
+
+| Target | Storage and platform work | Guest evidence |
+| --- | --- | --- |
+| Gumboz / AMD | Attached NVMe, AMD chipset and Cr50 development models | Original installed kernel, dm-verity and serial login; graphics and original firmware remain blocked |
+| Link / Intel | Unattached AHCI/SATA components, including command decoding, DMA, reset control, D2H reception, interrupt tiers and PCH port state | No original Link kernel boot or disk discovery yet |
+
+Link's next gate is its original kernel discovering the virtual SATA disk, then
+mounting the original verified root and starting userspace. See the
+[AHCI integration contract](../docs/link-ahci-boot-contract.md) and
+[Link evidence](../docs/link-profile-feasibility.md). Shared memory and storage
+helpers do not establish shared board identity: Gumboz ACPI, TPM, chipset and GPU
+behavior must not be silently reused as Link hardware. No selectable, complete
+Link machine profile is currently attached to WHP.
+
 Active development milestone: boot the original installed ChromeOS kernel under
 WHP, initialize a supported DRM/KMS device, and reach Google's original graphical
 login without changing guest software. See the [desktop milestone](../docs/desktop-milestone.md)

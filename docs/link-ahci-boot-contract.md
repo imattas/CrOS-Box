@@ -161,3 +161,33 @@ including the PCS tests and existing guest regressions. The run is preserved in
 `logs/native-suite-pch-sata-ports.log`. Review found no blocking component issue;
 separate invalid-configuration and repeated-initialization tests were added.
 No Link guest boot, PCI attachment or firmware handoff is demonstrated.
+
+### Interrupt tiers connected to D2H component state
+
+The internal `ahci_interrupt` model borrows each port's sole status word, so the
+D2H receiver and acknowledgment path do not maintain competing PxIS copies.
+The controller owner must synchronize after source changes, before exposing
+registers or delivering the line. Bindings must remain stable and serialized.
+
+Normative basis: [AHCI 1.3.1](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf),
+sections 3.1.3, 3.3.5–6 and 10.7.1–10.7.2.1. Enabled port causes latch global
+status. Clearing port causes does not clear that latch; clearing global status
+while an enabled cause remains reasserts it. GHC.IE and PCI interrupt disable
+gate pin output. PxIS writes do not clear PRCS, PCS or UFS; their SError owners
+must clear them. Optional enable bits depend on the selected port capabilities.
+
+Tests exercise real D2H publication into guest RAM, including a DMA fault before
+publication and a taskfile error that retains command activity. They also cover
+masked pending causes, late enable, simultaneous ports, the highest port index,
+acknowledgment order, RO/reserved bits and duplicate binding rejection.
+Acknowledging an interrupt does not clear the receiver's fatal error state.
+
+This is pin-mode interrupt component integration only. MSI, CCC, SError event
+producers, controller reset, PCI/MMIO dispatch and IOAPIC routing remain open.
+No new device is attached to either guest profile.
+
+Validation on 2026-11-18: focused native C tests passed, followed by the full
+Windows suite (exit 0), recorded in `logs/native-suite-ahci-interrupt.log`.
+This preserves existing Gumboz regressions and does not establish Link guest
+integration. The initial test failed for the absent interrupt header before
+implementation; final tests include DMA failure and taskfile-error publication.
