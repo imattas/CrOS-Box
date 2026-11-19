@@ -68,3 +68,33 @@ The native capability probe demonstrates default #GP(0) for 1A0h and a usable
 dedicated read exit for 8Bh. This makes exception handling a possible mechanism
 for 1A0h, not proof of correct emulation. No fabricated reset value, microcode
 revision, or Intel CPU identity has been added. L1/L2/L3 remain open.
+
+## Exception-delivery prerequisite
+
+`vmm/tests/test_whp_exception_delivery.c` compares native and intercepted then
+reinjected #GP delivery in separate WHP partitions. A synthetic CPL0, 32-bit
+protected-mode guest installs real GDT/IDT entries and a stack. Its exception
+handler halts so the test can inspect the hardware-created frame.
+
+Two faults are covered: RDMSR of DEADBEEFh (#GP error zero), and loading DS with
+an out-of-range selector (#GP error 20h). The intercepted path copies the error
+code into a pending exception event without advancing RIP or altering GPRs.
+Both paths must enter the guest's handler, preserve input registers, and produce
+identical error/EIP/CS/EFLAGS frames. Observed saved EFLAGS is 10002h, including
+RF; the nonzero error code is preserved. A repeated exception exit, wrong
+handler, wrong frame, changed operand register, or timeout fails the test.
+
+This uses Microsoft's documented
+[exception exit](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/virtualprocessorexception)
+and [pending exception event](https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/tlfs/datatypes/hv-x64-pending-event)
+interfaces. The native Windows suite compiles it with warnings as errors and
+runs it with a ten-second process deadline. No original guest software is
+modified; no MSR is emulated by this test. Long-mode delivery, privilege-level
+changes, other vectors and exception collisions remain untested. This evidence
+supports a future narrow #GP handler; it is not a production exception bridge.
+
+Validation on 2026-11-19: focused execution passed, then the full native Windows
+suite completed with exit 0. Evidence is preserved in
+`logs/native-suite-exception-delivery.log` and its `.exit` file. This confirms
+the existing regressions and the new protected-mode delivery test, not an
+implemented Intel profile or a new original-guest boot milestone.

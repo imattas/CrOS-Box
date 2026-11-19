@@ -497,3 +497,11 @@ CPUID/instruction dependencies, reset versus direct-loader handoff distinction,
 and conditions for narrow exception handling. In particular, the target table
 reserves bit 3; importing a generic thermal-control field would be incorrect.
 No complete original-firmware register value is established. No device changes.
+
+Exception-mechanism prerequisite: added a permanent WHP integration test that
+compares native and intercepted/reinjected #GP frames for a bad MSR and an
+unrelated bad selector. Error codes 0/20h, saved EIP/CS/EFLAGS and operand GPRs
+match without advancing fault RIP. Full native suite completed with exit 0
+(`logs/native-suite-exception-delivery.log` and `.exit`). Coverage is CPL0
+32-bit protected mode; long mode and other exception cases remain open.
+No runtime MSR emulation or Link CPU profile was added.

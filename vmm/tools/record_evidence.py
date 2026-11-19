@@ -54,6 +54,8 @@ def main():
               'logs/link-intel-msr-capability.c', 'logs/link-intel-msr-capability.log',
               'vmm/tools/whp_msr_behavior_probe.c', 'logs/link-msr-default-behavior.log',
               'docs/link-cpu-contract.md', 'downloads/intel-sdm-vol4-335592.pdf',
+              'vmm/tests/test_whp_exception_delivery.c',
+              'logs/native-suite-exception-delivery.log', 'logs/native-suite-exception-delivery.exit',
               'downloads/intel-sdm-vol4-335592.txt',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',
