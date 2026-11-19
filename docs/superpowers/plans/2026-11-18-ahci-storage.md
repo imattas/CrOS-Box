@@ -216,3 +216,36 @@ part of the controller milestone; do not expose a controller that merely echoes
 engine bits or clears PxCI. Missing masks, ATA identity/state, error mapping and
 physical PCI attachment remain explicit open work. This research changed no
 device code; the last full suite remains the run at `5338c91`, not a new run.
+
+Ruling: prepare immutable command/FIS snapshots before implementing device reset
+effects. `ahci_command.h/.c` establishes the transport boundary needed to route
+control writes separately from disk commands. It does not implement the planned
+reset state machine, claim a signature is ready, or complete a command.
+
+The helper accepts the pinned driver's basic direct-SATA Register H2D format,
+validates the command list, selected slot, table and complete PRDT, then retains
+decoded fields and an immutable copy of the FIS. Unsupported ATAPI, BIST, PMP,
+nonstandard FIS length and extension fields return an explicit internal result.
+Command-header W/P/R/C flags are preserved, not executed. The FIS command bit
+determines command versus control; a nonzero command byte in a control FIS does
+not turn it into an ATA command. Semantic validation is still required before
+dispatching any decoded command to `ata_disk_execute`.
+
+Sources: pinned `ata_tf_to_fis`, `ahci_qc_prep`, `ahci_exec_polled_cmd`, and
+AHCI 1.3.1 section 4.2.2. The helper follows existing serialized/stable-RAM PRDT
+ownership and release rules. It never modifies guest RAM, PRDBC, PxCI, FIS
+completion areas, interrupts or disk contents during preparation. Tests include
+SRST assertion/deassertion encoding, field extraction, flag retention, invalid
+slot/list/table/DMA ranges, ignored upper address halves in 32-bit mode,
+unsupported input, immutable snapshots, and failure without output mutation.
+
+The SATA-IO 3.1 and 3.4 full-PDF fetches returned HTTP 403 during follow-up reset
+research. Search excerpts alone were not used to implement device reset timing
+or taskfile transitions. This does not block the independently established
+command-format implementation; reset behavior remains required follow-up work.
+
+Validation: the focused command test passed, followed by a full native Windows
+suite exit code 0 (`logs/native-suite-ahci-command.log`). Independent read-only
+review found no actionable issues within the snapshot contract. The Makefile
+registration was updated; no Linux runtime test was run. No new device is
+attached and no Link guest integration or reset-completion claim is made.

@@ -21,14 +21,17 @@ $(BUILD)/test-ahci-prdt: tests/test_ahci_prdt.c src/ahci_prdt.c src/boot.c inclu
 	$(CC) $(CFLAGS) tests/test_ahci_prdt.c src/ahci_prdt.c src/boot.c -o $@
 $(BUILD)/test-ata-disk: tests/test_ata_disk.c src/ata_disk.c src/ahci_prdt.c src/disk_backend.c src/boot.c include/ata_disk.h include/ahci_prdt.h include/disk_backend.h include/crosvm.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_ata_disk.c src/ata_disk.c src/ahci_prdt.c src/disk_backend.c src/boot.c -o $@
-test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk
+$(BUILD)/test-ahci-command: tests/test_ahci_command.c src/ahci_command.c src/ahci_prdt.c src/boot.c include/ahci_command.h include/ahci_prdt.h include/crosvm.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_ahci_command.c src/ahci_command.c src/ahci_prdt.c src/boot.c -o $@
+test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command
 	./$(BUILD)/test-boot
 	./$(BUILD)/test-nvme
 	./$(BUILD)/test-uart
 	./$(BUILD)/test-disk-backend
 	./$(BUILD)/test-ahci-prdt
 	./$(BUILD)/test-ata-disk
+	./$(BUILD)/test-ahci-command
 clean:
-	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/stop-boundary.so
+	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command $(BUILD)/stop-boundary.so
 integration: all $(BUILD)/stop-boundary.so
 	python3 tests/integration.py
