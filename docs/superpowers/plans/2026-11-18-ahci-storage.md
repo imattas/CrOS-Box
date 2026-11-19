@@ -399,3 +399,21 @@ the completed focused test and full native Windows suite passed (exit 0,
 `logs/native-suite-ahci-interrupt.log`). README now distinguishes the two target
 states and explicitly identifies the absent Link attachment. Task 3 remains
 incomplete: PIO/IDENTIFY and controller-level completion are still required.
+
+Task 3 PIO progress: implemented setup plus single-data-FIS PIO input using shared
+receive/taskfile ownership, real scatter DMA, E_Status-driven retirement and
+PIO/descriptor causes. Tests include cancellation, aliasing, later invalid DMA,
+polling and two PIO blocks per command. Initial missing-header test failed;
+a subsequent aliasing regression exposed and fixed setup overwriting CLB.
+Review found no blocking defect under the documented owner contract.
+
+Ruling: leave IDENTIFY output unimplemented until its capability contract is
+coherent. ACS-3 4.4 requires commands beyond our DMA/flush subset for 48-bit
+support; a blank version also changes the original driver's discovery path.
+See `docs/ata-identify-contract.md`. PIO transport is now available to the future
+device producer without making unsupported capability or device-identity claims.
+
+PIO validation: focused tests and the full Windows suite exited 0, recorded in
+`logs/native-suite-ahci-pio.log`. Existing D2H, software-reset and interrupt tests
+also passed with the shared PIO ownership fields. Source/transport limitations
+are recorded in the boot contract. No new guest attachment or Link boot occurred.

@@ -191,3 +191,34 @@ Windows suite (exit 0), recorded in `logs/native-suite-ahci-interrupt.log`.
 This preserves existing Gumboz regressions and does not establish Link guest
 integration. The initial test failed for the absent interrupt header before
 implementation; final tests include DMA failure and taskfile-error publication.
+
+### PIO input transport component
+
+`ahci_pio` shares command/taskfile and interrupt state with the D2H receiver.
+Setup writes the original PIO FIS to received-FIS offset `0x20`, records the
+initial status, and retains command ownership. A separate data operation copies
+the device payload through the command's PRDT, applies E_Status, and retires the
+slot only when BSY and DRQ are clear. IOC boundaries and the setup I bit produce
+their distinct causes. No D2H success FIS is substituted for PIO completion.
+Basis: AHCI 1.3.1 sections 5.3.9 and 5.3.11; SATA 3.0 section 10.3.10 (local
+source and hash in `ata-reset-source-inventory.json`).
+
+The supported subset is direct-attached, nonqueued PIO input with one complete
+even-sized data FIS per setup, up to 8192 bytes, and non-error setup/end status.
+Multiple setup/data pairs may serve the same command. Other cases stop explicitly.
+The owner must supply running engines, stable configuration, link-validated data
+and an immutable PRDT; synchronize interrupt tiers after publication. Engine stop
+or reset invalidates shared receive ownership before memory reuse. A pending PIO
+transfer blocks D2H reception and software-reset transmission until invalidated.
+
+Tests cover a 512-byte scatter transfer, polling, two-block completion, descriptor
+interrupt boundaries, stale reset events, invalid late destinations and buffer
+aliasing. Payload bytes are test patterns, not a fabricated IDENTIFY response.
+This implements transport only: disk IDENTIFY contents, command dispatch, PHY,
+complete error handling and PCI attachment remain required for Link discovery.
+
+Validation on 2026-11-18: focused PIO tests and the full native Windows suite
+passed (exit 0; `logs/native-suite-ahci-pio.log`). Read-only review found no
+blocking defect under the documented owner contract; added coverage includes
+multi-block completion, late invalid DMA and malformed setup fields. No Link
+guest compatibility claim follows from these component results.

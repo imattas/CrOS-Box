@@ -7,7 +7,7 @@ static uint32_t signature(const uint8_t *f) {
 enum ahci_receive_result ahci_receive_d2h(struct ahci_receive *p,uint64_t generation,
                                          bool running,const uint8_t *f,size_t length) {
     if(!p || !f || length!=20 || generation!=p->generation)return AHCI_RECEIVE_REJECTED;
-    if(p->pending)return AHCI_RECEIVE_BUSY;
+    if(p->pending || p->pio_active)return AHCI_RECEIVE_BUSY;
     if(p->fatal_taskfile)return AHCI_RECEIVE_UNSUPPORTED;
     if(f[0]!=0x34 || (f[1]&~0x40) || f[11] || f[14] || f[15] ||
        f[16] || f[17] || f[18] || f[19])return AHCI_RECEIVE_UNSUPPORTED;
@@ -65,5 +65,7 @@ enum ahci_receive_result ahci_receive_publish(struct ahci_receive *p,struct gues
 bool ahci_receive_invalidate(struct ahci_receive *p,uint64_t generation) {
     if(!p || generation<=p->generation)return false;
     p->pending=false;p->running=false;memset(p->fis,0,sizeof(p->fis));
+    p->pio_active=false;p->pio_interrupt=false;p->pio_count=0;
+    p->pio_status=p->pio_error=0;
     p->generation=generation;return true;
 }

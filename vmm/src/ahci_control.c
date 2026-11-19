@@ -7,7 +7,7 @@ enum ahci_control_result ahci_control_transmit(struct ahci_receive *p,struct ata
        (c->control&~0x0e) || p->fatal_taskfile)return AHCI_CONTROL_UNSUPPORTED;
     bool assertion=(c->control&4)!=0;
     if(!assertion && d->phase!=ATA_DEVICE_RESET_ASSERTED)return AHCI_CONTROL_UNSUPPORTED;
-    if(!link_quiescent || p->pending)return AHCI_CONTROL_BUSY;
+    if(!link_quiescent || p->pending || p->pio_active)return AHCI_CONTROL_BUSY;
     uint64_t clb=p->address64?p->command_list:(uint32_t)p->command_list;
     if((clb&1023) || clb>UINT64_MAX-1023 || p->slot>=32 ||
        !(p->ci&(UINT32_C(1)<<p->slot)) || c->header_address!=clb+p->slot*32)

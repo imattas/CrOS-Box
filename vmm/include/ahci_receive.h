@@ -9,6 +9,7 @@ enum ahci_receive_result {
     AHCI_RECEIVE_UNSUPPORTED, AHCI_RECEIVE_DMA_FAULT
 };
 /* Internal serialized D2H substate for a single directly attached device.
+ * Also shared with ahci_pio for mutually exclusive PIO receive ownership.
  * No PMP/FBS, CCC, NCQ, PHY, MMIO register interface or global interrupt model.
  * The owner supplies actual port/command state, not synthetic ready defaults.
  * Zero-initialize once. Configuration and command state must remain stable while
@@ -21,6 +22,9 @@ struct ahci_receive {
     unsigned slot; /* 0..31 active, 32 none */
     bool address64,update_signature,fatal_taskfile;
     bool pending,running;
+    bool pio_active,pio_interrupt;
+    uint16_t pio_count;
+    uint8_t pio_status,pio_error;
     uint8_t fis[20];
 };
 /* ACCEPTED transfers ownership to this FIFO, not guest memory. IGNORED means

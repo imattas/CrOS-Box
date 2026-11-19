@@ -40,6 +40,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AHCI interrupt test build failed' }
     & ./build/test-ahci-interrupt.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI interrupt tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_pio.c src/ahci_pio.c src/ahci_receive.c src/ahci_prdt.c src/boot.c -o build/test-ahci-pio.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI PIO test build failed' }
+    & ./build/test-ahci-pio.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI PIO tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ata_disk.c src/ata_disk.c src/ahci_prdt.c src/disk_backend.c src/boot.c -o build/test-ata-disk.exe
     if ($LASTEXITCODE -ne 0) { throw 'ATA disk test build failed' }
     & ./build/test-ata-disk.exe
