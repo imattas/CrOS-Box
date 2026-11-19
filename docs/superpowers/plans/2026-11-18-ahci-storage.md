@@ -475,3 +475,11 @@ signature 00a60f12 and extended-power EDX 100h. It compiled cleanly and returned
 valid JSON. This confirms the current CPU exposure independently of the kernel
 exception trace; it is not a Link/Intel CPU implementation. Next work remains
 CPU-profile coherence before an honest AHCI guest transaction trace.
+
+Intel-profile prerequisite experiment: pinned original early_init_intel uses
+MSRs 1A0h and 8Bh. A separately compiled variant of the native capability probe
+shows WHP rejects explicit read/write interception for both at partition setup
+(0xc0350006), while its control and HWCR interceptions execute. This narrows the
+available backend mechanism; it does not establish default MSR behavior or rule
+out a coherent Intel profile. No runtime or guest changes. Details, source hashes
+and reproduction are in docs/link-loader-probe.md. L1/L2/L3 remain open.

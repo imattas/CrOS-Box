@@ -106,3 +106,47 @@ The final run completed on 2026-11-19 with exit 0, preserved in
 the HWCR interception probe and original Link loader regression. The separate
 CPUID utility compiled with warnings as errors, exited 0, and produced parseable
 JSON. Guest software and the CPU's exposed identity remain unchanged.
+
+## Intel early-initialization interception experiment
+
+The pinned kernel's [intel.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/arch/x86/kernel/cpu/intel.c)
+provides a concrete prerequisite for a proposed family 6/model 3Ah profile.
+`early_init_intel` reads IA32_MISC_ENABLE (1A0h), conditionally clears the
+CPUID-limit bit, writes zero to IA32_BIOS_SIGN_ID (8Bh), serializes with CPUID,
+and reads the microcode revision. These are distinct behaviors, not two
+registers that can safely return arbitrary constants. Intel documents the
+[CPUID/microcode-signature relationship](https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/best-practices/microcode-update-guidance.html).
+
+Downloaded original source SHA-256:
+
+- `downloads/link-cpu-intel.c`: `f049b62bbfe94196493fbdd18af13e8fd40f5616e066efb4bb4b982648db49c7`
+- `downloads/link-cpu-common.c`: `2a323028c0213704c6eb767cfa9bd0c5bdd3f770d9a01f35ecbb7237bf2ca18c`
+
+On 2026-11-19 a standalone variant of the existing MSR capability test added
+1A0h and 8Bh to its index list. Both explicit action entries were accepted by
+property setup but rejected by `WHvSetupPartition` with `0xc0350006`.
+The unknown-register control and HWCR read/write interceptions still executed.
+Artifacts: `logs/link-intel-msr-capability.c` and
+`logs/link-intel-msr-capability.log`; compile and execution both exited 0.
+The probe's success means it classified capability, not that those registers
+were available. No guest image, runtime CPU profile or device model changed.
+
+Reproduce this isolated experiment from the repository root:
+
+```powershell
+$probeSource = Get-Content -Raw vmm/tests/test_whp_msr_actions.c
+$probeSource = $probeSource.Replace('0xdeadbeef,0x250','0xdeadbeef,0x1a0,0x8b,0x250')
+Set-Content -LiteralPath logs/link-intel-msr-capability.c -Value $probeSource
+clang -std=c17 -O2 -Wall -Wextra -Werror logs/link-intel-msr-capability.c -lwinhvplatform -o vmm/build/link-intel-msr-capability.exe
+if ($LASTEXITCODE -ne 0) { throw 'Capability probe compilation failed' }
+vmm/build/link-intel-msr-capability.exe
+```
+
+This result rules out this particular per-MSR interception route on the tested
+host. It does **not** prove that WHP's built-in MSR behavior is unsuitable or
+that every other exit configuration fails. A next experiment must observe
+default read/write/exception behavior and its relationship to CPUID before
+deciding whether a coherent Intel profile can be implemented. Merely changing
+the vendor string is insufficient. The first AHCI transaction and all three
+Link storage gates remain unobserved; the previous full-suite result remains
+the latest device-model validation, not a validation of an Intel CPU profile.

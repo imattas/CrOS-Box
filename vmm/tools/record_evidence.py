@@ -50,6 +50,8 @@ def main():
              'logs/native-suite-link-exception-final.exit',
              'vmm/tools/whp_cpuid_probe.c', 'vmm/build/whp-cpuid-probe.exe',
              'logs/whp-initial-cpuid.json',
+              'downloads/link-cpu-intel.c', 'downloads/link-cpu-common.c',
+              'logs/link-intel-msr-capability.c', 'logs/link-intel-msr-capability.log',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',
              'docs/link-pci-evidence.json',
