@@ -1183,3 +1183,54 @@ Additional pinned-source SHA-256 values:
 Only host-side inspection tooling changed in this step. No GPU registers,
 firmware responses, guest software or board-profile values changed. The WHP
 probe remains blocked at `0xD10034BC` and the firmware at `0xFED80901`.
+
+## Static control flow of the original clock command
+
+`python vmm/tools/inspect_atom_control_flow.py` writes
+`logs/stock-atom-clock-control-flow.json`. It decodes command-relative control
+flow from entry offset six, follows both conditional edges, terminates a path
+at EOT, and recursively inventories called tables. Loops are represented as
+edges, not executed. It rejects unsupported opcodes, truncated operands, targets
+outside the command or inside another instruction, and overlapping instructions.
+This is a conservative syntactic graph: it does not prove branch feasibility,
+clock values, register state, call-stack behavior or hardware completion.
+Unreachable bytes are not interpreted as instructions. Supported encodings are
+taken from the pinned original
+[atom.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/atom.c)
+and
+[atom.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/atom.h).
+
+Both ROMs produce identical decoded graphs: 116 instructions and four EOTs in
+`setdceclock`, with two call sites targeting `cmd_function19`. That helper has
+15 instructions, 84 bytes, and SHA-256
+`07d01c593fa585633f60cf71a7e22cf1f0d373bd4431a284f4f5083cd1d3713d`.
+The root also writes workspace register `0x48`, which the original interpreter
+uses to change `reg_block`. Consequently, register operands in the report are
+encoded indexes, not automatically resolved physical MMIO addresses.
+
+The helper explicitly selects MMIO mode and uses register indexes zero and one
+as an indexed transport. Its index constants are `0x1629b`, `0x16293` and
+`0x16283`. With register block zero, the original interpreter's special handling
+of writes to register zero shifts these constants left by two, producing byte
+addresses `0x58a6c`, `0x58a4c` and `0x58a0c`. The helper clears the first target,
+writes parameter data to the second and a request to the third, then polls the
+first target's low byte for nonzero before reading the second back into parameter
+space. This identifies a request/poll sequence; it does not establish valid
+response values or permission to acknowledge a request without performing it.
+
+The pinned
+[amdgpu_atombios.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_atombios.c)
+connects interpreter register callbacks to `RREG32/WREG32`. The NBIO offsets
+define `MM_INDEX=0` and `MM_DATA=1` in dwords. The existing emulator only supports
+the distinct INDEX2/DATA2 transport. A concrete next device requirement is therefore
+the original INDEX/DATA transport, followed by evidence-backed behavior for the
+selected targets. Supporting transport alone will not complete clock programming.
+
+New source hashes: `atom.c`
+`65d2cd0a32b832e7aa1fa539c7272298220d88d52b6dbd29e422877da8a8d82a`,
+`atom.h` `b528d410d7aed2b7a1bd9559ef2dd7858e0d5158bcac39c703364b53d502c267`,
+and `amdgpu_atombios.c`
+`a4c802a5539e4fb9096468aae73e0f433d78b7283156378a4984c6b20916ccca`.
+Permanent tests cover branch targets, loops, returns, ignored unreachable bytes,
+operand widths, unsupported instructions, and both original ROM graphs.
+No guest or device behavior changes in this investigation.
