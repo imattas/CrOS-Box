@@ -1,5 +1,6 @@
 #include "amd_sdma.h"
 #include <stdlib.h>
+#include <string.h>
 /* Packet layouts: pinned sdma_v4_0.c and vega10_sdma_pkt_open.h.
  * See docs/graphics-discovery.md. This is not a ring/MMIO frontend. */
 static uint32_t word(const uint8_t *p) {
@@ -21,7 +22,7 @@ static bool transfer(struct amd_sdma *d,uint64_t a,uint8_t *data,size_t n,bool w
     return true;
 }
 static enum amd_sdma_status stream(struct amd_sdma *,const uint8_t *,size_t,
-                                  uint64_t,bool,size_t *);
+                                  uint64_t,bool,bool,size_t *);
 struct ib_memory { struct amd_sdma *parent; uint64_t base; size_t bytes; };
 static bool ib_read(void *ctx,uint64_t a,void *out,size_t n) {
     struct ib_memory *m=ctx;
@@ -33,9 +34,40 @@ static bool ib_write(void *ctx,uint64_t a,const void *in,size_t n) {
     return m->parent->write(m->parent->context,a,in,n);
 }
 static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
-                                  uint64_t position,bool allow_ib,size_t *used) {
+                                  uint64_t position,bool allow_ib,bool allow_poll,size_t *used) {
+    if(d->poll.active) {
+        if(n<24 || position!=d->poll.position)return AMD_SDMA_CONFIG;
+        for(unsigned i=0;i<6;i++)if(word(p+4*i)!=d->poll.packet[i])return AMD_SDMA_CONFIG;
+    }
     if(n<4)return AMD_SDMA_TRUNCATED;
     uint32_t header=word(p);
+    if(header==0x30000008u || header==0xb0000008u) {
+        if(!allow_poll)return AMD_SDMA_UNSUPPORTED;
+        if(n<24)return AMD_SDMA_TRUNCATED;
+        uint32_t ref=word(p+12),mask=word(p+16),timing=word(p+20);
+        unsigned interval=timing&0xffff;
+        if((timing&0xffff0000u)!=0x0fff0000u || !interval || (ref&~mask))return AMD_SDMA_UNSUPPORTED;
+        bool memory=(header&0x80000000u)!=0;
+        uint64_t a=address(p+4);
+        if(a&3)return AMD_SDMA_RANGE;
+        if(!memory && (word(p+8) || !d->read_register))return AMD_SDMA_UNSUPPORTED;
+        if(d->poll.active) {
+            if(d->poll_ticks<d->poll.last_tick)return AMD_SDMA_CONFIG;
+            if(d->poll_ticks-d->poll.last_tick<interval)return AMD_SDMA_WAIT;
+        }
+        uint32_t value;
+        if(memory) {
+            uint8_t raw[4];
+            if(!transfer(d,a,raw,4,false))return AMD_SDMA_MEMORY;
+            value=word(raw);
+        } else if(!d->read_register(d->register_context,(uint32_t)a,&value))return AMD_SDMA_REGISTER;
+        if((value&mask)==ref) {
+            memset(&d->poll,0,sizeof d->poll);*used=24;return AMD_SDMA_OK;
+        }
+        d->poll.active=true;d->poll.position=position;d->poll.last_tick=d->poll_ticks;
+        for(unsigned i=0;i<6;i++)d->poll.packet[i]=word(p+4*i);
+        return AMD_SDMA_WAIT;
+    }
     if(!(header&0xc000ffffu)) { /* NOP with 14-bit extra-dword count. */
         size_t bytes=((size_t)(header>>16)+1)*4;
         if(n<bytes)return AMD_SDMA_TRUNCATED;
@@ -55,7 +87,7 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         struct ib_memory memory={d,base,bytes};
         struct amd_sdma child={.context=&memory,.read=ib_read,.write=ib_write};
         size_t completed=0;
-        enum amd_sdma_status status=stream(&child,snapshot,bytes,0,false,&completed);
+        enum amd_sdma_status status=stream(&child,snapshot,bytes,0,false,false,&completed);
         free(snapshot);
         if(status!=AMD_SDMA_OK)return status;
         *used=24;return AMD_SDMA_OK;
@@ -137,12 +169,12 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
     return AMD_SDMA_UNSUPPORTED;
 }
 static enum amd_sdma_status stream(struct amd_sdma *d,const uint8_t *p,size_t n,
-                                  uint64_t position,bool allow_ib,size_t *done) {
+                                  uint64_t position,bool allow_ib,bool allow_poll,size_t *done) {
     size_t offset=0;
     while(offset<n) {
         size_t used=0;
-        enum amd_sdma_status status=packet(d,p+offset,n-offset,position+offset,allow_ib,&used);
-        if(status!=AMD_SDMA_OK) { d->stopped=true;return status; }
+        enum amd_sdma_status status=packet(d,p+offset,n-offset,position+offset,allow_ib,allow_poll,&used);
+        if(status!=AMD_SDMA_OK) { if(status!=AMD_SDMA_WAIT)d->stopped=true;return status; }
         offset+=used;*done=offset;
     }
     return AMD_SDMA_OK;
@@ -155,7 +187,12 @@ enum amd_sdma_status amd_sdma_execute_policy(struct amd_sdma *d,const void *p,si
     if(!done || (!p && n) || !d->read || !d->write || (position&3)) {
         d->stopped=true;return AMD_SDMA_CONFIG;
     }
-    return stream(d,p,n,position,indirect_enabled,done);
+    if(d->poll.active && !n) { d->stopped=true;return AMD_SDMA_CONFIG; }
+    return stream(d,p,n,position,indirect_enabled,true,done);
+}
+bool amd_sdma_advance_poll_ticks(struct amd_sdma *d,uint64_t ticks) {
+    if(!d || ticks>UINT64_MAX-d->poll_ticks)return false;
+    d->poll_ticks+=ticks;return true;
 }
 enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *d,const void *p,size_t n,
                                        uint64_t position,size_t *done) {

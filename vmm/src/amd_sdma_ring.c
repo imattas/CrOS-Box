@@ -27,7 +27,7 @@ enum amd_sdma_status amd_sdma_ring_run_policy(struct amd_sdma *d,struct amd_sdma
                                 overlap(r->writeback,8,r->base,r->bytes))))
         return stop(d,AMD_SDMA_CONFIG);
     uint64_t pending=r->wptr-r->rptr;
-    if(!pending)return AMD_SDMA_OK;
+    if(!pending)return d->poll.active?stop(d,AMD_SDMA_CONFIG):AMD_SDMA_OK;
     if(pending>SIZE_MAX)return stop(d,AMD_SDMA_RESOURCE);
     uint8_t *snapshot=malloc((size_t)pending);
     if(!snapshot)return stop(d,AMD_SDMA_RESOURCE);
@@ -48,7 +48,7 @@ enum amd_sdma_status amd_sdma_ring_run_policy(struct amd_sdma *d,struct amd_sdma
     size_t completed=0;
     enum amd_sdma_status result=amd_sdma_execute_policy(&execution,snapshot,(size_t)pending,r->rptr,indirect_enabled,&completed);
     free(snapshot);
-    r->rptr+=completed;d->stopped=execution.stopped;
+    r->rptr+=completed;d->stopped=execution.stopped;d->poll=execution.poll;
     if(completed && r->writeback_enabled) {
         uint8_t bytes[8];
         for(unsigned i=0;i<8;i++)bytes[i]=(uint8_t)(r->rptr>>(8*i));

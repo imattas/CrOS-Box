@@ -52,6 +52,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring test build failed' }
     & ./build/test-amd-sdma-ring.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA ring consumption tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma_poll.c src/amd_sdma.c src/amd_sdma_ring.c -o build/test-amd-sdma-poll.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA poll test build failed' }
+    & ./build/test-amd-sdma-poll.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA poll tests failed' }
     $sdmaLinkSources = @('src/amd_gpu_sdma_link.c','src/amd_gpu_memory.c','src/amd_gpu_mmhub.c','src/amd_gpu_gart.c','src/amd_sdma_queue.c','src/amd_sdma_ring.c','src/amd_sdma.c','src/amd_gpu_regs.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/pci_memory_bar.c')
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma_queue.c @sdmaLinkSources -o build/test-amd-sdma-queue.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA queue register test build failed' }

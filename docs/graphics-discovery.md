@@ -962,12 +962,57 @@ new successful default responses, and no handler means SRBM_WRITE is unsupported
 The connected regression programs a smaller MMHUB range through BAR5, then runs
 an SRBM_WRITE packet that expands it. The following fence and RPTR writeback
 reach the newly enabled page. A subsequent cross-page permission failure retires
-the completed register packet only, preserves actual earlier writes and
+the completed prefix only, preserves actual earlier writes and
 suppresses the later fence. Standalone tests check dword-to-byte conversion,
 the register-index limit, truncation, byte-enable rejection, absent/rejecting
 callbacks and lack of inherited privilege inside an IB. This remains component
 execution; complete VM flush, polling, interrupts and guest initialization are
 not established.
+
+## Pending SDMA equality polls
+
+The original `sdma_v4_0_wait_reg_mem` emits equality POLL_REGMEM packets with
+retry count `0xfff`. Memory addresses are 64-bit byte addresses; register
+addresses are already converted to bytes by the emitter, unlike SRBM_WRITE's
+dword register index. The matching generated header defines a 16-bit interval,
+12-bit retry field, comparison function, memory selector and separate HDP flag.
+
+AMD's published OSS4
+[WriteWaitEventSet](https://github.com/GPUOpen-Drivers/pal/blob/40af910391fb8c287cb37bf520c41310bf88d405/src/core/hw/ossip/oss4/oss4DmaCmdBuffer.cpp)
+documents `0xfff` as infinite retry and interval `0xa` as 160 clocks. The executor
+now supports ordinary root-stream equality polls with infinite retry and a
+nonzero interval. It compares masked observed data with the reference; references
+with bits outside the mask are explicitly unsupported. HDP operations, other
+comparisons, finite-retry timeout behavior and indirect-buffer polls remain
+unsupported. In particular the older/newer gem5 paths that skip register polling
+are not used as successful implementations.
+
+A mismatch returns `AMD_SDMA_WAIT` without setting the stop latch or consuming
+the poll. The pending record retains the packet, its logical position and the
+last attempted poll time. The owner advances explicit encoded interval units
+through `amd_sdma_advance_poll_ticks`; there is no automatic wall-clock advance
+or assumed WHP/GPU frequency mapping. Calls before the interval expires do not
+read the polled target again. Once eligible, another real read determines whether
+execution may continue. Infinite retry does not fabricate timeout completion.
+Clock overflow is rejected rather than wrapped.
+
+Ring service preserves this pending state and advances RPTR only over completed
+prefix packets, including actual pointer writeback. It resumes at the poll rather
+than replaying prior memory or register writes. Changed in-flight poll contents,
+wrong resume position or disappearance of pending work fail explicitly. Memory
+and register read failures still stop the stream and suppress later fences.
+Indirect-buffer polls reject because suspended child execution is not yet modeled;
+silently replaying an IB's earlier side effects would be incorrect.
+
+The shared aperture binding supplies polling reads only from its real MMHUB
+backend. Its connected regression begins with a false MMHUB condition, changes
+that register through BAR5, verifies the retry delay, and then executes the
+existing register-write/fill/fence sequence. Standalone tests cover memory and
+register observations, mask handling, prefix non-replay, deferred fences,
+repeated indefinite waits, truncation, unsupported forms, read errors and clock
+overflow. These tests do not demonstrate complete VM flushing: TLB invalidation,
+HDP flush, hardware fault interrupts and original guest initialization remain
+unfinished.
 
 ## ATOM data-table contract (inventory)
 

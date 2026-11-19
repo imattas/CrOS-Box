@@ -6,7 +6,12 @@
 
 enum amd_sdma_status { AMD_SDMA_OK, AMD_SDMA_CONFIG, AMD_SDMA_TRUNCATED,
     AMD_SDMA_UNSUPPORTED, AMD_SDMA_RANGE, AMD_SDMA_MEMORY, AMD_SDMA_RESOURCE,
-    AMD_SDMA_STOPPED, AMD_SDMA_REGISTER };
+    AMD_SDMA_STOPPED, AMD_SDMA_REGISTER, AMD_SDMA_WAIT };
+struct amd_sdma_poll {
+    bool active;
+    uint64_t position,last_tick;
+    uint32_t packet[6];
+};
 struct amd_sdma {
     void *context;
     /* Synchronous GPU address-space operations. Each request stays within a
@@ -20,15 +25,19 @@ struct amd_sdma {
      * must preserve register state. Never inherited by an indirect buffer. */
     void *register_context;
     bool (*write_register)(void *,uint32_t,uint32_t);
+    bool (*read_register)(void *,uint32_t,uint32_t *);
+    uint64_t poll_ticks;
+    struct amd_sdma_poll poll;
 };
 /* COPY_LINEAR, WRITE_LINEAR, PTEPDE_GEN and FENCE with zero option fields; counted NOP;
  * CONST_FILL byte/dword modes without swapping;
  * full-width SRBM_WRITE when explicitly granted a root-stream backend;
+ * root-stream equality POLL_REGMEM with infinite retry and explicit timing;
  * non-nested INDIRECT with VMID 0 and no context-save address.
  * No interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.
  * Execute immutable little-endian packet bytes in order. completed receives
- * bytes of fully executed packets. Any error latches stopped: subsequent calls
+ * bytes of fully executed packets. WAIT is pending, not an error. Errors latch stopped: subsequent calls
  * cannot run later fences. This is a host stop, not a modeled GPU fault/reset.
  * Earlier successful writes, including a partial failing packet, remain visible.
  * Caller must not alias packet/output/state storage with DMA target memory. */
@@ -40,4 +49,8 @@ enum amd_sdma_status amd_sdma_execute_at(struct amd_sdma *,const void *,size_t,
 /* Queue IB-enable policy; false rejects INDIRECT before fetching its buffer. */
 enum amd_sdma_status amd_sdma_execute_policy(struct amd_sdma *,const void *,size_t,
                                            uint64_t,bool indirect_enabled,size_t *);
+/* Advance encoded poll-interval units, monotonically without wrapping. No
+ * host-time/clock-frequency mapping is implied. WAIT does not latch stopped;
+ * resume at the unconsumed packet and its original logical position. */
+bool amd_sdma_advance_poll_ticks(struct amd_sdma *,uint64_t);
 #endif

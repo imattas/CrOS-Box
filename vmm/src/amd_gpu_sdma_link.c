@@ -22,6 +22,10 @@ static bool write_mmhub(void *ctx,uint32_t a,uint32_t v) {
      * gates. This binding grants only the modeled MMHUB register subset. */
     return l->mmhub && amd_gpu_mmhub_write(l->mmhub,a,v);
 }
+static bool read_mmhub(void *ctx,uint32_t a,uint32_t *v) {
+    struct amd_gpu_sdma_link *l=ctx;
+    return l->mmhub && amd_gpu_mmhub_read(l->mmhub,a,v);
+}
 bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *l,struct amd_gpu_apertures *a,
                             struct amd_sdma_queue *q) {
     if(!l || l->apertures || l->queue || l->mmhub || !a || !q || !a->nbio.memory ||
@@ -36,10 +40,11 @@ bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *l,struct amd_gpu_apertures
 }
 bool amd_gpu_sdma_link_bind_mmhub(struct amd_gpu_sdma_link *l,struct amd_gpu_mmhub *h) {
     if(!l || !h || !h->read_table || l->mmhub || !l->apertures || !l->queue ||
-       l->queue->executor.write_register || l->queue->executor.register_context ||
+       l->queue->executor.write_register || l->queue->executor.read_register || l->queue->executor.register_context ||
        l->apertures->regs.context!=l || l->apertures->regs.aperture_bytes<0x69db4)return false;
     l->mmhub=h;l->queue->executor.register_context=l;
-    l->queue->executor.write_register=write_mmhub;return true;
+    l->queue->executor.write_register=write_mmhub;
+    l->queue->executor.read_register=read_mmhub;return true;
 }
 enum amd_sdma_status amd_gpu_sdma_link_service(struct amd_gpu_sdma_link *l,bool master) {
     if(!l || !l->apertures || !l->queue || l->apertures->regs.context!=l ||

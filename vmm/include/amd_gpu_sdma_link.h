@@ -18,7 +18,8 @@ bool amd_gpu_sdma_link_bind(struct amd_gpu_sdma_link *,struct amd_gpu_apertures 
                             struct amd_sdma_queue *);
 /* Optional stationary MMHUB backend, attached before scheduling work. The owner
  * must also use it in the queue memory backend; binding cannot invent a map.
- * Grants root-stream SRBM writes to MMHUB only, never queue/NBIO registers.
+ * Grants root-stream SRBM writes and polling reads to MMHUB only, never
+ * queue/NBIO registers.
  * Existing executor register handlers are rejected rather than replaced. */
 bool amd_gpu_sdma_link_bind_mmhub(struct amd_gpu_sdma_link *,struct amd_gpu_mmhub *);
 /* Explicit scheduler service. PCI bus mastering gates DMA, independently of
