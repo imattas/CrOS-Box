@@ -5,6 +5,10 @@ currently exposes the AMD host identity and stops before AHCI discovery.
 
 ## Published model and register evidence
 
+The [microcode signature interface investigation](link-microcode-interface.md)
+records direction-specific action-list rejection and actual nonzero 8Bh write
+behavior. A dedicated read exit exists; write-state ownership remains unresolved.
+
 The physical Link evidence in [link-pci-evidence.json](link-pci-evidence.json)
 identifies family 6, model 3Ah, stepping 9. It is not a CPUID/MSR dump and used
 replacement firmware. Do not infer the original Google firmware's register

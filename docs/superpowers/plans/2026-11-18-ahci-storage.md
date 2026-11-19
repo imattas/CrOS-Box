@@ -578,3 +578,13 @@ Focused test and full native Windows suite passed exit0 (native-suite-xsave).
 Review found no blockers. This resolves a backend configuration dependency,
 not Intel identity/MSR integration or original Link AHCI discovery. The next
 step remains a coherent runtime CPU profile before the original storage probe.
+
+Follow-up investigated original early_init_intel's 8Bh signature sequence.
+Separate read/write MSR action-list requests also fail at setup for1A0/8B;
+DEADBEEF control executes every requested intercept. Native8B writes with
+nonzero upperword complete but subsequent reads remain00000000_FFFFFFFF,
+with and without CPUID. Dedicated read bitmap still exits only on reads.
+Standalone experiments preserve raw results (actionprobe exit1, classified
+behaviorprobe exit0); neither installs a fake revision or changes the runtime.
+See link-microcode-interface.md. Exact write contract/ownership remains to be
+resolved; direction splitting does not solve interception on this host.

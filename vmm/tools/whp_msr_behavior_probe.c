@@ -18,11 +18,14 @@ static int probe(uint32_t index,unsigned operation,bool bitmap_mode) {
     struct run r={0}; bool vp=false; int status=1; HRESULT hr=S_OK;
     uint8_t *ram=VirtualAlloc(NULL,4096,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     if(!ram)return 1;
-    /* 32-bit protected mode: read; write zero; or write zero/CPUID(1)/read. */
+    /* 32-bit protected mode: read; write zero; zero/CPUID(1)/read;
+     * or nonzero signature write/read with and without CPUID(1). */
     const uint8_t sequence[]={0x0f,0x30,0xb8,1,0,0,0,0x0f,0xa2,
         0xb9,0x8b,0,0,0,0x0f,0x32,0xf4};
-    unsigned halt=2;
-    if(operation==2) { memcpy(ram,sequence,sizeof sequence);halt=sizeof sequence-1; }
+    const uint8_t without_cpuid[]={0x0f,0x30,0xb9,0x8b,0,0,0,0x0f,0x32,0xf4};
+    unsigned halt=2,read_offset=0;
+    if(operation==2 || operation==4) { memcpy(ram,sequence,sizeof sequence);halt=sizeof sequence-1;read_offset=14; }
+    else if(operation==3) { memcpy(ram,without_cpuid,sizeof without_cpuid);halt=sizeof without_cpuid-1;read_offset=7; }
     else { ram[0]=0x0f;ram[1]=operation?0x30:0x32;ram[2]=0xf4; }
     TRY(WHvCreatePartition(&r.partition));
     UINT32 count=1;TRY(WHvSetPartitionProperty(r.partition,WHvPartitionPropertyCodeProcessorCount,&count,sizeof count));
@@ -42,6 +45,7 @@ static int probe(uint32_t index,unsigned operation,bool bitmap_mode) {
     WHV_REGISTER_VALUE values[7]={0};
     values[0].Segment.Limit=0xffffffff;values[0].Segment.Attributes=0xc09b;
     values[0].Segment.Selector=8;values[2].Reg64=2;values[3].Reg64=index;values[6].Reg64=0x11;
+    if(operation>=3)values[5].Reg64=0x12345678; /* Not a loaded microcode revision. */
     TRY(WHvSetVirtualProcessorRegisters(r.partition,0,names,7,values));
     HANDLE worker=CreateThread(NULL,0,execute,&r,0,NULL);
     if(!worker)goto done;
@@ -69,7 +73,7 @@ static int probe(uint32_t index,unsigned operation,bool bitmap_mode) {
     else if(r.result.ExitReason==WHvRunVpExitReasonX64MsrAccess &&
             r.result.MsrAccess.MsrNumber==index &&
             r.result.MsrAccess.AccessInfo.IsWrite==(operation==1) &&
-            r.result.VpContext.Rip==(operation==2?14u:0u))status=0;
+            r.result.VpContext.Rip==read_offset)status=0;
     else fprintf(stderr,"Unexpected probe outcome\n");
 done:
     if(vp && FAILED(WHvDeleteVirtualProcessor(r.partition,0)))status=1;
@@ -82,6 +86,8 @@ int main(void) {
         for(unsigned i=0;i<4;i++)for(unsigned op=0;op<2;op++)
             if(probe(indices[i],op,mode!=0))return 1;
         if(probe(0x8b,2,mode!=0))return 1;
+        if(probe(0x8b,3,mode!=0))return 1;
+        if(probe(0x8b,4,mode!=0))return 1;
     }
     return 0;
 }
