@@ -51,6 +51,8 @@ def main():
              'logs/ahci-reset-progress-focused.log', 'logs/ahci-reset-progress-focused.exit',
              'vmm/include/ahci_hba.h', 'vmm/src/ahci_hba.c', 'vmm/tests/test_ahci_hba.c',
              'vmm/build/test-ahci-hba.exe', 'logs/native-suite-ahci-hba.log', 'logs/native-suite-ahci-hba.exit',
+             'vmm/include/ahci_pci.h', 'vmm/src/ahci_pci.c', 'vmm/tests/test_ahci_pci.c',
+             'vmm/build/test-ahci-pci.exe', 'logs/native-suite-ahci-pci.log', 'logs/native-suite-ahci-pci.exit',
              'logs/native-suite-ahci-control-reviewed.log',
              'logs/native-suite-ahci-reset-response.log', 'logs/native-suite-ahci-reset-response.exit',
              'logs/native-suite-ahci-reset-response-final.log', 'logs/native-suite-ahci-reset-response-final.exit',

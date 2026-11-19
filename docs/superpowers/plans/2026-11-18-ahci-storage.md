@@ -691,3 +691,13 @@ executes actual backend DMA through the router and verifies source isolation,
 late enable, PCI pin masking, gating and atomic HR rejection. Focused and full
 native suite passed exit0 (native-suite-ahci-hba); review found no actionable
 defects. This is not the physical HM75 capability profile or PCI attachment.
+
+Added a partial ahci_pci adapter over the HBA router and existing memory BAR.
+BAR5 relocation, memory decoding, bus-master DMA and interrupt-disable gates
+are owned coherently. BME falling edge preflights every engine stop before
+committing any port, preserving atomic rejection of unsupported active drains.
+Tests exercise real backend reads, MSE-independent DMA, multi-port rejection,
+retained causes and malformed configuration offsets. Full native Windows suite
+passed exit0 (native-suite-ahci-pci); independent review found no actionable
+defects. PCI identity/Status/capabilities and Windows attachment remain absent;
+this does not advance original Link L1/L2/L3 guest integration gates.

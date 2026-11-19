@@ -4,6 +4,30 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Partial PCI adapter (2026-11-19)
+
+`ahci_pci` connects the internal register router to a relocatable 32-bit,
+non-prefetchable BAR5. PCI command memory-enable controls address decoding;
+bus-master enable controls DMA independently. Interrupt disable masks the pin
+without clearing causes. Disabled/outside BAR accesses return NO_DECODE for the
+bus owner to handle, rather than a successful invented register value.
+
+Clearing bus mastering performs the equivalent of clearing ST on every port.
+The serialized adapter preflights all port stops on copies before committing;
+unsupported active work rejects the command write without partially stopping
+other ports. Receive enable, interrupt causes and device state are preserved.
+This follows [Intel AHCI 1.3.1](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf)
+sections 2.1.2 and 2.1.11. It does not model asynchronous transaction draining.
+
+Only byte/word command and byte/word/DWORD BAR accesses are implemented. Other
+configuration fields, including identity, Status and capability registers,
+remain unsupported. This is an AHCI-only internal subset, not a complete HM75
+function or attachment to the Windows PCI bus. Bus collision ownership remains
+external. The focused test exercises real backend reads through relocated MMIO,
+independent decode/DMA gates, pin masking and atomic multi-port stop rejection.
+The original Link kernel still stops before storage discovery; L1/L2/L3 remain
+unachieved. Validation logs: `logs/native-suite-ahci-pci.log` and `.exit`.
+
 ## Global register routing (2026-11-19)
 
 `ahci_hba` routes port-relative accesses through the AHCI register-bank layout
