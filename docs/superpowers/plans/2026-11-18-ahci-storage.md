@@ -529,3 +529,11 @@ unrelated MSR fault reaches its IDT handler. Default vendor outputs preserved.
 Three partitions passed focused execution and full native suite exit0
 (native-suite-whp-intel-misc.log/.exit), with no blocking review findings.
 No production decoder or original-guest Intel profile was added.
+
+Replaced RIP-as-physical indexing in the register fixture with reusable
+execute-validated WHP instruction fetch. Per-byte translations handle virtual
+page crossings with noncontiguous physical backing; output commits only after
+all bytes succeed. Tests cover missing/NX pages, RAM bounds, aliasing, overflow,
+1..15 byte limits, and RAM/register/output preservation. Full native suite
+passed exit0 (native-suite-whp-fetch.log/.exit), review found no blockers.
+CS:RIP calculation, opcode/prefix decoding and runtime attachment remain open.

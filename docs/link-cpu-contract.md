@@ -185,3 +185,35 @@ Read-only review found no blocking issue within fixture scope. This integration
 test checks the exception error/RIP/CS and saved SS:RSP fields; full-frame
 comparison including saved RFLAGS and handler RSP remains the responsibility
 of the separate `test_whp_exception_delivery.c` regression.
+
+## Translated instruction fetch
+
+`vmm/src/whp_fetch.c` replaces direct RIP-as-RAM indexing in the WHP register
+fixture. The caller supplies a linear address; the helper translates each of
+1..15 bytes through [WHvTranslateGva](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvtranslategva)
+with execute validation and then checks the physical address against the
+owner's GPA-zero RAM backing. It copies to the caller's output only after all
+bytes succeed. Overflow, output/RAM overlap, translation failure and physical
+bounds failure leave output untouched. No page-table-update flag is requested.
+
+The ownership contract requires a stopped VP and stable mappings/backing. This
+is a RAM fetch helper, not an MMIO reader; it does not calculate CS:RIP, decode
+prefixes, classify faults or decide whether to emulate an MSR. The long-mode
+fixture uses RIP as its linear address and still supports only its explicit
+unprefixed instruction sequences. `windows.c` remains unattached.
+
+`test_whp_fetch.c` uses real four-level paging with 4 KiB pages. Adjacent virtual
+pages map to nonadjacent physical pages, with poison bytes in the intervening
+physical page to expose accidental contiguous reads. Checks cover a two-byte
+opcode and a 15-byte span crossing the boundary, a missing second page, an NX
+page, backing-size truncation, invalid counts, address overflow and overlapping
+output. A one-byte fetch at the final valid byte succeeds. Failed operations
+preserve the entire output buffer; all fetches preserve the RAM snapshot and
+the checked paging registers/RIP. The existing three-case WHP register test
+also passes with this fetch implementation.
+
+Validation on 2026-11-19: full native suite exit 0, retained in
+`logs/native-suite-whp-fetch.log` and `.exit`; read-only review found no blocking
+issues within the ownership contract. NX denial is tested at the first byte;
+missing-page and backing-bound failures cover failure after a successful byte.
+No original Link guest or production runtime uses this helper yet.

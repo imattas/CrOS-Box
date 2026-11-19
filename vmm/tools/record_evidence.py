@@ -61,6 +61,8 @@ def main():
               'logs/native-suite-intel-misc.log', 'logs/native-suite-intel-misc.exit',
               'vmm/tests/test_whp_intel_misc.c',
               'logs/native-suite-whp-intel-misc.log', 'logs/native-suite-whp-intel-misc.exit',
+              'vmm/include/whp_fetch.h', 'vmm/src/whp_fetch.c', 'vmm/tests/test_whp_fetch.c',
+              'logs/native-suite-whp-fetch.log', 'logs/native-suite-whp-fetch.exit',
               'downloads/intel-sdm-vol4-335592.txt',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',

@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "intel_misc.h"
+#include "whp_fetch.h"
 #define CHECK(c) do {HRESULT hr=(c);if(FAILED(hr)){fprintf(stderr,"%s: %08lx\n",#c,(unsigned long)hr);return 1;}}while(0)
 static int run(unsigned kind) {
     uint8_t *ram=VirtualAlloc(NULL,16384,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);assert(ram);
@@ -67,10 +68,13 @@ static int run(unsigned kind) {
         } else if(e.ExitReason==WHvRunVpExitReasonException) {
             assert(e.VpException.ExceptionType==13 && e.VpException.ExceptionInfo.ErrorCodeValid && e.VpException.ErrorCode==0);
             assert(!e.VpException.ExceptionInfo.SoftwareException && (e.VpContext.Cs.Selector&3)==0);
-            /* Fixture RAM is immutable code with a known identity mapping.
-             * Production decoding must translate/bound arbitrary guest RIP. */
-            assert(ip<sizeof program+8 && ram[ip]==0x0f);
-            bool rd=ram[ip+1]==0x32,wr=ram[ip+1]==0x30;assert(rd||wr);
+            /* In long mode CS.base is ignored. Translate every instruction
+             * byte instead of treating RIP as a physical RAM offset. */
+            assert(e.VpContext.Cs.Long);
+            uint8_t opcode[2];
+            assert(whp_fetch_instruction(p,0,ip,ram,16384,opcode,sizeof opcode)==WHP_FETCH_OK);
+            assert(opcode[0]==0x0f);
+            bool rd=opcode[1]==0x32,wr=opcode[1]==0x30;assert(rd||wr);
             if((uint32_t)v[1].Reg64!=0x1a0) {
                 assert(kind==2 && ip==43 && (uint32_t)v[1].Reg64==0xdeadbeef);
                 WHV_REGISTER_NAME pending=WHvRegisterPendingEvent;WHV_REGISTER_VALUE event={0};
