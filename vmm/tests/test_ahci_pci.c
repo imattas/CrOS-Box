@@ -92,7 +92,7 @@ int main(void){
     MM(0x110,1);MM(8,1);MM(0x138,1);
     for(unsigned bad=0;bad<4;bad++){
         if(bad==0)rx[0].fis_base=0x400;
-        if(bad==1)m.data[0x300c]=0x46;
+        if(bad==1)m.data[0x3004]=1;
         if(bad==2)m.data[0x300d]=1;
         if(bad==3)m.data[0x3003]=2; /* Write-cache enable is not implemented. */
         struct ata_device device_before=d[0];struct ahci_receive receive_before=rx[0];
@@ -104,7 +104,7 @@ int main(void){
         assert(!memcmp(&rx[0],&receive_before,sizeof receive_before));
         assert(!memcmp(m.data,snapshot,sizeof snapshot));
         assert(!(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
-        rx[0].fis_base=0x800;m.data[0x300c]=0x45;m.data[0x300d]=0;m.data[0x3003]=3;
+        rx[0].fis_base=0x800;m.data[0x3004]=0;m.data[0x300c]=0x45;m.data[0x300d]=0;m.data[0x3003]=3;
     }
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
     assert(d[0].transfer.dma_kind==0x40 && d[0].transfer.dma_mode==5);
@@ -140,5 +140,23 @@ int main(void){
     assert(ahci_pci_config_read(&pci,4,4).status==AHCI_PCI_UNSUPPORTED); /* Status not modeled. */
     assert(ahci_pci_config_read(&pci,0x25,2).status==AHCI_PCI_UNSUPPORTED);
     assert(ahci_pci_mmio_read(&pci,0xd1000004,2).status==AHCI_PCI_UNSUPPORTED);
+    /* A well-formed unsupported ATA mode is a real taskfile error, not a
+     * host-validation failure or a successful command retirement. */
+    CFG(4,2,6);MM(0x118,0x11);MM(0x110,1);MM(0x190,1);MM(8,3);
+    MM(0x114,0x40000001);
+    put32(m.data+0x400,5);put32(m.data+0x404,0xdeadbeef);
+    m.data[0x3002]=0xef;m.data[0x3003]=3;m.data[0x3007]=0;m.data[0x300c]=0x46;
+    MM(0x138,1);struct ata_device unchanged=d[0];
+    struct ahci_issue_result error=ahci_pci_step(&pci,3,0);
+    assert(error.status==AHCI_ISSUE_DEVICE_ERROR && error.dispatch==AHCI_DMA_READ_DEVICE_ERROR);
+    const uint8_t aborted[20]={0x34,0x40,0x41,4};
+    assert(!memcmp(m.data+0x840,aborted,20) && !memcmp(&d[0],&unchanged,sizeof unchanged));
+    assert(rx[0].tfd==0x441 && rx[0].ci==1 && rx[0].slot==0 && rx[0].fatal_taskfile);
+    assert(rx[0].interrupt_status==0x40000000 && ahci_pci_interrupt(&pci));
+    uint32_t prdbc;memcpy(&prdbc,m.data+0x404,4);assert(prdbc==0xdeadbeef);
+    memcpy(snapshot,m.data,sizeof snapshot);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT && !memcmp(snapshot,m.data,sizeof snapshot));
+    MM(0x110,0x40000000);MM(8,1);assert(!ahci_pci_interrupt(&pci));
+    assert(rx[0].fatal_taskfile && rx[0].ci==1); /* IRQ acknowledgment is not recovery. */
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR relocation, decode, DMA and atomic BME stop passed");return 0;
 }

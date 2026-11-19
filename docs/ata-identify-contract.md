@@ -192,3 +192,26 @@ failed before routing existed and passed after implementation. Full-suite
 artifacts: `logs/native-suite-ahci-set-mode.log` and `.exit`. Mode-state reset
 tests remain in the suite. IDENTIFY projection/revalidation and original Link
 driver integration are still unfinished; no guest boot gate is newly satisfied.
+
+## Unsupported transfer-mode error response (2026-11-19)
+
+The subsequent error-path integration replaces the explicit stop for a
+well-formed EFh/03h request whose mode is unsupported. ACS-3 7.45.5 and table 219
+require ABRT for an unsupported subcommand input. The virtual disk now sends
+ERROR=04h and STATUS=41h through a real D2H response. The normal ready state is
+retained, ERR is asserted, and unused outputs are zero. Other SET FEATURES
+subcommands and unimplemented controller/input cases remain explicit stops.
+
+The scheduler returns DEVICE_ERROR distinctly from COMPLETE and STOP. Existing
+AHCI receive handling publishes the error FIS/TFD, raises TFES and marks the
+receiver halted. CI, selected slot and guest PRDBC are retained; mode selection
+is unchanged. The port owner synchronizes the interrupt source. An interrupt
+acknowledgment clears the cause but does not recover the halted receiver.
+
+The integration test submits unsupported UDMA6 through PCI/HBA, checks the
+exact error FIS, TFD, new TFES, retained command/PRDBC and unchanged ATA state,
+then verifies subsequent work cannot run and IRQ acknowledgment is not recovery.
+The assertion failed on the prior explicit-stop implementation and passed with
+the error path. Validation artifacts: `logs/native-suite-ahci-abort.log` and
+`.exit`. This is only the defined mode-rejection case; general ATA error mapping
+and the controller stop/reset/restart recovery sequence remain unfinished.

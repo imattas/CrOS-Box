@@ -27,16 +27,20 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
     uint8_t fis[20]={0x34,0x40,0x40,0,0,0,0,0x40};
     if(set_mode)fis[7]=0;
     struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
-    if(ahci_receive_d2h(&next,pg,true,fis,sizeof fis)!=AHCI_RECEIVE_ACCEPTED)return AHCI_DMA_READ_REJECTED;
-    struct ata_device device=*d;
+    struct ata_device device=*d;bool aborted=false;
     if(set_mode){
-        if(ata_device_set_features(&device,dg,3,(uint8_t)c->sector_count)!=ATA_DISK_OK)
-            return AHCI_DMA_READ_UNSUPPORTED;
+        enum ata_disk_status selected=ata_device_set_features(&device,dg,3,(uint8_t)c->sector_count);
+        if(selected==ATA_DISK_UNSUPPORTED){
+            /* ACS-3 7.45.5/table 219: unsupported transfer mode -> ABRT.
+             * This is a received taskfile error, not an emulator failure. */
+            aborted=true;fis[2]|=1;fis[3]=4;
+        }else if(selected!=ATA_DISK_OK)return AHCI_DMA_READ_REJECTED;
     } else {
         struct ata_disk_request request={0x42,c->lba,c->sector_count,false};
         if(ata_device_execute(d,dg,&request,NULL).status!=ATA_DISK_OK)return AHCI_DMA_READ_BACKEND_ERROR;
     }
+    if(ahci_receive_d2h(&next,pg,true,fis,sizeof fis)!=AHCI_RECEIVE_ACCEPTED)return AHCI_DMA_READ_REJECTED;
     if(ahci_receive_publish(&next,m,pg,true)!=AHCI_RECEIVE_PUBLISHED)return AHCI_DMA_READ_REJECTED;
-    if(set_mode)*d=device;
-    *p=next;return AHCI_DMA_READ_COMPLETE;
+    if(set_mode && !aborted)*d=device;
+    *p=next;return aborted?AHCI_DMA_READ_DEVICE_ERROR:AHCI_DMA_READ_COMPLETE;
 }

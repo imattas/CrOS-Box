@@ -4,7 +4,8 @@
 #include "ahci_receive.h"
 #include "ata_device.h"
 enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
-    AHCI_DMA_READ_UNSUPPORTED,AHCI_DMA_READ_NOT_READY,AHCI_DMA_READ_BACKEND_ERROR };
+    AHCI_DMA_READ_UNSUPPORTED,AHCI_DMA_READ_NOT_READY,AHCI_DMA_READ_BACKEND_ERROR,
+    AHCI_DMA_READ_DEVICE_ERROR };
 /* Serialized READ DMA EXT dispatch for an already selected, running port.
  * Owner establishes ST/FRE, active link and PCI bus mastering before calling.
  * No scheduling, MMIO, PHY or ATA error-to-FIS mapping is implied. Failure is an

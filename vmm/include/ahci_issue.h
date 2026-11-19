@@ -12,11 +12,11 @@ struct ahci_issue {
 struct ahci_issue_gates { bool ahci_enabled,start,receive,link_active,bus_master; };
 enum ahci_issue_status { AHCI_ISSUE_IDLE,AHCI_ISSUE_WAIT,AHCI_ISSUE_COMPLETE,
     AHCI_ISSUE_INVALID,AHCI_ISSUE_STALE,AHCI_ISSUE_STOP,
-    AHCI_ISSUE_CONTROL_TRANSMITTED,AHCI_ISSUE_CONTROL_STOP };
+    AHCI_ISSUE_CONTROL_TRANSMITTED,AHCI_ISSUE_CONTROL_STOP,AHCI_ISSUE_DEVICE_ERROR };
 struct ahci_issue_result {
     enum ahci_issue_status status;
     unsigned slot; /* 32 when no command was selected */
-    enum ahci_dma_read_status dispatch; /* meaningful only for COMPLETE/STOP */
+    enum ahci_dma_read_status dispatch; /* meaningful for COMPLETE/STOP/DEVICE_ERROR */
 };
 /* Zero-initialize the issue object once; reinitialization is rejected. */
 bool ahci_issue_init(struct ahci_issue *,struct ahci_receive *,unsigned slots);
@@ -24,7 +24,9 @@ bool ahci_issue_init(struct ahci_issue *,struct ahci_receive *,unsigned slots);
  * stopped/disabled writes or bits outside the configured slots stop explicitly.
  * No behavior is assigned to those software-contract violations. */
 bool ahci_issue_write(struct ahci_issue *,const struct ahci_issue_gates *,uint32_t bits);
-/* At most one READ DMA EXT or SRST control FIS per call. CONTROL_TRANSMITTED
+/* At most one supported ATA command or SRST control FIS per call. DEVICE_ERROR
+ * means a published device error with CI retained, not successful retirement.
+ * CONTROL_TRANSMITTED
  * means device control delivery, not reset diagnostics or response completion.
  * CONTROL_STOP retains the queue on rejected control delivery; dispatch is not
  * meaningful for these two control statuses. The device need not be ready for

@@ -59,6 +59,7 @@ def main():
              'vmm/include/ahci_nondata.h', 'vmm/src/ahci_nondata.c',
              'logs/native-suite-ahci-nondata.log', 'logs/native-suite-ahci-nondata.exit',
              'logs/native-suite-ahci-set-mode.log', 'logs/native-suite-ahci-set-mode.exit',
+             'logs/native-suite-ahci-abort.log', 'logs/native-suite-ahci-abort.exit',
              'vmm/build/test-ahci-nondata-focused.exe', 'logs/ahci-nondata-focused.log', 'logs/ahci-nondata-focused.exit',
              'logs/native-suite-ahci-control-reviewed.log',
              'logs/native-suite-ahci-reset-response.log', 'logs/native-suite-ahci-reset-response.exit',

@@ -732,3 +732,12 @@ The test failed before routing and passed afterward; independent review found
 no actionable defects. Full native Windows suite passed exit 0, recorded in
 native-suite-ahci-set-mode.log/.exit. IDENTIFY projection, other SET FEATURES
 subcommands, error FIS and original Link guest discovery remain unfinished.
+
+Unsupported EFh/03h transfer modes now produce the specified ATA ABRT response
+through AHCI instead of stopping before any device response. A distinct
+DEVICE_ERROR result preserves CI/slot/PRDBC and mode state while publishing the
+error FIS, TFD and TFES. The PCI test verifies those effects and that interrupt
+acknowledgment does not recover the receiver. Its behavioral assertion failed
+before implementation, then passed. Review found no actionable defects. Full
+native Windows suite passed exit 0 (native-suite-ahci-abort). Other ATA errors
+and controller recovery remain unfinished; no new original Link boot gate passed.

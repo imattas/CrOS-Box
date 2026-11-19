@@ -64,6 +64,10 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
         ahci_nondata(&next,d,m,&command,q->generation,d->generation):
         ahci_dma_read(&next,d,m,q->generation,d->generation);
     ahci_command_release(&command);
+    if(dispatch==AHCI_DMA_READ_DEVICE_ERROR){
+        *p=next;q->cursor=selected;q->current_slot=selected;
+        return (struct ahci_issue_result){AHCI_ISSUE_DEVICE_ERROR,selected,dispatch};
+    }
     if(dispatch!=AHCI_DMA_READ_COMPLETE)
         return (struct ahci_issue_result){AHCI_ISSUE_STOP,selected,dispatch};
     *p=next;q->cursor=selected;q->current_slot=selected;
