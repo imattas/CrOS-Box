@@ -26,6 +26,9 @@ struct amd_sdma {
     void *register_context;
     bool (*write_register)(void *,uint32_t,uint32_t);
     bool (*read_register)(void *,uint32_t,uint32_t *);
+    /* Optional masked observation for polls. Takes precedence over full reads;
+     * false means a requested bit is unknown/unsupported. Preserve output on false. */
+    bool (*read_register_masked)(void *,uint32_t,uint32_t mask,uint32_t *);
     uint64_t poll_ticks;
     struct amd_sdma_poll poll;
 };

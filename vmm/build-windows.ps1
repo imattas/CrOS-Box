@@ -44,6 +44,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU memory test build failed' }
     & ./build/test-amd-gpu-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU memory tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_invalidate.c src/amd_gpu_memory.c src/amd_gpu_mmhub.c src/amd_gpu_gart.c src/amd_sdma.c -o build/test-amd-gpu-invalidate.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU invalidation test build failed' }
+    & ./build/test-amd-gpu-invalidate.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD GPU invalidation tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma.c src/amd_sdma.c src/amd_gpu_gart.c -o build/test-amd-sdma.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SDMA packet test build failed' }
     & ./build/test-amd-sdma.exe

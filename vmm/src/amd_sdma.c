@@ -50,7 +50,7 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         bool memory=(header&0x80000000u)!=0;
         uint64_t a=address(p+4);
         if(a&3)return AMD_SDMA_RANGE;
-        if(!memory && (word(p+8) || !d->read_register))return AMD_SDMA_UNSUPPORTED;
+        if(!memory && (word(p+8) || (!d->read_register && !d->read_register_masked)))return AMD_SDMA_UNSUPPORTED;
         if(d->poll.active) {
             if(d->poll_ticks<d->poll.last_tick)return AMD_SDMA_CONFIG;
             if(d->poll_ticks-d->poll.last_tick<interval)return AMD_SDMA_WAIT;
@@ -60,7 +60,12 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
             uint8_t raw[4];
             if(!transfer(d,a,raw,4,false))return AMD_SDMA_MEMORY;
             value=word(raw);
-        } else if(!d->read_register(d->register_context,(uint32_t)a,&value))return AMD_SDMA_REGISTER;
+        } else {
+            bool ok=d->read_register_masked?
+                d->read_register_masked(d->register_context,(uint32_t)a,mask,&value):
+                d->read_register(d->register_context,(uint32_t)a,&value);
+            if(!ok)return AMD_SDMA_REGISTER;
+        }
         if((value&mask)==ref) {
             memset(&d->poll,0,sizeof d->poll);*used=24;return AMD_SDMA_OK;
         }

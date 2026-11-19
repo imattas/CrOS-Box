@@ -1,4 +1,17 @@
 #include "amd_gpu_mmhub.h"
+bool amd_gpu_mmhub_poll(void *ctx,uint32_t a,uint32_t mask,uint32_t *v) {
+    struct amd_gpu_mmhub *h=ctx;
+    if(!h || !v)return false;
+    /* Only VMID0 completion is known. Never manufacture the semaphore bit
+     * or completion state for unsupported contexts. */
+    if(a==0x69bd4) {
+        if(mask!=1 || !h->invalidate_ack_known)return false;
+        *v=1;return true;
+    }
+    uint32_t value;
+    if(!amd_gpu_mmhub_read(h,a,&value))return false;
+    *v=value&mask;return true;
+}
 /* f1167629f209: MMHUB segment0 0x1a000 dwords, mmhub_1_0_offset.h.
  * Base registers contain a PDE, while start/end contain logical page numbers. */
 static const uint32_t addresses[]={0x69b00,0x69cac,0x69cb0,0x69d2c,0x69d30,0x69dac,0x69db0};
@@ -18,6 +31,12 @@ bool amd_gpu_mmhub_read(void *ctx,uint32_t a,uint32_t *v) {
 }
 bool amd_gpu_mmhub_write(void *ctx,uint32_t a,uint32_t v) {
     struct amd_gpu_mmhub *h=ctx;int i=index_of(a);
+    /* ENG0, VMID0, flush type 0, invalidate all L1/L2 PTE/PDE levels.
+     * Source: gmc_v9_0_get_invalidate_req and MMHUB1.0 field definitions. */
+    if(h && h->read_table && a==0x69b8c) {
+        if(v!=0x7c0001 || !h->invalidate || !h->invalidate(h->invalidate_context))return false;
+        h->invalidate_ack_known=true;return true;
+    }
     if(!h || !h->read_table || i<0 || (v&~masks[i]))return false;
     h->registers[i]=v;h->known|=1u<<i;return true;
 }

@@ -872,8 +872,9 @@ are explicit model limits, not claims that the hardware lacks those features.
 
 Translation derives a fresh flat-table configuration from the programmed
 registers and invokes the existing GART walker. Output is unchanged on error.
-There is no translation cache, invalidation acknowledgment, default-page fault
-handling, hardware fault reporting, other VMID or FB/AGP bypass implementation.
+The initial implementation had no translation cache or invalidation acknowledgment;
+the later ENG0 subset below adds both through a backend callback. Default-page
+fault handling, hardware fault reporting, other VMIDs and FB/AGP bypass remain unsupported.
 The original driver's complete MMHUB initialization therefore remains unsupported.
 
 The shared aperture adapter optionally binds this MMHUB backend. Its connected
@@ -914,7 +915,7 @@ to implement their cache policies. Earlier packet-only fixtures using type
 zero remain synthetic callback tests; the connected BAR/MMHUB test now uses
 UC PTEs and this reusable backend.
 
-The implementation is synchronous and maintains no private GPU cache. CPU
+The implementation is synchronous and maintains no private GPU data cache. CPU
 access and GPU access must share the same backing bytes, making snooped UC
 operations coherent in this functional model. The owner must serialize access
 and preserve object/backing lifetimes. This does not model a physical cache,
@@ -1013,6 +1014,53 @@ repeated indefinite waits, truncation, unsupported forms, read errors and clock
 overflow. These tests do not demonstrate complete VM flushing: TLB invalidation,
 HDP flush, hardware fault interrupts and original guest initialization remain
 unfinished.
+
+## VMID-zero invalidation with observable cache eviction
+
+The matching `gmc_v9_0_get_invalidate_req(0, 0)` selects VMID zero, flush type
+zero, L2 PTE/PDE0/PDE1/PDE2 invalidation and L1 PTE invalidation, without clearing
+fault status. Matching MMHUB fields encode this as `0x007c0001`.
+`gmc_v9_0_emit_flush_gpu_tlb` writes the request and waits on bit zero of the
+corresponding acknowledgment. At MMHUB segment0 base `0x1a000`, ENG0 REQ is
+BAR5 byte offset `0x69b8c` and ENG0 ACK is `0x69bd4`.
+
+The MMHUB model accepts this exact request only when an invalidation callback
+is installed. It calls that backend and exposes completion only after the
+callback succeeds. Missing/rejecting callbacks and unsupported VMIDs, flush
+types or flag combinations reject without manufacturing a new acknowledgment.
+Every accepted request invokes the backend, including repeated requests after
+an earlier acknowledgment. Requests complete synchronously; concurrent engines
+and outstanding asynchronous requests are not modeled.
+
+The ACK register also contains a semaphore bit whose lifecycle has not been
+established. Full register reads remain unsupported, even after completion.
+`amd_gpu_mmhub_poll` permits an internal SDMA poll of the known VMID-zero bit
+only, after a successful request. Masks requesting semaphore or other context
+bits reject. This preserves the distinction between knowing one observed bit
+and inventing a complete 32-bit register value. The optional masked-register
+callback takes precedence over full-register polling reads.
+
+`amd_gpu_memory` supplies the invalidation callback and an optional one-entry
+functional translation cache. The cache defaults off and is not a claim about
+physical cache geometry or replacement policy. When enabled, its key includes
+the virtual page, access permission requested and current context registers.
+It stores only successful supported translations; each hit still checks page
+and backing-window bounds. Invalidation discards the entry before returning
+success. This cache holds translations, not data: UC memory behavior and
+CPU-shared data backing remain as documented above.
+
+The permanent invalidation regression proves a stale PTE mapping is reused
+before invalidation, executes a real SRBM request and masked acknowledgment
+poll, then verifies a following SDMA copy/fence uses the replacement mapping.
+It repeats the stale-map/invalidate sequence to detect reuse of an old ACK,
+checks rejected callbacks/requests, unknown ACK bits and read-cache permission
+isolation. The full BAR binding uses the same MMHUB masked-poll handler.
+
+This is a VMID-zero/ENG0 component milestone, not complete original-driver VM
+flushing. The Raven2 semaphore acquire/release path, other invalidation engines,
+other VMIDs, HDP synchronization, fault handling and integrated GPU initialization
+remain unsupported. No semaphore or hardware-security behavior is inferred from
+the passing cache test.
 
 ## ATOM data-table contract (inventory)
 
