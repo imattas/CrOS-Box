@@ -50,9 +50,41 @@ Tests cover both command forms, zero-count expansion, count/address overflow,
 read-only media, unchanged guest buffers, truncated backing data and closed
 descriptors. The new success assertion first failed on the unsupported command.
 Validation artifacts are `logs/native-suite-ata-verify.log` and `.exit`.
-ATA status/error taskfile construction (including failure LBA/count), AHCI
-non-data dispatch and coherent IDENTIFY remain separate unfinished work. No
+ATA error taskfile construction (including failure LBA/count) and coherent
+IDENTIFY remain unfinished. The subsequent 42h dispatcher below supplies its
+successful normal completion; other non-data dispatch remains unfinished. No
 new capability bit or compliance version is advertised by this executor change.
+
+## READ VERIFY EXT controller integration (2026-11-19)
+
+`ahci_nondata` consumes the scheduler's prepared command snapshot for 42h.
+After validating command fields, empty PRDT and disjoint completion buffers,
+it executes the real backing read and publishes the normal extended D2H FIS
+(ACS-3 7.33.4/table 211). The receive owner clears CI, writes zero PRDBC and
+latches DHRS; the existing port/HBA owner synchronizes the interrupt source.
+There is no payload DMA or descriptor-completion interrupt. Ordinary engine,
+link, bus-master and generation gates remain in force. The dispatch result
+enum retains its historical `AHCI_DMA_READ_` prefix but now also describes this
+non-data path; that name is not a claim of transferred data.
+
+Unsupported fields, PRDTs, nIEN, invalid completion mapping and failed backend
+reads remain explicit emulator stops without command retirement or invented
+successful completion. ATA error-FIS mapping is still absent. The 28-bit 40h
+executor is not yet reachable through this dispatcher.
+
+The PCI integration test now submits 42h through relocated MMIO and verifies
+its normal FIS, PRDBC, CI and interrupt behavior. Negative cases preserve guest
+RAM and receiver state, including a backing file shorter than the reported
+range and a FIS buffer aliasing command headers. A payload sentinel distinct
+from disk contents detects unintended DMA. Full-suite artifacts:
+`logs/native-suite-ahci-nondata.log` and `.exit`. Review caught an incorrect test
+acknowledgment (PxIE instead of PxIS), which could reuse a stale cause. The
+corrected test proves port/global causes start clear, remain clear on rejection,
+and assert on success. This correction and the distinct payload sentinel passed
+separately in `logs/ahci-nondata-focused.log` and `.exit`;
+production source was unchanged during the full run. These are host-driven
+integration tests, not Google's kernel binding the AHCI driver or identifying
+the disk. Original Link L1/L2/L3 remain unachieved.
 
 ## SATA-specific discovery requirements
 

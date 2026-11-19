@@ -711,3 +711,15 @@ Focused test failed before implementation and passed afterward. Independent
 review found no actionable defects; full native Windows suite passed exit0
 (native-suite-ata-verify). IDENTIFY and original Link storage discovery remain
 unimplemented/unachieved respectively.
+
+Connected READ VERIFY EXT 42h to a separate non-data dispatcher through the
+existing issue/engine/port/HBA/PCI path. Real backing reads precede normal D2H
+publication; completion retires CI, writes zero PRDBC and raises DHRS without
+payload DMA. Unsupported inputs, aliasing and backend errors stop unchanged.
+The PCI test initially failed because 42h was not dispatched. Full native suite
+passed exit 0 (native-suite-ahci-nondata). Review found a test acknowledgment
+address error (PxIE instead of PxIS); corrected fresh-interrupt assertions and a
+distinct payload sentinel passed separately (ahci-nondata-focused), with no
+production changes during the full run. No dispatcher defects were found.
+ATA error FIS, other non-data commands, IDENTIFY and original Link discovery remain
+unfinished; this is host-driven controller integration evidence only.

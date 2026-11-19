@@ -55,6 +55,38 @@ int main(void){
     CFG(4,1,4);assert(ahci_pci_mmio_read(&pci,0xd1000008,4).status==AHCI_PCI_NO_DECODE);
     assert(ahci_pci_step(&pci,3,1).status==AHCI_ISSUE_COMPLETE);
     assert(!memcmp(m.data+0x4200,media,512));CFG(4,1,6);
+    /* Non-data VERIFY goes through PCI/HBA/scheduler and completes only after
+     * actual backend reads. No payload DMA or descriptor interrupt occurs. */
+    MM(0x110,1);MM(8,1);
+    assert(rx[0].interrupt_status==0 && !(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
+    memset(m.data+0x4000,0x91,512); /* Distinct from media, detect stray payload DMA. */
+    put32(m.data+0x400,5);put32(m.data+0x404,0xdeadbeef);m.data[0x3002]=0x42;
+    MM(0x138,1);
+    uint8_t snapshot[0x8000];
+    for(unsigned bad=0;bad<5;bad++){
+        if(bad==0)put32(m.data+0x400,5|(1u<<16));
+        if(bad==1)m.data[0x3003]=1;
+        if(bad==2){m.data[0x3004]=1;d[0].disk.size=1024;}
+        if(bad==3)rx[0].fis_base=0x400; /* Completion DMA would alias headers. */
+        if(bad==4)d[0].control=2;
+        memcpy(snapshot,m.data,sizeof snapshot);struct ahci_receive old=rx[0];
+        struct ahci_issue_result rejected=ahci_pci_step(&pci,3,0);
+        assert(rejected.status==AHCI_ISSUE_STOP);
+        assert(rejected.dispatch==(bad==2?AHCI_DMA_READ_BACKEND_ERROR:
+            bad==3?AHCI_DMA_READ_REJECTED:AHCI_DMA_READ_UNSUPPORTED));
+        assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&old,&rx[0],sizeof old));
+        assert(!(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
+        put32(m.data+0x400,5);m.data[0x3003]=m.data[0x3004]=0;d[0].disk.size=512;
+        rx[0].fis_base=0x800;d[0].control=0;
+    }
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    const uint8_t completion[20]={0x34,0x40,0x40,0,0,0,0,0x40};
+    assert(!memcmp(m.data+0x840,completion,20));
+    for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
+    assert(!rx[0].ci && rx[0].slot==32 && rx[0].tfd==0x40 && rx[0].interrupt_status==1);
+    assert(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1);
+    for(unsigned i=0;i<512;i++)assert(m.data[0x4000+i]==0x91);
+    put32(m.data+0x400,5|(1u<<16));m.data[0x3002]=0x25;
     MM(0x138,1);MM(0x1b8,1);
     struct ahci_engine saved_e=e[0];struct ahci_receive saved_rx=rx[0];
     rx[1].slot=0; /* Fixture of active, not drainable work on the second port. */
