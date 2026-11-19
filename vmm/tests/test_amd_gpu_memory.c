@@ -31,7 +31,7 @@ int main(void) {
     setup(&m,0x10001);uint8_t commands[44]={0};
     const uint32_t words[]={1,3,0,0x80000000,0,0x80001000,0,5,0x80002000,0,0x76543210};
     for(unsigned i=0;i<11;i++)put32(commands+4*i,words[i]);
-    struct amd_sdma d={&m,amd_gpu_memory_read,amd_gpu_memory_write,false};size_t done;
+    struct amd_sdma d={.context=&m,.read=amd_gpu_memory_read,.write=amd_gpu_memory_write};size_t done;
     assert(amd_sdma_execute(&d,commands,sizeof commands,&done)==AMD_SDMA_OK && done==44);
     assert(!memcmp(vram+0x1000,ram+0x1000,4) && vram[0x2000]==0x10);
     /* Unsupported caching, permissions, holes, page crossings preserve output. */

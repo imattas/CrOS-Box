@@ -4,7 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
-struct memory { uint8_t data[16384],pt[32]; struct amd_gpu_gart gart; unsigned reads,writes; };
+struct memory { uint8_t data[16384],pt[32]; struct amd_gpu_gart gart; unsigned reads,writes;
+    uint32_t register_address,register_value;unsigned register_writes;bool reject_register; };
+static bool write_register(void *ctx,uint32_t a,uint32_t v) {
+    struct memory *m=ctx;
+    if(m->reject_register)return false;
+    m->register_address=a;m->register_value=v;m->register_writes++;return true;
+}
 static void put32(uint8_t *p,uint32_t v) { for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(i*8)); }
 static bool table_read(void *ctx,uint64_t a,uint8_t out[8]) {
     struct memory *m=ctx;if(a<0x10000 || a>0x10018)return false;
@@ -36,7 +42,7 @@ static struct amd_sdma init(struct memory *m) {
     memset(m,0,sizeof *m);
     m->gart=(struct amd_gpu_gart){0x80000000,16384,0x10000,m,table_read};
     for(unsigned i=0;i<4;i++)put32(m->pt+8*i,i*4096+0x61);
-    return (struct amd_sdma){m,read_mem,write_mem,false};
+    return (struct amd_sdma){.context=m,.read=read_mem,.write=write_mem};
 }
 static void words(uint8_t *p,const uint32_t *v,size_t n) {
     for(size_t i=0;i<n;i++)put32(p+4*i,v[i]);
@@ -194,5 +200,30 @@ int main(void) {
     assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_RANGE && m.writes==0);
     d=init(&m);words(packets,fill,9);put32(packets+4,0xfffffffc);put32(packets+8,0xffffffff);
     assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_RANGE && m.writes==0);
+    const uint32_t srbm[]={0xf000000e,0x1a76b,0x80002,5,0x80000020,0,7};
+    d=init(&m);words(packets,srbm,7);d.register_context=&m;d.write_register=write_register;
+    assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_OK && done==28);
+    assert(m.register_address==0x69dac && m.register_value==0x80002 && m.register_writes==1 && m.data[32]==7);
+    for(size_t n=1;n<12;n++) {
+        d=init(&m);d.register_context=&m;d.write_register=write_register;
+        assert(amd_sdma_execute(&d,packets,n,&done)==AMD_SDMA_TRUNCATED && !m.register_writes && !m.writes);
+    }
+    d=init(&m);assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_UNSUPPORTED && !m.writes);
+    d=init(&m);d.register_context=&m;d.write_register=write_register;m.reject_register=true;
+    assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_REGISTER && done==0 && d.stopped && !m.writes);
+    const uint32_t bad_srbm[]={0xe,0x7000000e,0xf000010e,0xf001000e};
+    for(unsigned i=0;i<4;i++) {
+        d=init(&m);d.register_context=&m;d.write_register=write_register;put32(packets,bad_srbm[i]);
+        assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_UNSUPPORTED && !m.register_writes && !m.writes);
+    }
+    d=init(&m);d.register_context=&m;d.write_register=write_register;words(packets,srbm,7);put32(packets+4,0x40000);
+    assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_UNSUPPORTED && !m.register_writes);
+    d=init(&m);d.register_context=&m;d.write_register=write_register;words(packets,srbm,7);put32(packets+4,0x3ffff);
+    assert(amd_sdma_execute(&d,packets,28,&done)==AMD_SDMA_OK && m.register_address==0xffffc && m.data[32]==7);
+    /* A root callback is not a grant of register-write privilege to an IB. */
+    d=init(&m);d.register_context=&m;d.write_register=write_register;
+    words(m.data+4096,srbm,7);
+    const uint32_t indirect_srbm[]={0,0,4,0x80001000,0,7,0,0};words(packets,indirect_srbm,8);
+    assert(amd_sdma_execute(&d,packets,32,&done)==AMD_SDMA_UNSUPPORTED && done==8 && !m.register_writes && !m.writes);
     puts("AMD SDMA packet execution tests passed");return 0;
 }

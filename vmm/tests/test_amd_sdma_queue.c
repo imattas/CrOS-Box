@@ -20,7 +20,7 @@ static bool write_memory(void *ctx,uint64_t a,const void *p,size_t n) {
 static void put32(uint8_t *p,uint32_t v) { for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i)); }
 static void setup(struct amd_sdma_queue *q,struct amd_gpu_regs *r,struct memory *m) {
     memset(m,0,sizeof *m);
-    struct amd_sdma d={m,read_memory,write_memory,false};
+    struct amd_sdma d={.context=m,.read=read_memory,.write=write_memory};
     assert(amd_sdma_queue_init(q,&d));
     assert(amd_gpu_regs_init(r,0x80000,q,amd_sdma_queue_read,amd_sdma_queue_write));
     assert(amd_gpu_regs_write(r,0x4b80,4,0x100c)); /* 256-byte ring, WB enabled */

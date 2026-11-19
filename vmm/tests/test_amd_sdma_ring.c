@@ -20,7 +20,7 @@ static void submit(struct memory *m,const struct amd_sdma_ring *r,const uint32_t
     for(size_t i=0;i<n;i++)put32(m->bytes+r->base+((r->rptr+4*i)&(r->bytes-1)),words[i]);
 }
 static struct amd_sdma init(struct memory *m) {
-    memset(m,0,sizeof *m);return (struct amd_sdma){m,read_mem,write_mem,false};
+    memset(m,0,sizeof *m);return (struct amd_sdma){.context=m,.read=read_mem,.write=write_mem};
 }
 int main(void) {
     struct memory m;struct amd_sdma d=init(&m);

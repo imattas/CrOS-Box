@@ -6,7 +6,7 @@
 
 enum amd_sdma_status { AMD_SDMA_OK, AMD_SDMA_CONFIG, AMD_SDMA_TRUNCATED,
     AMD_SDMA_UNSUPPORTED, AMD_SDMA_RANGE, AMD_SDMA_MEMORY, AMD_SDMA_RESOURCE,
-    AMD_SDMA_STOPPED };
+    AMD_SDMA_STOPPED, AMD_SDMA_REGISTER };
 struct amd_sdma {
     void *context;
     /* Synchronous GPU address-space operations. Each request stays within a
@@ -16,11 +16,16 @@ struct amd_sdma {
     bool (*read)(void *,uint64_t,void *,size_t);
     bool (*write)(void *,uint64_t,const void *,size_t);
     bool stopped;
+    /* Optional privileged root-stream register backend. Byte addresses; false
+     * must preserve register state. Never inherited by an indirect buffer. */
+    void *register_context;
+    bool (*write_register)(void *,uint32_t,uint32_t);
 };
 /* COPY_LINEAR, WRITE_LINEAR, PTEPDE_GEN and FENCE with zero option fields; counted NOP;
  * CONST_FILL byte/dword modes without swapping;
+ * full-width SRBM_WRITE when explicitly granted a root-stream backend;
  * non-nested INDIRECT with VMID 0 and no context-save address.
- * No guest MMIO, interrupts, microcode or cache model; full scope and pinned
+ * No interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.
  * Execute immutable little-endian packet bytes in order. completed receives
  * bytes of fully executed packets. Any error latches stopped: subsequent calls

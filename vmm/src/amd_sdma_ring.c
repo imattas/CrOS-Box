@@ -43,7 +43,8 @@ enum amd_sdma_status amd_sdma_ring_run_policy(struct amd_sdma *d,struct amd_sdma
         fetched+=chunk;
     }
     struct guarded guard={d,r};
-    struct amd_sdma execution={&guard,read_data,write_data,false};
+    struct amd_sdma execution=*d;
+    execution.context=&guard;execution.read=read_data;execution.write=write_data;
     size_t completed=0;
     enum amd_sdma_status result=amd_sdma_execute_policy(&execution,snapshot,(size_t)pending,r->rptr,indirect_enabled,&completed);
     free(snapshot);

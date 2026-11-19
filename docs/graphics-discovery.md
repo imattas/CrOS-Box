@@ -934,6 +934,41 @@ retaining its partial-write fault and PCI bus-master gating checks.
 | amdgpu_ttm.c | `77ec30382dbf525a79f6b93fb1e2bd2c1d3814c285811d3ab82c2b3b9ca702f1` |
 | vega10_enum.h | `cb4d03b3ee3fa28a240434f8742434facafb9b670f3dec9b49c1295a4d70a83d` |
 
+## SDMA register-write execution
+
+The matching `sdma_v4_0_ring_emit_wreg` emits opcode 14 with byte-enable `0xf`,
+then the register dword index and its 32-bit value. The matching Vega10 packet
+header defines an 18-bit register index and byte-enable in header bits 31:28.
+`amd_sdma` now supports exactly this full-width form. It converts the register
+index to a byte address and calls an explicitly supplied register backend.
+Other byte enables, suboperations, reserved fields and out-of-range indices
+remain unsupported. Callback rejection stops the stream with the host diagnostic
+`AMD_SDMA_REGISTER`; it neither consumes that packet nor executes later fences.
+
+The memory backend and register backend have separate contexts. Ring execution
+preserves the authorized register backend while retaining its memory-write
+guards. Indirect-buffer execution does not inherit register-write permission.
+The original driver documents an SRBM-write interrupt for nonprivileged command
+buffers, but this implementation does not yet model that hardware interrupt or
+the complete privilege mechanism. Its root-stream callback is an explicit
+owner grant; it is not a claim that VMID zero alone implies privilege.
+
+Binding MMHUB to the shared aperture adapter installs a restricted register
+backend for that queue. It accepts only registers supported by the MMHUB model;
+it cannot change its own queue state or the NBIO doorbell gates. Existing
+register callbacks are rejected rather than overwritten. Binding supplies no
+new successful default responses, and no handler means SRBM_WRITE is unsupported.
+
+The connected regression programs a smaller MMHUB range through BAR5, then runs
+an SRBM_WRITE packet that expands it. The following fence and RPTR writeback
+reach the newly enabled page. A subsequent cross-page permission failure retires
+the completed register packet only, preserves actual earlier writes and
+suppresses the later fence. Standalone tests check dword-to-byte conversion,
+the register-index limit, truncation, byte-enable rejection, absent/rejecting
+callbacks and lack of inherited privilege inside an IB. This remains component
+execution; complete VM flush, polling, interrupts and guest initialization are
+not established.
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and

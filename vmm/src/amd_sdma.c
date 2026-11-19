@@ -53,7 +53,7 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         if(!snapshot)return AMD_SDMA_RESOURCE;
         if(!transfer(d,base,snapshot,bytes,false)) { free(snapshot);return AMD_SDMA_MEMORY; }
         struct ib_memory memory={d,base,bytes};
-        struct amd_sdma child={&memory,ib_read,ib_write,false};
+        struct amd_sdma child={.context=&memory,.read=ib_read,.write=ib_write};
         size_t completed=0;
         enum amd_sdma_status status=stream(&child,snapshot,bytes,0,false,&completed);
         free(snapshot);
@@ -73,6 +73,13 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         free(data);
         if(!ok)return AMD_SDMA_MEMORY;
         *used=28;return AMD_SDMA_OK;
+    }
+    if(header==0xf000000eu) { /* SRBM_WRITE, full four-byte enable. */
+        if(n<12)return AMD_SDMA_TRUNCATED;
+        uint32_t reg=word(p+4);
+        if(reg>0x3ffff || !d->write_register)return AMD_SDMA_UNSUPPORTED;
+        if(!d->write_register(d->register_context,reg*4,word(p+8)))return AMD_SDMA_REGISTER;
+        *used=12;return AMD_SDMA_OK;
     }
     /* PTEPDE_GEN layout: original kernel; 19-bit count and generation rule:
      * AMD-authored gem5 model pinned in docs/graphics-discovery.md. */
