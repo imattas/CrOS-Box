@@ -1,0 +1,70 @@
+# Link CPU contract: IA32_MISC_ENABLE prerequisite
+
+Status: research contract, not an implemented CPU profile. The Link loader
+currently exposes the AMD host identity and stops before AHCI discovery.
+
+## Published model and register evidence
+
+The physical Link evidence in [link-pci-evidence.json](link-pci-evidence.json)
+identifies family 6, model 3Ah, stepping 9. It is not a CPUID/MSR dump and used
+replacement firmware. Do not infer the original Google firmware's register
+state from it.
+
+Intel SDM volume 4, **335592-072US, May 2020**, section 2.12 (printed 2-194,
+PDF page 210) explicitly assigns model 06_3AH to tables 2-20, 2-21, 2-22 and
+2-25. Table 2-20 defines 1A0h on printed 2-168/169 (PDF pages 184/185);
+table 2-2 supplies referenced semantics on printed 2-14 through 2-16.
+[Publisher PDF](https://www.intel.com/content/dam/develop/external/us/en/documents-tps/335592-sdm-vol-41.pdf).
+
+Local PDF: `downloads/intel-sdm-vol4-335592.pdf`, 7,780,568 bytes, SHA-256
+`fc0812277c824ce3e199b79c649141c997bb36966d6a3ed2fb733d84606fbd01`.
+Extracted text is `downloads/intel-sdm-vol4-335592.txt`; PDF page numbers are
+one-based. These are architectural definitions, not an observed Link value.
+
+| Bit(s) | Meaning / dependency |
+| --- | --- |
+| 0 | Fast strings; documented enabled default |
+| 7 | Performance-monitoring availability, read-only |
+| 11, 12 | BTS / PEBS unavailability, read-only |
+| 16 | SpeedStep enable, package scope; CPUID.1 ECX[7] prerequisite |
+| 18 | MONITOR control; CPUID.1 ECX[3] and MONITOR/MWAIT #UD behavior |
+| 22 | CPUID maximum limiting; enabled value reports maximum 2 |
+| 23 | xTPR message disable; CPUID.1 ECX[14] prerequisite |
+| 34 | XD disable; affects CPUID.80000001 EDX[20] |
+| 38 | Turbo disable, package scope; affects CPUID.6 EAX[1] |
+
+Do not import bit 3's thermal-control definition from an unrelated CPU table:
+table 2-20 marks bits 6:1 reserved. Bit 17 is reserved in table 2-2. The manual
+does not supply one complete firmware-handoff value for the selected Link image.
+
+## Implementation constraints derived from this evidence
+
+The original pinned `early_init_intel` reads 1A0h, may clear bit 22, and checks
+bit 0. Its immediate access pattern is narrower than the register contract.
+Implementing only those observed reads would leave later writes and dependent
+CPUID results unspecified. See [loader evidence](link-loader-probe.md) for
+the exact original source revision and hashes.
+
+Before attaching a model to the original guest:
+
+1. Define supported CPU features and backend execution behavior together.
+   Reserve separate package/thread state even if the first profile has one VP.
+2. Establish initialization separately for cold reset and direct-kernel
+   firmware handoff. A direct-loader state is a declared virtual-platform
+   configuration; it is not evidence that the original firmware established it.
+3. Couple accepted writes to CPUID and instruction behavior. In particular,
+   changing bit 18 requires actual MONITOR/MWAIT handling, and changing bit 34
+   requires examining the EFER/paging contract, not only hiding a CPUID flag.
+4. Preserve read-only and reserved fields according to model-specific rules.
+   An unimplemented transition must stop explicitly; do not invent #GP as a
+   substitute for a supported hardware transition.
+5. Keep the #GP handling boundary narrow: confirm active profile, vector/error,
+   CPL, instruction bytes, MSR index and operand registers before emulation.
+   Unrelated faults must retain their architectural outcome. Validate 32-bit
+   and 64-bit paths, instruction-fetch boundaries, and state preservation on
+   rejected operations before integrating into the runtime.
+
+The native capability probe demonstrates default #GP(0) for 1A0h and a usable
+dedicated read exit for 8Bh. This makes exception handling a possible mechanism
+for 1A0h, not proof of correct emulation. No fabricated reset value, microcode
+revision, or Intel CPU identity has been added. L1/L2/L3 remain open.

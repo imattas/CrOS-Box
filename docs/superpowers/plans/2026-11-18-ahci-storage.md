@@ -490,3 +490,10 @@ The separate dedicated read bitmap successfully intercepts 8Bh, but 1A0h still
 faults. The zero-write/CPUID/read sequence was also measured. This identifies a
 usable 8Bh read mechanism and the remaining 1A0h handling prerequisite, without
 changing runtime CPU identity or emulating arbitrary register values.
+
+Pinned Intel SDM 335592-072US locally and traced model 06_3AH through section
+2.12 to table 2-20. Added docs/link-cpu-contract.md: register field scopes,
+CPUID/instruction dependencies, reset versus direct-loader handoff distinction,
+and conditions for narrow exception handling. In particular, the target table
+reserves bit 3; importing a generic thermal-control field would be incorrect.
+No complete original-firmware register value is established. No device changes.
