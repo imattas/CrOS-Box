@@ -56,6 +56,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Boot test build failed' }
     & ./build/test-boot.exe
     if ($LASTEXITCODE -ne 0) { throw 'Boot tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_misc.c src/intel_misc.c -o build/test-intel-misc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel CPUID-limit test build failed' }
+    & ./build/test-intel-misc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel CPUID-limit tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_uart.c src/uart.c -o build/test-uart.exe
     if ($LASTEXITCODE -ne 0) { throw 'UART test build failed' }
     & ./build/test-uart.exe

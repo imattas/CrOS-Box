@@ -512,3 +512,12 @@ operand preservation. Native/reinjected six-qword frames match for both faults,
 including original SS:RSP. Eight partitions cover mode/fault/delivery cases.
 Full native suite passed with exit 0 in native-suite-long-exception-delivery.log
 and its .exit file. No runtime profile or MSR emulation changed.
+
+Added unattached intel_misc state component: explicit owner-supplied snapshot,
+06_3AH reserved-bit validation, retained reads, bit22 writes coupled to a
+leaf0 maximum helper, and atomic explicit rejection of all other transitions.
+No guessed reset value or architectural #GP substitution. Tests reproduce the
+original kernel's read/clear/write algorithm host-side and cover failure/state
+preservation. Full native suite passed exit0 (native-suite-intel-misc.log and
+.exit); read-only review found no blocking issues. Complete CPUID dispatch,
+other feature ownership and runtime MSR bridge remain prerequisites to attachment.

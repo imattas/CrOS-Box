@@ -1,6 +1,6 @@
 # Link CPU contract: IA32_MISC_ENABLE prerequisite
 
-Status: research contract, not an implemented CPU profile. The Link loader
+Status: partial register component, not an implemented CPU profile. The Link loader
 currently exposes the AMD host identity and stops before AHCI discovery.
 
 ## Published model and register evidence
@@ -113,3 +113,39 @@ Windows suite on 2026-11-19, exit 0, recorded in
 `logs/native-suite-long-exception-delivery.log` and its `.exit` file. This
 extends fault-delivery evidence to long mode; runtime CPU/MSR behavior and
 Link's three storage gates remain unchanged.
+
+## Stateful CPUID-limit component
+
+`vmm/include/intel_misc.h` and `vmm/src/intel_misc.c` implement an unattached,
+partial 1A0h state owner. Initialization requires an explicit register snapshot
+and basic CPUID maximum (supported range 3..255). There is no baked-in physical
+Link value, hardware reset value or firmware-handoff claim. Initialization
+rejects reserved bits using the model-specific table, but cannot validate the
+caller's other CPU feature implementations; that remains a profile-owner duty.
+
+Reads return the retained snapshot. Only transitions of bit 22 are implemented:
+the leaf-0 helper returns 2 while limited and the configured maximum when
+unlimited. It requires the caller's original, unmodified maximum so inconsistent
+CPUID providers fail explicitly. It does not dispatch other leaves or establish
+out-of-range-leaf behavior. Same-value writes are harmless; changes to any other
+bit return `INTEL_MISC_UNSUPPORTED` with the old state intact. This is an
+emulator stop, **not** an architectural #GP result or proof that hardware would
+reject the write. No backend state needs changing for the implemented field.
+
+Tests exercise the pinned original kernel's read/modify/write algorithm as a
+host-side sequence, restoring and reapplying the limit, unsupported changes to
+each other bit, invalid initialization, output preservation and an aliased
+output that could otherwise corrupt the configured maximum. They use a labeled
+synthetic snapshot, not a claimed physical Link observation. The tests failed
+to link before implementation, then compiled with warnings as errors and passed.
+
+Runtime attachment still requires a complete CPUID provider, ownership of all
+the snapshot's advertised features, and an MSR instruction/exception bridge.
+The component is deliberately absent from `windows.c`; no original guest has
+executed it and no Link storage gate has been crossed by this change.
+
+Validation: the full native Windows suite completed on 2026-11-19 with exit 0,
+preserved in `logs/native-suite-intel-misc.log` and `.exit`. Independent read-only
+review found no blocking issues within this partial scope. It suggested optional
+future coverage with every allowed snapshot field populated; this run covers
+the synthetic kernel-sequence snapshot and individual unsupported bit changes.
