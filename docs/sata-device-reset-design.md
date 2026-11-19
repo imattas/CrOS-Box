@@ -210,6 +210,25 @@ generation exhaustion and failure without partial mutation. No direct call to
 
 ### Reset response evidence limit
 
+Public archive follow-up (2026-11-19): a domain-wide CDX query located the
+publisher's revision-4 and revision-0c PDF snapshots. Both downloaded payloads
+match their archive SHA-1 digests; SHA-256, dates, sizes and URLs are recorded in
+`ata-reset-source-inventory.json`. The returned revision-7 record is HTML, not
+proof of an available final draft. The later official AST-2 download returned
+403. No access restriction was bypassed.
+
+Revision 4 (2010-06-23, 39 pages) supplies command mappings and reconciliation
+notes, but no explicit SRST interrupt rule was found. Revision 0c's cover
+(2005-06-16, 318 pages) conflicts with its revision-0b body footers. Its section
+8.4 and Figure 99 distinguish diagnostic status and transmission without
+assigning the I bit. Section 8.5 explicitly assigns I=1 for EXECUTE DEVICE
+DIAGNOSTIC; that contrast does not prove I=0 for SRST. These historical drafts
+therefore do not justify selecting a reset interrupt policy.
+
+Keep UNKNOWN explicit. Repeating these same draft/archive searches is not a
+next implementation step; proceed with independently specified HBA/discovery
+work while retaining this unresolved application-layer contract.
+
 SATA 3.0 Gold Appendix C confirms the distinction between device interrupt-pending
 state and nIEN. Section 11.3 specifies reset status and transmission transitions
 but does not explicitly assign the reset FIS I bit. Section 16.5.3's rule for a

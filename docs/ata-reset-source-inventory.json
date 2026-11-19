@@ -1,5 +1,5 @@
 {
-  "reviewed_on": "2026-11-18",
+  "reviewed_on": "2026-11-19",
   "purpose": "Evidence for the unfinished SATA device lifecycle; not a completed implementation or physical Link profile",
   "downloaded_source": {
     "url": "https://read.seas.harvard.edu/cs161/2024/pdf/ata-atapi-8.pdf",
@@ -100,6 +100,43 @@
         "5.2 device-management procedure: execution precedes completion notification"
       ],
       "scope": "Architecture corroboration, not current normative transport authority"
+    },
+    {
+      "url": "https://web.archive.org/web/20110322062157id_/http://www.t13.org:80/Documents/UploadedDocuments/docs2010/d1697r4-1697D_AT_Attachment-8_-_Serial_Transport_ATA8-AST.pdf",
+      "original_url": "http://www.t13.org:80/Documents/UploadedDocuments/docs2010/d1697r4-1697D_AT_Attachment-8_-_Serial_Transport_ATA8-AST.pdf",
+      "path": "downloads/t13-ata8-ast-r4.pdf",
+      "bytes": 196489,
+      "sha256": "4a0e3f7319841ba91c28470c9e5d8a09a7986ed37666f663eff242f58b0e3d83",
+      "pdf_pages": 39,
+      "document": "T13/1697-D Revision 4",
+      "date": "2010-06-23",
+      "status": "historical working draft, not final normative authority",
+      "archive_timestamp": "20110322062157",
+      "archive_cdx_sha1_base32": "4KZ53GCR4CAACC7ZEEXOZEY2ZWQZ5BQA",
+      "archive_payload_digest_verified": true,
+      "scope": "Does not establish the SRST response interrupt bit; see sata-device-reset-design.md"
+    },
+    {
+      "url": "https://web.archive.org/web/20061217005630id_/http://www.t13.org:80/Documents/UploadedDocuments/docs2005/d1697r0c-ATA8-AST.pdf",
+      "original_url": "http://www.t13.org:80/Documents/UploadedDocuments/docs2005/d1697r0c-ATA8-AST.pdf",
+      "path": "downloads/t13-ata8-ast-r0c.pdf",
+      "bytes": 1649404,
+      "sha256": "bb28fbef2267d6a1b57f4532ec594f634c88f934e164e554b8606fbf891a6c7b",
+      "pdf_pages": 318,
+      "document": "T13/1697D Revision 0c (cover); body footers say Revision 0b",
+      "date": "2005-06-16",
+      "status": "historical working draft, not final normative authority",
+      "archive_timestamp": "20061217005630",
+      "archive_cdx_sha1_base32": "MKVNWC3SWR7KD3LHP3DZBUDOFQKCUS7F",
+      "archive_payload_digest_verified": true,
+      "scope": "Does not establish the SRST response interrupt bit; see sata-device-reset-design.md"
     }
-  ]
+  ],
+  "reset_interrupt_research_2026_11_19": {
+    "archive_index": "logs/ata8-ast-archive-domain-search.json",
+    "query": "CDX domain t13.org, original contains 1697, status 200, collapse urlkey",
+    "r7_entry": "The only returned r7 record has text/html MIME type, not a downloaded final draft. No PDF content or reset rule inferred from it.",
+    "ast2": "Official di535r2 file returned HTTP 403. No account or outreach.",
+    "outcome": "No established interrupt policy. Keep AHCI_RESET_INTERRUPT_UNKNOWN explicit; do not repeat these same source checks without new evidence."
+  }
 }
