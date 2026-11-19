@@ -249,3 +249,9 @@ suite exit code 0 (`logs/native-suite-ahci-command.log`). Independent read-only
 review found no actionable issues within the snapshot contract. The Makefile
 registration was updated; no Linux runtime test was run. No new device is
 attached and no Link guest integration or reset-completion claim is made.
+
+Reset research acquired a complete ACS-3 draft from an academic mirror; source
+identity, SHA-256, inspected pages and access failures are recorded in
+`docs/ata-reset-source-inventory.json`. This adds command/settings evidence but
+does not close the transport contract. No device code or tests changed in this
+research pass; the latest full-suite result remains the run at `aa1ea4d`.
