@@ -60,7 +60,7 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
     if(!d->available || d->phase!=ATA_DEVICE_IDLE){
         ahci_command_release(&command);return result(AHCI_ISSUE_WAIT);
     }
-    enum ahci_dma_read_status dispatch=command.command==0x42?
+    enum ahci_dma_read_status dispatch=(command.command==0x42 || command.command==0xef)?
         ahci_nondata(&next,d,m,&command,q->generation,d->generation):
         ahci_dma_read(&next,d,m,q->generation,d->generation);
     ahci_command_release(&command);

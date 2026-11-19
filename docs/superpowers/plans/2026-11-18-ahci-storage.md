@@ -723,3 +723,12 @@ distinct payload sentinel passed separately (ahci-nondata-focused), with no
 production changes during the full run. No dispatcher defects were found.
 ATA error FIS, other non-data commands, IDENTIFY and original Link discovery remain
 unfinished; this is host-driven controller integration evidence only.
+
+SET FEATURES transfer mode (EFh/03h) now reaches the device through non-data
+AHCI dispatch. Device state is staged and committed with successful validated
+completion. The PCI test exercises UDMA5, MWDMA2 and IORDY disable, plus atomic
+rejection of unsupported mode/subcommand/count and aliased completion buffers.
+The test failed before routing and passed afterward; independent review found
+no actionable defects. Full native Windows suite passed exit 0, recorded in
+native-suite-ahci-set-mode.log/.exit. IDENTIFY projection, other SET FEATURES
+subcommands, error FIS and original Link guest discovery remain unfinished.

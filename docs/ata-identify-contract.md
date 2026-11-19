@@ -167,3 +167,28 @@ requirements are the same; the source citations now identify the correct device.
 Validation: the full native Windows suite exited 0 on 2026-11-18, including the
 expanded mode-state and reset tests (`logs/native-suite-ata-modes.log`). Review
 found no blocking state-transition defect. No original Link guest was exercised.
+
+## Transfer-mode controller integration (2026-11-19)
+
+The non-data dispatcher now routes EFh with subcommand 03h through the existing
+ATA transfer-state implementation. The pinned original kernel's
+`ata_dev_set_xfermode` builds this non-data taskfile with a polling flag; source
+intent alone does not establish successful guest execution. ACS-3 sections
+7.45.4/7.45.8 and table 202 provide the command and normal-output contract.
+
+The dispatcher accepts an eight-bit mode count, zero LBA fields and no PRDT.
+It does not require the device LBA bit, which is N/A for SET FEATURES. The
+device state is staged on a copy, with normal FIS and completion destinations
+validated before publication. Successful publication commits the selected mode
+and retires the command with zero PRDBC. Unused normal-output fields are zero.
+Other subcommands, unsupported modes and unimplemented nIEN behavior stop
+explicitly; this is not ATA ABRT/error-taskfile handling or complete SET FEATURES.
+
+The PCI test selects UDMA5, changes to MWDMA2, then disables IORDY. It checks
+real device state, other-port isolation, normal FIS and zero payload transfer.
+Rejected mode/count/subcommand inputs and overlapping completion buffers retain
+the full device/receiver state, RAM and cleared interrupt causes. The test
+failed before routing existed and passed after implementation. Full-suite
+artifacts: `logs/native-suite-ahci-set-mode.log` and `.exit`. Mode-state reset
+tests remain in the suite. IDENTIFY projection/revalidation and original Link
+driver integration are still unfinished; no guest boot gate is newly satisfied.

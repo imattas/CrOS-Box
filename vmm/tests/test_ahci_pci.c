@@ -86,6 +86,41 @@ int main(void){
     assert(!rx[0].ci && rx[0].slot==32 && rx[0].tfd==0x40 && rx[0].interrupt_status==1);
     assert(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1);
     for(unsigned i=0;i<512;i++)assert(m.data[0x4000+i]==0x91);
+    /* SET FEATURES / transfer mode changes device state through the same
+     * non-data path; failed completion preflight must not change the mode. */
+    m.data[0x3002]=0xef;m.data[0x3003]=3;m.data[0x3007]=0;m.data[0x300c]=0x45;
+    MM(0x110,1);MM(8,1);MM(0x138,1);
+    for(unsigned bad=0;bad<4;bad++){
+        if(bad==0)rx[0].fis_base=0x400;
+        if(bad==1)m.data[0x300c]=0x46;
+        if(bad==2)m.data[0x300d]=1;
+        if(bad==3)m.data[0x3003]=2; /* Write-cache enable is not implemented. */
+        struct ata_device device_before=d[0];struct ahci_receive receive_before=rx[0];
+        memcpy(snapshot,m.data,sizeof snapshot);
+        struct ahci_issue_result rejected=ahci_pci_step(&pci,3,0);
+        assert(rejected.status==AHCI_ISSUE_STOP);
+        assert(rejected.dispatch==(bad==0?AHCI_DMA_READ_REJECTED:AHCI_DMA_READ_UNSUPPORTED));
+        assert(!memcmp(&d[0],&device_before,sizeof device_before));
+        assert(!memcmp(&rx[0],&receive_before,sizeof receive_before));
+        assert(!memcmp(m.data,snapshot,sizeof snapshot));
+        assert(!(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
+        rx[0].fis_base=0x800;m.data[0x300c]=0x45;m.data[0x300d]=0;m.data[0x3003]=3;
+    }
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(d[0].transfer.dma_kind==0x40 && d[0].transfer.dma_mode==5);
+    assert(!rx[0].ci && rx[0].interrupt_status==1 && (ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
+    uint8_t set_completion[20]={0x34,0x40,0x40};
+    assert(!memcmp(m.data+0x840,set_completion,20));
+    for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
+    m.data[0x300c]=0x22;MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(d[0].transfer.dma_kind==0x20 && d[0].transfer.dma_mode==2);
+    m.data[0x300c]=1;MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(!d[0].transfer.iordy && d[0].transfer.pio_mode==0);
+    assert(d[1].transfer.dma_kind==0); /* Other device unchanged. */
+    for(unsigned i=0;i<512;i++)assert(m.data[0x4000+i]==0x91);
+    m.data[0x3003]=0;m.data[0x3007]=0x40;m.data[0x300c]=1;
     put32(m.data+0x400,5|(1u<<16));m.data[0x3002]=0x25;
     MM(0x138,1);MM(0x1b8,1);
     struct ahci_engine saved_e=e[0];struct ahci_receive saved_rx=rx[0];
