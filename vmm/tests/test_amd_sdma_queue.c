@@ -5,10 +5,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-struct doorbell_route { struct amd_sdma_queue *queue;bool enabled; };
+struct doorbell_route { struct amd_sdma_queue *queue;const struct amd_gpu_nbio *nbio; };
 static bool doorbell_write(void *ctx,uint64_t offset,const void *data,size_t bytes) {
     struct doorbell_route *route=ctx;
-    return amd_sdma_queue_doorbell(route->queue,route->enabled,offset,data,bytes);
+    return amd_sdma_queue_doorbell(route->queue,
+        amd_gpu_nbio_routes_sdma0(route->nbio,offset,bytes),offset,data,bytes);
 }
 struct memory { uint8_t bytes[16384];unsigned reads,writes; };
 static bool read_memory(void *ctx,uint64_t a,void *p,size_t n) {
@@ -127,11 +128,16 @@ int main(void) {
     assert(amd_gpu_apertures_init(&apertures,ram,ram_bytes,0,0,bars));
     uint8_t bell[8]={32,0,0,0,0,0,0,0};
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8));
-    struct doorbell_route route={&q,false};
+    struct doorbell_route route={&q,&apertures.nbio};
     apertures.doorbell_context=&route;apertures.doorbell_write=doorbell_write;
     struct amd_sdma_queue before_bell=q;
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8));
-    route.enabled=true;
+    assert(amd_gpu_nbio_init_doorbells(&apertures.nbio,0,0));
+    uint32_t routing=1;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003780,&routing,4));
+    assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8)); /* SIZE=0 */
+    routing=0x00040200;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003bc0,&routing,4));
     assert(!amd_gpu_apertures_write(&apertures,false,0xd0000200,bell,8));
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,4));
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000208,bell,8));
@@ -152,6 +158,16 @@ int main(void) {
     assert(pci_memory_bar_write(&apertures.bars[1],0,4,0xd2000000));
     for(unsigned i=0;i<8;i++)put32(m.bytes+0x1020+i*4,live[i]);
     bell[0]=64;
+    routing=0;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003780,&routing,4));
+    assert(!amd_gpu_apertures_write(&apertures,true,0xd2000200,bell,8) && q.ring.wptr==32);
+    routing=1;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003780,&routing,4));
+    routing=0x00040210;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003bc0,&routing,4));
+    assert(!amd_gpu_apertures_write(&apertures,true,0xd2000200,bell,8) && q.ring.wptr==32);
+    routing=0x00040200;
+    assert(amd_gpu_apertures_write(&apertures,true,0xd1003bc0,&routing,4));
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8) && q.ring.wptr==32);
     assert(amd_gpu_apertures_write(&apertures,true,0xd2000200,bell,8));
     assert(amd_sdma_queue_service(&q)==AMD_SDMA_OK && m.bytes[0x2004]==0x78 && q.ring.rptr==64);

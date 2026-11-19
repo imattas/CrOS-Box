@@ -8,6 +8,26 @@
 #define MEMSIZE 0x378cu
 #define FB_EN   0x387cu
 #define MIB    (1024u*1024u)
+#define DOORBELL_APER 0x3780u
+#define SDMA0_RANGE   0x3bc0u
+static bool valid_doorbell_range(uint32_t value) {
+    /* Matching NBIO7 offsets are dword indices; SIZE counts dwords.
+     * Ranges crossing the first doorbell page are not modeled. */
+    return !(value&~0x001f0ffcu) &&
+           (value&0xffcu)+((value>>16)&31u)*4u<=4096u;
+}
+bool amd_gpu_nbio_init_doorbells(struct amd_gpu_nbio *d,uint32_t aperture,uint32_t range) {
+    if(!d || !d->memory || (aperture&~1u) || !valid_doorbell_range(range))return false;
+    d->doorbell_aperture=aperture;d->sdma0_doorbell_range=range;
+    d->doorbell_known=true;return true;
+}
+bool amd_gpu_nbio_routes_sdma0(const struct amd_gpu_nbio *d,uint64_t offset,size_t bytes) {
+    if(!d || !d->memory || !d->doorbell_known || !d->doorbell_aperture ||
+       (bytes!=4 && bytes!=8) || offset%bytes)return false;
+    uint32_t base=d->sdma0_doorbell_range&0xffcu;
+    uint32_t length=((d->sdma0_doorbell_range>>16)&31u)*4u;
+    return offset>=base && offset-base<length && bytes<=length-(offset-base);
+}
 
 bool amd_gpu_nbio_init(struct amd_gpu_nbio *d,void *memory,size_t bytes,
                        uint32_t strap0,uint32_t fb_en) {
@@ -23,13 +43,27 @@ bool amd_gpu_nbio_read(void *context,uint32_t address,uint32_t *value) {
     case STRAP0:if(!d->strap_known)return false;*value=d->strap0;return true;
     case MEMSIZE:*value=(uint32_t)(d->bytes/MIB);return true;
     case FB_EN:*value=d->fb_en;return true;
+    case DOORBELL_APER:
+        if(!d->doorbell_known)return false;
+        *value=d->doorbell_aperture;return true;
+    case SDMA0_RANGE:
+        if(!d->doorbell_known)return false;
+        *value=d->sdma0_doorbell_range;return true;
     default:return false;
     }
 }
 bool amd_gpu_nbio_write(void *context,uint32_t address,uint32_t value) {
     struct amd_gpu_nbio *d=context;
-    if(!d || !d->memory || address!=FB_EN || (value&~3u))return false;
-    d->fb_en=value;return true;
+    if(!d || !d->memory)return false;
+    if(address==FB_EN && !(value&~3u)) { d->fb_en=value;return true; }
+    if(!d->doorbell_known)return false;
+    if(address==DOORBELL_APER && !(value&~1u)) {
+        d->doorbell_aperture=value;return true;
+    }
+    if(address==SDMA0_RANGE && valid_doorbell_range(value)) {
+        d->sdma0_doorbell_range=value;return true;
+    }
+    return false;
 }
 static bool range(struct amd_gpu_nbio *d,uint64_t offset,size_t size,uint32_t gate) {
     return d && d->memory && (d->fb_en&gate) && size &&

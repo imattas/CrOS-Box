@@ -686,10 +686,9 @@ eight-byte little-endian writes carrying a dword-aligned logical byte pointer.
 The generic aperture model has an optional BAR2 write handler. Its normal PCI
 memory-enable, BAR bounds and relocation checks run before dispatch. No handler
 is installed by default, including in the existing WHP probe. A handler must
-validate NBIO aperture-enable and engine-range routing; those register models
-are not implemented by this change. The queue also requires its own doorbell
-enable and exact selected slot. Tests provide an explicit routing gate fixture,
-not a fabricated NBIO register response.
+validate NBIO aperture-enable and engine-range routing. The component fixture
+now uses the NBIO registers described below. The queue also requires its own
+doorbell enable and exact selected slot.
 
 Accepted receipt updates WPTR only. It does not execute a command, advance RPTR,
 write a fence, or unhalt an engine. The existing scheduled service call consumes
@@ -707,7 +706,7 @@ cannot claim full driver queue lifecycle compatibility.
 The queue regression routes BAR2 writes into the engine and verifies actual
 command execution/writeback, upper pointer bits, gate rejection, unchanged state
 on bad writes, halted receipt, BAR relocation and the unresolved status boundary.
-Guest attachment, NBIO route registers and interrupts remain unfinished.
+Guest attachment, complete NBIO routing and interrupts remain unfinished.
 
 Additional source SHA-256:
 
@@ -715,6 +714,41 @@ Additional source SHA-256:
 | --- | --- |
 | amdgpu_doorbell.h | `5be18a6bce42879b959a05b19ed8904190f0105eb5bb5e3637a3138ec73903ae` |
 | amdgpu_doorbell_mgr.c | `82a9467f7e2ecaa84aba0c717b447480ac8483c3fb3c289bc2249e7c97de744a` |
+
+### NBIO SDMA0 routing subset
+
+The matching kernel's
+[NBIO7 implementation](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/nbio_v7_0.c)
+programs `RCC_DOORBELL_APER_EN` and `BIF_SDMA0_DOORBELL_RANGE`.
+Segment2 base `0xd20` and offsets `0xc0`/`0x1d0` place them at BAR5 byte
+offsets `0x3780` and `0x3bc0`. Aperture enable is bit 0. The range OFFSET
+mask is `0x00000ffc` (shift 2); SIZE is `0x001f0000` (shift 16).
+The matching `amdgpu_doorbell.h` explicitly defines the per-engine size in
+dwords; `vega10_reg_init.c` selects four, and `soc15.c` passes that size plus
+the engine doorbell index shifted left once to NBIO. Thus encoded OFFSET
+directly supplies the byte base, and SIZE supplies a dword count, not bytes
+or a logarithmic size. SIZE zero disables routing while preserving OFFSET.
+
+`amd_gpu_nbio_init_doorbells` requires an explicit diagnostic initial profile.
+Ordinary NBIO initialization leaves these registers unknown; reads and writes
+fail until a profile is supplied. This does not assert hardware reset values
+or enable the feature in the WHP probe. Supported ranges must fit wholly
+within the first 4 KiB doorbell page. Crossing ranges, reserved bits, other
+engines, CP fallback, and later-page behavior remain unsupported.
+
+The routing helper accepts naturally aligned 4- or 8-byte transfers only when
+the entire transfer fits an enabled SDMA0 range. The queue independently
+requires an 8-byte write to its selected slot. Component tests program NBIO
+through BAR5, submit through BAR2, and verify actual SDMA memory work. They
+also cover direct/indexed register agreement, SIZE units, page boundaries,
+disabled routing, route changes, and preserved state after rejected writes.
+These are component tests, not evidence that the original guest reaches SDMA.
+
+| Additional source | SHA-256 |
+| --- | --- |
+| nbio_v7_0.c | `bca4319b25e9161e4571e7121681a4b214f7871bfad1a3949dbb6458757dfee3` |
+| vega10_reg_init.c | `fcf1f2c8c8425676338755cfcc6ca0aa84ddad2e3900f2fc9a10c40c03a5fa2c` |
+| soc15.c | `916202ef77999a547e4a45ff1b8708ecdd48f7bc297f57566248da6a8b6f3eb8` |
 
 ## ATOM data-table contract (inventory)
 

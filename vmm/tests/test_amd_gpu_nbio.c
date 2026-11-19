@@ -50,5 +50,47 @@ int main(void) {
     assert(!amd_gpu_nbio_fb_read(&d,size-4,&value,4));
     assert(amd_gpu_regs_write(&regs,0x387c,4,3));
     assert(amd_gpu_nbio_fb_read(&d,size-4,&value,4) && value==data);
+    /* Doorbell registers have no assumed physical reset profile. */
+    value=99;assert(!amd_gpu_regs_read(&regs,0x3780,4,&value) && value==99);
+    assert(!amd_gpu_regs_write(&regs,0x3780,4,1));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x200,8));
+    assert(amd_gpu_nbio_init_doorbells(&d,0,0));
+    assert(amd_gpu_regs_read(&regs,0x3780,4,&value) && value==0);
+    assert(amd_gpu_regs_write(&regs,0x3bc0,4,0x00040200)); /* four dwords, byte offset 0x200 */
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x200,8));
+    assert(amd_gpu_regs_write(&regs,0x3780,4,1));
+    assert(amd_gpu_nbio_routes_sdma0(&d,0x200,8));
+    assert(amd_gpu_nbio_routes_sdma0(&d,0x208,8));
+    assert(amd_gpu_nbio_routes_sdma0(&d,0x20c,4));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x1f8,8));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x210,8));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x20c,8));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x202,4));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x200,0));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x200,16));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,UINT64_MAX,8));
+    saved=d;
+    assert(!amd_gpu_regs_write(&regs,0x3780,4,2));
+    assert(!amd_gpu_regs_write(&regs,0x3bc0,4,0x00200200));
+    assert(!amd_gpu_regs_write(&regs,0x3bc0,4,0x00040201));
+    assert(!amd_gpu_regs_write(&regs,0x3bc0,4,0x00020ffc)); /* crosses first page */
+    assert(!amd_gpu_nbio_init_doorbells(&d,2,0));
+    assert(!amd_gpu_nbio_init_doorbells(&d,1,0x00020ffc));
+    assert(!memcmp(&saved,&d,sizeof d));
+    /* Indexed and direct writes address the same range register. */
+    assert(amd_gpu_regs_write(&regs,0x38,4,0x3bc0));
+    assert(amd_gpu_regs_write(&regs,0x3c,4,0x00010200));
+    assert(amd_gpu_regs_read(&regs,0x3bc0,4,&value) && value==0x00010200);
+    assert(amd_gpu_nbio_routes_sdma0(&d,0x200,4));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x200,8));
+    assert(amd_gpu_regs_write(&regs,0x3c,4,0x00020ff8));
+    assert(amd_gpu_nbio_routes_sdma0(&d,0xff8,8));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0x1000,4));
+    assert(amd_gpu_regs_write(&regs,0x3780,4,0));
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0xff8,8));
+    assert(amd_gpu_regs_read(&regs,0x3bc0,4,&value) && value==0x00020ff8);
+    assert(amd_gpu_regs_write(&regs,0x3780,4,1));
+    assert(amd_gpu_regs_write(&regs,0x3bc0,4,0xff8)); /* SIZE=0 disables routing */
+    assert(!amd_gpu_nbio_routes_sdma0(&d,0xff8,8));
     free(memory);puts("AMD GPU NBIO memory tests passed");return 0;
 }
