@@ -28,6 +28,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AHCI receive test build failed' }
     & ./build/test-ahci-receive.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI receive tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_control.c src/ahci_control.c src/ahci_receive.c src/ata_device.c src/ahci_command.c src/ahci_prdt.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-control.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI control test build failed' }
+    & ./build/test-ahci-control.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI control tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ata_disk.c src/ata_disk.c src/ahci_prdt.c src/disk_backend.c src/boot.c -o build/test-ata-disk.exe
     if ($LASTEXITCODE -ne 0) { throw 'ATA disk test build failed' }
     & ./build/test-ata-disk.exe

@@ -320,3 +320,31 @@ during the full run. Evidence recording now includes receiver source, tests,
 binaries and the suite log. Makefile registration is present; no Linux execution
 was performed. Task 2 remains incomplete: this is a receive component, not the
 complete AHCI controller or a new guest boot milestone.
+
+Added host-to-device SRST integration in `ahci_control.h/.c`: prepared control
+snapshots now drive actual device reset phases and HBA BSY/CI/signature-request
+state. The scope requires established engine selection and link quiescence;
+there is no simulated success for PHY/SYNC escape. Generation exhaustion,
+outstanding receive work and unsupported control modes fail without mutation.
+The original driver's assert/deassert sequence leaves real diagnostics and
+response delivery pending. Header R/C flags and selected CI bits are tested
+independently; no-data control transfers initialize the byte count to zero.
+
+Reset I-bit research did not establish the ordinary-disk rule. Do not apply the
+port-multiplier control-port rule or parallel-ATA interrupt behavior to this
+serial endpoint. Device-to-host reset generation and guest attachment stay open.
+See the reset design for the published-source boundary and T13 access result.
+
+Read-only review found no confirmed P1/P2 defects in this internal scope. Its
+byte-counter ownership question led to an explicit zero initialization and a
+failing-then-passing test seeded with prior transferred bytes. Additional tests
+cover independent R/C flags, a nonzero slot, unrelated CI bits, stale receiver
+tokens and unchanged state on device-generation exhaustion. The implementation
+still requires a real owner for command selection, engine activity and quiescence.
+
+Validation: the full native Windows suite passed on the final code (exit 0,
+`logs/native-suite-ahci-control-reviewed.log`). An earlier passing run preceded
+the byte-counter clarification and is not used as evidence for that change.
+Focused integration tests also passed. Makefile registration was updated without
+a Linux execution claim. Original guest images were not patched. End-to-end reset,
+Link discovery and firmware-to-kernel handoff remain unverified.

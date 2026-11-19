@@ -185,3 +185,40 @@ PIO IDENTIFY, interrupt delivery and original Link guest discovery remain work.
 In particular, `ata_device_accept_reset` has not been connected or relaxed: the
 new receiver must first be integrated with an evidence-backed reset FIS producer
 and complete controller lifecycle. No reset interrupt bit has been invented.
+
+## Host-to-device SRST integration
+
+`ahci_control_transmit` connects a prepared control-FIS snapshot to the actual
+`ata_device` reset transition and the receiver's port substate. The owner must
+have selected the command on a running engine and established link quiescence;
+this helper does not implement or bypass PHY initialization or SYNC escape.
+Outstanding receive work produces BUSY until the owner drains or cancels it.
+
+Accepted assertion invalidates old device and receiver generations independently.
+Header R requests a later signature update. Transmission sets BSY; header C
+clears BSY and the selected CI bit after actual control delivery. Neither action
+runs diagnostics or creates a response. The byte accumulator starts at zero for
+these no-data transfers, and unrelated CI bits remain intact. Deassertion without
+C leaves completion pending for a real response. Ordinary control writes, command
+FISes and unsupported header modes remain outside this helper's scope.
+
+Tests build the original driver's two control snapshots, including its obsolete
+control bit, and confirm the disk reaches diagnostics while the HBA still awaits
+status. They inspect actual backing bytes, flag independence, nonzero slots,
+generation exhaustion and failure without partial mutation. No direct call to
+`ata_device_accept_reset` is used to make this sequence appear complete.
+
+### Reset response evidence limit
+
+SATA 3.0 Gold Appendix C confirms the distinction between device interrupt-pending
+state and nIEN. Section 11.3 specifies reset status and transmission transitions
+but does not explicitly assign the reset FIS I bit. Section 16.5.3's rule for a
+port-multiplier control port is not evidence for an ordinary disk. Historical
+parallel-ATA idle/INTRQ rules are likewise insufficient to claim a serial rule.
+The later ATA8-AST revision 7 draft remains unavailable without a T13 account;
+a Windows-native fetch of the corrected official URL also returned Access Denied.
+No account was created and no outreach was performed.
+
+Consequently, the reset response producer remains unimplemented. This limitation
+does not prevent implementing the independently documented host-to-device
+sequence, but it prevents claiming end-to-end SRST or guest discovery.
