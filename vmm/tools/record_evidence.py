@@ -56,6 +56,7 @@ def main():
               'docs/link-cpu-contract.md', 'downloads/intel-sdm-vol4-335592.pdf',
               'vmm/tests/test_whp_exception_delivery.c',
               'logs/native-suite-exception-delivery.log', 'logs/native-suite-exception-delivery.exit',
+              'logs/native-suite-long-exception-delivery.log', 'logs/native-suite-long-exception-delivery.exit',
               'downloads/intel-sdm-vol4-335592.txt',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',

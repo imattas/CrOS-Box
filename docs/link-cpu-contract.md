@@ -72,8 +72,8 @@ revision, or Intel CPU identity has been added. L1/L2/L3 remain open.
 ## Exception-delivery prerequisite
 
 `vmm/tests/test_whp_exception_delivery.c` compares native and intercepted then
-reinjected #GP delivery in separate WHP partitions. A synthetic CPL0, 32-bit
-protected-mode guest installs real GDT/IDT entries and a stack. Its exception
+reinjected #GP delivery in separate WHP partitions. Synthetic CPL0 guests in
+32-bit protected mode and 64-bit long mode install real GDT/IDT entries and a stack. Their exception
 handler halts so the test can inspect the hardware-created frame.
 
 Two faults are covered: RDMSR of DEADBEEFh (#GP error zero), and loading DS with
@@ -89,8 +89,8 @@ This uses Microsoft's documented
 and [pending exception event](https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/tlfs/datatypes/hv-x64-pending-event)
 interfaces. The native Windows suite compiles it with warnings as errors and
 runs it with a ten-second process deadline. No original guest software is
-modified; no MSR is emulated by this test. Long-mode delivery, privilege-level
-changes, other vectors and exception collisions remain untested. This evidence
+modified; no MSR is emulated by this test. Privilege-level changes, IST stack
+switches, other vectors and exception collisions remain untested. This evidence
 supports a future narrow #GP handler; it is not a production exception bridge.
 
 Validation on 2026-11-19: focused execution passed, then the full native Windows
@@ -98,3 +98,18 @@ suite completed with exit 0. Evidence is preserved in
 `logs/native-suite-exception-delivery.log` and its `.exit` file. This confirms
 the existing regressions and the new protected-mode delivery test, not an
 implemented Intel profile or a new original-guest boot milestone.
+
+The long-mode extension uses PML4/PDPT/PD paging, a 64-bit code descriptor and
+16-byte IDT gates. It deliberately starts with RSP=F07h. The handler must see
+RSP=ED0h and a six-qword frame containing error code, RIP, CS, RFLAGS, original
+RSP=F07h and SS=10h. This checks alignment and unconditional stack-state saving
+against Intel's [64-bit exception-frame specification, section 6.14.2](https://cdrdv2-public.intel.com/812386/253668-sdm-vol-3a.pdf).
+Native and reinjected frames must match in full for both fault types. Nonzero
+upper halves in RAX/RCX/RDX must survive both paths. Across the two CPU modes,
+two fault types and two delivery paths there are eight independent partitions.
+
+The final version including upper-register preservation passed the full native
+Windows suite on 2026-11-19, exit 0, recorded in
+`logs/native-suite-long-exception-delivery.log` and its `.exit` file. This
+extends fault-delivery evidence to long mode; runtime CPU/MSR behavior and
+Link's three storage gates remain unchanged.

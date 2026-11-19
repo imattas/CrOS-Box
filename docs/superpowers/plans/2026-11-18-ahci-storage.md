@@ -505,3 +505,10 @@ match without advancing fault RIP. Full native suite completed with exit 0
 (`logs/native-suite-exception-delivery.log` and `.exit`). Coverage is CPL0
 32-bit protected mode; long mode and other exception cases remain open.
 No runtime MSR emulation or Link CPU profile was added.
+
+Long-mode exception prerequisite completed: the same regression now exercises
+real paging, 64-bit GDT/IDT descriptors, an unaligned original RSP and full-width
+operand preservation. Native/reinjected six-qword frames match for both faults,
+including original SS:RSP. Eight partitions cover mode/fault/delivery cases.
+Full native suite passed with exit 0 in native-suite-long-exception-delivery.log
+and its .exit file. No runtime profile or MSR emulation changed.
