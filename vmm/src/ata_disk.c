@@ -11,16 +11,30 @@ struct ata_disk_result ata_disk_execute(const struct disk_backend *disk,
         if(r->host_to_device)return fail(ATA_DISK_INVALID);
         return fail(disk_backend_flush(disk)?ATA_DISK_OK:ATA_DISK_IO);
     }
-    if(r->command!=0x25 && r->command!=0x35)return fail(ATA_DISK_UNSUPPORTED);
+    bool verify=r->command==0x40 || r->command==0x42;
+    bool legacy=r->command==0x40;
+    if(r->command!=0x25 && r->command!=0x35 && !verify)return fail(ATA_DISK_UNSUPPORTED);
     bool write_data=r->command==0x35;
     if(write_data!=r->host_to_device)return fail(ATA_DISK_INVALID);
-    uint32_t sectors=r->sector_count?r->sector_count:65536;
-    const uint64_t lba_limit=UINT64_C(1)<<48;
+    if(legacy && r->sector_count>255)return fail(ATA_DISK_INVALID);
+    uint32_t sectors=r->sector_count?r->sector_count:(legacy?256:65536);
+    const uint64_t lba_limit=UINT64_C(1)<<(legacy?28:48);
     uint64_t capacity=disk->size/512;
     if(r->lba>=lba_limit || sectors>lba_limit-r->lba ||
        r->lba>capacity || sectors>capacity-r->lba)return fail(ATA_DISK_RANGE);
     if(write_data&&!disk->writable)return fail(ATA_DISK_READ_ONLY);
     uint32_t bytes=sectors*512;
+    if(verify) {
+        /* Non-data command: inspect actual backing bytes without touching the
+         * PRDT or allocating a buffer proportional to the requested count. */
+        uint8_t scratch[65536];uint64_t offset=r->lba*512;
+        while(bytes) {
+            uint32_t chunk=bytes>sizeof scratch?(uint32_t)sizeof scratch:bytes;
+            if(!disk_backend_read(disk,offset,scratch,chunk))return fail(ATA_DISK_IO);
+            offset+=chunk;bytes-=chunk;
+        }
+        return fail(ATA_DISK_OK);
+    }
     if(!plan || !plan->entries || !plan->count || plan->bytes<bytes)return fail(ATA_DISK_INVALID);
     uint8_t *buffer=malloc(bytes);if(!buffer)return fail(ATA_DISK_NO_MEMORY);
     enum ata_disk_status status=ATA_DISK_OK;

@@ -5,7 +5,8 @@
 
 /* Decoded command inputs, not a packed ATA taskfile. The transport must validate
  * FIS/header/control fields before calling. Only 512-byte logical sectors and
- * READ/WRITE DMA EXT (25h/35h), FLUSH CACHE (E7h/ EAh) are supported. */
+ * READ/WRITE DMA EXT (25h/35h), READ VERIFY (40h/42h), and FLUSH CACHE
+ * (E7h/EAh) are supported. VERIFY 40h requires an eight-bit decoded count. */
 struct ata_disk_request {
     uint8_t command;
     uint64_t lba;
@@ -24,6 +25,8 @@ struct ata_disk_result { enum ata_disk_status status; uint32_t bytes_completed; 
 /* Serialized, synchronous operation. Uses a validated immutable PRDT snapshot
  * with stable guest RAM; does not update PRDBC, FIS, PxCI or interrupt state.
  * Writes flush before returning success (no volatile write cache model).
+ * VERIFY reads the entire backend range, ignores PRDT, and transfers zero
+ * bytes. It does not provide physical-media ECC or ATA error-taskfile outputs.
  * Caller owns reset cancellation and must not reuse results after a reset. */
 struct ata_disk_result ata_disk_execute(const struct disk_backend *,
     const struct ata_disk_request *,const struct ahci_prdt *);

@@ -14,7 +14,7 @@ verify and FUA operations. Word 80 makes a version-compliance claim; word 76 can
 make a SATA-compliance claim. Those fields cannot be selected simply to steer
 Linux into a convenient code path.
 
-Current implementation has only DMA EXT reads/writes and flush in the ATA
+Current implementation has DMA EXT reads/writes, READ VERIFY and flush in the ATA
 executor. It lacks an IDENTIFY data producer, guest command dispatch and
 the complete command set for a selected compliance profile. No capability bits
 or physical SSD model/serial strings have been invented to hide these gaps.
@@ -31,6 +31,28 @@ rules together with IDENTIFY reporting. Derive capacity from the actual backend;
 advertise no NCQ, caching, power-management or other optional feature until its
 behavior exists. Keep this virtual disk identity distinct from the observed
 SanDisk i100 and keep HM75 controller identity separate from disk capabilities.
+
+## READ VERIFY executor (2026-11-19)
+
+The decoded ATA executor now implements the backing-read operation for 40h
+and 42h. ACS-3 revision 5 sections 7.32–7.33 define these non-data commands:
+40h uses a 28-bit address and an eight-bit count (zero means 256 sectors);
+42h uses a 48-bit address and a sixteen-bit count (zero means 65,536 sectors).
+Both read the requested range without transferring its data to the host.
+
+The executor validates the entire logical range before reading, then reads
+every backing byte using a bounded scratch buffer. A missing final sector or
+backend error returns an internal I/O failure, with zero bytes transferred.
+The PRDT is not accessed, and neither guest RAM nor disk contents are changed.
+This is file-backed verification; physical-media ECC is outside this backend.
+
+Tests cover both command forms, zero-count expansion, count/address overflow,
+read-only media, unchanged guest buffers, truncated backing data and closed
+descriptors. The new success assertion first failed on the unsupported command.
+Validation artifacts are `logs/native-suite-ata-verify.log` and `.exit`.
+ATA status/error taskfile construction (including failure LBA/count), AHCI
+non-data dispatch and coherent IDENTIFY remain separate unfinished work. No
+new capability bit or compliance version is advertised by this executor change.
 
 ## SATA-specific discovery requirements
 

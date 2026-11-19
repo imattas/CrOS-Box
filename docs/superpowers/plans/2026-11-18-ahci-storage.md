@@ -701,3 +701,13 @@ retained causes and malformed configuration offsets. Full native Windows suite
 passed exit0 (native-suite-ahci-pci); independent review found no actionable
 defects. PCI identity/Status/capabilities and Windows attachment remain absent;
 this does not advance original Link L1/L2/L3 guest integration gates.
+
+READ VERIFY executor progress: 40h/42h now perform actual file-backed reads
+without host data transfer, with 28/48-bit range bounds and zero-count expansion.
+Regression exercises the missing final sector of a 65,536-sector request before
+adding it and verifying success, plus closed descriptors and untouched DMA
+buffers. These are internal outcomes, not ATA error taskfiles or AHCI dispatch.
+Focused test failed before implementation and passed afterward. Independent
+review found no actionable defects; full native Windows suite passed exit0
+(native-suite-ata-verify). IDENTIFY and original Link storage discovery remain
+unimplemented/unachieved respectively.
