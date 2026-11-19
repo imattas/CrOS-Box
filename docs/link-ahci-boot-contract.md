@@ -4,6 +4,41 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Scheduled SRST control delivery (2026-11-19)
+
+The issue owner now decodes a selected command before applying the ATA
+ready-device gate. SRST control FISes enter the existing control transport;
+ordinary commands remain held while the device is unavailable. Successful
+control transmission commits receiver/device state together and rebinds the
+issue owner to the receiver generation advanced by SRST assertion. Rejected
+control delivery leaves the live queue and device unchanged.
+
+CONTROL_TRANSMITTED is distinct from completed data I/O. In the original Link
+driver's R+C assertion / ordinary deassertion sequence, the first transmission
+retires its CI bit while the device remains reset-asserted; deassertion retains
+command ownership pending the real diagnostic response. No register read runs
+diagnostics or fabricates taskfile readiness. Basis: AHCI 1.3.1 sections
+5.3.6.1–4 and the pinned `ahci_do_softreset`/`ahci_exec_polled_cmd` source below.
+
+This serialized, non-NCQ path permits control delivery only after the host gates,
+taskfile and receiver state establish no outstanding link/DMA operation. It
+does not emulate wire collisions, asynchronous SYNC escape or error recovery.
+Diagnostic execution and reset-response delivery remain explicit owner calls;
+the test supplies an interrupt-state fixture, not a resolved SRST policy.
+
+The port-register integration test submits both FISes, checks generation
+rebinding and CI/taskfile phases, publishes a diagnostic response, then performs
+another actual backend read. It also checks forbidden control bits, disabled bus
+mastering, blocked ordinary commands and refusal to stop active reset work.
+The new scheduled assertion test failed before the dispatcher change.
+
+Validation: full Windows suite passed exit 0 in
+`logs/native-suite-ahci-srst-schedule.log` and `.exit`. Read-only review found no
+actionable defects. The focused test also passed after isolating the blocked
+ordinary-command probe in cloned state (`logs/ahci-srst-schedule-focused.log`
+and `.exit`); implementation was unchanged during the full suite. This remains
+component integration, with original Link L1/L2/L3 unachieved.
+
 ## Partial port-register adapter (2026-11-19)
 
 `ahci_port` connects DWORD port-relative CLB/CLBU, FB/FBU, IS/IE, CMD,

@@ -11,7 +11,8 @@ struct ahci_issue {
 };
 struct ahci_issue_gates { bool ahci_enabled,start,receive,link_active,bus_master; };
 enum ahci_issue_status { AHCI_ISSUE_IDLE,AHCI_ISSUE_WAIT,AHCI_ISSUE_COMPLETE,
-    AHCI_ISSUE_INVALID,AHCI_ISSUE_STALE,AHCI_ISSUE_STOP };
+    AHCI_ISSUE_INVALID,AHCI_ISSUE_STALE,AHCI_ISSUE_STOP,
+    AHCI_ISSUE_CONTROL_TRANSMITTED,AHCI_ISSUE_CONTROL_STOP };
 struct ahci_issue_result {
     enum ahci_issue_status status;
     unsigned slot; /* 32 when no command was selected */
@@ -23,7 +24,14 @@ bool ahci_issue_init(struct ahci_issue *,struct ahci_receive *,unsigned slots);
  * stopped/disabled writes or bits outside the configured slots stop explicitly.
  * No behavior is assigned to those software-contract violations. */
 bool ahci_issue_write(struct ahci_issue *,const struct ahci_issue_gates *,uint32_t bits);
-/* At most one READ DMA EXT per call. Completion syncs no IRQ itself: the owner
+/* At most one READ DMA EXT or SRST control FIS per call. CONTROL_TRANSMITTED
+ * means device control delivery, not reset diagnostics or response completion.
+ * CONTROL_STOP retains the queue on rejected control delivery; dispatch is not
+ * meaningful for these two control statuses. The device need not be ready for
+ * control delivery. Receiver generation rebinding follows successful SRST.
+ * The supported serialized non-NCQ path has no outstanding link/DMA work at
+ * selection; wire collisions, asynchronous SYNC escape and error recovery are
+ * not modeled. Completion syncs no IRQ itself: the owner
  * must call ahci_interrupt_sync before presenting its registers/line. Unsupported
  * commands stop with CI retained and diagnostic slot returned, not fake success. */
 struct ahci_issue_result ahci_issue_step(struct ahci_issue *,const struct ahci_issue_gates *,

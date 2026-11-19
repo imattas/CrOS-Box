@@ -1,4 +1,5 @@
 #include "ahci_issue.h"
+#include "ahci_control.h"
 static bool valid(const struct ahci_issue *q){
     return q && q->receiver && q->slots>=1 && q->slots<=32 && q->cursor<q->slots &&
         q->current_slot<q->slots;
@@ -28,8 +29,7 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
     if((p->ci&~mask(q)) || p->slot>32)return result(AHCI_ISSUE_INVALID);
     if(!g->ahci_enabled || !g->start || !g->receive || !g->link_active || !g->bus_master)
         return result(AHCI_ISSUE_WAIT);
-    if(p->slot!=32 || p->pending || p->pio_active || (p->tfd&0x88) ||
-       !d->available || d->phase!=ATA_DEVICE_IDLE)return result(AHCI_ISSUE_WAIT);
+    if(p->slot!=32 || p->pending || p->pio_active || (p->tfd&0x88))return result(AHCI_ISSUE_WAIT);
     if(!p->ci)return result(AHCI_ISSUE_IDLE);
     unsigned selected=q->cursor;
     for(unsigned n=0;n<q->slots;n++){
@@ -39,6 +39,25 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
     /* Snapshot selection until the synchronous operation has succeeded. An
      * unsupported transaction leaves the live queue intact for diagnostics. */
     struct ahci_receive next=*p;next.slot=selected;
+    struct ahci_command command={0};
+    enum ahci_command_status prepared=ahci_command_prepare(&command,m,p->command_list,selected,p->address64);
+    if(prepared!=AHCI_COMMAND_OK)
+        return (struct ahci_issue_result){AHCI_ISSUE_STOP,selected,
+            prepared==AHCI_COMMAND_UNSUPPORTED?AHCI_DMA_READ_UNSUPPORTED:AHCI_DMA_READ_REJECTED};
+    if(command.kind==AHCI_FIS_CONTROL){
+        /* This serialized subset has no outstanding link/DMA work after the
+         * gates above. The actual device transition proves FIS delivery; no
+         * diagnostics or D2H completion is implied by this transmission. */
+        struct ata_device device=*d;
+        enum ahci_control_result transmitted=ahci_control_transmit(&next,&device,&command,true);
+        ahci_command_release(&command);
+        if(transmitted!=AHCI_CONTROL_ACCEPTED)
+            return (struct ahci_issue_result){AHCI_ISSUE_CONTROL_STOP,selected,AHCI_DMA_READ_REJECTED};
+        *p=next;*d=device;q->generation=p->generation;q->cursor=selected;q->current_slot=selected;
+        return (struct ahci_issue_result){AHCI_ISSUE_CONTROL_TRANSMITTED,selected,AHCI_DMA_READ_REJECTED};
+    }
+    ahci_command_release(&command);
+    if(!d->available || d->phase!=ATA_DEVICE_IDLE)return result(AHCI_ISSUE_WAIT);
     enum ahci_dma_read_status dispatch=ahci_dma_read(&next,d,m,q->generation,d->generation);
     if(dispatch!=AHCI_DMA_READ_COMPLETE)
         return (struct ahci_issue_result){AHCI_ISSUE_STOP,selected,dispatch};

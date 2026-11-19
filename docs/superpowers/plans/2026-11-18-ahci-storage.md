@@ -655,3 +655,17 @@ Review found no blocking defect. No original guest attachment/discovery claim.
 Next integration must classify control requests separately from ready-device
 data commands, retain both generations across SRST, and connect diagnostics/FIS
 progress to the engine scheduler without polling-driven completion.
+
+Connected SRST control command selection to ahci_issue_step. Command decoding
+precedes ready-device gating, so assertion/deassertion can reach the actual
+device control state while ordinary commands remain held. Control transmission
+has distinct results from completed data I/O; successful assertion rebinds the
+receiver epoch. Tests submit the original R+C/ordinary two-FIS sequence through
+port CI, explicitly execute diagnostics and response delivery, then verify real
+data I/O resumes. Rejected controls preserve state; active reset work prevents
+a fake successful engine stop. Full native suite passed exit0
+(native-suite-ahci-srst-schedule), focused isolated readiness coverage passed
+(ahci-srst-schedule-focused), and review found no actionable defects. Reset
+interrupt policy and automatic diagnostic/response service remain explicit
+dependencies, as do PHY/COMRESET, discovery/IDENTIFY and PCI attachment. No
+original Link guest integration gate has been crossed.

@@ -1,4 +1,5 @@
 #include "ahci_port.h"
+#include "ahci_control.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +59,57 @@ int main(void){
     assert(read32(&p,0x10)==0x21 && ahci_interrupt_line(&irq,true,false));
     WRITE(0x10,1);assert(read32(&p,0x10)==0x20);WRITE(0x10,0x20);
     assert(read32(&p,0x10)==0 && irq.status==1);ahci_interrupt_ack_global(&irq,1);assert(!irq.status);
+    /* Original driver's R+C assertion then ordinary deassertion through CI.
+     * Neither command-register reads nor assertion transmission runs diagnostics. */
+    memset(cf,0,144);cf[0]=0x27;cf[15]=4;
+    put32(m.data+0x7e0,0x505);put32(m.data+0x7e4,0xabcdef01);
+    uint64_t receiver_epoch=rx.generation,device_epoch=d.generation;
+    WRITE(0x38,0x80000000);
+    h.bus_master=false;assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_WAIT);h.bus_master=true;
+    assert(d.generation==device_epoch && rx.generation==receiver_epoch);
+    cf[15]=0x84;
+    struct ahci_receive before_control=rx;struct ata_device before_device=d;
+    struct ahci_engine before_engine=e;
+    assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_CONTROL_STOP);
+    assert(!memcmp(&rx,&before_control,sizeof rx) && !memcmp(&d,&before_device,sizeof d));
+    assert(!memcmp(&e,&before_engine,sizeof e));cf[15]=4;
+    assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
+    assert(d.phase==ATA_DEVICE_RESET_ASSERTED && !d.available && d.generation==device_epoch+1);
+    assert(rx.generation==receiver_epoch+1 && e.issue.generation==rx.generation);
+    assert(read32(&p,0x38)==0 && !(read32(&p,0x20)&0x80));
+    assert(m.data[0x7e4]==1 && m.data[0x7e7]==0xab); /* No fabricated PRDBC DMA. */
+    for(unsigned i=0;i<5;i++)assert(read32(&p,0x38)==0 && d.phase==ATA_DEVICE_RESET_ASSERTED);
+    /* Probe ordinary-command readiness in a separate cloned fixture, leaving
+     * the original two-FIS sequence free of guest command-table rewrites. */
+    struct ahci_receive held_rx=rx;struct ahci_issue held_issue=e.issue;
+    struct ata_device held_device=d;held_issue.receiver=&held_rx;
+    struct ahci_issue_gates held_gates={true,true,true,true,true};
+    cf[1]=0x80;cf[2]=0x25;
+    assert(ahci_issue_write(&held_issue,&held_gates,0x80000000));
+    assert(ahci_issue_step(&held_issue,&held_gates,&held_device,&m).status==AHCI_ISSUE_WAIT);
+    assert(held_device.phase==ATA_DEVICE_RESET_ASSERTED && held_rx.ci==0x80000000);
+    assert(!rx.ci && d.phase==ATA_DEVICE_RESET_ASSERTED);
+    cf[1]=0;cf[2]=0;
+    cf[15]=0;put32(m.data+0x7e0,5);WRITE(0x38,0x80000000);
+    assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS && !d.available && (read32(&p,0x20)&0x80));
+    assert(read32(&p,0x38)==0x80000000 && rx.slot==31);
+    assert(ahci_port_write(&p,&h,0x18,4,0x10)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_WAIT);
+    assert(ata_device_run_diagnostics(&d,d.generation));
+    assert(read32(&p,0x38)==0x80000000 && d.phase==ATA_DEVICE_STATUS_PENDING);
+    /* Explicit fixture interrupt state, not an established SRST policy. */
+    assert(ahci_control_reset_response(&rx,&d,rx.generation,d.generation,true,false)==AHCI_RECEIVE_ACCEPTED);
+    assert(ahci_port_receive(&p,&h)==AHCI_RECEIVE_PUBLISHED);
+    assert(read32(&p,0x38)==0 && read32(&p,0x20)==0x140 && read32(&p,0x24)==0x101);
+    assert(!read32(&p,0x10) && d.available);
+    assert(m.data[0x7e4]==0 && m.data[0x7e5]==0 && m.data[0x7e6]==0 && m.data[0x7e7]==0);
+    /* Data I/O resumes only after real reset completion and publication. */
+    cf[1]=0x80;cf[2]=0x25;cf[7]=0x40;cf[12]=1;
+    put32(m.data+0x7e0,5|(1u<<16));put32(cf+128,0x2000);put32(cf+140,511);
+    memset(m.data+0x2000,0,512);WRITE(0x38,0x80000000);
+    assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_COMPLETE);
+    assert(!memcmp(m.data+0x2000,media,512));WRITE(0x10,1);ahci_interrupt_ack_global(&irq,1);
     /* Unimplemented IDENTIFY must retain command ownership, not manufacture
      * discovery success through the register adapter. */
     cf[2]=0xec;WRITE(0x38,0x80000000);
