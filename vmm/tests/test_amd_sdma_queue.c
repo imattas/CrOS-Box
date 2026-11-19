@@ -1,16 +1,11 @@
 #include "amd_sdma_queue.h"
 #include "amd_gpu_regs.h"
 #include "amd_gpu_apertures.h"
+#include "amd_gpu_sdma_link.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-struct doorbell_route { struct amd_sdma_queue *queue;const struct amd_gpu_nbio *nbio; };
-static bool doorbell_write(void *ctx,uint64_t offset,const void *data,size_t bytes) {
-    struct doorbell_route *route=ctx;
-    return amd_sdma_queue_doorbell(route->queue,
-        amd_gpu_nbio_routes_sdma0(route->nbio,offset,bytes),offset,data,bytes);
-}
 struct memory { uint8_t bytes[16384];unsigned reads,writes; };
 static bool read_memory(void *ctx,uint64_t a,void *p,size_t n) {
     struct memory *m=ctx;m->reads++;
@@ -128,8 +123,8 @@ int main(void) {
     assert(amd_gpu_apertures_init(&apertures,ram,ram_bytes,0,0,bars));
     uint8_t bell[8]={32,0,0,0,0,0,0,0};
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8));
-    struct doorbell_route route={&q,&apertures.nbio};
-    apertures.doorbell_context=&route;apertures.doorbell_write=doorbell_write;
+    struct amd_gpu_sdma_link route={0};
+    assert(amd_gpu_sdma_link_bind(&route,&apertures,&q));
     struct amd_sdma_queue before_bell=q;
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8));
     assert(amd_gpu_nbio_init_doorbells(&apertures.nbio,0,0));

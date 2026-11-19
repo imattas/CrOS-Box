@@ -5,7 +5,8 @@
 #include "pci_memory_bar.h"
 
 /* BAR0 framebuffer, BAR2 doorbells, BAR5 registers. This object is not copyable:
- * regs.context points at its embedded NBIO backend. The caller owns memory and
+ * regs.context initially points at its embedded NBIO backend (an explicit
+ * amd_gpu_sdma_link binding may replace it). The caller owns memory and
  * PCI command state. Profile values must come from evidence, not test fixtures.
  * No PCI identity/header is supplied. Doorbells reject by default; an explicitly
  * attached write handler must enforce NBIO aperture/range and engine ownership.

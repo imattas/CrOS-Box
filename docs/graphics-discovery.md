@@ -799,6 +799,46 @@ pattern. These discrepancies prevent using it as the oracle for this change.
 | Newer gem5 sdma_engine.cc | `7150ed1c7a540951f750ba677fea5e1534fce1f0b92b8d9d68f86be83a7da372` |
 | Newer gem5 sdma_packets.hh | `0a0ded865e1a813b5712adaf823f039b44fae5f8a246d14dec5f85e6b2386ad4` |
 
+## Shared NBIO/SDMA aperture binding
+
+`amd_gpu_sdma_link` replaces the test-only doorbell-routing callback with a
+reusable binding between initialized aperture and queue objects. It routes both
+direct BAR5 and INDEX2/DATA2 requests to the existing disjoint NBIO and SDMA
+register implementations. Unsupported requests still fail; there is no generic
+register storage or successful fallback. BAR2 dispatch checks the NBIO aperture
+and SDMA0 range before the queue's enable/slot/width checks. BAR0 retains its
+existing NBIO framebuffer access gates.
+
+Binding supplies no reset values, strap, PCI identity, ROM, memory mapping or
+initialization completion. The caller owns stationary objects and the queue's
+VMID-zero memory backend for the entire binding lifetime. An already-bound
+aperture is rejected without replacing its callbacks. Hot detach, reset and
+concurrent producers remain unsupported. The WHP GPU probe is not bound to an
+engine yet, and its unresolved strap read remains explicit.
+
+The owner invokes service explicitly with the current PCI bus-master permission.
+When that permission is disabled, pending work remains queued and no DMA backend
+access occurs. This is separate from PCI memory-space enable, which controls CPU
+BAR accesses. Re-enabling bus mastering allows scheduled execution; neither gate
+clears a previously stopped executor. There is no implicit execution on a
+register write or doorbell receipt.
+
+The permanent `test_amd_gpu_sdma_link.c` regression uses one backing memory for
+CPU BAR0 access, GPU page tables and translated GPU work. It writes actual PTEs
+and commands through BAR0, programs the engine through BAR5, submits through
+BAR2 and checks the fill, fence and RPTR writeback through BAR0. Deliberately
+nonidentity page mappings distinguish translation from direct array addressing.
+After a PTE permission change, a cross-page fill retains its first-page write,
+stops on the protected second page and suppresses the subsequent fence and
+pointer retirement. Bus-master gating is checked both before first execution
+and with later work pending. The existing queue regression also uses this
+binding, retaining its NBIO range and BAR relocation coverage.
+
+This verifies connected component behavior. It does not establish original
+driver queue initialization, a guest-visible DRM device or rendered output.
+In particular `MINOR_PTR_UPDATE`, polling, captured-doorbell status, microcode,
+interrupts and the coherent physical GPU profile remain unresolved.
+
 ## ATOM data-table contract (inventory)
 
 `python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
