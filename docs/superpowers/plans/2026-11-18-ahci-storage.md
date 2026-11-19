@@ -91,7 +91,9 @@ operation. Preserve these distinctions in tests; clearing every register is wron
 
 ## Current execution state
 
-Pinned-driver research and shared disk-backend implementation are in progress.
+Shared disk access, validated PRDT copies and partial ATA DMA/flush execution are
+implemented and regression-tested. Pinned-driver research is recorded in
+`docs/link-ahci-boot-contract.md`; controller/discovery work remains open.
 No AHCI controller, new guest device, Link installation or Link boot has been
 implemented or demonstrated.
 
@@ -201,3 +203,16 @@ Focused ATA tests passed. The full Windows suite exited 0; log:
 issues under the documented validated-PRDT contract. No Linux runtime test was
 run. These results preserve existing Gumboz compatibility and validate the host
 component; they do not establish a Link boot, desktop or firmware handoff.
+
+Controller-contract research: traced the pinned driver's HBA/engine reset,
+software-reset control FIS, PIO IDENTIFY, transfer-mode setup and interrupt
+completion paths. The new `docs/link-ahci-boot-contract.md` records function
+references and source hashes. In particular, successful PIO input uses PIO Setup
+FIS E_Status, whereas other results use D2H Register FIS status. A DMA-only
+executor with generic success completion cannot satisfy discovery.
+
+Ruling: implement reset/control-FIS handling and protocol-specific completion as
+part of the controller milestone; do not expose a controller that merely echoes
+engine bits or clears PxCI. Missing masks, ATA identity/state, error mapping and
+physical PCI attachment remain explicit open work. This research changed no
+device code; the last full suite remains the run at `5338c91`, not a new run.

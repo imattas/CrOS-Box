@@ -1,0 +1,107 @@
+# Link AHCI discovery and completion contract
+
+Status: source-derived requirements, not implemented controller behavior or a
+successful Link boot. Original guest files remain unchanged. The ATA transfer
+executor at `5338c91` does not implement the discovery path described here.
+
+## Pinned evidence
+
+The Link kernel source is pinned to
+`4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`; recovery-image/build provenance is
+recorded in `link-profile-feasibility.md`. References below identify functions
+in that revision, rather than current upstream behavior.
+All four local files were compared byte-for-byte against fresh Gitiles responses
+for this commit on 2026-11-18; all matched.
+
+| Source | Local SHA-256 |
+| --- | --- |
+| [drivers/ata/libahci.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/libahci.c) | `ca321ecf158424510c39ec3e06ec7032e8f6893bc222d357b24af1426d35bf22` |
+| [drivers/ata/ahci.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/ahci.h) | `61f61457aa9e58f59ebbbfc5ba24aadc1bdd66916e3b0c246950a0aebce07b6f` |
+| [drivers/ata/libata-core.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/libata-core.c) | `3a4adacfad3dafc34061afaa3d7c9f717077b47c9a63745da08e1f7ae6487247` |
+| [include/linux/ata.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/include/linux/ata.h) | `240ffdc1724861b2b9b27f5bb838fc936d3ae117c1537b9b54a943575d8c512a` |
+
+## Driver-visible lifecycle
+
+These are source call paths, not a claim that every conditional branch executes
+on a particular physical Link controller.
+
+| Driver function | Observable dependency | Required implementation/test |
+| --- | --- | --- |
+| `ahci_reset_controller` | Enables AHCI, sets HR, polls up to 1000 ms, enables AHCI again, restores initial configuration | Reset completion must follow reset work; register reads must not themselves manufacture completion |
+| `ahci_stop_engine` | Clears ST, polls CR for up to 500 ms | Separate requested state from outstanding engine activity |
+| `ahci_stop_fis_rx` | Clears FRE, polls FR for up to 1000 ms | Drain accepted FIS publication before permitting buffer relocation |
+| `ahci_start_fis_rx` | Programs command-list and received-FIS addresses, conditionally their upper halves, then sets FRE | Honor addressing capability consistently with PRDT decoding |
+| `ahci_kick_engine` | Stops engine; if BSY/DRQ remain, uses CLO only when advertised; restarts engine | Do not advertise CLO without its actual state transition |
+| `ahci_hardreset` | Writes a busy sentinel into received D2H storage, performs link reset, restarts engine; online result requests further reset handling | Reset must update actual link/taskfile/signature state and FIS storage as applicable |
+| `ahci_do_softreset` | Sends two control FISes in slot 0; first asserts SRST with command-header reset/clear-busy flags, second deasserts it | Distinguish a control FIS from an ATA command; command byte alone is insufficient |
+
+The first software-reset FIS is polled through PxCI. The second is issued without
+the same completion wait; readiness is subsequently checked through taskfile
+status. The code comments call these D2H FISes, but `ata_tf_to_fis` constructs the
+host-to-device register FIS. Follow the constructed bytes, not that comment.
+
+## Discovery is not a DMA EXT read
+
+`ata_dev_read_id` selects IDENTIFY DEVICE for an ATA disk, uses `ATA_PROT_PIO`,
+and requests polling. Aborting IDENTIFY may cause fallback to the ATAPI variant;
+aborting both can be interpreted as no device. Returning unsupported is honest
+for the current executor, but is not a usable discovery implementation.
+
+`ahci_qc_prep` generates a five-dword command FIS, fills PRDT entries for mapped
+data, and encodes direction in the command header. AHCI PIO transfers therefore
+still require guest-memory data movement; a legacy port-I/O-only implementation
+would not satisfy this path.
+
+`ahci_qc_fill_rtf` reads successful PIO input results from received-FIS offset
+`0x20`, taking final status from byte 15 of that PIO Setup FIS. Other results use
+the D2H Register FIS at offset `0x40`. Writing only a D2H success FIS for every
+command would leave IDENTIFY consuming the wrong status location.
+
+`ata_dev_set_xfermode` may issue SET FEATURES / transfer mode as a non-data
+command, depending on IORDY and selected mode. `ata_dev_set_feature` also sends
+feature-dependent non-data requests. IDENTIFY capability bits must describe
+implemented state and commands; they are not merely labels for passing probe.
+The precise disk identity and all advertised IDENTIFY words remain undecided.
+
+## Submission and completion
+
+`ahci_qc_issue` writes the command-slot bit to PxCI. NCQ additionally writes
+PxSACT; supporting ordinary commands does not establish NCQ support.
+`ahci_port_intr` acknowledges port causes and examines command activity.
+`ahci_interrupt` services ports before acknowledging the global interrupt latch.
+The driver explicitly relies on the latch remaining asserted while port causes
+are pending. Clearing one port must not clear another port's event.
+
+Implementation order: validate command and all DMA destinations; perform the
+operation; publish protocol-specific data/status; update completion bookkeeping;
+deliver any enabled interrupt. Error completion requires its own documented
+ATA/HBA mapping, not conversion of every internal executor error into success.
+This ordering is a project design requirement; normative state-machine details
+must be checked before implementing individual transitions.
+
+## Normative reset boundaries
+
+[Intel AHCI 1.3.1](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf),
+sections 3.1.2, 10.3 and 10.4.3: HR clears after reset; writing zero cannot cancel
+it. HBA reset preserves command-list/FIS base addresses, hardware-initialized
+port fields, configuration space and unaffected globals. AE depends on SAM:
+AHCI-only hardware keeps AE read-only and set. Start requires FRE, valid command
+storage and a ready device. Buffer relocation requires the corresponding engine
+to stop. Non-staggered HBA reset invokes COMRESET. These rules must not be reduced
+to zeroing the controller structure or echoing ST/FRE into CR/FR.
+
+## Next implementation acceptance
+
+1. Separate power-on, HBA reset, link reset and ATA software reset. Preserve the
+   specified domains; reject stale work after reset without issuing DMA or IRQ.
+2. Test stopped, starting, running and draining engines with pending transfers.
+   Starting an engine must enable real command/FIS processing.
+3. Test software-reset control FIS assertion/deassertion and signature readiness.
+4. Implement IDENTIFY data and PIO completion together, then transfer-mode state
+   and DMA/non-data completion. Test the exact received-FIS bytes consumed above.
+5. Test IRQ masking, acknowledgement order, overlapping port events and failed
+   transfers. Verify guest-RAM and disk effects, not only register values.
+
+Still open: complete writable/reserved masks and error mapping, PHY/device
+timing, disk IDENTIFY contract, physical PCI identity and attachment. This
+document narrows implementation requirements; it does not close those gaps.
