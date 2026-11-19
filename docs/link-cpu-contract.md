@@ -146,9 +146,10 @@ executed it and no Link storage gate has been crossed by this change.
 
 Validation: the full native Windows suite completed on 2026-11-19 with exit 0,
 preserved in `logs/native-suite-intel-misc.log` and `.exit`. Independent read-only
-review found no blocking issues within this partial scope. It suggested optional
-future coverage with every allowed snapshot field populated; this run covers
+review found no blocking issues within this partial scope. That run covers
 the synthetic kernel-sequence snapshot and individual unsupported bit changes.
+Its suggested all-fields snapshot coverage was subsequently added alongside
+the explicit opaque-bit preservation tests below.
 
 ## WHP execution of the register transition
 
@@ -254,6 +255,41 @@ the pending event, all four focused WHP cases passed again, exit 0
 (`logs/whp-intel-decode-reviewed.log`). That final test-only refinement was
 validated by the focused run, not a second full-suite run.
 
+## Explicit preservation of observed bit 3
+
+`intel_misc_init_preserved` accepts an explicit preservation mask containing
+only bit 3 (or zero). This is grounded in the same-CPU observation recorded in
+`link-cpu-reference.json`, not an inferred thermal-control implementation.
+The existing strict initializer passes a zero preservation mask and continues
+to reject snapshots containing bit 3. Other undocumented bits are not admitted
+by the new path.
+
+The selected mask is retained as host model state. Reads preserve the supplied
+snapshot, and bit-22 transitions retain the opaque bit. Every attempted change
+outside bit 22 still returns unsupported without mutation, including clearing
+an initially set bit 3. Explicit strict reinitialization clears the opt-in
+policy. No default raw value or original Link firmware state is selected.
+
+Host tests use the published Dell value only to check exact preservation and
+rejection. A fifth WHP case uses synthetic 1809h state, not Dell's full feature
+configuration, and verifies that actual guest RMW instructions preserve bit 3
+while removing the CPUID limit. The other four WHP cases remain enabled.
+
+Review found an output-alias regression: a read into `state.preserved_mask`
+could overwrite that mask. A new assertion failed on the old implementation;
+the read API now rejects that alias before writing, and the focused host test
+passes. No thermal behavior or original-guest compatibility is established.
+
+The host tests also populate all defined fields to verify full-width retained
+readback across bit-22 changes. This serialization fixture is expressly not a
+coherent complete hardware profile.
+
+Final validation on 2026-11-19: the corrected source, alias regression and
+all-fields test passed the full native Windows suite with exit 0, preserved in
+`logs/native-suite-intel-preserved-final.log` and `.exit`. The earlier successful
+`native-suite-intel-preserved` run predates the alias fix and is retained only
+as intermediate evidence. No production Link CPU profile was enabled.
+
 ## Additional same-CPU observation
 
 The later [published Dell i5-3427U reference](link-cpu-reference.md) supplies
@@ -262,5 +298,6 @@ provenance. It is not a Link snapshot. In particular its 1A0h bit 3 is set,
 while our pinned model table marks that bit reserved. The partial initializer's
 zero-reserved-bit policy cannot import that value. Do not generalize that policy
 into a claim that real hardware must return zero for every reserved field.
-An evidence-backed opaque-state policy remains to be designed before importing
-such a snapshot; undocumented writes remain unsupported.
+The explicit preservation policy below now supports retaining that observed bit
+without assigning it undocumented behavior. It does not select a Link firmware
+snapshot; undocumented writes remain unsupported.

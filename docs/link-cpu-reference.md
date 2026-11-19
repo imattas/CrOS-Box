@@ -40,8 +40,9 @@ Before runtime attachment, resolve three separate questions:
    WHP output is not a complete capability ceiling: OSXSAVE, for example, is
    state-dependent. Cache/topology, XSAVE state, address width, and MSR behavior
    must agree with the selected profile.
-3. Decide how evidence-backed opaque initial bits are preserved without claiming
-   undocumented transitions. Do not silently relax the unsupported-write policy.
+3. Use the explicit bit-3 preservation API only with retained provenance and a
+   deliberate profile snapshot. It does not assign undocumented transitions or
+   select the Dell value for Link. Other opaque bits still require evidence.
 
 No guest identity, MSR state, or device implementation changed during this
 evidence import. The latest full native-suite result remains the decoder run;

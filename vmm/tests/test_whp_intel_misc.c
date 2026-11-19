@@ -26,7 +26,7 @@ static int run(unsigned kind) {
         0xb9,0xa0,1,0,0,0x0f,0x32,0x49,0x89,0xc2 /* RDMSR; save RAX in R10 */
     };
     assert(sizeof program==38);memcpy(ram,program,sizeof program);
-    if(kind==0)ram[38]=0xf4;
+    if(kind==0 || kind==4)ram[38]=0xf4;
     else if(kind==1) {const uint8_t tail[]={0x83,0xf0,1,0x0f,0x30,0xf4};memcpy(ram+38,tail,sizeof tail);}
     else if(kind==3) {const uint8_t tail[]={0x66,0x0f,0x32,0xf4};memcpy(ram+38,tail,sizeof tail);}
     else {const uint8_t tail[]={0xb9,0xef,0xbe,0xad,0xde,0x0f,0x32,0xf4};memcpy(ram+38,tail,sizeof tail);}
@@ -46,8 +46,12 @@ static int run(unsigned kind) {
     CHECK(WHvMapGpaRange(p,ram,0,16384,WHvMapGpaRangeFlagRead|WHvMapGpaRangeFlagWrite|WHvMapGpaRangeFlagExecute));
     CHECK(WHvCreateVirtualProcessor(p,0,0));
     WHV_CPUID_OUTPUT original;CHECK(WHvGetVirtualProcessorCpuidOutput(p,0,0,0,&original));
-    const uint64_t base=1|(1ULL<<11)|(1ULL<<12);
-    struct intel_misc state={0};assert(intel_misc_init(&state,base|INTEL_MISC_CPUID_LIMIT,original.Eax)==INTEL_MISC_OK);
+    /* Case 4 tests opaque preservation using a synthetic snapshot; it does
+     * not import the Dell firmware's complete register/feature configuration. */
+    const uint64_t base=1|(1ULL<<11)|(1ULL<<12)|(kind==4?INTEL_MISC_PRESERVE_BIT3:0);
+    struct intel_misc state={0};
+    if(kind==4)assert(intel_misc_init_preserved(&state,base|INTEL_MISC_CPUID_LIMIT,original.Eax,INTEL_MISC_PRESERVE_BIT3)==INTEL_MISC_OK);
+    else assert(intel_misc_init(&state,base|INTEL_MISC_CPUID_LIMIT,original.Eax)==INTEL_MISC_OK);
     WHV_REGISTER_NAME names[]={WHvX64RegisterCs,WHvX64RegisterSs,WHvX64RegisterDs,
         WHvX64RegisterGdtr,WHvX64RegisterIdtr,WHvX64RegisterCr0,WHvX64RegisterRip,
         WHvX64RegisterRsp,WHvX64RegisterRflags,WHvX64RegisterCr3,WHvX64RegisterCr4,WHvX64RegisterEfer};
@@ -122,4 +126,4 @@ static int run(unsigned kind) {
     printf("WHP misc case %u: CPUID %u -> %u, readback %llx, stopped=%u reinjected=%u\n",kind,(unsigned)out[0].Reg64,(unsigned)out[1].Reg64,(unsigned long long)out[2].Reg64,stopped,reinjects);
     CHECK(WHvDeleteVirtualProcessor(p,0));CHECK(WHvDeletePartition(p));VirtualFree(ram,0,MEM_RELEASE);return 0;
 }
-int main(void) {for(unsigned kind=0;kind<4;kind++)if(run(kind))return 1;return 0;}
+int main(void) {for(unsigned kind=0;kind<5;kind++)if(run(kind))return 1;return 0;}

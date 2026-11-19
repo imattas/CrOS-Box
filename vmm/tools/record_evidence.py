@@ -70,6 +70,8 @@ def main():
               'docs/link-cpu-reference.md', 'docs/link-cpu-reference.json',
               'vmm/tools/inspect_link_cpu_reference.py',
               'downloads/link-cpu-reference-dell-xps-report.html',
+              'logs/native-suite-intel-preserved.log', 'logs/native-suite-intel-preserved.exit',
+              'logs/native-suite-intel-preserved-final.log', 'logs/native-suite-intel-preserved-final.exit',
               'downloads/intel-sdm-vol4-335592.txt',
              'docs/link-loader-probe.md',
              'docs/ata-identify-contract.md',

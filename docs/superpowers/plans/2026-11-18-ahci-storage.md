@@ -557,3 +557,13 @@ hardware invalidity. Other published same-signature InstLatX64 captures examined
 were different SKUs and were not substituted. No runtime changes. Extraction
 reproduction, APIC-ID consistency, unknown-index preservation and changed-source
 rejection passed; full device suite was not rerun for this evidence-only change.
+
+Implemented explicit observed-bit preservation in intel_misc: only opaque bit3
+can be opted into, strict initialization remains unchanged, and all writes
+outside bit22 still stop without mutation. Host tests preserve the published
+snapshot without assigning bit3 semantics; fifth WHP case preserves a synthetic
+bit3 through real RMW instructions. Review found a new read-output alias into
+preserved_mask; regression reproduced it, guard fixed it. Final full native
+suite passed exit0 (native-suite-intel-preserved-final.log/.exit), including
+the alias and all-defined-fields tests. Earlier pre-fix suite is recorded
+separately. No Dell configuration was selected for the production Link guest.
