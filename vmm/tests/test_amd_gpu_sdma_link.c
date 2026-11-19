@@ -1,36 +1,26 @@
 #include "amd_gpu_sdma_link.h"
 #include "amd_gpu_gart.h"
+#include "amd_gpu_memory.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-struct memory { uint8_t *bytes;struct amd_gpu_mmhub hub;unsigned reads,writes; };
+struct memory { uint8_t *bytes;struct amd_gpu_memory dma;unsigned reads,writes; };
 static void put32(uint8_t *p,uint32_t v) { for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i)); }
-static bool table(void *ctx,uint64_t a,uint8_t out[8]) {
-    struct memory *m=ctx;if(a<0x1000 || a>0x1010)return false;
-    memcpy(out,m->bytes+a,8);return true;
-}
-static bool transfer(struct memory *m,uint64_t a,void *data,size_t n,bool write) {
-    struct amd_gpu_gart_translation t;
-    if(amd_gpu_mmhub_translate(&m->hub,a,n,write?AMD_GART_WRITE:AMD_GART_READ,&t)!=AMD_GART_OK ||
-       t.system || t.snooped || t.memory_type || t.physical>=0x100000 || n>0x100000-t.physical)return false;
-    if(write)memcpy(m->bytes+t.physical,data,n);
-    else memcpy(data,m->bytes+t.physical,n);
-    return true;
-}
 static bool read_memory(void *ctx,uint64_t a,void *out,size_t n) {
-    struct memory *m=ctx;m->reads++;return transfer(m,a,out,n,false);
+    struct memory *m=ctx;m->reads++;return amd_gpu_memory_read(&m->dma,a,out,n);
 }
 static bool write_memory(void *ctx,uint64_t a,const void *in,size_t n) {
-    struct memory *m=ctx;m->writes++;return transfer(m,a,(void *)in,n,true);
+    struct memory *m=ctx;m->writes++;return amd_gpu_memory_write(&m->dma,a,in,n);
 }
 static void reg(struct amd_gpu_apertures *a,uint32_t offset,uint32_t v) {
     assert(amd_gpu_apertures_write(a,true,UINT64_C(0xd1000000)+offset,&v,4));
 }
 int main(void) {
     struct memory m={0};m.bytes=calloc(1,0x100000);assert(m.bytes);
-    assert(amd_gpu_mmhub_init(&m.hub,&m,table));
+    assert(amd_gpu_memory_init(&m.dma,(struct amd_gpu_memory_space){m.bytes,0,0x100000},
+        (struct amd_gpu_memory_space){0}));
     struct pci_memory_bar bars[3];
     assert(pci_memory_bar_init(&bars[0],0x100000,0xc0000000,true,true));
     assert(pci_memory_bar_init(&bars[1],0x2000,0xd0000000,true,true));
@@ -47,8 +37,8 @@ int main(void) {
     assert(!memcmp(&a,&unchanged,sizeof a) && !link.apertures && !link.queue);
     assert(amd_gpu_sdma_link_service(&link,true)==AMD_SDMA_CONFIG);
     assert(amd_gpu_sdma_link_bind(&link,&a,&q));
-    assert(amd_gpu_sdma_link_bind_mmhub(&link,&m.hub));
-    assert(!amd_gpu_sdma_link_bind_mmhub(&link,&m.hub));
+    assert(amd_gpu_sdma_link_bind_mmhub(&link,&m.dma.hub));
+    assert(!amd_gpu_sdma_link_bind_mmhub(&link,&m.dma.hub));
     struct amd_gpu_sdma_link other={0};
     assert(!amd_gpu_sdma_link_bind(&other,&a,&q) && !other.apertures && !other.queue);
     uint32_t value=99;
@@ -58,6 +48,7 @@ int main(void) {
     assert(amd_gpu_nbio_init_doorbells(&a.nbio,0,0));
     /* CPU writes real PTEs and commands through BAR0. GPU addresses differ. */
     uint8_t ptes[24]={0};put32(ptes,0x4061);put32(ptes+8,0x7061);put32(ptes+16,0x9061);
+    for(unsigned i=0;i<3;i++)put32(ptes+8*i+4,0x06000000); /* MTYPE_UC */
     assert(amd_gpu_apertures_write(&a,true,0xc0001000,ptes,sizeof ptes));
     uint8_t commands[64]={0};
     const uint32_t packet[]={0x8000000b,0x80001000,0,0x12345678,7,

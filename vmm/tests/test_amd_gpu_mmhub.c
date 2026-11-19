@@ -3,14 +3,15 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-struct table { uint64_t base,last;uint8_t pte[8];unsigned reads; };
-static bool read_table(void *ctx,uint64_t a,uint8_t out[8]) {
+struct table { uint64_t base,last;uint8_t pte[8];unsigned reads;bool system,snooped; };
+static bool read_table(void *ctx,uint64_t a,bool system,bool snooped,uint8_t out[8]) {
     struct table *t=ctx;t->reads++;t->last=a;
+    t->system=system;t->snooped=snooped;
     if(a<t->base || a-t->base>16)return false;
     memcpy(out,t->pte,8);return true;
 }
 int main(void) {
-    struct table t={0x1000,0,{0x61,0x70},0};
+    struct table t={.base=0x1000,.pte={0x61,0x70}};
     struct amd_gpu_mmhub h;assert(amd_gpu_mmhub_init(&h,&t,read_table));
     struct amd_gpu_regs r;assert(amd_gpu_regs_init(&r,0x80000,&h,amd_gpu_mmhub_read,amd_gpu_mmhub_write));
     uint32_t value=99;struct amd_gpu_gart_translation tr={0},saved=tr;
@@ -34,7 +35,7 @@ int main(void) {
     struct amd_gpu_mmhub before=h;
     assert(!amd_gpu_regs_write(&r,0x69b00,4,3)); /* multilevel */
     assert(!amd_gpu_regs_write(&r,0x69b00,4,0x81)); /* fault retry */
-    assert(!amd_gpu_regs_write(&r,0x69cac,4,0x1003)); /* system-memory root */
+    assert(!amd_gpu_regs_write(&r,0x69cac,4,0x1009)); /* encrypted root */
     assert(!amd_gpu_regs_write(&r,0x69cac,4,0x1041)); /* outside 4KiB root subset */
     assert(!amd_gpu_regs_write(&r,0x69cb0,4,0x10000));
     assert(!amd_gpu_regs_write(&r,0x69d30,4,16));
@@ -63,5 +64,10 @@ int main(void) {
     assert(amd_gpu_regs_write(&r,0x69dac,4,0xffffffff));
     assert(amd_gpu_regs_write(&r,0x69db0,4,15));
     assert(amd_gpu_mmhub_translate(&h,UINT64_C(0xffffffffffff),1,AMD_GART_READ,&tr)==AMD_GART_OK && t.last==0x2000);
+    for(unsigned flags=1;flags<8;flags+=2) {
+        assert(amd_gpu_regs_write(&r,0x69cac,4,0x2000|flags));
+        assert(amd_gpu_mmhub_translate(&h,UINT64_C(0xffffffffffff),1,AMD_GART_READ,&tr)==AMD_GART_OK);
+        assert(t.system==((flags&2)!=0) && t.snooped==((flags&4)!=0));
+    }
     puts("AMD MMHUB VMID0 register tests passed");return 0;
 }

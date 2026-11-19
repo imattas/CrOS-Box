@@ -858,15 +858,16 @@ give this supported subset:
 | BAR5 byte offset | VM_CONTEXT0 register | Supported interpretation |
 | --- | --- | --- |
 | `0x69b00` | CNTL | Enable bit only; depth/block size/fault policies zero |
-| `0x69cac`, `0x69cb0` | PAGE_TABLE_BASE_ADDR_LO32/HI32 | 48-bit, 4 KiB-aligned VRAM root address plus valid bit |
+| `0x69cac`, `0x69cb0` | PAGE_TABLE_BASE_ADDR_LO32/HI32 | 48-bit, 4 KiB-aligned root address plus valid/system/snoop bits |
 | `0x69d2c`, `0x69d30` | PAGE_TABLE_START_ADDR_LO32/HI32 | 36-bit first logical page |
 | `0x69dac`, `0x69db0` | PAGE_TABLE_END_ADDR_LO32/HI32 | 36-bit last logical page, inclusive |
 
 `amd_gpu_mmhub` starts with all seven registers unknown. Each becomes readable
 after an explicit supported write; translation requires all seven to be known
 and the context enabled. An invalid root entry fails before any table read.
-Unsupported flags, system/snooped roots, non-4-KiB root alignment, multilevel
-tables and nonzero fault-policy fields reject without changing state. These
+System and snoop attributes are passed to the root-read backend. Unsupported
+flags, non-4-KiB root alignment, multilevel tables and nonzero fault-policy
+fields reject without changing state. These
 are explicit model limits, not claims that the hardware lacks those features.
 
 Translation derives a fresh flat-table configuration from the programmed
@@ -889,6 +890,49 @@ original guest past the unresolved strap read.
 | mmhub_v1_0.c | `0d4d6e13605251230f9e23b68273d1e3a3cc1da0f860dd36404e6ce5f7c0a7a1` |
 | mmhub_1_0_offset.h | `671a8e556ec48f1ba071c0ebf787f82f029e80ca55ba2becf5837d68dd4f570f` |
 | mmhub_1_0_sh_mask.h | `4826c68e3e7699f1ac7f0e7b07a67b14e54387630f0a37174798bdd11da53fe4` |
+
+## Shared VRAM and system-memory DMA backend
+
+The matching
+[amdgpu_ttm_tt_pde_flags](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ttm.c)
+sets the system bit for TT-backed tables and snoop for cached backing; cached
+VRAM may also carry snoop. `gmc_v9_0_gart_init` can allocate an APU's GART in
+system RAM when reserved VRAM is absent. MMHUB root reads now carry the decoded
+system/snoop attributes to the owner instead of restricting roots to VRAM.
+
+`amd_gpu_memory` supplies explicit physical VRAM and system-RAM windows with
+caller-owned backing. Identical numerical addresses in these spaces are
+distinct unless the caller intentionally supplies shared backing. Root PDE
+system flags select the table-read space; leaf PTE system flags independently
+select the data space. No missing window or out-of-window address falls back
+to the other space, and neither window includes implicit MMIO handling.
+
+Leaf mappings currently require `MTYPE_UC=3`, as defined by the matching
+[vega10_enum.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/vega10_enum.h).
+Type zero is NC, not UC. The backend rejects other types rather than claiming
+to implement their cache policies. Earlier packet-only fixtures using type
+zero remain synthetic callback tests; the connected BAR/MMHUB test now uses
+UC PTEs and this reusable backend.
+
+The implementation is synchronous and maintains no private GPU cache. CPU
+access and GPU access must share the same backing bytes, making snooped UC
+operations coherent in this functional model. The owner must serialize access
+and preserve object/backing lifetimes. This does not model a physical cache,
+IOMMU, concurrent memory ordering, hardware timing or a hardware trust boundary.
+Windows guest-RAM attachment is still future work; component backing is not
+evidence that the original guest has initialized GPU memory.
+
+Regression coverage distinguishes VRAM/system destinations at identical
+addresses, reads a snooped system-memory root, executes an SDMA copy between
+spaces followed by a real fence, and rejects cache types, permissions, absent
+windows, out-of-window addresses and page-crossing requests. The linked BAR
+test now uses this backend for command fetch, fill, fence and pointer writeback,
+retaining its partial-write fault and PCI bus-master gating checks.
+
+| Matching source | SHA-256 |
+| --- | --- |
+| amdgpu_ttm.c | `77ec30382dbf525a79f6b93fb1e2bd2c1d3814c285811d3ab82c2b3b9ca702f1` |
+| vega10_enum.h | `cb4d03b3ee3fa28a240434f8742434facafb9b670f3dec9b49c1295a4d70a83d` |
 
 ## ATOM data-table contract (inventory)
 

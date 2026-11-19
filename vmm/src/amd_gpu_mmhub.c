@@ -2,12 +2,12 @@
 /* f1167629f209: MMHUB segment0 0x1a000 dwords, mmhub_1_0_offset.h.
  * Base registers contain a PDE, while start/end contain logical page numbers. */
 static const uint32_t addresses[]={0x69b00,0x69cac,0x69cb0,0x69d2c,0x69d30,0x69dac,0x69db0};
-static const uint32_t masks[]={1,0xfffff001,0xffff,0xffffffff,0xf,0xffffffff,0xf};
+static const uint32_t masks[]={1,0xfffff007,0xffff,0xffffffff,0xf,0xffffffff,0xf};
 static int index_of(uint32_t a) {
     for(unsigned i=0;i<7;i++)if(addresses[i]==a)return (int)i;
     return -1;
 }
-bool amd_gpu_mmhub_init(struct amd_gpu_mmhub *h,void *ctx,bool (*read)(void *,uint64_t,uint8_t[8])) {
+bool amd_gpu_mmhub_init(struct amd_gpu_mmhub *h,void *ctx,bool (*read)(void *,uint64_t,bool,bool,uint8_t[8])) {
     if(!h || !read)return false;
     *h=(struct amd_gpu_mmhub){0};h->context=ctx;h->read_table=read;return true;
 }
@@ -21,6 +21,10 @@ bool amd_gpu_mmhub_write(void *ctx,uint32_t a,uint32_t v) {
     if(!h || !h->read_table || i<0 || (v&~masks[i]))return false;
     h->registers[i]=v;h->known|=1u<<i;return true;
 }
+static bool read_root(void *ctx,uint64_t a,uint8_t out[8]) {
+    const struct amd_gpu_mmhub *h=ctx;
+    return h->read_table(h->context,a,(h->registers[1]&2)!=0,(h->registers[1]&4)!=0,out);
+}
 enum amd_gpu_gart_status amd_gpu_mmhub_translate(const struct amd_gpu_mmhub *h,
     uint64_t a,size_t n,unsigned access,struct amd_gpu_gart_translation *out) {
     if(!h || !out || !h->read_table || h->known!=0x7f || !(h->registers[0]&1))return AMD_GART_CONFIG;
@@ -30,6 +34,6 @@ enum amd_gpu_gart_status amd_gpu_mmhub_translate(const struct amd_gpu_mmhub *h,
     if(end<start)return AMD_GART_CONFIG;
     struct amd_gpu_gart g={start<<12,((end-start)+1)<<12,
         (h->registers[1]&0xfffff000u)|((uint64_t)h->registers[2]<<32),
-        h->context,h->read_table};
+        (void *)h,read_root};
     return amd_gpu_gart_translate(&g,a,n,access,out);
 }
