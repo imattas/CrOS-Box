@@ -187,5 +187,39 @@ int main(void){
     assert(rx[0].interrupt_status==0x40000000 && ahci_pci_interrupt(&pci));
     assert(!rx[0].fatal_taskfile && !rx[0].ci && rx[0].tfd==0x441);
     MM(0x110,0x40000000);MM(8,1);assert(!ahci_pci_interrupt(&pci));
+    /* DMA write and explicit flush use the same PCI/controller path and a
+     * disposable backing file. Failed operations cannot publish success. */
+    MM(0x118,0x11);m.data[0x3002]=0x35;m.data[0x3003]=0;
+    m.data[0x3007]=0x40;m.data[0x300c]=1;
+    put32(m.data+0x400,5|0x40|(1u<<16));put32(m.data+0x308c,0x800001ff);
+    memset(m.data+0x4000,0x5e,512);MM(0x138,1);
+    memcpy(snapshot,m.data,sizeof snapshot);struct ahci_receive write_before=rx[0];
+    struct ahci_issue_result write_result=ahci_pci_step(&pci,3,0);
+    assert(write_result.status==AHCI_ISSUE_STOP && write_result.dispatch==AHCI_DMA_READ_BACKEND_ERROR);
+    assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&rx[0],&write_before,sizeof write_before));
+    uint8_t disk_after[512];assert(disk_backend_read(&disk,0,disk_after,512));assert(!memcmp(disk_after,media,512));
+    d[0].disk.writable=true;
+    put32(m.data+0x400,5|(1u<<16));
+    assert(ahci_pci_step(&pci,3,0).dispatch==AHCI_DMA_READ_UNSUPPORTED);
+    put32(m.data+0x400,5|0x40|(1u<<16));put32(m.data+0x3080,0x400);
+    assert(ahci_pci_step(&pci,3,0).dispatch==AHCI_DMA_READ_REJECTED);
+    assert(disk_backend_read(&disk,0,disk_after,512));assert(!memcmp(disk_after,media,512));
+    put32(m.data+0x3080,0x4000);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(disk_backend_read(&disk,0,disk_after,512));
+    for(unsigned i=0;i<512;i++)assert(disk_after[i]==0x5e && m.data[0x4000+i]==0x5e);
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==512 && rx[0].interrupt_status==0x21 && !rx[0].ci);
+    for(unsigned ext=0;ext<2;ext++){
+        MM(0x110,0x21);MM(8,1);put32(m.data+0x400,5);put32(m.data+0x404,0xdeadbeef);
+        m.data[0x3002]=ext?0xea:0xe7;m.data[0x3007]=m.data[0x300c]=0;MM(0x138,1);
+        d[0].disk.fd=-1;memcpy(snapshot,m.data,sizeof snapshot);struct ahci_receive flush_before=rx[0];
+        struct ahci_issue_result flush_result=ahci_pci_step(&pci,3,0);
+        assert(flush_result.status==AHCI_ISSUE_STOP && flush_result.dispatch==AHCI_DMA_READ_BACKEND_ERROR);
+        assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&flush_before,&rx[0],sizeof flush_before));
+        d[0].disk.fd=disk.fd;
+        assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+        memcpy(&prdbc,m.data+0x404,4);assert(!prdbc && !rx[0].ci && rx[0].interrupt_status==1);
+        assert(!memcmp(m.data+0x840,set_completion,20));
+    }
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR relocation, decode, DMA and atomic BME stop passed");return 0;
 }

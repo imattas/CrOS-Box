@@ -9,12 +9,14 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
        p->pending || p->pio_active || (p->tfd&0x88) || p->slot>=32 || !(p->ci&(1u<<p->slot)))
         return AHCI_DMA_READ_NOT_READY;
     bool set_mode=c->command==0xef;
+    bool flush=c->command==0xe7 || c->command==0xea;
     if(p->fatal_taskfile || p->update_signature || (d->control&2) ||
-       c->kind!=AHCI_FIS_COMMAND || (!set_mode && c->command!=0x42) || c->flags ||
+       c->kind!=AHCI_FIS_COMMAND || (!set_mode && !flush && c->command!=0x42) || c->flags ||
        (c->control&~8) || (c->device&~0xe0) || c->dma.count || c->dma.bytes)
         return AHCI_DMA_READ_UNSUPPORTED;
     if(set_mode ? (c->features!=3 || c->sector_count>255 || c->lba!=0) :
-                  (c->features!=0 || !(c->device&0x40)))return AHCI_DMA_READ_UNSUPPORTED;
+       flush ? (c->command==0xea && (c->features || c->sector_count || c->lba)) :
+       (c->features!=0 || !(c->device&0x40)))return AHCI_DMA_READ_UNSUPPORTED;
     uint64_t fb=p->address64?p->fis_base:(uint32_t)p->fis_base;
     uint64_t clb=p->address64?p->command_list:(uint32_t)p->command_list;
     if((fb&255) || (clb&1023) || !guest_ptr(m,fb,256) || !guest_ptr(m,clb,1024) ||
@@ -25,7 +27,7 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
     /* ACS-3 7.33.4/table 211 and 7.45.4/table 202. Preflight reception on a
      * copy; publish only after the operation succeeds. N/A outputs are zero. */
     uint8_t fis[20]={0x34,0x40,0x40,0,0,0,0,0x40};
-    if(set_mode)fis[7]=0;
+    if(set_mode || flush)fis[7]=0;
     struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
     struct ata_device device=*d;bool aborted=false;
     if(set_mode){
@@ -36,7 +38,7 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
             aborted=true;fis[2]|=1;fis[3]=4;
         }else if(selected!=ATA_DISK_OK)return AHCI_DMA_READ_REJECTED;
     } else {
-        struct ata_disk_request request={0x42,c->lba,c->sector_count,false};
+        struct ata_disk_request request={c->command,c->lba,c->sector_count,false};
         if(ata_device_execute(d,dg,&request,NULL).status!=ATA_DISK_OK)return AHCI_DMA_READ_BACKEND_ERROR;
     }
     if(ahci_receive_d2h(&next,pg,true,fis,sizeof fis)!=AHCI_RECEIVE_ACCEPTED)return AHCI_DMA_READ_REJECTED;

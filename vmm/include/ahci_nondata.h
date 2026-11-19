@@ -2,7 +2,8 @@
 #define CROS_BOX_AHCI_NONDATA_H
 #include "ahci_dma_read.h"
 /* Serialized non-data dispatch of a prepared immutable command from the issue
- * owner. READ VERIFY EXT and SET FEATURES transfer mode (EFh/03h), nIEN=0,
+ * owner. READ VERIFY EXT, FLUSH CACHE/EXT and SET FEATURES transfer mode
+ * (EFh/03h), nIEN=0,
  * no PRDT. SET FEATURES stages state until completion preflight succeeds.
  * Unsupported modes return a published ATA ABRT/TFES DEVICE_ERROR, with CI
  * retained and the receiver halted until the owner's supported ST-clear recovery.

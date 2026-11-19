@@ -752,3 +752,14 @@ policy is unchanged. Focused assertion failed before implementation and passed
 afterward; independent review found no actionable defects. Full native Windows
 suite passed exit 0 (native-suite-ahci-error-restart). This does not implement
 hung-device, asynchronous DMA or COMRESET recovery, or prove Link discovery.
+
+Connected WRITE DMA EXT and FLUSH CACHE/EXT through AHCI. Strict read/write
+entry points share preflight; write requires header W, actual backend write
+and flush before completion. Non-data flush dispatch uses the real backend.
+PCI tests verify changed temporary-file bytes, PRDBC and completion causes;
+read-only, wrong-direction, metadata-alias and unavailable-flush cases do not
+publish success. The test failed on missing write routing before implementation
+and passed afterward. Independent review found no actionable defects. Full
+Windows suite passed exit 0 (native-suite-ahci-write-flush). Partial backend
+write/flush failures may alter media; no rollback or physical durability claim.
+IDENTIFY and original Link driver discovery remain incomplete.

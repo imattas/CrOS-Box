@@ -240,3 +240,32 @@ before this implementation. Full-suite artifacts are
 `logs/native-suite-ahci-error-restart.log` and `.exit`. This does not implement
 COMRESET, NCQ, SError reporting, asynchronous draining, or the entire original
 kernel error handler. No original Link storage discovery gate is established.
+
+## WRITE DMA EXT and flush controller integration (2026-11-19)
+
+The scheduler now dispatches WRITE DMA EXT (35h) through a dedicated write entry
+point sharing the read path's metadata/PRDT validation. Header W must be set.
+The backend consumes guest payload, writes it and flushes before publishing
+normal completion (ACS-3 7.59.4/table 211). READ DMA EXT remains a separate,
+strict read entry point. The existing dispatch status enum retains its legacy
+DMA_READ prefix for both directions.
+
+FLUSH CACHE (E7h) and FLUSH CACHE EXT (EAh) use the non-data dispatcher and real
+backend flush. Their output follows ACS-3 7.10/7.11 and tables 202/211. There is
+no volatile device-cache model; host flush errors remain explicit stops instead
+of successful completion. E7h's unused taskfile inputs are ignored; EAh reserved
+inputs must be zero in this subset. Neither requires the N/A device LBA bit.
+
+A PCI-driven test writes a distinct pattern to a temporary backing file and
+checks actual bytes, PRDBC, CI and DHRS/descriptor causes. Read-only backing,
+wrong transfer direction and a payload aliasing command headers reject before
+writes. Each flush form is tested with an unavailable descriptor, which leaves
+RAM and receiver state unchanged, followed by successful backend flush and
+zero-byte completion. The test failed on missing write dispatch before the
+implementation. Full-suite artifacts: `logs/native-suite-ahci-write-flush.log`
+and `.exit`.
+
+A write/flush failure may occur after partial persistent changes; there is no
+rollback promise or physical power-loss guarantee. General ATA error mapping,
+IDENTIFY, additional advertised command-set requirements and original Link
+storage discovery remain unfinished. Only disposable test files were written.

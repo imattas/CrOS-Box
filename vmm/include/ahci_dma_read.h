@@ -16,4 +16,10 @@ enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
  * Generation tokens cover both device and receiver; stale work has no effects. */
 enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* WRITE DMA EXT counterpart, requiring header W=1. Shared preflight prevents
+ * aliased metadata/data. Writes and backend flush finish before completion.
+ * Backend failures stop without guest completion; partial media changes may
+ * already have happened. No rollback or hardware power-loss guarantee. */
+enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 #endif
