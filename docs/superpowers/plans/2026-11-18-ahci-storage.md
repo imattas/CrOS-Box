@@ -483,3 +483,10 @@ shows WHP rejects explicit read/write interception for both at partition setup
 available backend mechanism; it does not establish default MSR behavior or rule
 out a coherent Intel profile. No runtime or guest changes. Details, source hashes
 and reproduction are in docs/link-loader-probe.md. L1/L2/L3 remain open.
+
+Default-MSR follow-up: a standalone protected-mode execution probe confirms
+1A0h reads/writes fault on this host, while 8Bh reads and zero writes complete.
+The separate dedicated read bitmap successfully intercepts 8Bh, but 1A0h still
+faults. The zero-write/CPUID/read sequence was also measured. This identifies a
+usable 8Bh read mechanism and the remaining 1A0h handling prerequisite, without
+changing runtime CPU identity or emulating arbitrary register values.

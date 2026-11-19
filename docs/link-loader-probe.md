@@ -150,3 +150,48 @@ deciding whether a coherent Intel profile can be implemented. Merely changing
 the vendor string is insufficient. The first AHCI transaction and all three
 Link storage gates remain unobserved; the previous full-suite result remains
 the latest device-model validation, not a validation of an Intel CPU profile.
+
+## Default MSR execution and dedicated read exits
+
+`vmm/tools/whp_msr_behavior_probe.c` executes isolated 32-bit protected-mode,
+CPL0 instruction sequences in fresh WHP partitions. It intercepts #GP/#UD for
+observation, uses a two-second execution deadline, and never services an MSR
+exit or resumes a fault. There are no disks, Google images or CPUID overrides.
+This measures backend behavior, not Link guest integration.
+
+Microsoft's [partition-property definitions](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvpartitionpropertydatatypes)
+provide a separate `X64MsrExitBitmap` with `MiscEnableMsrRead` and
+`McUpdatePatchLevelMsrRead`. The probe tests both unset and set. Results on this
+host, 2026-11-19 (`logs/link-msr-default-behavior.log`):
+
+| Operation | Default | Dedicated read bitmap enabled |
+| --- | --- | --- |
+| 1A0h RDMSR / zero WRMSR | #GP(0) at instruction | Same #GP(0) |
+| 8Bh RDMSR | EDX:EAX = 00000000:ffffffff | Read MSR exit at instruction |
+| 8Bh zero WRMSR | Reaches HLT | Reaches HLT |
+| 8Bh zero WRMSR, CPUID(1), RDMSR | Reaches HLT; 00000000:ffffffff | Exits at final RDMSR, offset 0Eh |
+| C0010015h / DEADBEEFh reads and zero writes | #GP(0) | #GP(0) |
+
+The final sequence reloads ECX with 8Bh after CPUID. All completed cases require
+HLT at the expected end of the sequence; exception and MSR exits are checked
+for their type/address/direction. The first experiment exposed an incorrect
+probe expectation that HLT RIP points at HLT; observed WHP RIP points after it.
+That assertion was corrected before the final successful run. No exception
+was bypassed to obtain these results.
+
+Reproduce:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_behavior_probe.c -lwinhvplatform -o vmm/build/whp-msr-behavior-probe.exe
+if ($LASTEXITCODE -ne 0) { throw 'Behavior probe compilation failed' }
+vmm/build/whp-msr-behavior-probe.exe
+```
+
+Both compile and final execution exited 0. A supported 8Bh read interception
+mechanism is now demonstrated despite the earlier action-list rejection.
+1A0h remains faulting under both tested configurations. Its guest-visible
+implementation would require an evidence-backed register model and a deliberate
+handling path (potentially narrowly decoded #GP emulation), with unrelated
+exceptions preserved. These tests do not establish Intel microcode state or
+justify presenting the observed AMD-host values as physical Link values.
+No runtime device change was made and no new Link storage gate was crossed.
