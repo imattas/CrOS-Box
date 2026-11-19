@@ -1023,6 +1023,17 @@ fault status. Matching MMHUB fields encode this as `0x007c0001`.
 `gmc_v9_0_emit_flush_gpu_tlb` writes the request and waits on bit zero of the
 corresponding acknowledgment. At MMHUB segment0 base `0x1a000`, ENG0 REQ is
 BAR5 byte offset `0x69b8c` and ENG0 ACK is `0x69bd4`.
+The 18 request banks extend through `0x69bd0`, and the 18 acknowledgment
+banks through `0x69c18`, each at a four-byte stride. The model decodes all
+18 banks with independent completion knowledge and a shared VMID-zero cache.
+Unaligned accesses and addresses outside each bank range reject.
+
+The matching
+[amdgpu_gmc_allocate_vm_inv_eng](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_gmc.c)
+allocates engines dynamically from bitmap `0x1fff3`; engines 2 and 3 are
+reserved for firmware and engine 17 for GART flushes. SDMA must not be assumed
+to receive engine zero. These are source-derived allocation rules, not an
+observed engine assignment from the original guest.
 
 The MMHUB model accepts this exact request only when an invalidation callback
 is installed. It calls that backend and exposes completion only after the
@@ -1054,10 +1065,13 @@ before invalidation, executes a real SRBM request and masked acknowledgment
 poll, then verifies a following SDMA copy/fence uses the replacement mapping.
 It repeats the stale-map/invalidate sequence to detect reuse of an old ACK,
 checks rejected callbacks/requests, unknown ACK bits and read-cache permission
-isolation. The full BAR binding uses the same MMHUB masked-poll handler.
+isolation. It also changes a cached mapping and checks eviction through each
+of the 18 banks, verifies that completion does not appear in untouched banks,
+and rejects unaligned/out-of-range accesses. The full BAR binding uses the
+same MMHUB masked-poll handler.
 
-This is a VMID-zero/ENG0 component milestone, not complete original-driver VM
-flushing. The Raven2 semaphore acquire/release path, other invalidation engines,
+This is a VMID-zero component milestone, not complete original-driver VM
+flushing. The Raven2 semaphore acquire/release path,
 other VMIDs, HDP synchronization, fault handling and integrated GPU initialization
 remain unsupported. No semaphore or hardware-security behavior is inferred from
 the passing cache test.

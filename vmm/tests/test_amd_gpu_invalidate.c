@@ -53,5 +53,30 @@ int main(void) {
     put(vram+0x1000,0x2021);v=0xdeadbeef;
     assert(!amd_gpu_memory_write(&m,0x8000,&v,4)); /* read-cache entry cannot authorize writes */
     assert(vram[0x2000]==0x44);
+    /* Driver allocation is dynamic; ENG17 is separately used for GART flushes. */
+    assert(amd_gpu_memory_init(&m,m.vram,(struct amd_gpu_memory_space){0}));
+    for(unsigned i=0;i<7;i++)assert(amd_gpu_mmhub_write(&m.hub,addresses[i],values[i]));
+    amd_gpu_memory_translation_cache(&m,true);put(vram+0x1000,0x2061);
+    uint32_t current=0x11223344;
+    for(unsigned eng=0;eng<18;eng++) {
+        assert(amd_gpu_memory_read(&m,0x8000,&v,4) && v==current);
+        uint32_t next=current==0x11223344?0x55667788:0x11223344;
+        put(vram+0x1000,next==0x11223344?0x2061:0x3061);
+        assert(amd_gpu_memory_read(&m,0x8000,&v,4) && v==current);
+        assert(!amd_gpu_mmhub_write(&m.hub,0x69b8c+4*eng+1,0x7c0001));
+        assert(amd_gpu_mmhub_write(&m.hub,0x69b8c+4*eng,0x7c0001));
+        assert(amd_gpu_memory_read(&m,0x8000,&v,4) && v==next);current=next;
+        for(unsigned bank=0;bank<18;bank++) {
+            v=99;bool ok=amd_gpu_mmhub_poll(&m.hub,0x69bd4+4*bank,1,&v);
+            assert(ok==(bank<=eng) && v==(ok?1u:99u));
+            v=99;assert(!amd_gpu_mmhub_read(&m.hub,0x69bd4+4*bank,&v) && v==99);
+        }
+    }
+    v=99;assert(!amd_gpu_mmhub_poll(&m.hub,0x69bd4+18*4,1,&v) && v==99);
+    assert(!amd_gpu_mmhub_poll(&m.hub,0x69bd5,1,&v) && v==99);
+    before=m.hub;
+    assert(!amd_gpu_mmhub_write(&m.hub,0x69b8c+18*4,0x7c0001));
+    assert(!amd_gpu_mmhub_write(&m.hub,0x69b8c+17*4,0x7c0002));
+    assert(!memcmp(&before,&m.hub,sizeof before));
     puts("AMD MMHUB invalidation/cache tests passed");return 0;
 }

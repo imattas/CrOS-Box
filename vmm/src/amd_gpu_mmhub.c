@@ -1,11 +1,17 @@
 #include "amd_gpu_mmhub.h"
+/* MMHUB1.0 has 18 contiguous request banks and 18 acknowledgment banks. */
+static int engine_of(uint32_t a,uint32_t base) {
+    if(a<base || a-base>=18*4 || ((a-base)&3))return -1;
+    return (int)((a-base)/4);
+}
 bool amd_gpu_mmhub_poll(void *ctx,uint32_t a,uint32_t mask,uint32_t *v) {
     struct amd_gpu_mmhub *h=ctx;
     if(!h || !v)return false;
     /* Only VMID0 completion is known. Never manufacture the semaphore bit
      * or completion state for unsupported contexts. */
-    if(a==0x69bd4) {
-        if(mask!=1 || !h->invalidate_ack_known)return false;
+    int engine=engine_of(a,0x69bd4);
+    if(engine>=0) {
+        if(mask!=1 || !(h->invalidate_ack_known&(1u<<engine)))return false;
         *v=1;return true;
     }
     uint32_t value;
@@ -31,11 +37,12 @@ bool amd_gpu_mmhub_read(void *ctx,uint32_t a,uint32_t *v) {
 }
 bool amd_gpu_mmhub_write(void *ctx,uint32_t a,uint32_t v) {
     struct amd_gpu_mmhub *h=ctx;int i=index_of(a);
-    /* ENG0, VMID0, flush type 0, invalidate all L1/L2 PTE/PDE levels.
+    /* ENG0..17, VMID0, flush type 0, invalidate all L1/L2 PTE/PDE levels.
      * Source: gmc_v9_0_get_invalidate_req and MMHUB1.0 field definitions. */
-    if(h && h->read_table && a==0x69b8c) {
+    int engine=engine_of(a,0x69b8c);
+    if(h && h->read_table && engine>=0) {
         if(v!=0x7c0001 || !h->invalidate || !h->invalidate(h->invalidate_context))return false;
-        h->invalidate_ack_known=true;return true;
+        h->invalidate_ack_known|=1u<<engine;return true;
     }
     if(!h || !h->read_table || i<0 || (v&~masks[i]))return false;
     h->registers[i]=v;h->known|=1u<<i;return true;
