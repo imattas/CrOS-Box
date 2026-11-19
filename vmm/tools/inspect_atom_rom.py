@@ -22,6 +22,22 @@ sw_datatable21 displayobjectinfo indirectioaccess umc_info sw_datatable25
 sw_datatable26 dce_info vram_info sw_datatable29 integratedsysteminfo
 asic_profiling_info voltageobject_info sw_datatable33 sw_datatable34'''.split()
 
+# atom_master_list_of_command_functions_v2_1: preserve internal slots by name.
+COMMAND_NAMES = [f'cmd_function{i}' for i in range(81)]
+for index, name in {
+    0: 'asic_init', 4: 'digxencodercontrol', 10: 'setengineclock',
+    11: 'setmemoryclock', 12: 'setpixelclock', 13: 'enabledisppowergating',
+    34: 'blankcrtc', 35: 'enablecrtc', 41: 'getsmuclockinfo',
+    42: 'selectcrtc_source', 46: 'setdceclock', 47: 'getmemoryclock',
+    48: 'getengineclock', 49: 'setcrtc_usingdtdtiming',
+    50: 'externalencodercontrol', 54: 'processi2cchanneltransaction',
+    60: 'computegpuclockparam', 63: 'dynamicmemorysettings',
+    64: 'memorytraining', 67: 'setvoltage', 69: 'readefusevalue',
+    76: 'dig1transmittercontrol', 78: 'processauxchanneltransaction',
+    80: 'getvoltageinfo',
+}.items():
+    COMMAND_NAMES[index] = name
+
 def parse_atom(rom):
     def unpack(fmt, offset):
         if offset < 0 or offset + struct.calcsize(fmt) > len(rom):
@@ -70,7 +86,21 @@ def parse_atom(rom):
         keys = ('display_objid', 'disp_recordoffset', 'encoderobjid', 'extencoderobjid',
                 'encoder_recordoffset', 'extencoder_recordoffset', 'device_tag', 'priority_id', 'reserved')
         info['paths'] = [dict(zip(keys, unpack('<7HBB', info['offset']+8+i*16))) for i in range(count)]
-    return {'header': header, 'master_data': master, 'tables': tables}
+    command_offset, = unpack('<H', header_offset+30)
+    command_master = None
+    commands = {}
+    if command_offset:
+        command_master = table(command_offset)
+        if command_master['revision'] != [2, 1] or command_master['bytes'] != 4+2*len(COMMAND_NAMES):
+            raise ValueError('Unsupported ATOM master command table')
+        for i, name in enumerate(COMMAND_NAMES):
+            offset, = unpack('<H', command_offset+4+2*i)
+            info = table(offset) if offset else None
+            if info and info['bytes'] < 6:
+                raise ValueError('Truncated ATOM command header')
+            commands[name] = info
+    return {'header': header, 'master_data': master, 'tables': tables,
+            'master_commands': command_master, 'commands': commands}
 
 def main():
     result = {'layout_source': SOURCE, 'selected_board_gpu': None,

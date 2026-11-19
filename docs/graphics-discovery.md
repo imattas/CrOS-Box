@@ -1125,3 +1125,61 @@ The pinned [ATOM firmware helper](https://chromium.googlesource.com/chromiumos/t
 loads its scratch-register base from the firmware-info field decoded above.
 These source paths identify concrete future device contracts; they have not
 yet been observed executing against a virtual AMD GPU.
+
+## Raven2 display-clock command dependency
+
+The matching kernel's
+[amdgpu_dm.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c)
+assigns `adev->external_rev_id` to DC's `asic_id.hw_internal_rev`, and assigns
+the PCI revision separately to `pci_revision_id`. The DC field name must not
+be interpreted as the raw NBIO internal-revision nibble.
+[dal_asic_id.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/include/dal_asic_id.h)
+classifies Raven2 using the converted revision range starting at `0x81`.
+It also names five Pollock PCI revisions (`94`, `95`, `e9`, `ea`, `eb`), which
+does not establish the exact Gumboz SKU's revision or full strap value.
+
+For the Raven2 branch,
+[clk_mgr.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/clk_mgr/clk_mgr.c)
+calls `rv2_clk_mgr_construct`. The
+[RV2 constructor](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/clk_mgr/dcn10/rv2_clk_mgr.c)
+first uses RV1 construction, then replaces the display-clock and reference-clock
+callbacks with `dce112_set_dispclk` and `dce112_set_dprefclk`. Those
+[callbacks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/clk_mgr/dce112/dce112_clk_mgr.c)
+call the BIOS `set_dce_clock` interface. The
+[command-table wrapper](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/bios/command_table2.c)
+selects parameter revision 1 and executes `setdceclock`, converting clock units
+between kHz and 10 kHz. Thus a Raven2 display model must account for the original
+ATOM command's hardware operations, not just expose clock data or acknowledge
+SMU messages. This is a source-derived dependency, not a guest execution trace.
+
+The inventory now reads the ROM header's command-master offset at byte 30,
+requires the version 2.1 master layout (81 slots, 166 bytes), and records each
+present command's extent, revision and SHA-256. It preserves absent entries,
+rejects truncated six-byte command headers and out-of-bounds tables, and retains
+unknown child revisions as metadata. It does not interpret bytecode, validate
+branch/call targets, or infer register values from table presence.
+
+Both preserved ROMs contain 38 nonzero command slots. Their `setdceclock` is
+revision 2.1, 525 bytes, at `0xd078` in the 15d8/c1 ROM and `0xcfc0` in the
+15dd/c4 ROM. Both hash to
+`f6fc1b5a4a677c3f35184595de755d121d016e94391224661ad72e10ace235cf`.
+The pixel-clock, transmitter-control and AUX-transaction commands also have
+matching hashes across these ROMs; this does not make their display topologies
+interchangeable. The next command-level investigation can trace these common
+bytes through the original ATOM interpreter while leaving ROM selection unset.
+
+Additional pinned-source SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| amdgpu_dm.c | `6e0ceda3625fee4a9d563207202a7c51d585d38241fbd2d68a5f063d5f69c135` |
+| dal_asic_id.h | `1279e126ef3f3ae5c1689e6ba25692f5a1c2b94f8c0a5bb58246c5c6931dfe86` |
+| clk_mgr.c | `617378a4b0d2314c9412bf54d7a7fad6aa536d86c640faf79e26a6e68604075f` |
+| rv1_clk_mgr.c | `32e6b7f476c4ff610913e284b2cfb0d7d1512d1dfcd500267a520d7da83ff34a` |
+| rv2_clk_mgr.c | `21fecfc0092c8bba025aa216e9773bc803f742782f3d34ac4623d0e1b2f54757` |
+| dce112_clk_mgr.c | `adc95fe315dfcde4a0574653143b67561fd1f92c4a5737998b1afe5a656b2cd0` |
+| command_table2.c | `60679311246f8bd466f9d495c37852c3403e2c334d7ba95293b46a0ed18d5f16` |
+
+Only host-side inspection tooling changed in this step. No GPU registers,
+firmware responses, guest software or board-profile values changed. The WHP
+probe remains blocked at `0xD10034BC` and the firmware at `0xFED80901`.

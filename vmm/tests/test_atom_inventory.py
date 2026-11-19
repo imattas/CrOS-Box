@@ -29,6 +29,12 @@ class AtomInventory(unittest.TestCase):
         self.assertEqual([len(r['tables']['displayobjectinfo']['paths']) for r in results], [5, 4])
         for name in ('firmwareinfo', 'integratedsysteminfo', 'dce_info'):
             self.assertEqual(results[0]['tables'][name]['sha256'], results[1]['tables'][name]['sha256'])
+        for result in results:
+            self.assertEqual(len(result['commands']), 81)
+            clock = result['commands']['setdceclock']
+            self.assertEqual((clock['bytes'], clock['revision']), (525, [2, 1]))
+            self.assertEqual(clock['sha256'],
+                'f6fc1b5a4a677c3f35184595de755d121d016e94391224661ad72e10ace235cf')
 
     def test_named_table_and_units(self):
         result = parse_atom(bytes(fixture()))
@@ -38,6 +44,29 @@ class AtomInventory(unittest.TestCase):
         self.assertEqual(info['fields']['bootup_sclk_in10khz'], 30000)
         self.assertEqual(info['fields']['bios_scratch_reg_startaddr_dword'], 0x1234)
         self.assertIsNone(result['tables']['integratedsysteminfo'])
+        self.assertIsNone(result['master_commands'])
+        self.assertEqual(result['commands'], {})
+
+    def test_command_inventory_and_bounds(self):
+        rom = fixture() + bytearray(512)
+        struct.pack_into('<H', rom, 0x80+30, 0x200)
+        struct.pack_into('<HBB', rom, 0x200, 166, 2, 1)
+        struct.pack_into('<H', rom, 0x200+4+46*2, 0x300)
+        struct.pack_into('<HBB', rom, 0x300, 8, 2, 1)
+        result = parse_atom(bytes(rom))
+        self.assertEqual(result['commands']['setdceclock']['offset'], 0x300)
+        self.assertEqual(result['commands']['setdceclock']['sha256'],
+                         hashlib.sha256(rom[0x300:0x308]).hexdigest())
+        self.assertIsNone(result['commands']['asic_init'])
+        for offset, encoding, value in ((0x80+30, '<H', 1023),
+                (0x200, '<H', 164), (0x202, '<B', 9),
+                (0x200+4+46*2, '<H', 1023), (0x300, '<H', 800),
+                (0x300, '<H', 5)):
+            with self.subTest(offset=offset):
+                bad = rom.copy(); struct.pack_into(encoding, bad, offset, value)
+                with self.assertRaises(ValueError): parse_atom(bytes(bad))
+        rom[0x302] = 99
+        self.assertEqual(parse_atom(bytes(rom))['commands']['setdceclock']['revision'], [99, 1])
 
     def test_invalid_bounds_and_revisions(self):
         for offset, encoding, value in ((0x48, '<H', 510), (0x80, '<H', 3),
