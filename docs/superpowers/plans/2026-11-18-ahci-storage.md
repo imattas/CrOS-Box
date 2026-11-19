@@ -358,3 +358,11 @@ the driver's list of supported IDs. See `docs/link-pci-evidence.json` for blob
 and SHA-256 verification. The observation uses replacement coreboot, not the
 selected Google firmware; revision/subsystem IDs, complete capabilities and
 reset values remain open. No runtime behavior changed or guest test was run.
+
+Manufacturer correlation identifies the observed LPC `8086:1e5d` as HM75.
+The coreboot C216 config label must not be treated as an exact desktop/server
+SKU. Added Intel document/section provenance and distinguished conditional C1
+revision data from the board log's missing revision readout. The boot contract
+now records why PCS programming needs port-state effects rather than a stored
+word. This is evidence and design progress only; no emulator code or regression
+results changed. JSON/source assertions and whitespace checks passed.

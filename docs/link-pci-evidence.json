@@ -74,7 +74,9 @@
     "gpu_vendor_device": "8086:0166",
     "disk_model": "SanDisk SSD i100 32GB",
     "disk_firmware": "11.56.00",
-    "disk_sectors": 62533296
+    "disk_sectors": 62533296,
+    "lpc_pci_bdf": "0000:00:1f.0",
+    "lpc_vendor_device": "8086:1e5d"
   },
   "limits": [
     "Single published board-test observation; not independently repeated on physical hardware here.",
@@ -86,5 +88,37 @@
     "No original ChromeOS Link guest boot or controller attachment demonstrated.",
     "The console and timestamp artifacts contain absence messages, not original firmware execution traces."
   ],
-  "next_action": "Correlate chipset register definitions and original firmware configuration with this observed PCI identity; implement missing controller lifecycle and commands before attachment."
+  "next_action": "Use HM75-specific SKU rules when specifying PCI/port state. Keep observed board data separate from Intel defaults, firmware programming and conditional stepping values; implement lifecycle before attachment.",
+  "manufacturer_interpretation": {
+    "chipset_sku": "Mobile Intel HM75 Express",
+    "basis": "Observed LPC ID 1e5d mapped through Intel identification table; interpretation, not a new hardware readout.",
+    "c216_config_name": "Family implementation selection; not evidence of the desktop/server C216 SKU.",
+    "documented_c1_sata_rid": "04",
+    "observed_sata_rid": null,
+    "references": [
+      {
+        "document": "326777-015",
+        "date": "May 2014",
+        "url": "https://www.intel.com.tw/content/dam/www/public/us/en/documents/specification-updates/7-series-chipset-pch-spec-update.pdf",
+        "pages": [
+          12,
+          13
+        ],
+        "scope": "LPC SKU and mobile AHCI IDs; C1 revision mapping"
+      },
+      {
+        "document": "326776-003",
+        "date": "June 2012",
+        "url": "https://www.intel.com/content/dam/www/public/us/en/documents/datasheets/7-series-chipset-pch-datasheet.pdf",
+        "sections": [
+          "14.1.17",
+          "14.1.18",
+          "14.1.34",
+          "14.1.35"
+        ],
+        "scope": "Subsystem-ID programming, mode selection, port enable/presence, reset domains"
+      }
+    ],
+    "source_access": "Read through browser document extraction. Direct Windows downloads returned HTTP 403; no local PDF hash or visual table verification claimed."
+  }
 }

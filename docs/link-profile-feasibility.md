@@ -276,6 +276,14 @@ decoded optional capability flags into the emulator until their behavior exists.
 This narrows the identity research; it does not authorize a complete chipset
 compatibility claim or establish stock firmware state.
 
+The same log records LPC `8086:1e5d`. Intel's
+[326777-015 identification tables, pages 12-13](https://www.intel.com.tw/content/dam/www/public/us/en/documents/specification-updates/7-series-chipset-pch-spec-update.pdf)
+map that ID to **HM75**, and `1e03` to mobile AHCI. Thus the observed board's
+chipset SKU is interpreted as HM75; `CONFIG_SOUTHBRIDGE_INTEL_C216` names a family
+implementation, not proof of a desktop/server C216 chip. The table's C1 revision
+value `04` is conditional stepping information, not a revision read from this log.
+This distinction prevents selecting the wrong SKU's port rules.
+
 ### Original driver requirements (continued)
 
 Required observable behavior includes:

@@ -111,3 +111,26 @@ coreboot board-test log identifying Link's SATA function as `8086:1e03` at
 `00:1f.2`. This resolves the absence of any direct board observation for that ID,
 but its replacement firmware and incomplete register inventory do not establish
 the selected Google firmware's complete controller state.
+
+## Chipset configuration is separate from generic AHCI
+
+[Intel 326776-003](https://www.intel.com/content/dam/www/public/us/en/documents/datasheets/7-series-chipset-pch-datasheet.pdf),
+sections 14.1.17-18 and 14.1.34-35: subsystem IDs are BIOS-programmed;
+MAP selects operating mode and affects device identity. PCS at `0x92` controls
+port enables and detected-presence state, survives FLR, and is not an ordinary
+scratch register. Disabling a port clears its presence indication; surprise
+removal does not. Port enables take precedence over SUD, subject to SKU and
+configuration restrictions. These are manufacturer rules, not observed Link
+register values.
+
+The pinned original driver's `ahci_pci_reset_controller` reads PCS after AHCI
+reset and ORs in its saved port map when needed. Our future attachment must let
+that write change real port behavior; returning the requested bits alone would
+not implement the dependency. Candidate tests should separately exercise BIOS
+configuration, enabled-but-empty ports, discovery, disable, removal and FLR.
+Do not infer presence directly from a file-backed disk being allocated.
+
+Use the HM75 interpretation in `link-pci-evidence.json` for SKU selection. The
+manufacturer tables were available through browser extraction; native downloads
+returned 403. No local PDF hash or visual table check is claimed, and no register
+model was added in this research pass.
