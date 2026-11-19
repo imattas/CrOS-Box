@@ -292,9 +292,11 @@ as intermediate evidence. No production Link CPU profile was enabled.
 
 ## Additional same-CPU observation
 
-The subsequent [XSAVE backend experiment](link-xsave-probe.md) distinguishes
-active save-area size from supported state and records two rejected restricted
-feature configurations. It does not enable a production Intel profile.
+The subsequent [XSAVE backend experiment](link-xsave-probe.md) isolates CET as
+the dependency behind two rejected restricted feature configurations on this
+host. Disabling CET through WHP permits x87/SSE/AVX-only state, with synthetic
+guest save/restore and invalid-XCR0 checks. It does not enable a production Intel
+profile.
 
 The later [published Dell i5-3427U reference](link-cpu-reference.md) supplies
 CPUID rows and selected MSR observations with different firmware/microcode

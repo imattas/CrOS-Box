@@ -23,6 +23,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-msr-actions.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP XSAVE test build failed' }
+    & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-xsave.exe'], check=True, timeout=10)"
+    if ($LASTEXITCODE -ne 0) { throw 'WHP XSAVE test failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_exception_delivery.c -lwinhvplatform -o vmm/build/test-whp-exception-delivery.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP exception delivery test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-exception-delivery.exe'], check=True, timeout=10)"

@@ -6,14 +6,23 @@
 #include <winhvplatform.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
-static int probe(const char *label, const WHV_PROCESSOR_XSAVE_FEATURES *features) {
+static int probe(const char *label, const WHV_PROCESSOR_XSAVE_FEATURES *features,
+                 const WHV_PROCESSOR_FEATURES_BANKS *banks) {
     printf("begin mode=%s requested=%016llx configured=%u\n",label,
         features?features->AsUINT64:0,(unsigned)(features!=NULL));
     WHV_PARTITION_HANDLE p=NULL;bool vp=false;int status=1;
     HRESULT hr=WHvCreatePartition(&p);
     const char *stage="create partition";
     if(FAILED(hr))goto done;
+    if(banks) {
+        printf("banks=%u bank0=%016llx bank1=%016llx\n",banks->BanksCount,
+            banks->Bank0.AsUINT64,banks->Bank1.AsUINT64);
+        stage="set processor feature banks";
+        hr=WHvSetPartitionProperty(p,WHvPartitionPropertyCodeProcessorFeaturesBanks,banks,sizeof *banks);
+        if(FAILED(hr))goto done;
+    }
     UINT32 count=1;
     stage="processor count";
     hr=WHvSetPartitionProperty(p,WHvPartitionPropertyCodeProcessorCount,&count,sizeof count);
@@ -52,26 +61,54 @@ static int probe(const char *label, const WHV_PROCESSOR_XSAVE_FEATURES *features
     }
     status=0;
 done:
+    printf("end mode=%s stage=%s HRESULT=%08lx\n",label,stage,(unsigned long)hr);
     if(FAILED(hr))fprintf(stderr,"mode=%s stage=%s HRESULT=%08lx\n",
         label,stage,(unsigned long)hr);
     if(vp && FAILED(WHvDeleteVirtualProcessor(p,0)))status=1;
     if(p && FAILED(WHvDeletePartition(p)))status=1;
     return status;
 }
-int main(void) {
+int main(int argc,char **argv) {
     setvbuf(stdout,NULL,_IONBF,0);
+    if(argc>2 || (argc==2 && strcmp(argv[1],"--isolate"))) {
+        fprintf(stderr,"usage: whp-xsave-probe [--isolate]\n");return 2;
+    }
     WHV_PROCESSOR_XSAVE_FEATURES available={0};UINT32 written=0;
     HRESULT hr=WHvGetCapability(WHvCapabilityCodeProcessorXsaveFeatures,&available,sizeof available,&written);
     if(FAILED(hr) || written!=sizeof available) {
         fprintf(stderr,"XSAVE capability failed: %08lx bytes=%u\n",(unsigned long)hr,written);return 1;
     }
     printf("capability=%016llx\n",available.AsUINT64);
+    if(argc==2) {
+        int failures=0;
+        /* Controlled removals from the accepted capability, not CPU semantics. */
+        for(unsigned bit=0;bit<38;bit++) {
+            if(!(available.AsUINT64 & (1ULL<<bit)))continue;
+            WHV_PROCESSOR_XSAVE_FEATURES one=available;
+            one.AsUINT64 &= ~(1ULL<<bit);
+            char label[40];snprintf(label,sizeof label,"remove-bit-%u",bit);
+            failures+=probe(label,&one,NULL);
+        }
+        return failures?1:0;
+    }
     WHV_PROCESSOR_XSAVE_FEATURES legacy={0},avx2={0};
     legacy.XsaveSupport=1;legacy.XsaveoptSupport=1;legacy.AvxSupport=1;
     avx2=legacy;avx2.Avx2Support=1;avx2.FmaSupport=1;
-    int baseline=probe("default",NULL);
-    int full=probe("explicit-capability",&available);
-    int restricted=probe("xsave-opt-avx",&legacy);
-    int extended=probe("xsave-opt-avx-avx2-fma",&avx2);
-    return baseline || full || restricted || extended;
+    int baseline=probe("default",NULL,NULL);
+    int full=probe("explicit-capability",&available,NULL);
+    int restricted=probe("xsave-opt-avx",&legacy,NULL);
+    int extended=probe("xsave-opt-avx-avx2-fma",&avx2,NULL);
+    WHV_PROCESSOR_XSAVE_FEATURES save_extensions=legacy;
+    save_extensions.XsaveCompSupport=1;save_extensions.XsaveSupervisorSupport=1;
+    int save_extended=probe("legacy-plus-comp-supervisor",&save_extensions,NULL);
+    WHV_PROCESSOR_FEATURES_BANKS banks={0};banks.BanksCount=WHV_PROCESSOR_FEATURES_BANKS_COUNT;
+    written=0;
+    hr=WHvGetCapability(WHvCapabilityCodeProcessorFeaturesBanks,&banks,sizeof banks,&written);
+    if(FAILED(hr) || written!=sizeof banks || banks.BanksCount!=WHV_PROCESSOR_FEATURES_BANKS_COUNT) {
+        fprintf(stderr,"feature banks capability failed: %08lx bytes=%u\n",(unsigned long)hr,written);return 1;
+    }
+    int banks_control=probe("legacy-explicit-banks",&legacy,&banks);
+    banks.Bank1.CetSsSupport=0;banks.Bank1.CetIbtSupport=0;
+    int no_cet=probe("legacy-without-cet",&legacy,&banks);
+    return baseline || full || restricted || extended || save_extended || banks_control || no_cet;
 }

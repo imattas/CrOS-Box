@@ -567,3 +567,14 @@ preserved_mask; regression reproduced it, guard fixed it. Final full native
 suite passed exit0 (native-suite-intel-preserved-final.log/.exit), including
 the alias and all-defined-fields tests. Earlier pre-fix suite is recorded
 separately. No Dell configuration was selected for the production Link guest.
+
+Isolated the rejected WHP legacy XSAVE configuration: with explicit capability
+banks, removing CET shadow-stack support permits XSAVE/XSAVEOPT/AVX mask7.
+The accepted backend reports x87/SSE/AVX-only state and maximum size340h without
+CPUID overrides. Controlled per-bit and CET comparisons are retained in
+link-xsave-probe.md and raw logs. New permanent synthetic guest regression
+executes XSETBV/XGETBV, YMM0 XSAVE/XRSTOR and invalid AVX-512 XCR0 rejection.
+Focused test and full native Windows suite passed exit0 (native-suite-xsave).
+Review found no blockers. This resolves a backend configuration dependency,
+not Intel identity/MSR integration or original Link AHCI discovery. The next
+step remains a coherent runtime CPU profile before the original storage probe.
