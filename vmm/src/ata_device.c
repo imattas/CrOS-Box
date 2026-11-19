@@ -3,7 +3,8 @@
 
 bool ata_device_init(struct ata_device *d,const struct disk_backend *disk){
     if(!d || !disk)return false;
-    *d=(struct ata_device){.disk=*disk,.phase=ATA_DEVICE_UNINITIALIZED};return true;
+    *d=(struct ata_device){.disk=*disk,.phase=ATA_DEVICE_UNINITIALIZED,
+        .transfer={.iordy=true}};return true;
 }
 enum ata_device_control_result ata_device_control(struct ata_device *d,bool command,uint8_t control){
     if(!d)return ATA_DEVICE_CONTROL_REJECTED;
@@ -12,6 +13,7 @@ enum ata_device_control_result ata_device_control(struct ata_device *d,bool comm
     if(control&4){
         if(d->generation==UINT64_MAX)return ATA_DEVICE_CONTROL_REJECTED;
         ++d->generation;d->phase=ATA_DEVICE_RESET_ASSERTED;d->available=false;
+        if(d->revert_defaults)d->transfer=(struct ata_transfer_state){.iordy=true};
         memset(&d->reset_result,0,sizeof(d->reset_result));
     }else if(d->phase==ATA_DEVICE_RESET_ASSERTED){
         d->phase=ATA_DEVICE_DIAGNOSTICS;
@@ -45,4 +47,21 @@ struct ata_disk_result ata_device_execute(struct ata_device *d,uint64_t generati
     if(d->phase!=ATA_DEVICE_IDLE || !d->available || d->generation!=generation)
         return (struct ata_disk_result){ATA_DISK_NOT_READY,0};
     return ata_disk_execute(&d->disk,r,plan);
+}
+enum ata_disk_status ata_device_set_features(struct ata_device *d,uint64_t generation,
+    uint8_t feature,uint8_t count) {
+    if(!d)return ATA_DISK_INVALID;
+    if(d->phase!=ATA_DEVICE_IDLE || !d->available || d->generation!=generation)
+        return ATA_DISK_NOT_READY;
+    if(feature==0x66 || feature==0xcc) {
+        d->revert_defaults=feature==0xcc;return ATA_DISK_OK;
+    }
+    if(feature!=3)return ATA_DISK_UNSUPPORTED;
+    struct ata_transfer_state next=d->transfer;
+    if(count<=1) { next.pio_mode=0;next.iordy=count==0; }
+    else if(count>=8 && count<=12) { next.pio_mode=count-8;next.iordy=true; }
+    else if(count>=0x20 && count<=0x22) { next.dma_kind=0x20;next.dma_mode=count-0x20; }
+    else if(count>=0x40 && count<=0x45) { next.dma_kind=0x40;next.dma_mode=count-0x40; }
+    else return ATA_DISK_UNSUPPORTED;
+    next.last_request=count;d->transfer=next;return ATA_DISK_OK;
 }

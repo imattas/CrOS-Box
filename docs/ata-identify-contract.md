@@ -15,7 +15,7 @@ make a SATA-compliance claim. Those fields cannot be selected simply to steer
 Linux into a convenient code path.
 
 Current implementation has only DMA EXT reads/writes and flush in the ATA
-executor. It lacks an IDENTIFY data producer, transfer-mode setting state and
+executor. It lacks an IDENTIFY data producer, guest command dispatch and
 the complete command set for a selected compliance profile. No capability bits
 or physical SSD model/serial strings have been invented to hide these gaps.
 
@@ -36,18 +36,18 @@ SanDisk i100 and keep HM75 controller identity separate from disk capabilities.
 
 Follow-up source review on 2026-11-18 changes the next implementation step:
 implement transfer-mode state together with its IDENTIFY projection, rather than
-trying a PIO0-only response with IORDY cleared. SATA 3.0 section 13.2.2 overrides
+trying a PIO0-only response with IORDY cleared. SATA 3.0 section 13.2.1 overrides
 several generic ATA reporting rules for a serial device:
 
 | IDENTIFY word | SATA 3.0 reference | Required reporting |
 | --- | --- | --- |
-| 49 | 13.2.2.2 | IORDY support and ability to disable it, bits 11 and 10 |
-| 53 | 13.2.2.4 | Validity bits 0–2 set |
-| 63 | 13.2.2.6 | MWDMA modes 0–2 supported |
-| 64 | 13.2.2.7 | PIO modes 3 and 4 supported |
-| 65–68 | 13.2.2.8–11 | Timing fields report 120 ns |
-| 88 | 13.2.2.18 | UDMA modes 0–5 supported |
-| 93 | 13.2.2.20 | Zero |
+| 49 | 13.2.1.4 | IORDY support and ability to disable it, bits 11 and 10 |
+| 53 | 13.2.1.6 | Validity bits 0–2 set |
+| 63 | 13.2.1.8 | MWDMA modes 0–2 supported |
+| 64 | 13.2.1.9 | PIO modes 3 and 4 supported |
+| 65–68 | 13.2.1.10–13 | Timing fields report 120 ns |
+| 88 | 13.2.1.21 | UDMA modes 0–5 supported |
+| 93 | 13.2.1.23 | Zero |
 
 These are specification requirements, not observed SanDisk values. They are not
 yet emitted by CrOS-Box. Selected-mode fields must reflect device state rather
@@ -84,3 +84,32 @@ Rechecked local SHA-256 values: SATA PDF
 `44f97a66a8aab2df66e7193bdc85b6c9dfe120fb693026d2d65ee0c3b9c64fb0`;
 pinned `libata-core.c`
 `3a4adacfad3dafc34061afaa3d7c9f717077b47c9a63745da08e1f7ae6487247`.
+
+## Internal mode state implementation
+
+`ata_device_set_features` now implements decoded feature 03h mode selection and
+66h/CCh software-reset policy, gated by current generation and a ready, idle
+device. Unsupported requests leave state unchanged. PIO selection and DMA family
+selection remain distinct; a single DMA-family field prevents simultaneous
+MWDMA/UDMA enablement. The last successful transfer request is retained.
+
+Explicit virtual-disk choices: initial PIO0 with IORDY enabled, no DMA family
+selected, and preservation on SRST. Enabling revert-to-defaults makes SRST restore
+these transfer defaults; disabling it preserves changes across SRST. These are
+model defaults and a permitted policy, not measured SanDisk values. Generation
+exhaustion rejects reset before changing settings. COMRESET and complete power
+lifecycle are still absent and must not reuse SRST indiscriminately.
+
+This function changes internal device state only. It emits no IDENTIFY words or
+completion FIS, does not establish PHY speed or electrical timing, and does not
+make the remaining ATA command set operational. The future dispatcher must
+validate the non-data command and publish completion after the transition;
+IDENTIFY must project the same state. No guest-visible capability claim is added.
+
+Review corrected the earlier section map from 13.2.2 (PACKET devices) to 13.2.1
+(ATA devices), checked against the preserved SATA source. The corresponding mode
+requirements are the same; the source citations now identify the correct device.
+
+Validation: the full native Windows suite exited 0 on 2026-11-18, including the
+expanded mode-state and reset tests (`logs/native-suite-ata-modes.log`). Review
+found no blocking state-transition defect. No original Link guest was exercised.

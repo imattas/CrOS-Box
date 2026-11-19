@@ -19,18 +19,28 @@ struct ata_device_reset_result {
     uint8_t status,error,count;
     uint32_t lba;
 };
+/* Virtual SATA mode-selection state, not physical Link SSD observations.
+ * PIO and DMA selections are tracked separately; selecting one DMA family
+ * excludes the other. No PHY rate or PATA electrical timing is modeled here. */
+struct ata_transfer_state {
+    uint8_t pio_mode,dma_kind,dma_mode,last_request;
+    bool iordy;
+};
 struct ata_device {
     struct disk_backend disk;
     enum ata_device_phase phase;
     uint64_t generation;
     uint8_t control;
     bool available;
+    struct ata_transfer_state transfer;
+    bool revert_defaults;
     struct ata_device_reset_result reset_result;
 };
 /* Internal, serialized device layer. The backend is borrowed; its fd and size
  * must remain stable. Initialize once per object lifetime, never to reset an
  * active instance. Starts unavailable: power-on/COMRESET are not implemented.
- * Supported profile: 512-byte sectors, no volatile cache or optional settings.
+ * Supported backend: 512-byte sectors, no volatile cache. Mode-selection state
+ * is partial discovery infrastructure, not a complete advertised ATA profile.
  * The owner must release old command/PRDT snapshots on reset. */
 bool ata_device_init(struct ata_device *,const struct disk_backend *);
 /* command_fis corresponds to the H2D FIS C bit (not the AHCI header C flag).
@@ -51,4 +61,13 @@ bool ata_device_accept_reset(struct ata_device *,uint64_t generation);
  * Input semantic validation remains the transport dispatcher's responsibility. */
 struct ata_disk_result ata_device_execute(struct ata_device *,uint64_t generation,
     const struct ata_disk_request *,const struct ahci_prdt *);
+/* Decoded SET FEATURES subset: 03h transfer selection, 66h/CCh SRST policy.
+ * Owner validates FIS fields and no-data protocol before dispatch. OK means the
+ * setting changed; it does not generate a completion FIS or make a device ready.
+ * Modes: PIO 0..4, MWDMA 0..2, UDMA 0..5; unsupported requests leave state intact.
+ * Model defaults: PIO0, IORDY enabled, no DMA selected, SRST preservation.
+ * With reverting enabled, SRST restores transfer defaults (permitted policy).
+ * COMRESET/power lifecycle and IDENTIFY emission are still unimplemented. */
+enum ata_disk_status ata_device_set_features(struct ata_device *,uint64_t generation,
+    uint8_t feature,uint8_t count);
 #endif

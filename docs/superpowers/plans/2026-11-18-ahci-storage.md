@@ -418,7 +418,7 @@ PIO validation: focused tests and the full Windows suite exited 0, recorded in
 also passed with the shared PIO ownership fields. Source/transport limitations
 are recorded in the boot contract. No new guest attachment or Link boot occurred.
 
-Discovery research follow-up: SATA 3.0 13.2.2 requires IORDY and minimum
+Discovery research follow-up: SATA 3.0 13.2.1 requires IORDY and minimum
 PIO/MWDMA/UDMA reporting, so a generic minimal ATA response with those bits
 cleared would not implement this serial-disk contract. Pinned Link libata sets
 transfer mode and then revalidates IDENTIFY. Recorded the exact word/section map,
@@ -427,3 +427,18 @@ mode encodings, separate reset domains and acceptance checks in
 contract evidence; no runtime changes or new test results. Next dependency is
 coherent transfer-mode state and IDENTIFY projection, alongside remaining required
 commands, not a constant success response to SET FEATURES.
+
+Mode-state implementation: added decoded SET FEATURES 03h/66h/CCh operations
+inside the existing ATA device, gated by ready/idle state and captured generation.
+PIO selection, mutually exclusive DMA families and SRST preservation/restoration
+are real retained state. Tests cover transitions, invalid encodings, stale work,
+explicit preservation, and reset-token exhaustion without mutation. No IDENTIFY
+response, guest dispatch, completion FIS or COMRESET implementation is claimed.
+Review found no blocking state defect and corrected the discovery references to
+SATA 3.0 13.2.1 (ATA devices), confirmed against the original source.
+
+Mode validation completed: full native Windows suite exit 0, recorded in
+`logs/native-suite-ata-modes.log`; focused tests also passed. Next priority from
+the user is an original-Link integration probe and first AHCI transactions,
+before further isolated command expansion. Keep driver binding, disk discovery
+and verified root mount as separate acceptance gates.

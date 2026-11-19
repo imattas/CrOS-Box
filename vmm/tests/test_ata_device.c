@@ -83,6 +83,58 @@ int main(void){
     struct ata_device odd;truncated.size=513;
     assert(ata_device_init(&odd,&truncated));reset_to_pending(&odd,&m);
     assert(ata_device_peek_reset(&odd,&b) && !b.passed);
+    /* SET FEATURES changes retained settings, never just a success response. */
+    struct ata_device modes;assert(ata_device_init(&modes,&disk));
+    assert(ata_device_set_features(&modes,0,3,0x45)==ATA_DISK_NOT_READY);
+    reset_to_pending(&modes,&m);
+    assert(ata_device_set_features(&modes,modes.generation,3,0x45)==ATA_DISK_NOT_READY);
+    assert(ata_device_accept_reset(&modes,modes.generation));
+    assert(ata_device_set_features(&modes,modes.generation,3,0x45)==ATA_DISK_OK);
+    assert(modes.transfer.dma_kind==0x40 && modes.transfer.dma_mode==5);
+    assert(ata_device_set_features(&modes,modes.generation,3,0x22)==ATA_DISK_OK);
+    assert(modes.transfer.dma_kind==0x20 && modes.transfer.dma_mode==2);
+    assert(ata_device_set_features(&modes,modes.generation,3,0x40)==ATA_DISK_OK);
+    assert(modes.transfer.dma_kind==0x40 && modes.transfer.dma_mode==0);
+    before=modes;
+    assert(ata_device_set_features(&modes,modes.generation,3,0x46)==ATA_DISK_UNSUPPORTED);
+    assert(ata_device_set_features(&modes,modes.generation-1,3,0x40)==ATA_DISK_NOT_READY);
+    assert(!memcmp(&before,&modes,sizeof(modes)));
+    assert(ata_device_set_features(&modes,modes.generation,3,1)==ATA_DISK_OK);
+    assert(modes.transfer.pio_mode==0 && !modes.transfer.iordy);
+    assert(ata_device_set_features(&modes,modes.generation,3,0)==ATA_DISK_OK);
+    assert(modes.transfer.pio_mode==0 && modes.transfer.iordy);
+    assert(ata_device_set_features(&modes,modes.generation,3,0x0c)==ATA_DISK_OK);
+    assert(modes.transfer.pio_mode==4 && modes.transfer.iordy);
+    assert(modes.transfer.dma_kind==0x40 && modes.transfer.dma_mode==0);
+    before=modes;reset_to_pending(&modes,&m);
+    assert(!memcmp(&modes.transfer,&before.transfer,sizeof(modes.transfer)));
+    assert(ata_device_accept_reset(&modes,modes.generation));
+    assert(ata_device_set_features(&modes,modes.generation,0xcc,0)==ATA_DISK_OK);
+    reset_to_pending(&modes,&m);
+    assert(modes.transfer.pio_mode==0 && modes.transfer.dma_kind==0 && modes.transfer.iordy);
+    assert(modes.revert_defaults);
+    assert(ata_device_accept_reset(&modes,modes.generation));
+    assert(ata_device_set_features(&modes,modes.generation,0x66,0)==ATA_DISK_OK);
+    assert(!modes.revert_defaults);
+    assert(ata_device_set_features(&modes,modes.generation,3,0x20)==ATA_DISK_OK);
+    assert(modes.transfer.dma_kind==0x20 && modes.transfer.dma_mode==0);
+    before=modes;reset_to_pending(&modes,&m);
+    assert(!memcmp(&modes.transfer,&before.transfer,sizeof(modes.transfer)));
+    assert(ata_device_accept_reset(&modes,modes.generation));
+    assert(ata_device_set_features(&modes,modes.generation,0x02,0)==ATA_DISK_UNSUPPORTED);
+    const uint8_t invalid_modes[]={2,7,13,0x10,0x23,0x3f,0x46,0x80,0xff};
+    before=modes;
+    for(unsigned i=0;i<sizeof(invalid_modes);i++) {
+        assert(ata_device_set_features(&modes,modes.generation,3,invalid_modes[i])==ATA_DISK_UNSUPPORTED);
+        assert(!memcmp(&before,&modes,sizeof(modes)));
+    }
+    assert(ata_device_set_features(&modes,modes.generation,3,0x45)==ATA_DISK_OK);
+    assert(ata_device_set_features(&modes,modes.generation,0xcc,0)==ATA_DISK_OK);
+    modes.generation=UINT64_MAX;before=modes;
+    assert(fis(&modes,&m,false,4)==ATA_DEVICE_CONTROL_REJECTED);
+    assert(!memcmp(&before,&modes,sizeof(modes)));
+    assert(disk_backend_read(&disk,0,bytes,1024));
+    for(unsigned i=0;i<512;i++){assert(bytes[i]==0x31);assert(bytes[512+i]==0x77);}
     d.generation=UINT64_MAX;before=d;
     assert(fis(&d,&m,false,4)==ATA_DEVICE_CONTROL_REJECTED);
     assert(d.phase==before.phase && d.control==before.control && d.generation==UINT64_MAX);
