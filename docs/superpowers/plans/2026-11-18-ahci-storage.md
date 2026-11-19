@@ -417,3 +417,13 @@ PIO validation: focused tests and the full Windows suite exited 0, recorded in
 `logs/native-suite-ahci-pio.log`. Existing D2H, software-reset and interrupt tests
 also passed with the shared PIO ownership fields. Source/transport limitations
 are recorded in the boot contract. No new guest attachment or Link boot occurred.
+
+Discovery research follow-up: SATA 3.0 13.2.2 requires IORDY and minimum
+PIO/MWDMA/UDMA reporting, so a generic minimal ATA response with those bits
+cleared would not implement this serial-disk contract. Pinned Link libata sets
+transfer mode and then revalidates IDENTIFY. Recorded the exact word/section map,
+mode encodings, separate reset domains and acceptance checks in
+`docs/ata-identify-contract.md`. Rechecked SATA PDF and driver hashes. This is new
+contract evidence; no runtime changes or new test results. Next dependency is
+coherent transfer-mode state and IDENTIFY projection, alongside remaining required
+commands, not a constant success response to SET FEATURES.

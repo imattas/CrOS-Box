@@ -31,3 +31,56 @@ rules together with IDENTIFY reporting. Derive capacity from the actual backend;
 advertise no NCQ, caching, power-management or other optional feature until its
 behavior exists. Keep this virtual disk identity distinct from the observed
 SanDisk i100 and keep HM75 controller identity separate from disk capabilities.
+
+## SATA-specific discovery requirements
+
+Follow-up source review on 2026-11-18 changes the next implementation step:
+implement transfer-mode state together with its IDENTIFY projection, rather than
+trying a PIO0-only response with IORDY cleared. SATA 3.0 section 13.2.2 overrides
+several generic ATA reporting rules for a serial device:
+
+| IDENTIFY word | SATA 3.0 reference | Required reporting |
+| --- | --- | --- |
+| 49 | 13.2.2.2 | IORDY support and ability to disable it, bits 11 and 10 |
+| 53 | 13.2.2.4 | Validity bits 0–2 set |
+| 63 | 13.2.2.6 | MWDMA modes 0–2 supported |
+| 64 | 13.2.2.7 | PIO modes 3 and 4 supported |
+| 65–68 | 13.2.2.8–11 | Timing fields report 120 ns |
+| 88 | 13.2.2.18 | UDMA modes 0–5 supported |
+| 93 | 13.2.2.20 | Zero |
+
+These are specification requirements, not observed SanDisk values. They are not
+yet emitted by CrOS-Box. Selected-mode fields must reflect device state rather
+than being copied from the supported-mode mask. The underlying virtual disk and
+transport must actually implement the advertised operation paths.
+
+The pinned original `ata_dev_set_mode` calls `ata_dev_set_xfermode` and then
+`ata_dev_revalidate`, except for an existing device-specific NOSETXFER quirk.
+`ata_dev_set_xfermode` uses SET FEATURES feature `03h`, with the selected mode
+or the IORDY-disable request in COUNT, through a polled non-data command.
+CrOS-Box must not impersonate a quirked model to bypass this exchange.
+
+ACS-3 section 7.45.8 supplies the mode encoding: default PIO `00h`, default
+PIO with IORDY disabled `01h`, explicit PIO `08h + mode`, MWDMA `20h + mode`,
+and UDMA `40h + mode`. Selecting UDMA disables an enabled MWDMA mode and vice
+versa. Section 7.45.15 separately governs software-reset default restoration;
+SATA 3.0 section 13.5 governs preservation across COMRESET. These are distinct
+reset domains, not a single unconditional clearing of mode state.
+
+Implementation acceptance before claiming this discovery dependency satisfied:
+
+1. Validate requested modes against the explicit virtual disk contract; apply
+   supported requests to real state and reject others without state mutation.
+2. Generate IDENTIFY supported/enabled fields from that same state. Verify the
+   original driver's post-SET FEATURES revalidation consumes consistent data.
+3. Preserve or restore settings according to the selected SRST/COMRESET policy;
+   keep power-on defaults separate and reject stale command completions.
+4. Publish the non-data completion through the existing D2H path only after the
+   setting transition. Test mode changes, invalid requests and reset sequences.
+5. Establish the remaining command-set and IDENTIFY words before attaching the
+   device. Passing a mode-state test alone will not establish Link disk discovery.
+
+Rechecked local SHA-256 values: SATA PDF
+`44f97a66a8aab2df66e7193bdc85b6c9dfe120fb693026d2d65ee0c3b9c64fb0`;
+pinned `libata-core.c`
+`3a4adacfad3dafc34061afaa3d7c9f717077b47c9a63745da08e1f7ae6487247`.
