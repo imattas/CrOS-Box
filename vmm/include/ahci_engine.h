@@ -1,0 +1,31 @@
+#ifndef CROS_BOX_AHCI_ENGINE_H
+#define CROS_BOX_AHCI_ENGINE_H
+#include "ahci_issue.h"
+/* Internal, serialized owner for synchronous non-NCQ operation. Zero-init once.
+ * All borrowed objects/RAM remain stable; no caller mutates bases, issue state,
+ * or engine flags behind this owner. PHY, HBA reset and PCI/MMIO remain external.
+ * Stops with in-flight command/FIS work are explicitly unsupported, not fake
+ * drain completion. Stopped-port receive FIFOs survive FRE disable/relocation.
+ * IRQ owner must sync after receive publication or command completion, before
+ * presenting interrupt registers/line to the guest. No IRQ routing is owned here. */
+struct ahci_engine {
+    struct ahci_issue issue;
+    struct guest_memory *memory;
+    struct ata_device *device;
+    bool start,receive,command_running,fis_running;
+};
+struct ahci_engine_host { bool ahci_enabled,link_active,bus_master; };
+enum ahci_engine_status { AHCI_ENGINE_OK,AHCI_ENGINE_INVALID,AHCI_ENGINE_UNSUPPORTED };
+struct ahci_engine_view { enum ahci_engine_status status;uint32_t command; };
+bool ahci_engine_init(struct ahci_engine *,struct ahci_receive *,struct guest_memory *,struct ata_device *,unsigned slots);
+/* Validated configuration helpers, not raw MMIO reserved-bit semantics. */
+bool ahci_engine_base(struct ahci_engine *,bool fis,uint64_t address);
+enum ahci_engine_status ahci_engine_control(struct ahci_engine *,const struct ahci_engine_host *,bool start,bool receive);
+/* Pure observation. No DMA, state transition or implied completion. Only the
+ * implemented ST/FRE/CR/FR/CCS fields are returned; not a complete PxCMD profile. */
+struct ahci_engine_view ahci_engine_view(const struct ahci_engine *);
+enum ahci_receive_result ahci_engine_d2h(struct ahci_engine *,const uint8_t *,size_t);
+enum ahci_receive_result ahci_engine_receive(struct ahci_engine *,const struct ahci_engine_host *);
+bool ahci_engine_issue(struct ahci_engine *,const struct ahci_engine_host *,uint32_t bits);
+struct ahci_issue_result ahci_engine_step(struct ahci_engine *,const struct ahci_engine_host *);
+#endif

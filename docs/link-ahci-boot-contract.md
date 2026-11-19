@@ -92,6 +92,39 @@ requires FRE, a valid command-list base, and a ready device. Register reads must
 observe these states, not manufacture drain completion. Existing issue gates
 and the quiescent-stop helper do not themselves implement those engines.
 
+## Synchronous engine ownership
+
+`ahci_engine` now owns command and receive enable/running state around the issue
+and D2H paths. Only synchronous non-NCQ operation is implemented: validated
+enabling makes the corresponding processing path operational immediately, and
+a quiescent stop completes immediately. Stops with active command/FIS/PIO work
+remain explicit unsupported results, with no fabricated drain or cleared flags.
+This is not asynchronous CR/FR timing, hotplug, reset, or full PxCMD emulation.
+
+The state-view function is pure. FIS ingress enqueues actual supplied device
+bytes; an explicit service call publishes them only with receive processing,
+AHCI mode and PCI bus mastering enabled. A stopped-port FIFO survives disabling
+receive DMA and moving its base. The next service copies it to the new buffer.
+The command base cannot move while the command engine is active; the FIS base
+cannot move while receive DMA is enabled. Configuration helpers validate ranges
+and alignment but do not implement raw MMIO width/reserved-bit behavior.
+
+The owner derives issue gates from its own enabled/running state and the external
+AHCI/link/PCI state. Actual disk I/O still goes through the existing dispatcher.
+The external interrupt owner must sync after either FIS publication or command
+completion. Device readiness is supplied by the ATA lifecycle, never inferred
+from a convenient register read.
+
+Tests cover retained FIFO data, pure polling, FIFO-full rejection, relocation,
+invalid start/control requests, active-work stop rejection, disabled DMA,
+stale bindings, and a queued file-backed read. The full native Windows suite
+passed exit 0 on 2026-11-19 (`logs/native-suite-ahci-engine.log` and `.exit`).
+Review found no blocking defects. Additional wrapper tests requested during
+review passed separately after the suite's C-test phase, without implementation
+changes: disabled AHCI mode, 32-bit effective addressing, overlap rejection and
+PIO-active stop refusal (`logs/ahci-engine-reviewed.log` and `.exit`).
+PCI/MMIO attachment and original Link disk discovery remain unimplemented.
+
 ## Pinned evidence
 
 The Link kernel source is pinned to

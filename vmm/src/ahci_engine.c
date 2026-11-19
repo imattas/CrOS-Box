@@ -1,0 +1,83 @@
+#include "ahci_engine.h"
+static bool valid(const struct ahci_engine *e){
+    return e && e->memory && e->memory->data && e->device && e->issue.receiver &&
+        e->issue.slots>=1 && e->issue.slots<=32 && e->issue.cursor<e->issue.slots &&
+        e->issue.current_slot<e->issue.slots && e->issue.generation==e->issue.receiver->generation &&
+        e->start==e->command_running && e->receive==e->fis_running && (!e->start || e->receive);
+}
+static bool base_valid(const struct ahci_engine *e,bool fis,uint64_t address){
+    if(!e->issue.receiver->address64)address=(uint32_t)address;
+    size_t size=fis?256:1024;
+    return !(address&(size-1)) && guest_ptr(e->memory,address,size);
+}
+bool ahci_engine_init(struct ahci_engine *e,struct ahci_receive *p,struct guest_memory *m,
+    struct ata_device *d,unsigned slots){
+    if(!e || e->memory || !p || !m || !m->data || !d)return false;
+    struct ahci_engine next={.memory=m,.device=d};
+    if(!ahci_issue_init(&next.issue,p,slots))return false;
+    *e=next;return true;
+}
+bool ahci_engine_base(struct ahci_engine *e,bool fis,uint64_t address){
+    if(!valid(e) || !base_valid(e,fis,address))return false;
+    if(fis){
+        if(e->receive || e->fis_running)return false;
+        e->issue.receiver->fis_base=address;
+    }else{
+        if(e->start || e->command_running)return false;
+        e->issue.receiver->command_list=address;
+    }
+    return true;
+}
+enum ahci_engine_status ahci_engine_control(struct ahci_engine *e,const struct ahci_engine_host *h,
+    bool start,bool receive){
+    if(!valid(e) || !h)return AHCI_ENGINE_INVALID;
+    struct ahci_receive *p=e->issue.receiver;
+    if(!h->ahci_enabled || (start && !receive))return AHCI_ENGINE_UNSUPPORTED;
+    if(receive!=e->receive && (e->start || e->command_running || p->pio_active || (p->pending && p->running)))
+        return AHCI_ENGINE_UNSUPPORTED;
+    if(receive && !e->receive && !base_valid(e,true,p->fis_base))return AHCI_ENGINE_UNSUPPORTED;
+    if(start && !e->start){
+        if(!e->receive || !e->fis_running || !h->link_active || (p->tfd&0x88) || p->pending ||
+           p->pio_active || p->slot!=32 || p->fatal_taskfile || !e->device->available ||
+           e->device->phase!=ATA_DEVICE_IDLE || !base_valid(e,false,p->command_list) ||
+           !base_valid(e,true,p->fis_base))return AHCI_ENGINE_UNSUPPORTED;
+        uint64_t clb=p->command_list,fb=p->fis_base;
+        if(!p->address64){clb=(uint32_t)clb;fb=(uint32_t)fb;}
+        if(clb<fb+256 && fb<clb+1024)return AHCI_ENGINE_UNSUPPORTED;
+    }
+    if(!start && e->start && !ahci_issue_quiesced_stop(&e->issue))return AHCI_ENGINE_UNSUPPORTED;
+    /* No in-flight DMA remains across API calls in this synchronous subset.
+     * Running reflects an enabled, validated, operational processing path.
+     * Active-work stops are rejected above, never acknowledged as drained. */
+    e->start=e->command_running=start;e->receive=e->fis_running=receive;
+    return AHCI_ENGINE_OK;
+}
+struct ahci_engine_view ahci_engine_view(const struct ahci_engine *e){
+    if(!valid(e))return (struct ahci_engine_view){AHCI_ENGINE_INVALID,0};
+    return (struct ahci_engine_view){AHCI_ENGINE_OK,(e->start?1u:0u)|(e->receive?0x10u:0u)|
+        (e->command_running?0x8000u:0u)|(e->fis_running?0x4000u:0u)|(e->issue.current_slot<<8)};
+}
+enum ahci_receive_result ahci_engine_d2h(struct ahci_engine *e,const uint8_t *fis,size_t size){
+    if(!valid(e))return AHCI_RECEIVE_REJECTED;
+    return ahci_receive_d2h(e->issue.receiver,e->issue.generation,e->start,fis,size);
+}
+enum ahci_receive_result ahci_engine_receive(struct ahci_engine *e,const struct ahci_engine_host *h){
+    if(!valid(e) || !h)return AHCI_RECEIVE_REJECTED;
+    struct ahci_receive *p=e->issue.receiver;
+    if(!p->pending)return AHCI_RECEIVE_IGNORED;
+    if(!e->receive || !e->fis_running || !h->ahci_enabled || !h->bus_master)return AHCI_RECEIVE_DEFERRED;
+    if(p->running && !e->start)return AHCI_RECEIVE_UNSUPPORTED;
+    return ahci_receive_publish(p,e->memory,e->issue.generation,true);
+}
+static struct ahci_issue_gates gates(const struct ahci_engine *e,const struct ahci_engine_host *h){
+    return (struct ahci_issue_gates){h->ahci_enabled,e->start&&e->command_running,
+        e->receive&&e->fis_running,h->link_active,h->bus_master};
+}
+bool ahci_engine_issue(struct ahci_engine *e,const struct ahci_engine_host *h,uint32_t bits){
+    if(!valid(e) || !h)return false;
+    struct ahci_issue_gates g=gates(e,h);return ahci_issue_write(&e->issue,&g,bits);
+}
+struct ahci_issue_result ahci_engine_step(struct ahci_engine *e,const struct ahci_engine_host *h){
+    if(!valid(e) || !h)return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
+    struct ahci_issue_gates g=gates(e,h);return ahci_issue_step(&e->issue,&g,e->device,e->memory);
+}

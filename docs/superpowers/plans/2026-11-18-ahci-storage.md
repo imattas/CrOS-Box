@@ -620,3 +620,14 @@ The stop hook now clears current_slot; focused and full native Windows suite
 passed exit0 (native-suite-ahci-stop-ccs). Original Link source confirms separate
 CR/FR waits. Engine control, FIFO retention and buffer-relocation guards remain
 the next implementation work; no new guest discovery claim.
+
+Added ahci_engine as an internal synchronous owner of command and FIS-receive
+enable/running state, validated buffer bases, pure state views, FIFO ingress and
+explicit publication, and queued READ DMA EXT execution. Receive-disabled FIFO
+contents survive base relocation; BM/AE gates prevent DMA. Active-work stops
+return unsupported unchanged, with no asynchronous-drain or full PxCMD claim.
+Full native Windows suite passed exit0 (native-suite-ahci-engine); review found
+no blocking defects. Review-requested gate/address/PIO rejection tests passed
+separately (ahci-engine-reviewed), with implementation unchanged during suite.
+Next: PCI/MMIO register integration and discovery/reset/IDENTIFY, retaining the
+separate CPU initialization blocker and open L1/L2/L3 gates.
