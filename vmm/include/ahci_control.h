@@ -21,4 +21,13 @@ enum ahci_control_result {
  * generations independently; future callbacks must carry both tokens. */
 enum ahci_control_result ahci_control_transmit(struct ahci_receive *,struct ata_device *,
     const struct ahci_command *,bool link_quiescent);
+/* Deliver a completed SRST diagnostic response to the host receive FIFO. Both
+ * generation tokens must match; runtime engine/slot state is supplied by owner.
+ * ACCEPTED/IGNORED retires the device transmission, independently of later host
+ * DMA publication. Busy/error retains device ownership. No diagnostics are run
+ * here and no guest memory is touched. The caller supplies an independently
+ * justified application-layer interrupt state, not a value derived from nIEN.
+ * The owner serializes device/receiver state and syncs IRQ after publication. */
+enum ahci_receive_result ahci_control_reset_response(struct ahci_receive *,struct ata_device *,
+    uint64_t receiver_generation,uint64_t device_generation,bool running,bool interrupt_asserted);
 #endif

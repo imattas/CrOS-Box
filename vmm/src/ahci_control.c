@@ -1,5 +1,19 @@
 #include "ahci_control.h"
 
+enum ahci_receive_result ahci_control_reset_response(struct ahci_receive *p,struct ata_device *d,
+    uint64_t receiver_generation,uint64_t device_generation,bool running,bool interrupt_asserted){
+    if(!p || !d || p->generation!=receiver_generation)return AHCI_RECEIVE_REJECTED;
+    struct ata_device_reset_frame frame=ata_device_reset_frame(d,device_generation,interrupt_asserted);
+    if(!frame.valid)return AHCI_RECEIVE_REJECTED;
+    /* Preflight retirement locally. No failure may occur after FIFO ownership
+     * has transferred. There is no backend/DMA operation in this transition. */
+    struct ata_device next=*d;
+    if(!ata_device_accept_reset(&next,device_generation))return AHCI_RECEIVE_REJECTED;
+    enum ahci_receive_result result=ahci_receive_d2h(p,receiver_generation,running,frame.bytes,20);
+    if(result==AHCI_RECEIVE_ACCEPTED || result==AHCI_RECEIVE_IGNORED)*d=next;
+    return result;
+}
+
 enum ahci_control_result ahci_control_transmit(struct ahci_receive *p,struct ata_device *d,
     const struct ahci_command *c,bool link_quiescent) {
     if(!p || !d || !c || !c->prepared)return AHCI_CONTROL_REJECTED;

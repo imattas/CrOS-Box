@@ -642,3 +642,16 @@ source-binding, upper-write and unsupported IDENTIFY coverage passed separately
 (ahci-port-reviewed), with implementation unchanged. PCI attachment, global HBA
 registers, PHY/reset and coherent discovery/IDENTIFY remain open; this does not
 cross any original Link guest-integration gate.
+
+Connected completed ATA SRST diagnostics to AHCI D2H receive ownership through
+ahci_control_reset_response. Device transmission retires at ACCEPTED/IGNORED;
+host DMA remains a separate lifecycle operation. Failed diagnostics remain
+unavailable, and rejected delivery retains the pending result. The serializer
+requires explicit application interrupt state independently of nIEN; selecting
+the actual SRST interrupt policy remains unresolved, with no hardcoded default.
+Full final native suite passed exit0 (native-suite-ahci-reset-response-final);
+focused strengthened encoding coverage also passed (ahci-reset-response-focused).
+Review found no blocking defect. No original guest attachment/discovery claim.
+Next integration must classify control requests separately from ready-device
+data commands, retain both generations across SRST, and connect diagnostics/FIS
+progress to the engine scheduler without polling-driven completion.

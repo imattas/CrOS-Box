@@ -53,8 +53,15 @@ enum ata_device_control_result ata_device_control(struct ata_device *,bool comma
  * Stale requests and wrong phases fail without changing state. */
 bool ata_device_run_diagnostics(struct ata_device *,uint64_t generation);
 bool ata_device_peek_reset(const struct ata_device *,struct ata_device_reset_result *);
-/* Call only after successful controller-side status publication. Never call to
- * make a poll succeed. A stale or duplicate acceptance has no effect. */
+struct ata_device_reset_frame { bool valid;uint8_t bytes[20]; };
+/* Non-PACKET SRST response derived from completed diagnostics, not a default
+ * ready value. Reserved/unused fields are zero. The application-layer interrupt
+ * state is explicit and independent of nIEN; this API does not select a policy. */
+struct ata_device_reset_frame ata_device_reset_frame(const struct ata_device *,uint64_t generation,bool interrupt_asserted);
+/* Call only after successful transport acceptance of the reset response (e.g.
+ * ownership transferred to the controller receive FIFO). Guest-memory DMA is
+ * a separate host operation. Never call to make a poll succeed. A stale or
+ * duplicate acceptance has no effect. */
 bool ata_device_accept_reset(struct ata_device *,uint64_t generation);
 /* The caller captures generation when preparing a command. This gate precedes
  * all backend/DMA effects. Errors here are internal, not ATA status/FIS errors.

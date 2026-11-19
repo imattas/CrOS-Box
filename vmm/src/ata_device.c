@@ -37,6 +37,16 @@ bool ata_device_peek_reset(const struct ata_device *d,struct ata_device_reset_re
     if(!d || !out || d->phase!=ATA_DEVICE_STATUS_PENDING)return false;
     *out=d->reset_result;return true;
 }
+struct ata_device_reset_frame ata_device_reset_frame(const struct ata_device *d,uint64_t generation,bool interrupt_asserted){
+    struct ata_device_reset_frame f={0};
+    if(!d || d->phase!=ATA_DEVICE_STATUS_PENDING || d->generation!=generation ||
+       d->reset_result.generation!=generation)return f;
+    const struct ata_device_reset_result *r=&d->reset_result;
+    f.valid=true;f.bytes[0]=0x34;f.bytes[1]=interrupt_asserted?0x40:0;f.bytes[2]=r->status;f.bytes[3]=r->error;
+    f.bytes[4]=(uint8_t)r->lba;f.bytes[5]=(uint8_t)(r->lba>>8);
+    f.bytes[6]=(uint8_t)(r->lba>>16);f.bytes[12]=r->count;
+    return f;
+}
 bool ata_device_accept_reset(struct ata_device *d,uint64_t generation){
     if(!d || d->phase!=ATA_DEVICE_STATUS_PENDING || d->generation!=generation)return false;
     d->available=d->reset_result.passed;d->phase=ATA_DEVICE_IDLE;return true;

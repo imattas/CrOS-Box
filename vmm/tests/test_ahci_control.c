@@ -39,6 +39,34 @@ int main(void){
     assert(ata_device_run_diagnostics(&d,1));
     assert(d.phase==ATA_DEVICE_STATUS_PENDING && !d.available && p.tfd==0x1c0 && p.ci==1);
     assert(!p.pending && !p.interrupt_status); /* no fabricated response */
+    /* Real diagnostics feed the reset FIS. FIFO acceptance retires the device
+     * transmission; guest taskfile/CI completion waits for actual DMA. */
+    p.fis_base=0x800;
+    oldp=p;oldd=d;
+    assert(ahci_control_reset_response(&p,&d,10,1,true,false)==AHCI_RECEIVE_REJECTED);
+    assert(ahci_control_reset_response(&p,&d,11,0,true,false)==AHCI_RECEIVE_REJECTED);
+    assert(!memcmp(&p,&oldp,sizeof p) && !memcmp(&d,&oldd,sizeof d));
+    p.pending=true;oldp=p;
+    assert(ahci_control_reset_response(&p,&d,11,1,true,false)==AHCI_RECEIVE_BUSY);
+    assert(!memcmp(&p,&oldp,sizeof p) && !memcmp(&d,&oldd,sizeof d));p.pending=false;
+    p.pio_active=true;oldp=p;
+    assert(ahci_control_reset_response(&p,&d,11,1,true,false)==AHCI_RECEIVE_BUSY);
+    assert(!memcmp(&p,&oldp,sizeof p) && !memcmp(&d,&oldd,sizeof d));p.pio_active=false;
+    p.fatal_taskfile=true;oldp=p;
+    assert(ahci_control_reset_response(&p,&d,11,1,true,false)==AHCI_RECEIVE_UNSUPPORTED);
+    assert(!memcmp(&p,&oldp,sizeof p) && !memcmp(&d,&oldd,sizeof d));p.fatal_taskfile=false;
+    assert(ahci_control_reset_response(&p,&d,11,1,true,false)==AHCI_RECEIVE_ACCEPTED);
+    const uint8_t good_reset[20]={0x34,0,0x40,1,1,0,0,0,0,0,0,0,1};
+    assert(!memcmp(p.fis,good_reset,20) && p.pending && p.ci==1 && p.tfd==0x1c0);
+    assert(d.phase==ATA_DEVICE_IDLE && d.available && !p.interrupt_status);
+    assert(m.data[0x840]==0);
+    oldp=p;oldd=d;
+    assert(ahci_control_reset_response(&p,&d,11,1,true,false)==AHCI_RECEIVE_REJECTED);
+    assert(!memcmp(&p,&oldp,sizeof p) && !memcmp(&d,&oldd,sizeof d));
+    assert(ahci_receive_publish(&p,&m,11,true)==AHCI_RECEIVE_PUBLISHED);
+    assert(!memcmp(m.data+0x840,good_reset,20) && p.tfd==0x140 && p.ci==0 && p.slot==32);
+    assert(p.signature==0x101 && !p.interrupt_status);
+    p.slot=0;p.ci=1; /* Next independently tested control request below. */
     assert(disk_backend_read(&disk,0,bytes,1024));for(unsigned i=0;i<1024;i++)assert(bytes[i]==0x37);
     ahci_command_release(&c);
 
@@ -87,6 +115,50 @@ int main(void){
     assert(ahci_control_transmit(&p,&d,&c,true)==AHCI_CONTROL_ACCEPTED);
     assert(p.ci==0x80 && p.slot==32 && !(p.tfd&0x80) && !p.update_signature);
     assert(d.phase==ATA_DEVICE_DIAGNOSTICS && !d.available);
-    ahci_command_release(&c);free(m.data);fclose(f);
+    ahci_command_release(&c);
+    /* Failed real backend diagnostics produce bad reset status, never a ready
+     * disk. A stopped receive FIFO can outlive deferred/faulted host DMA. */
+    struct disk_backend bad_disk={-1,512,true};struct ata_device bad;
+    assert(ata_device_init(&bad,&bad_disk));
+    assert(ata_device_control(&bad,false,6)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_control(&bad,false,2)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(&bad,bad.generation));
+    assert(!bad.reset_result.passed);
+    struct ata_device_reset_frame no_irq=ata_device_reset_frame(&bad,bad.generation,false);
+    struct ata_device_reset_frame with_irq=ata_device_reset_frame(&bad,bad.generation,true);
+    assert(bad.control==2 && no_irq.valid && with_irq.valid);
+    assert(no_irq.bytes[1]==0 && with_irq.bytes[1]==0x40);
+    assert(bad.phase==ATA_DEVICE_STATUS_PENDING); /* Encoding does not retire. */
+    struct ahci_receive stopped={.generation=20,.slot=32,.tfd=0x80,.fis_base=0x800};
+    assert(ahci_control_reset_response(&stopped,&bad,20,bad.generation,false,true)==AHCI_RECEIVE_ACCEPTED);
+    const uint8_t bad_reset[20]={0x34,0x40,0,0,1,0,0,0,0,0,0,0,1};
+    assert(!memcmp(stopped.fis,bad_reset,20) && stopped.signature==0x101 && stopped.tfd==0x80);
+    assert(bad.phase==ATA_DEVICE_IDLE && !bad.available);
+    oldp=stopped;oldd=bad;
+    assert(ahci_receive_publish(&stopped,&m,20,false)==AHCI_RECEIVE_DEFERRED);
+    assert(ahci_receive_publish(&stopped,NULL,20,true)==AHCI_RECEIVE_DMA_FAULT);
+    assert(!memcmp(&stopped,&oldp,sizeof stopped) && !memcmp(&bad,&oldd,sizeof bad));
+    assert(ahci_receive_publish(&stopped,&m,20,true)==AHCI_RECEIVE_PUBLISHED);
+    assert(!memcmp(m.data+0x840,bad_reset,20) && stopped.tfd==0 && !stopped.interrupt_status);
+    /* R_OK without taskfile ownership still retires a transmitted FIS. */
+    assert(ata_device_control(&bad,false,4)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_control(&bad,false,0)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(&bad,bad.generation));
+    oldp=stopped;
+    assert(ahci_control_reset_response(&stopped,&bad,20,bad.generation,false,true)==AHCI_RECEIVE_IGNORED);
+    assert(!memcmp(&stopped,&oldp,sizeof stopped) && bad.phase==ATA_DEVICE_IDLE && !bad.available);
+    /* A newer receiver epoch cancels an accepted FIFO; old callbacks cannot
+     * write it into guest RAM. The reset owner must still reset device/engine
+     * domains separately; invalidating a receive token alone is not COMRESET. */
+    assert(ata_device_control(&bad,false,4)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_control(&bad,false,0)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(&bad,bad.generation));
+    stopped.tfd=0x80;
+    assert(ahci_control_reset_response(&stopped,&bad,20,bad.generation,false,false)==AHCI_RECEIVE_ACCEPTED);
+    assert(ahci_receive_invalidate(&stopped,21));
+    uint8_t previous_fis[20];memcpy(previous_fis,m.data+0x840,20);
+    assert(ahci_receive_publish(&stopped,&m,20,true)==AHCI_RECEIVE_REJECTED);
+    assert(!memcmp(previous_fis,m.data+0x840,20) && !stopped.pending);
+    free(m.data);fclose(f);
     puts("AHCI control FIS and ATA reset integration tests passed");return 0;
 }

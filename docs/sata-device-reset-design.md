@@ -2,8 +2,9 @@
 
 The device-layer SRST lifecycle is implemented in `vmm/src/ata_device.c`.
 A separate internal D2H receiver now implements FIFO ownership and publication.
-Device-to-controller reset wiring, attachment and guest reset acceptance remain
-unimplemented.
+An internal reset-response helper now transfers completed diagnostic results to
+that receiver. Engine/scheduler attachment and original guest reset acceptance
+remain unimplemented.
 Source provenance is in `ata-reset-source-inventory.json`. The full SATA 3.0
 Gold PDF is now available locally, removing the previous document-access gap for
 software reset. Physical Link controller identity remains unresolved.
@@ -38,9 +39,8 @@ to reproduce a manufacturer's internal physical-drive self-test. A failure must
 remain failure when constructing the pending result. This is separate from ATA
 command I/O errors and HBA DMA faults.
 
-Pending status must remain available until the controller accepts it. The current
-device API conservatively requires publication before acknowledgement; a complete
-controller must distinguish transport acceptance from later DMA publication (see
+Pending status must remain available until the controller accepts it. The device
+API now distinguishes transport acceptance from later DMA publication (see
 the integration correction below). Polling or reading a property must not consume
 the result. A reset generation must invalidate old
 pending work and acknowledgements, including after a new reset has reached the
@@ -87,8 +87,8 @@ transport's responsibility. Other control bits fail explicitly.
 
 Diagnostic execution, status inspection and status acceptance are separate APIs.
 Diagnostic failure is a completed diagnostic operation with a failed result.
-Reads of that result do not consume it. The controller must publish status before
-calling the acceptance API; no current controller does so. Generation checks gate
+Reads of that result do not consume it. The controller must accept transport
+ownership before calling the acceptance API. Generation checks gate
 diagnostics, acceptance and all device-layer disk operations. Exhausting the
 generation counter rejects another assertion instead of wrapping.
 
@@ -123,9 +123,9 @@ still needs the applicable application-layer interrupt rule.
 
 Do not connect `ata_device_accept_reset` directly to a guest-memory write helper.
 First implement controller-owned receive state with explicit ownership transfer.
-The present API comment describes a stricter temporary contract; changing that
-contract requires code, tests and review together. No caller or behavior changed
-in this research pass.
+The original API comment described a stricter temporary contract; the response
+integration below replaces it with transport acceptance. The earlier research
+pass did not itself change callers or behavior.
 
 The controller should retain an immutable accepted response, its reset generation
 and its publication phase. This is a proposed software representation, not a
@@ -219,6 +219,44 @@ The later ATA8-AST revision 7 draft remains unavailable without a T13 account;
 a Windows-native fetch of the corrected official URL also returned Access Denied.
 No account was created and no outreach was performed.
 
-Consequently, the reset response producer remains unimplemented. This limitation
-does not prevent implementing the independently documented host-to-device
-sequence, but it prevents claiming end-to-end SRST or guest discovery.
+Consequently, the reset response's interrupt policy remains unimplemented. The
+conditional response serializer below requires an explicit application-layer
+input; it does not resolve this research gap or establish end-to-end SRST or
+guest discovery.
+
+## Diagnostic response integration (2026-11-19)
+
+`ata_device_reset_frame` serializes the current generation's completed diagnostic
+result. `ahci_control_reset_response` transfers that response to the D2H receiver
+and retires the device transmission only when the receiver returns ACCEPTED or
+IGNORED. Receiver rejection/backpressure leaves the device result pending.
+Guest RAM is untouched by this delivery; the receive owner later performs DMA.
+The device may be idle while a host-owned response is still pending publication.
+This corrects the earlier temporary requirement to wait for host DMA.
+
+The application-layer interrupt state is an explicit required input. It is not
+inferred from nIEN or hardcoded to zero based on the absence of an I=1 statement
+in DSR2/DSR3. The applicable reset interrupt policy remains unresolved before
+attachment. Tests supply both bit values as transport fixtures, not physical
+Link observations or an established device interrupt policy.
+
+The integration test uses actual SRST assertion/deassertion, backend diagnostics,
+response delivery and D2H DMA publication. It checks both generation tokens,
+duplicate and busy delivery, successful running completion, failed diagnostics,
+stopped FIFO retention across disabled reception and DMA faults, and transport
+acknowledgment without taskfile ownership. Failed diagnostics never set device
+availability. The initial link failed for the absent response function.
+
+Remaining work includes scheduler/engine integration, reset cancellation during
+pending reception, PHY/COMRESET, complete HBA/PCI attachment and IDENTIFY.
+This helper does not establish original Link driver discovery or root mounting.
+
+Validation: final full native Windows suite passed exit 0, recorded in
+`logs/native-suite-ahci-reset-response-final.log` and `.exit`. The earlier full
+run also passed but predates the explicit interrupt-state input. Read-only
+review found no blocking defect in the final implementation. An additional
+same-nIEN/both-I-values encoding assertion passed in the separate focused run
+(`logs/ahci-reset-response-focused.log` and `.exit`) after the final suite's
+C-test phase; implementation remained unchanged. Tests also cover PIO
+backpressure, rejection without mutation and stale publication after receiver
+invalidation. This is component integration evidence only.
