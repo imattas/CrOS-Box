@@ -82,3 +82,40 @@ contract and how writes will be observed or handled. Keep unavailable
 transitions explicit. Do not substitute a hard-coded physical revision for an
 implemented state machine, or describe a diagnostic CPU identity as a complete
 Link platform.
+
+## Single-step observation experiment (2026-11-19)
+
+`vmm/tools/whp_msr_step_probe.c` tests a different mechanism from the rejected
+MSR action lists: TF with intercepted debug exceptions. Microsoft's
+[exception-exit contract](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/virtualprocessorexception)
+documents the exception context and required ExceptionExit enable. The probe
+enables vectors 1, 6 and 13, then executes a synthetic 32-bit protected-mode
+instruction stream in a fresh partition. It does not service an MSR or run an
+original kernel.
+
+With TF set, three actual MOV instructions produce vector-1 exits at offsets
+5, 10 and 15. At offset 15 the next instruction is WRMSR and the observed
+registers contain ECX=8Bh, EDX=12345678h and EAX=0. This case stops there,
+before the write. The high word is a synthetic operand, not a microcode revision.
+
+A second fresh partition inserts POPFD before WRMSR, with stack flags=2.
+POPFD produces one final vector-1 exit at offset 16 with TF cleared. Resuming
+unchanged reaches HLT at offset 19 after the native-handled WRMSR, without
+another debug exit. The tool checks these exact boundaries, exit reasons and
+operand values; an unexpected result fails classification.
+
+This establishes a usable diagnostic boundary for the tested straight-line
+stream, not transparent interception of arbitrary guest MSRs. The guest can
+change TF; forcibly restoring it would require preserving guest-visible flag
+semantics, debug exceptions and instruction-specific suppression behavior.
+No such machinery has been implemented or validated. Neither case establishes
+Intel signature-register semantics or advances Link's storage discovery gates.
+
+Reproduce with `clang -std=c17 -O2 -Wall -Wextra -Werror
+vmm/tools/whp_msr_step_probe.c -lwinhvplatform -o
+vmm/build/whp-msr-step-probe.exe`, then run the executable with an external
+ten-second timeout. The two cases compiled cleanly and classified successfully
+(exit 0); output is `logs/whp-msr-step.log`, exit status
+`logs/whp-msr-step.exit`. Production device/backend code is unchanged. The
+existing full-suite result remains `native-suite-ahci-pci` at `730c03d`; this
+standalone probe was run separately and is not part of that suite.
