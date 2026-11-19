@@ -6,6 +6,7 @@ not resolved MMIO addresses (reg_block and I/O mode are runtime state).
 Unsupported opcodes reject the analysis instead of guessing their length.
 """
 import hashlib
+import argparse
 import json
 import struct
 from inspect_atom_rom import ROOT, ROMS, COMMAND_NAMES, parse_atom
@@ -56,10 +57,27 @@ def decode(data):
             elif name != 'clear':
                 node['source'] = operand(attr & 7, (attr >> 3) & 7)
                 node['source']['alignment'] = (attr >> 3) & 7
+        elif 123 <= op <= 126:
+            attr = take(1)
+            node.update(operation='mul32' if op < 125 else 'div32', attributes=attr,
+                        destination=operand(1 if op & 1 else 2))
+            node['source'] = operand(attr & 7, (attr >> 3) & 7)
+            node['source']['alignment'] = (attr >> 3) & 7
         elif op in (55, 56, 57, 58):
             node.update(operation={55: 'setport_ati', 56: 'setport_pci',
                                    57: 'setport_sysio', 58: 'setregblock'}[op],
                         value=take(2 if op in (55, 58) else 1))
+        elif op == 66:
+            attr = take(1)
+            node.update(operation='switch', attributes=attr,
+                        source=operand(attr & 7, (attr >> 3) & 7), cases=[])
+            node['source']['alignment'] = (attr >> 3) & 7
+            while data[pos:pos+2] != b'\x5a\x5a':
+                if take(1) != 0x63:
+                    raise ValueError(f'Invalid switch case at {start:#x}')
+                value = operand(5, (attr >> 3) & 7)['value']
+                node['cases'].append({'value': value, 'target': take(2)})
+            take(2)
         elif 67 <= op <= 73:
             node.update(operation='jump', condition=op-67, target=take(2))
         elif op == 82:
@@ -79,20 +97,25 @@ def decode(data):
         successors = [] if op == 91 else [pos]
         if 67 <= op <= 73:
             successors = [node['target']] if op == 67 else [pos, node['target']]
+        elif op == 66:
+            successors.extend(case['target'] for case in node['cases'])
         node.update(bytes=pos-start, successors=successors)
         nodes[start] = node
         pending.extend(successors)
     return [nodes[offset] for offset in sorted(nodes)]
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--command', choices=('setdceclock', 'setpixelclock'), default='setdceclock')
+    root_command = parser.parse_args().command
     result = {'interpretation': 'Static potential control flow; no hardware execution or resolved MMIO addresses',
-              'root_command': 'setdceclock', 'roms': {}}
+              'root_command': root_command, 'roms': {}}
     for name, expected in ROMS.items():
         rom = (ROOT/'images'/name).read_bytes()
         if hashlib.sha256(rom).hexdigest() != expected:
             raise ValueError(f'Unpinned ROM: {name}')
         inventory = parse_atom(rom)
-        pending, commands = ['setdceclock'], {}
+        pending, commands = [root_command], {}
         while pending:
             command = pending.pop()
             if command in commands:
@@ -109,7 +132,8 @@ def main():
             commands[command] = {'table': table, 'instructions': nodes, 'calls': names}
             pending.extend(names)
         result['roms'][name] = {'rom_sha256': expected, 'commands': commands}
-    output = ROOT/'logs/stock-atom-clock-control-flow.json'
+    output = ROOT/'logs'/('stock-atom-pixel-clock-control-flow.json' if root_command == 'setpixelclock'
+                         else 'stock-atom-clock-control-flow.json')
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(result, indent=2)+'\n')
     print(output)

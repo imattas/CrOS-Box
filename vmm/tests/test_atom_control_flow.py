@@ -36,6 +36,24 @@ class AtomControlFlow(unittest.TestCase):
         self.assertEqual(result[0]['source']['value'], 0x101)
         self.assertEqual(result[1]['successors'], [17, 6])
 
+    def test_wide_arithmetic_operands(self):
+        for op, name, kind in ((123, 'mul32', 'PS'), (124, 'mul32', 'WS'),
+                               (125, 'div32', 'PS'), (126, 'div32', 'WS')):
+            with self.subTest(op=op):
+                nodes = decode(command([op, 5, 0, 100, 0, 0, 0, 91]))
+                self.assertEqual(nodes[0]['operation'], name)
+                self.assertEqual(nodes[0]['destination'], {'kind': kind, 'index': 0})
+                self.assertEqual(nodes[0]['source']['value'], 100)
+                with self.assertRaises(ValueError): decode(command([op, 5, 0, 100]))
+
+    def test_switch_targets_and_malformed_cases(self):
+        nodes = decode(command([66, 0x21, 0, 0x63, 1, 16, 0, 0x5a, 0x5a, 91, 91]))
+        self.assertEqual(nodes[0]['cases'], [{'value': 1, 'target': 16}])
+        self.assertEqual(nodes[0]['successors'], [15, 16])
+        for code in ([66, 0x21, 0, 0x62], [66, 0x21, 0, 0x63, 1],
+                     [66, 0x21, 0, 0x63, 1, 10, 0, 0x5a, 0x5a, 91]):
+            with self.subTest(code=code), self.assertRaises(ValueError): decode(command(code))
+
     def test_original_clock_and_helper(self):
         decoded = []
         for name, digest in ROMS.items():
@@ -53,5 +71,29 @@ class AtomControlFlow(unittest.TestCase):
             self.assertEqual(sum(n['operation'] == 'return' for n in commands[0]), 4)
             decoded.append(commands)
         self.assertEqual(decoded[0], decoded[1])
+
+    def test_original_pixel_clock_dependencies(self):
+        decoded = []
+        for name, digest in ROMS.items():
+            rom = (ROOT/'images'/name).read_bytes()
+            self.assertEqual(hashlib.sha256(rom).hexdigest(), digest)
+            tables = parse_atom(rom)['commands']
+            commands = {}
+            for key, count, calls in (('setpixelclock', 304, {35, 46}),
+                    ('enablecrtc', 17, {20}), ('cmd_function20', 20, set())):
+                t = tables[key]
+                nodes = decode(rom[t['offset']:t['offset']+t['bytes']])
+                self.assertEqual(len(nodes), count)
+                self.assertEqual({n['table_index'] for n in nodes
+                                  if n['operation'] == 'calltable'}, calls)
+                commands[key] = nodes
+            self.assertEqual(sum(n['operation'] == 'switch'
+                                 for n in commands['cmd_function20']), 1)
+            decoded.append(commands)
+        for key in ('setpixelclock', 'enablecrtc'):
+            self.assertEqual(decoded[0][key], decoded[1][key])
+        offsets = [next(n for n in r['cmd_function20'] if n['offset'] == 50)
+                   ['source']['value'] for r in decoded]
+        self.assertEqual(offsets, [32, 30])
 
 if __name__ == '__main__': unittest.main()

@@ -1310,3 +1310,67 @@ Source SHA-256: `rv1_clk_mgr_vbios_smu.c`
 `d252df5a503e3546b52ef735291f332f2e64ff01ed990ad394984953a19c9b5a`;
 `mp_9_0_offset.h`
 `87f000c8a08716f84943a2a9f973076d29003656b2d876e32a9a9aec0fb240f6`.
+
+## DCN1 pixel-clock path and ROM-dependent helper
+
+The pinned
+[dcn10_resource.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/dcn10/dcn10_resource.c)
+uses `dce112_clk_src_construct`. Its function table in
+[dce_clock_source.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/dce/dce_clock_source.c)
+selects `dce112_program_pix_clk`, which calls the original BIOS `set_pixel_clock`
+interface. The later DCN3 direct-programming branch in the same file must not be
+substituted for this DCN1 path. A reference-frequency variable alone does not
+provide a functioning pixel clock or scanout.
+
+`python vmm/tools/inspect_atom_control_flow.py --command setpixelclock` now
+records this command's potential call graph separately in
+`logs/stock-atom-pixel-clock-control-flow.json`. The decoder adds the original
+MUL32/DIV32 operand encodings and SWITCH case lists, including default fallthrough.
+It still does not evaluate arithmetic, choose a branch, resolve dynamic register
+bases or execute hardware accesses. Malformed cases and branch targets reject.
+
+| Command | Decoded instruction locations | Potential callees |
+| --- | --- | --- |
+| setpixelclock | 304 | enablecrtc, setdceclock |
+| enablecrtc | 17 | cmd_function20 |
+| cmd_function20 | 20 | none |
+| setdceclock | 116 | cmd_function19 |
+| cmd_function19 | 15 | none |
+
+Both ROMs have these counts and call edges, but their helper bytes differ.
+In `cmd_function20`, the switch case `0xa0` reaches command offset `0x32`,
+where an ADD to workspace `0x42` (the interpreter's data pointer) uses immediate
+32 in the 15d8/c1 ROM and 30 in the 15dd/c4 ROM. Later instructions use the
+selected data to set workspace `0x48`, the register-block base. This is a
+concrete dependency difference; the static analysis does not establish which
+runtime input takes this case or which ROM the Gumboz SKU requires.
+
+Helper hashes are
+`b959d4509b5212a478815204a01c41faac0c0c9b76938d1657f4be74f341f97d`
+(15d8/c1) and
+`8e10580c7e5cc8fbb9811cae425a1983f0a6e92d93879b82f0f2db2d96e9dc79`
+(15dd/c4). Regression tests preserve the shared parent graphs and this differing
+immediate rather than assuming that all called code is interchangeable.
+
+The matching
+[dce_clock_source.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/dce/dce_clock_source.h)
+lists four DCN1 DTO instances. Combining the pinned
+[dcn_1_0_offset.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_1_0_offset.h)
+segment-one indexes with the existing Vega10 segment base `0xc0` dwords gives
+instance-zero byte offsets `0x500` (pixel-rate control), `0x504` (phase), and
+`0x508` (modulo), with instance stride `0x10`. These establish register locations,
+not reset contents, control-bit behavior or a verified timing model. Dynamic
+ATOM register bases still need to be accounted for when interpreting accesses.
+
+Pinned source SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| dcn10_resource.c | `c25a6690eb1ca93eefc7072e331da5ff89df73a0188dd8e549ae27583968e42e` |
+| dce_clock_source.c | `bbb4615fe1ce4d6499abe43f46df85894843a719a567f821b37f28c7d924453e` |
+| dce_clock_source.h | `cd1ff3e21a6740e1df348e671e8e62fdb86a20894f3dc4482c148db7a1c3e180` |
+| dcn_1_0_offset.h | `7c650d2868b406d3a30eb71fd8c544ff68dcc64dcf6304e033f0c59de7c1d090` |
+
+This step changes host inspection tooling only. The clock backend, WHP graphics
+initialization and desktop remain unimplemented; firmware remains explicitly
+blocked at the original ASF access.
