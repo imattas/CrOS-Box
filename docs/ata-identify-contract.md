@@ -14,8 +14,8 @@ verify and FUA operations. Word 80 makes a version-compliance claim; word 76 can
 make a SATA-compliance claim. Those fields cannot be selected simply to steer
 Linux into a convenient code path.
 
-Current implementation has DMA EXT reads/writes, READ VERIFY and flush in the ATA
-executor. It lacks an IDENTIFY data producer, guest command dispatch and
+Current implementation has DMA EXT reads/writes, READ SECTORS EXT input,
+READ VERIFY and flush paths. It lacks an IDENTIFY data producer and
 the complete command set for a selected compliance profile. No capability bits
 or physical SSD model/serial strings have been invented to hide these gaps.
 
@@ -269,3 +269,42 @@ A write/flush failure may occur after partial persistent changes; there is no
 rollback promise or physical power-loss guarantee. General ATA error mapping,
 IDENTIFY, additional advertised command-set requirements and original Link
 storage discovery remain unfinished. Only disposable test files were written.
+
+## READ SECTORS EXT PIO integration (2026-11-19)
+
+The controller now dispatches 24h through PIO input, preserving the distinction
+from READ DMA EXT. A separate device payload API enforces readiness, reset
+sequence token, 48-bit range and decoded count before reading host-owned
+storage. The controller validates all command/PRDT/completion ranges, allocates
+the complete payload (at most 32 MiB), and reads it before publishing any PIO
+setup or data. A backend short read leaves guest memory and receiver unchanged.
+
+Each logical sector is a 512-byte DRQ block. The setup uses DRQ=1/BSY=0 and
+I=1; intermediate E_Status has BSY=1, and the final E_Status has BSY/DRQ=0,
+following SATA 3.0 section 11.7 and ACS-3 READ SECTORS EXT. DRDY remains set.
+The existing PIO receiver advances through the PRDT, publishes PSFIS at +20h,
+updates PRDBC, retires CI on final E_Status, and raises PSS/completed-descriptor
+causes. It does not invent a final D2H register FIS at +40h. The serialized
+scheduler synchronizes the final interrupt state before returning to the guest.
+
+The PCI integration test reads two distinct sectors, checks final PSFIS,
+1,024-byte completion and PSS/IOC, and proves an initially missing second
+sector produces no guest publication. Device tests cover stale/unready access,
+range overflow and wrong buffer size. The integration assertion failed before
+24h dispatch and passed afterward. Full-suite artifacts:
+`logs/native-suite-ahci-pio-read-final.log` and `.exit`.
+
+Review found that rescanning the complete PRDT for every sector would make a
+valid maximum-size request take billions of descriptor iterations. A
+command-scoped PIO stream now validates the immutable descriptor snapshot once
+and advances a cursor for copying and IOC boundaries. The regression transfers
+32 MiB in 65,536 blocks through 65,535 descriptors, including one descriptor
+spanning two blocks. It also checks malformed late descriptors, stale epochs
+and incorrect block lengths. The initial `native-suite-ahci-pio-read` run
+predates this correction; only the final run covers the cursor implementation.
+
+This is a synchronous prefetch implementation, not asynchronous media timing,
+link CRC/retry, ATA read-error FIS mapping, or PIO output. It provides a tested
+PIO command path for subsequent IDENTIFY work; no identification payload or
+new compliance capability is advertised, and original Link disk discovery is
+still unachieved.

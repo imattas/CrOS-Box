@@ -22,4 +22,8 @@ enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device 
  * already have happened. No rollback or hardware power-loss guarantee. */
 enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* READ SECTORS EXT: prefetch complete device payload before publishing PIO
+ * setup/data blocks. Same serialized gates and preflight as DMA, W=0. */
+enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 #endif

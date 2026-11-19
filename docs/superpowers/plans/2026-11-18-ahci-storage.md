@@ -763,3 +763,15 @@ and passed afterward. Independent review found no actionable defects. Full
 Windows suite passed exit 0 (native-suite-ahci-write-flush). Partial backend
 write/flush failures may alter media; no rollback or physical durability claim.
 IDENTIFY and original Link driver discovery remain incomplete.
+
+READ SECTORS EXT 24h now uses a separate device payload operation and the PIO
+setup/data path through PCI/HBA. Complete prefetch precedes guest publication;
+each sector uses the specified intermediate/final E_Status. Tests verify two
+sectors, short-backend atomicity, PSFIS/PRDBC/PSS/IOC and absence of extra D2H.
+Review caught quadratic PRDT scanning; a validated command-scoped cursor now
+advances linearly. A 32 MiB / 65,535-descriptor test covers the former worst case,
+a descriptor spanning blocks, malformed late entries and stale/wrong-size calls.
+The reviewer confirmed the fix with no further findings. Initial suite passed
+but predates the cursor; final full native Windows suite passed exit 0 in
+native-suite-ahci-pio-read-final. No IDENTIFY response or original Link storage
+discovery is demonstrated. PIO output and general read-error FIS remain open.

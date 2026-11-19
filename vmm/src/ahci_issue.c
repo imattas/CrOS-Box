@@ -64,6 +64,7 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
         command.command==0xe7 || command.command==0xea)?
         ahci_nondata(&next,d,m,&command,q->generation,d->generation):
         command.command==0x35?ahci_dma_write(&next,d,m,q->generation,d->generation):
+        command.command==0x24?ahci_pio_read(&next,d,m,q->generation,d->generation):
         ahci_dma_read(&next,d,m,q->generation,d->generation);
     ahci_command_release(&command);
     if(dispatch==AHCI_DMA_READ_DEVICE_ERROR){

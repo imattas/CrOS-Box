@@ -68,6 +68,12 @@ bool ata_device_accept_reset(struct ata_device *,uint64_t generation);
  * Input semantic validation remains the transport dispatcher's responsibility. */
 struct ata_disk_result ata_device_execute(struct ata_device *,uint64_t generation,
     const struct ata_disk_request *,const struct ahci_prdt *);
+/* READ SECTORS EXT device payload, before any PIO transport/DMA publication.
+ * Caller supplies host-owned storage disjoint from guest RAM for the complete
+ * decoded count (zero means 65536). Failure may partially fill that host buffer;
+ * never publish it unless the result is OK. No reset or readiness fabrication. */
+struct ata_disk_result ata_device_pio_read(struct ata_device *,uint64_t generation,
+    uint64_t lba,uint16_t count,void *buffer,size_t bytes);
 /* Decoded SET FEATURES subset: 03h transfer selection, 66h/CCh SRST policy.
  * Owner validates FIS fields and no-data protocol before dispatch. OK means the
  * setting changed; it does not generate a completion FIS or make a device ready.

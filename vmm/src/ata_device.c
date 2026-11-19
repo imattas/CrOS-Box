@@ -58,6 +58,19 @@ struct ata_disk_result ata_device_execute(struct ata_device *d,uint64_t generati
         return (struct ata_disk_result){ATA_DISK_NOT_READY,0};
     return ata_disk_execute(&d->disk,r,plan);
 }
+struct ata_disk_result ata_device_pio_read(struct ata_device *d,uint64_t generation,
+    uint64_t lba,uint16_t count,void *buffer,size_t bytes){
+    if(!d || !buffer)return (struct ata_disk_result){ATA_DISK_INVALID,0};
+    if(d->phase!=ATA_DEVICE_IDLE || !d->available || d->generation!=generation)
+        return (struct ata_disk_result){ATA_DISK_NOT_READY,0};
+    uint32_t sectors=count?count:65536;uint64_t limit=UINT64_C(1)<<48,capacity=d->disk.size/512;
+    if(bytes!=(size_t)sectors*512)return (struct ata_disk_result){ATA_DISK_INVALID,0};
+    if(lba>=limit || sectors>limit-lba || lba>capacity || sectors>capacity-lba)
+        return (struct ata_disk_result){ATA_DISK_RANGE,0};
+    if(!disk_backend_read(&d->disk,lba*512,buffer,bytes))return (struct ata_disk_result){ATA_DISK_IO,0};
+    return (struct ata_disk_result){ATA_DISK_OK,(uint32_t)bytes};
+}
+
 enum ata_disk_status ata_device_set_features(struct ata_device *d,uint64_t generation,
     uint8_t feature,uint8_t count) {
     if(!d)return ATA_DISK_INVALID;

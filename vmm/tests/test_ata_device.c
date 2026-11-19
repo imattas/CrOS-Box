@@ -25,6 +25,8 @@ int main(void){
     assert(fwrite(bytes,1,sizeof(bytes),f)==sizeof(bytes));assert(fflush(f)==0);
     struct disk_backend disk={fileno(f),1024,true};struct ata_device d;
     assert(ata_device_init(&d,&disk));
+    uint8_t pio_payload[1024];memset(pio_payload,0x9b,sizeof pio_payload);
+    assert(ata_device_pio_read(&d,0,0,2,pio_payload,sizeof pio_payload).status==ATA_DISK_NOT_READY);
     struct guest_memory m={calloc(1,65536),65536};assert(m.data);
     p32(m.data+0x2080,0x3000);p32(m.data+0x208c,511);memset(m.data+0x3000,0x77,512);
     struct ahci_prdt dma={0};assert(ahci_prdt_build(&dma,&m,0x2000,1,true));
@@ -52,6 +54,15 @@ int main(void){
     assert(ata_device_execute(&d,1,&write,&dma).status==ATA_DISK_NOT_READY);
     struct ata_disk_result r=ata_device_execute(&d,2,&write,&dma);
     assert(r.status==ATA_DISK_OK && r.bytes_completed==512);
+    assert(ata_device_pio_read(&d,1,0,2,pio_payload,sizeof pio_payload).status==ATA_DISK_NOT_READY);
+    assert(ata_device_pio_read(&d,2,1,2,pio_payload,sizeof pio_payload).status==ATA_DISK_RANGE);
+    assert(ata_device_pio_read(&d,2,UINT64_C(1)<<48,1,pio_payload,512).status==ATA_DISK_RANGE);
+    assert(ata_device_pio_read(&d,2,0,0,pio_payload,sizeof pio_payload).status==ATA_DISK_INVALID);
+    assert(ata_device_pio_read(&d,2,0,1,pio_payload,511).status==ATA_DISK_INVALID);
+    for(unsigned i=0;i<sizeof pio_payload;i++)assert(pio_payload[i]==0x9b);
+    struct ata_disk_result pio_read=ata_device_pio_read(&d,2,0,2,pio_payload,sizeof pio_payload);
+    assert(pio_read.status==ATA_DISK_OK && pio_read.bytes_completed==1024);
+    for(unsigned i=0;i<512;i++)assert(pio_payload[i]==0x31 && pio_payload[512+i]==0x77);
     assert(fis(&d,&m,false,8)==ATA_DEVICE_CONTROL_ACCEPTED && d.generation==2);
     assert(fis(&d,&m,true,4)==ATA_DEVICE_NOT_CONTROL && d.phase==ATA_DEVICE_IDLE);
     reset_to_pending(&d,&m);uint64_t stale=d.generation;

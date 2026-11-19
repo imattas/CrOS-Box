@@ -221,5 +221,22 @@ int main(void){
         memcpy(&prdbc,m.data+0x404,4);assert(!prdbc && !rx[0].ci && rx[0].interrupt_status==1);
         assert(!memcmp(m.data+0x840,set_completion,20));
     }
-    free(m.data);fclose(f);puts("AHCI PCI bridge: BAR relocation, decode, DMA and atomic BME stop passed");return 0;
+    /* Two-block PIO read: prefetch failure cannot publish setup or payload. */
+    MM(0x110,1);MM(8,1);m.data[0x3002]=0x24;m.data[0x3007]=0x40;m.data[0x300c]=2;
+    put32(m.data+0x400,5|(1u<<16));put32(m.data+0x308c,0x800003ff);
+    d[0].disk.size=1024;memset(m.data+0x4000,0x9a,1024);MM(0x138,1);
+    memcpy(snapshot,m.data,sizeof snapshot);struct ahci_receive pio_before=rx[0];
+    struct ahci_issue_result pio_result=ahci_pci_step(&pci,3,0);
+    assert(pio_result.status==AHCI_ISSUE_STOP && pio_result.dispatch==AHCI_DMA_READ_BACKEND_ERROR);
+    assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&rx[0],&pio_before,sizeof pio_before));
+    uint8_t second_sector[512];memset(second_sector,0x71,512);
+    assert(disk_backend_write(&d[0].disk,512,second_sector,512) && disk_backend_flush(&d[0].disk));
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    for(unsigned i=0;i<512;i++)assert(m.data[0x4000+i]==0x5e && m.data[0x4200+i]==0x71);
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==1024 && !rx[0].ci && rx[0].tfd==0x40);
+    assert(rx[0].interrupt_status==0x22 && !rx[0].pio_active);
+    const uint8_t pio_setup[20]={0x5f,0x60,0x48,0,0,0,0,0x40,0,0,0,0,0,0,0,0x40,0,2};
+    assert(!memcmp(m.data+0x820,pio_setup,20));
+    assert(!memcmp(m.data+0x840,snapshot+0x840,20)); /* No invented final D2H FIS. */
+    free(m.data);fclose(f);puts("AHCI PCI bridge: BAR, DMA/PIO, non-data, error recovery and BME stop passed");return 0;
 }

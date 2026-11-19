@@ -4,6 +4,35 @@
 #include <stdlib.h>
 #include <string.h>
 static void put32(uint8_t *p,uint32_t n){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(n>>(i*8));}
+static void large_stream(void){
+    struct guest_memory m={calloc(1,4096+33554432),4096+33554432};assert(m.data);
+    struct ahci_prdt plan={calloc(65535,sizeof(struct ahci_prd)),65535,33554432};assert(plan.entries);
+    for(unsigned i=0;i<65535;i++)plan.entries[i]=(struct ahci_prd){4096+(uint64_t)i*512,i==65534?1024:512,true,m.data+4096+i*512};
+    struct ahci_receive p={.command_list=0,.fis_base=1024,.slot=0,.ci=1,.tfd=0x80};
+    struct ahci_pio_stream stream={0};assert(!ahci_pio_stream_init(&stream,&p,&m,7,&plan));
+    plan.entries[65534].memory++;
+    assert(!ahci_pio_stream_init(&stream,&p,&m,0,&plan) && !stream.receiver);
+    plan.entries[65534].memory--;
+    assert(ahci_pio_stream_init(&stream,&p,&m,0,&plan));
+    uint8_t block[512];memset(block,0x37,sizeof block);
+    uint8_t setup[20]={0x5f,0x60,0x48};setup[17]=2;
+    for(unsigned i=0;i<65536;i++){
+        setup[15]=i==65535?0x40:0xc0;
+        assert(ahci_pio_setup(&p,&m,0,true,setup,20)==AHCI_RECEIVE_PUBLISHED);
+        if(i==0){
+            struct ahci_pio_stream before=stream;
+            p.generation++;
+            assert(ahci_pio_stream_data(&stream,block,512)==AHCI_RECEIVE_REJECTED);
+            p.generation--;
+            assert(ahci_pio_stream_data(&stream,block,510)==AHCI_RECEIVE_UNSUPPORTED);
+            assert(!memcmp(&stream,&before,sizeof before) && m.data[4096]==0);
+        }
+        assert(ahci_pio_stream_data(&stream,block,sizeof block)==AHCI_RECEIVE_PUBLISHED);
+    }
+    assert(stream.index==65535 && stream.offset==0 && p.transferred==33554432 && !p.ci);
+    for(unsigned i=4096;i<m.size;i++)assert(m.data[i]==0x37);
+    assert(p.interrupt_status==0x22);free(plan.entries);free(m.data);
+}
 int main(void) {
     struct guest_memory m={0};m.size=16384;m.data=calloc(1,m.size);assert(m.data);
     struct ahci_receive p={.command_list=0x400,.fis_base=0x1000,.ci=4,
@@ -86,6 +115,6 @@ int main(void) {
         assert(ahci_pio_setup(&p,&m,1,true,invalid,20)==AHCI_RECEIVE_UNSUPPORTED);
         assert(!memcmp(&p,&before,sizeof(p)));
     }
-    ahci_prdt_release(&plan);free(m.data);
+    ahci_prdt_release(&plan);free(m.data);large_stream();
     puts("AHCI PIO setup, scatter DMA, completion and cancellation tests passed");return 0;
 }

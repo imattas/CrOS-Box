@@ -28,8 +28,9 @@ enum ahci_receive_result ahci_pio_setup(struct ahci_receive *p,struct guest_memo
     p->pio_interrupt=(f[1]&0x40)!=0;p->pio_active=true;
     return AHCI_RECEIVE_PUBLISHED;
 }
-enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memory *m,
-    uint64_t generation,const struct ahci_prdt *plan,const uint8_t *data,size_t length) {
+static enum ahci_receive_result data_block(struct ahci_receive *p,struct guest_memory *m,
+    uint64_t generation,const struct ahci_prdt *plan,const uint8_t *data,size_t length,
+    struct ahci_pio_stream *stream) {
     if(!p || !p->pio_active || generation!=p->generation || !active(p) || !data)
         return AHCI_RECEIVE_REJECTED;
     if(p->fatal_taskfile || length!=p->pio_count)return AHCI_RECEIVE_UNSUPPORTED;
@@ -44,7 +45,7 @@ enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memor
     if(overlap(fb,256,clb,1024))return AHCI_RECEIVE_UNSUPPORTED;
     uint64_t total=0;bool ioc=false;
     uint32_t end=p->transferred+(uint32_t)length;
-    for(unsigned i=0;i<plan->count;i++) {
+    if(!stream)for(unsigned i=0;i<plan->count;i++) {
         const struct ahci_prd *d=&plan->entries[i];
         if(!d->length || (d->length&1) || (d->address&1) ||
            !d->memory || guest_ptr(m,d->address,d->length)!=d->memory)
@@ -54,9 +55,26 @@ enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memor
         total+=d->length;
         if(d->interrupt && total>p->transferred && total<=end)ioc=true;
     }
-    if(total!=plan->bytes)return AHCI_RECEIVE_REJECTED;
+    if(!stream && total!=plan->bytes)return AHCI_RECEIVE_REJECTED;
     /* The complete snapshot and completion destinations are checked before DMA. */
-    if(!ahci_prdt_write(plan,p->transferred,data,length))return AHCI_RECEIVE_REJECTED;
+    if(stream){
+        if(stream->receiver!=p || stream->memory!=m || stream->plan!=plan ||
+           stream->transferred!=p->transferred || stream->clb!=clb || stream->fb!=fb ||
+           stream->index>=plan->count || stream->offset>=plan->entries[stream->index].length)
+            return AHCI_RECEIVE_REJECTED;
+        size_t remaining=length;
+        while(remaining){
+            const struct ahci_prd *entry=&plan->entries[stream->index];
+            size_t take=entry->length-stream->offset;if(take>remaining)take=remaining;
+            memcpy(entry->memory+stream->offset,data,take);
+            stream->offset+=(uint32_t)take;data+=take;remaining-=take;
+            if(stream->offset==entry->length){
+                if(entry->interrupt)ioc=true;
+                stream->index++;stream->offset=0;
+            }
+        }
+        stream->transferred=end;
+    }else if(!ahci_prdt_write(plan,p->transferred,data,length))return AHCI_RECEIVE_REJECTED;
     p->transferred=end;p->tfd=((uint32_t)p->pio_error<<8)|p->pio_status;
     if(!(p->pio_status&0x88)) {
         uint8_t *prdbc=headers+p->slot*32+4;
@@ -68,4 +86,32 @@ enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memor
     p->pio_active=false;p->pio_count=0;p->pio_interrupt=false;
     p->pio_status=p->pio_error=0;
     return AHCI_RECEIVE_PUBLISHED;
+}
+enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memory *m,
+    uint64_t generation,const struct ahci_prdt *plan,const uint8_t *data,size_t length){
+    return data_block(p,m,generation,plan,data,length,NULL);
+}
+bool ahci_pio_stream_init(struct ahci_pio_stream *s,struct ahci_receive *p,struct guest_memory *m,
+    uint64_t generation,const struct ahci_prdt *plan){
+    if(!s || s->receiver || !p || generation!=p->generation || p->transferred || !active(p) ||
+       !plan || !plan->entries || !plan->count)return false;
+    uint64_t fb=p->address64?p->fis_base:(uint32_t)p->fis_base;
+    uint64_t clb=p->address64?p->command_list:(uint32_t)p->command_list;
+    if((fb&255) || (clb&1023) || !guest_ptr(m,fb,256) || !guest_ptr(m,clb,1024) ||
+       overlap(fb,256,clb,1024))return false;
+    uint64_t total=0;
+    for(unsigned i=0;i<plan->count;i++){
+        const struct ahci_prd *d=&plan->entries[i];
+        if(!d->length || (d->length&1) || (d->address&1) || !d->memory ||
+           guest_ptr(m,d->address,d->length)!=d->memory || overlap(d->address,d->length,fb,256) ||
+           overlap(d->address,d->length,clb,1024))return false;
+        total+=d->length;
+    }
+    if(total!=plan->bytes)return false;
+    *s=(struct ahci_pio_stream){.receiver=p,.memory=m,.plan=plan,.generation=generation,.clb=clb,.fb=fb};
+    return true;
+}
+enum ahci_receive_result ahci_pio_stream_data(struct ahci_pio_stream *s,const uint8_t *data,size_t length){
+    if(!s)return AHCI_RECEIVE_REJECTED;
+    return data_block(s->receiver,s->memory,s->generation,s->plan,data,length,s);
 }
