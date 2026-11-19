@@ -25,6 +25,7 @@ static void large_stream(void){
             assert(ahci_pio_stream_data(&stream,block,512)==AHCI_RECEIVE_REJECTED);
             p.generation--;
             assert(ahci_pio_stream_data(&stream,block,510)==AHCI_RECEIVE_UNSUPPORTED);
+            assert(ahci_pio_stream_read(&stream,block,512)==AHCI_RECEIVE_UNSUPPORTED);
             assert(!memcmp(&stream,&before,sizeof before) && m.data[4096]==0);
         }
         assert(ahci_pio_stream_data(&stream,block,sizeof block)==AHCI_RECEIVE_PUBLISHED);
@@ -32,6 +33,30 @@ static void large_stream(void){
     assert(stream.index==65535 && stream.offset==0 && p.transferred==33554432 && !p.ci);
     for(unsigned i=4096;i<m.size;i++)assert(m.data[i]==0x37);
     assert(p.interrupt_status==0x22);free(plan.entries);free(m.data);
+}
+static void output_stream(void){
+    struct guest_memory m={calloc(1,4096),4096};assert(m.data);
+    for(unsigned i=0;i<1024;i++)m.data[2048+i]=(uint8_t)i;
+    struct ahci_prd entries[2]={{2048,256,true,m.data+2048},{2304,768,true,m.data+2304}};
+    struct ahci_prdt plan={entries,2,1024};
+    struct ahci_receive p={.command_list=0,.fis_base=1024,.slot=0,.ci=1,.tfd=0x80};
+    struct ahci_pio_stream stream={0};assert(ahci_pio_stream_init(&stream,&p,&m,0,&plan));
+    uint8_t setup[20]={0x5f,0,0x48};setup[15]=0xc0;setup[17]=2;
+    uint8_t payload[1024]={0};
+    assert(ahci_pio_setup(&p,&m,0,true,setup,20)==AHCI_RECEIVE_PUBLISHED);
+    assert(ahci_pio_stream_data(&stream,payload,512)==AHCI_RECEIVE_UNSUPPORTED);
+    assert(ahci_pio_stream_read(&stream,payload,512)==AHCI_RECEIVE_PUBLISHED);
+    assert(p.ci==1 && p.tfd==0xc0 && p.interrupt_status==0x20 && p.transferred==512);
+    setup[1]=0x40;
+    assert(ahci_pio_setup(&p,&m,0,true,setup,20)==AHCI_RECEIVE_PUBLISHED);
+    assert(ahci_pio_stream_read(&stream,payload+512,512)==AHCI_RECEIVE_PUBLISHED);
+    assert(p.ci==1 && p.tfd==0xc0 && p.interrupt_status==0x22 && p.transferred==1024);
+    assert(!memcmp(payload,m.data+2048,1024));
+    uint8_t status[20]={0x34,0x40,0x40};
+    assert(ahci_receive_d2h(&p,0,true,status,20)==AHCI_RECEIVE_ACCEPTED);
+    assert(ahci_receive_publish(&p,&m,0,true)==AHCI_RECEIVE_PUBLISHED);
+    uint32_t count;memcpy(&count,m.data+4,4);
+    assert(count==1024 && !p.ci && p.interrupt_status==0x23);free(m.data);
 }
 int main(void) {
     struct guest_memory m={0};m.size=16384;m.data=calloc(1,m.size);assert(m.data);
@@ -115,6 +140,6 @@ int main(void) {
         assert(ahci_pio_setup(&p,&m,1,true,invalid,20)==AHCI_RECEIVE_UNSUPPORTED);
         assert(!memcmp(&p,&before,sizeof(p)));
     }
-    ahci_prdt_release(&plan);free(m.data);large_stream();
+    ahci_prdt_release(&plan);free(m.data);large_stream();output_stream();
     puts("AHCI PIO setup, scatter DMA, completion and cancellation tests passed");return 0;
 }

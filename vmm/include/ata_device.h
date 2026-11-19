@@ -74,6 +74,10 @@ struct ata_disk_result ata_device_execute(struct ata_device *,uint64_t generatio
  * never publish it unless the result is OK. No reset or readiness fabrication. */
 struct ata_disk_result ata_device_pio_read(struct ata_device *,uint64_t generation,
     uint64_t lba,uint16_t count,void *buffer,size_t bytes);
+/* Commit a fully received WRITE SECTORS EXT payload and flush before success.
+ * Backend failure can leave partial media changes; no rollback is promised. */
+struct ata_disk_result ata_device_pio_write(struct ata_device *,uint64_t generation,
+    uint64_t lba,uint16_t count,const void *buffer,size_t bytes);
 /* Decoded SET FEATURES subset: 03h transfer selection, 66h/CCh SRST policy.
  * Owner validates FIS fields and no-data protocol before dispatch. OK means the
  * setting changed; it does not generate a completion FIS or make a device ready.

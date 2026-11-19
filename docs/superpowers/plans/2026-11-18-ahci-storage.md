@@ -775,3 +775,14 @@ The reviewer confirmed the fix with no further findings. Initial suite passed
 but predates the cursor; final full native Windows suite passed exit 0 in
 native-suite-ahci-pio-read-final. No IDENTIFY response or original Link storage
 discovery is demonstrated. PIO output and general read-error FIS remain open.
+
+WRITE SECTORS EXT now follows PIO output setup/data/final-status semantics.
+Separate stream direction checks guard guest-to-device gathering; first setup
+I=0 and later I=1, all ending statuses busy. Actual device write/flush precedes
+D2H completion. Backend failure after gathering retains observed PIO progress
+with an explicit stop, without final status or CI retirement. Tests cover split
+PRDs, direction checks, two-sector file contents and failed backend progress.
+Initial API/dispatch assertions failed before implementation and passed after.
+Review found no actionable defects. Full native Windows suite passed exit 0
+(native-suite-ahci-pio-write). General ATA error mapping, IDENTIFY and original
+Link disk discovery remain incomplete.

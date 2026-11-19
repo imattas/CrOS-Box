@@ -63,6 +63,11 @@ int main(void){
     struct ata_disk_result pio_read=ata_device_pio_read(&d,2,0,2,pio_payload,sizeof pio_payload);
     assert(pio_read.status==ATA_DISK_OK && pio_read.bytes_completed==1024);
     for(unsigned i=0;i<512;i++)assert(pio_payload[i]==0x31 && pio_payload[512+i]==0x77);
+    assert(ata_device_pio_write(&d,1,0,2,pio_payload,1024).status==ATA_DISK_NOT_READY);
+    assert(ata_device_pio_write(&d,2,1,2,pio_payload,1024).status==ATA_DISK_RANGE);
+    d.disk.writable=false;
+    assert(ata_device_pio_write(&d,2,0,2,pio_payload,1024).status==ATA_DISK_READ_ONLY);
+    d.disk.writable=true;
     assert(fis(&d,&m,false,8)==ATA_DEVICE_CONTROL_ACCEPTED && d.generation==2);
     assert(fis(&d,&m,true,4)==ATA_DEVICE_NOT_CONTROL && d.phase==ATA_DEVICE_IDLE);
     reset_to_pending(&d,&m);uint64_t stale=d.generation;

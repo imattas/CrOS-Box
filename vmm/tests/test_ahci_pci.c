@@ -238,5 +238,25 @@ int main(void){
     const uint8_t pio_setup[20]={0x5f,0x60,0x48,0,0,0,0,0x40,0,0,0,0,0,0,0,0x40,0,2};
     assert(!memcmp(m.data+0x820,pio_setup,20));
     assert(!memcmp(m.data+0x840,snapshot+0x840,20)); /* No invented final D2H FIS. */
+    /* PIO output needs a final status after both blocks and backend flush. */
+    MM(0x110,0x22);MM(8,1);m.data[0x3002]=0x34;
+    put32(m.data+0x400,5|0x40|(1u<<16));
+    memset(m.data+0x4000,0x5b,512);memset(m.data+0x4200,0x8c,512);MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    uint8_t written[1024];assert(disk_backend_read(&d[0].disk,0,written,1024));
+    for(unsigned i=0;i<512;i++)assert(written[i]==0x5b && written[512+i]==0x8c);
+    const uint8_t pio_out_setup[20]={0x5f,0x40,0x48,0,0,0,0,0x40,0,0,0,0,0,0,0,0xc0,0,2};
+    assert(!memcmp(m.data+0x820,pio_out_setup,20) && !memcmp(m.data+0x840,completion,20));
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==1024 && rx[0].interrupt_status==0x23 && !rx[0].ci);
+    MM(0x110,0x23);MM(8,1);put32(m.data+0x404,0xdeadbeef);memset(m.data+0x840,0xa7,20);
+    d[0].disk.fd=-1;MM(0x138,1);
+    struct ahci_issue_result failed_write=ahci_pci_step(&pci,3,0);
+    assert(failed_write.status==AHCI_ISSUE_STOP && failed_write.dispatch==AHCI_DMA_READ_BACKEND_PROGRESS_ERROR);
+    assert(rx[0].ci==1 && rx[0].slot==0 && rx[0].tfd==0xc0 && rx[0].transferred==1024);
+    assert(rx[0].interrupt_status==0x22 && !rx[0].pio_active);
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==0xdeadbeef);
+    for(unsigned i=0;i<20;i++)assert(m.data[0x840+i]==0xa7);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT);
+    d[0].disk.fd=disk.fd;
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR, DMA/PIO, non-data, error recovery and BME stop passed");return 0;
 }

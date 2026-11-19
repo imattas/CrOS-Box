@@ -64,6 +64,7 @@ def main():
              'logs/native-suite-ahci-write-flush.log', 'logs/native-suite-ahci-write-flush.exit',
              'logs/native-suite-ahci-pio-read.log', 'logs/native-suite-ahci-pio-read.exit',
              'logs/native-suite-ahci-pio-read-final.log', 'logs/native-suite-ahci-pio-read-final.exit',
+             'logs/native-suite-ahci-pio-write.log', 'logs/native-suite-ahci-pio-write.exit',
              'vmm/build/test-ahci-nondata-focused.exe', 'logs/ahci-nondata-focused.log', 'logs/ahci-nondata-focused.exit',
              'logs/native-suite-ahci-control-reviewed.log',
              'logs/native-suite-ahci-reset-response.log', 'logs/native-suite-ahci-reset-response.exit',

@@ -14,9 +14,11 @@ enum ahci_receive_result ahci_pio_setup(struct ahci_receive *p,struct guest_memo
     if(!enabled || p->fatal_taskfile || !active(p))return AHCI_RECEIVE_UNSUPPORTED;
     if(!(p->tfd&0x88))return AHCI_RECEIVE_IGNORED;
     unsigned count=(unsigned)f[16]|((unsigned)f[17]<<8);
-    if(f[0]!=0x5f || (f[1]&~0x60) || !(f[1]&0x20) || f[11] || f[14] || f[18] || f[19] ||
+    bool input=(f[1]&0x20)!=0;
+    if(f[0]!=0x5f || (f[1]&~0x60) || f[11] || f[14] || f[18] || f[19] ||
        (f[2]&0x89)!=8 || (f[15]&1) || !count || count>8192 || (count&1))
         return AHCI_RECEIVE_UNSUPPORTED;
+    if(!input && (f[15]&0x89)!=0x80)return AHCI_RECEIVE_UNSUPPORTED;
     uint64_t fb=p->address64?p->fis_base:(uint32_t)p->fis_base;
     uint64_t clb=p->address64?p->command_list:(uint32_t)p->command_list;
     uint8_t *receive=(fb&255)?NULL:guest_ptr(m,fb,256);
@@ -25,15 +27,16 @@ enum ahci_receive_result ahci_pio_setup(struct ahci_receive *p,struct guest_memo
     memcpy(receive+0x20,f,20);
     p->tfd=((uint32_t)f[3]<<8)|f[2];
     p->pio_count=(uint16_t)count;p->pio_status=f[15];p->pio_error=f[3];
-    p->pio_interrupt=(f[1]&0x40)!=0;p->pio_active=true;
+    p->pio_interrupt=(f[1]&0x40)!=0;p->pio_active=true;p->pio_input=input;
     return AHCI_RECEIVE_PUBLISHED;
 }
 static enum ahci_receive_result data_block(struct ahci_receive *p,struct guest_memory *m,
     uint64_t generation,const struct ahci_prdt *plan,const uint8_t *data,size_t length,
-    struct ahci_pio_stream *stream) {
+    struct ahci_pio_stream *stream,bool output) {
     if(!p || !p->pio_active || generation!=p->generation || !active(p) || !data)
         return AHCI_RECEIVE_REJECTED;
     if(p->fatal_taskfile || length!=p->pio_count)return AHCI_RECEIVE_UNSUPPORTED;
+    if(p->pio_input==output)return AHCI_RECEIVE_UNSUPPORTED;
     if(!plan || !plan->entries || !plan->count || p->transferred>plan->bytes ||
        length>plan->bytes-p->transferred || length>UINT32_MAX-p->transferred)
         return AHCI_RECEIVE_REJECTED;
@@ -66,7 +69,8 @@ static enum ahci_receive_result data_block(struct ahci_receive *p,struct guest_m
         while(remaining){
             const struct ahci_prd *entry=&plan->entries[stream->index];
             size_t take=entry->length-stream->offset;if(take>remaining)take=remaining;
-            memcpy(entry->memory+stream->offset,data,take);
+            if(output)memcpy((uint8_t *)data,entry->memory+stream->offset,take);
+            else memcpy(entry->memory+stream->offset,data,take);
             stream->offset+=(uint32_t)take;data+=take;remaining-=take;
             if(stream->offset==entry->length){
                 if(entry->interrupt)ioc=true;
@@ -83,13 +87,13 @@ static enum ahci_receive_result data_block(struct ahci_receive *p,struct guest_m
     }
     if(ioc)p->interrupt_status|=0x20;
     if(p->pio_interrupt)p->interrupt_status|=2;
-    p->pio_active=false;p->pio_count=0;p->pio_interrupt=false;
+    p->pio_active=false;p->pio_count=0;p->pio_interrupt=false;p->pio_input=false;
     p->pio_status=p->pio_error=0;
     return AHCI_RECEIVE_PUBLISHED;
 }
 enum ahci_receive_result ahci_pio_data(struct ahci_receive *p,struct guest_memory *m,
     uint64_t generation,const struct ahci_prdt *plan,const uint8_t *data,size_t length){
-    return data_block(p,m,generation,plan,data,length,NULL);
+    return data_block(p,m,generation,plan,data,length,NULL,false);
 }
 bool ahci_pio_stream_init(struct ahci_pio_stream *s,struct ahci_receive *p,struct guest_memory *m,
     uint64_t generation,const struct ahci_prdt *plan){
@@ -113,5 +117,9 @@ bool ahci_pio_stream_init(struct ahci_pio_stream *s,struct ahci_receive *p,struc
 }
 enum ahci_receive_result ahci_pio_stream_data(struct ahci_pio_stream *s,const uint8_t *data,size_t length){
     if(!s)return AHCI_RECEIVE_REJECTED;
-    return data_block(s->receiver,s->memory,s->generation,s->plan,data,length,s);
+    return data_block(s->receiver,s->memory,s->generation,s->plan,data,length,s,false);
+}
+enum ahci_receive_result ahci_pio_stream_read(struct ahci_pio_stream *s,uint8_t *data,size_t length){
+    if(!s)return AHCI_RECEIVE_REJECTED;
+    return data_block(s->receiver,s->memory,s->generation,s->plan,data,length,s,true);
 }

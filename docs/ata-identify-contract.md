@@ -308,3 +308,32 @@ link CRC/retry, ATA read-error FIS mapping, or PIO output. It provides a tested
 PIO command path for subsequent IDENTIFY work; no identification payload or
 new compliance capability is advertised, and original Link disk discovery is
 still unachieved.
+
+## WRITE SECTORS EXT PIO integration (2026-11-19)
+
+34h now uses the PIO output protocol rather than the DMA-write shortcut. The
+setup receiver records direction, and separate input/output stream APIs reject
+mismatched use. Output setup requires busy ending status; the linear cursor
+gathers guest data into host-owned device storage without modifying the source.
+SATA 3.0 section 11.8 requires I=0 on the first setup, I=1 on subsequent setups,
+and BSY=1/DRQ=0 in every ending status. AHCI 5.3.9/5.3.10 update progress and
+PIO/descriptor causes. These block transfers do not retire the command.
+
+After all blocks arrive, the device validates the decoded range and performs
+actual backing writes and flush. Only success produces the final D2H status,
+PRDBC update and CI retirement. No volatile device cache is advertised.
+If the backend fails after the PIO transfer, BACKEND_PROGRESS_ERROR returns an
+explicit emulator stop while retaining the observed byte count, busy state,
+selected slot, CI and PIO/descriptor causes. It does not publish a successful
+status or discard progress merely because final completion failed. This case
+still requires general ATA error mapping/recovery work. Partial media writes
+remain possible; no rollback or physical power-loss guarantee is implied.
+
+Transport tests distinguish first/subsequent setup interrupts, transfer
+across PRD boundaries, wrong-direction calls and separate final D2H retirement.
+The PCI test writes two distinct sectors through 34h, checks the real backing
+bytes and final PSFIS/RFIS/PRDBC/causes, then tests an unavailable backend after
+payload transfer. Device tests cover stale generation, range and read-only
+rejection. The output API and controller assertions failed before implementation
+and passed afterward. Full-suite artifacts: `logs/native-suite-ahci-pio-write.log`
+and `.exit`. IDENTIFY and original Link disk discovery remain unfinished.

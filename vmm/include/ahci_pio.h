@@ -2,14 +2,15 @@
 #define CROS_BOX_AHCI_PIO_H
 #include "ahci_receive.h"
 #include "ahci_prdt.h"
-/* Direct-attached, nonqueued PIO input substate, AHCI 1.3.1 5.3.9/5.3.11.
+/* Direct-attached, nonqueued PIO substate, AHCI 1.3.1 5.3.9/5.3.10/5.3.11.
  * Owner has running command/receive engines and a validated active PIO-input
- * command (including header direction), stable buffers and an immutable PRDT
+ * command (including matching header direction), stable buffers and an immutable PRDT
  * for that command. Configuration cannot change while active.
  * Setup and data originate from the separately modeled device; no IDENTIFY
  * content, link negotiation, CRC engine or synthetic device readiness here.
  * Supported: one complete, even-sized data FIS (1..8192 bytes) per setup,
- * non-error status. Other directions/lengths/errors stop explicitly. This is
+ * non-error status. Output blocks require busy E_Status until separate D2H
+ * completion. Unsupported lengths/errors stop explicitly. This is
  * not a complete PIO transport. Owner handles the remaining hardware error paths.
  * Setup publishes PSFIS and initial TFD but does not retire the command.
  * Data must be link-validated, in host storage disjoint from guest RAM. After
@@ -33,4 +34,8 @@ struct ahci_pio_stream {
 bool ahci_pio_stream_init(struct ahci_pio_stream *,struct ahci_receive *,struct guest_memory *,
     uint64_t generation,const struct ahci_prdt *);
 enum ahci_receive_result ahci_pio_stream_data(struct ahci_pio_stream *,const uint8_t *,size_t);
+/* Gather guest payload into writable host storage after an output setup.
+ * Caller establishes successful link delivery before accepting this transition;
+ * does not imply backend media commit or final command completion. */
+enum ahci_receive_result ahci_pio_stream_read(struct ahci_pio_stream *,uint8_t *,size_t);
 #endif

@@ -22,7 +22,7 @@ struct ahci_receive {
     unsigned slot; /* 0..31 active, 32 none */
     bool address64,update_signature,fatal_taskfile;
     bool pending,running;
-    bool pio_active,pio_interrupt;
+    bool pio_active,pio_interrupt,pio_input;
     uint16_t pio_count;
     uint8_t pio_status,pio_error;
     uint8_t fis[20];

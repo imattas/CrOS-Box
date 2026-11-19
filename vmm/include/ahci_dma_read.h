@@ -5,7 +5,7 @@
 #include "ata_device.h"
 enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
     AHCI_DMA_READ_UNSUPPORTED,AHCI_DMA_READ_NOT_READY,AHCI_DMA_READ_BACKEND_ERROR,
-    AHCI_DMA_READ_DEVICE_ERROR };
+    AHCI_DMA_READ_DEVICE_ERROR,AHCI_DMA_READ_BACKEND_PROGRESS_ERROR };
 /* Serialized READ DMA EXT dispatch for an already selected, running port.
  * Owner establishes ST/FRE, active link and PCI bus mastering before calling.
  * No scheduling, MMIO, PHY or ATA error-to-FIS mapping is implied. Failure is an
@@ -25,5 +25,10 @@ enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *,struct ata_device
 /* READ SECTORS EXT: prefetch complete device payload before publishing PIO
  * setup/data blocks. Same serialized gates and preflight as DMA, W=0. */
 enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* WRITE SECTORS EXT: gather PIO blocks, then write/flush and emit final D2H.
+ * BACKEND_PROGRESS_ERROR preserves observed PIO progress, CI and busy status;
+ * it is an explicit emulator stop, not an ATA error or successful completion. */
+enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 #endif

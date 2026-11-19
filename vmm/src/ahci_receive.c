@@ -65,7 +65,7 @@ enum ahci_receive_result ahci_receive_publish(struct ahci_receive *p,struct gues
 bool ahci_receive_invalidate(struct ahci_receive *p,uint64_t generation) {
     if(!p || generation<=p->generation)return false;
     p->pending=false;p->running=false;memset(p->fis,0,sizeof(p->fis));
-    p->pio_active=false;p->pio_interrupt=false;p->pio_count=0;
+    p->pio_active=false;p->pio_interrupt=false;p->pio_input=false;p->pio_count=0;
     p->pio_status=p->pio_error=0;
     p->generation=generation;return true;
 }

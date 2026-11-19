@@ -6,7 +6,7 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 }
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
-    bool write_data=opcode==0x35;
+    bool write_data=opcode==0x35 || opcode==0x34;
     if(!p || !d || !m || !m->data)return AHCI_DMA_READ_REJECTED;
     if(pg!=p->generation || dg!=d->generation || !d->available || d->phase!=ATA_DEVICE_IDLE)
         return AHCI_DMA_READ_NOT_READY;
@@ -38,23 +38,36 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         total+=prd->length;
         if(prd->interrupt && total<=bytes)ioc=true;
     }
-    if(opcode==0x24){
+    if(opcode==0x24 || opcode==0x34){
         uint8_t *data=malloc(bytes);if(!data)goto done;
-        struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,c.sector_count,data,bytes);
-        if(read.status!=ATA_DISK_OK){free(data);result=AHCI_DMA_READ_BACKEND_ERROR;goto done;}
+        if(!write_data){
+            struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,c.sector_count,data,bytes);
+            if(read.status!=ATA_DISK_OK){free(data);result=AHCI_DMA_READ_BACKEND_ERROR;goto done;}
+        }
         struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
         struct ahci_pio_stream stream={0};
         if(!ahci_pio_stream_init(&stream,&next,m,pg,&c.dma)){free(data);goto done;}
-        /* SATA 3.0 11.7: one sector/DRQ block for READ SECTORS EXT.
-         * Intermediate E_Status has BSY; the final block completes via E_Status,
-         * with no extra Register D2H FIS. All metadata/data ranges were checked. */
+        /* SATA 3.0 11.7/11.8: one sector/DRQ block. Reads complete through
+         * final E_Status; writes retain BSY through every block and use a final
+         * D2H after backend commit. All metadata/data ranges were checked. */
         uint8_t setup[20]={0x5f,0x60,0x48,0,0,0,0,0x40,0,0,0,0,0,0,0,0,0,2};
         for(uint32_t offset=0;offset<bytes;offset+=512){
-            setup[15]=offset+512==bytes?0x40:0xc0;
+            setup[1]=write_data?(offset?0x40:0):0x60;
+            setup[15]=!write_data && offset+512==bytes?0x40:0xc0;
             if(ahci_pio_setup(&next,m,pg,true,setup,20)!=AHCI_RECEIVE_PUBLISHED ||
-               ahci_pio_stream_data(&stream,data+offset,512)!=AHCI_RECEIVE_PUBLISHED){
+               (write_data?ahci_pio_stream_read(&stream,data+offset,512):
+                           ahci_pio_stream_data(&stream,data+offset,512))!=AHCI_RECEIVE_PUBLISHED){
                 free(data);goto done;
             }
+        }
+        if(write_data){
+            struct ata_disk_result written=ata_device_pio_write(d,dg,c.lba,c.sector_count,data,bytes);
+            if(written.status!=ATA_DISK_OK){
+                free(data);*p=next;result=AHCI_DMA_READ_BACKEND_PROGRESS_ERROR;goto done;
+            }
+            uint8_t status[20]={0x34,0x40,0x40,0,0,0,0,0x40};
+            if(ahci_receive_d2h(&next,pg,true,status,20)!=AHCI_RECEIVE_ACCEPTED ||
+               ahci_receive_publish(&next,m,pg,true)!=AHCI_RECEIVE_PUBLISHED){free(data);goto done;}
         }
         free(data);*p=next;result=AHCI_DMA_READ_COMPLETE;goto done;
     }
@@ -83,3 +96,5 @@ enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *p,struct ata_devic
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x35);}
 enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x24);}
+enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x34);}
