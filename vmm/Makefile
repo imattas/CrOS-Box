@@ -5,21 +5,24 @@ BUILD = build
 all: $(BUILD)/cros-vmm
 $(BUILD)/stop-boundary.so: tests/stop_boundary.c | $(BUILD)
 	$(CC) $(CFLAGS) -fPIC -shared $< -ldl -o $@
-$(BUILD)/cros-vmm: src/main.c src/boot.c src/nvme.c src/uart.c include/crosvm.h include/nvme.h include/uart.h | $(BUILD)
-	$(CC) $(CFLAGS) src/main.c src/boot.c src/nvme.c src/uart.c -o $@
+$(BUILD)/cros-vmm: src/main.c src/boot.c src/nvme.c src/disk_backend.c src/uart.c include/crosvm.h include/nvme.h include/disk_backend.h include/uart.h | $(BUILD)
+	$(CC) $(CFLAGS) src/main.c src/boot.c src/nvme.c src/disk_backend.c src/uart.c -o $@
 $(BUILD):
 	mkdir -p $@
 $(BUILD)/test-boot: tests/test_boot.c src/boot.c include/crosvm.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_boot.c src/boot.c -o $@
-$(BUILD)/test-nvme: tests/test_nvme.c src/nvme.c src/boot.c include/nvme.h | $(BUILD)
-	$(CC) $(CFLAGS) tests/test_nvme.c src/nvme.c src/boot.c -o $@
+$(BUILD)/test-nvme: tests/test_nvme.c src/nvme.c src/disk_backend.c src/boot.c include/nvme.h include/disk_backend.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_nvme.c src/nvme.c src/disk_backend.c src/boot.c -o $@
 $(BUILD)/test-uart: tests/test_uart.c src/uart.c include/uart.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_uart.c src/uart.c -o $@
-test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart
+$(BUILD)/test-disk-backend: tests/test_disk_backend.c src/disk_backend.c include/disk_backend.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_disk_backend.c src/disk_backend.c -o $@
+test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend
 	./$(BUILD)/test-boot
 	./$(BUILD)/test-nvme
 	./$(BUILD)/test-uart
+	./$(BUILD)/test-disk-backend
 clean:
-	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/stop-boundary.so
+	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/stop-boundary.so
 integration: all $(BUILD)/stop-boundary.so
 	python3 tests/integration.py

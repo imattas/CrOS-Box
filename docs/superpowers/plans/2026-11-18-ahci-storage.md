@@ -1,0 +1,149 @@
+# AHCI storage implementation plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** Boot the original Link installed kernel and verified root filesystem
+through a correctly implemented storage controller on Windows WHP.
+
+**Architecture:** Separate AHCI transport/lifecycle, ATA disk behavior and PCI
+attachment. Reuse the existing guest-memory and disk access infrastructure after
+auditing its bounds and readonly guarantees. Keep Gumboz's NVMe path intact.
+
+**Tech stack:** C17, native Windows WHP, existing C and Python test harnesses.
+
+**Spec:** `docs/link-profile-feasibility.md`; Intel AHCI 1.3.1 and pinned Link
+kernel `4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`, drivers/ata.
+
+## Constraints and source status
+
+Original guest software remains unchanged. No success response without the
+corresponding state transition or completed transfer. Unknown hardware behavior
+remains explicit. Link's physical PCI identity/capabilities are not established;
+do not attach a guessed Intel chipset profile. Generic controller component
+tests are not Link compatibility evidence.
+
+Intel's specification was accessible through the browser PDF reader on
+2026-11-18, despite the failed direct filesystem download:
+https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf
+
+Section 10.4.3 preserves PCI configuration, unaffected global registers, HwInit
+fields and command-list/FIS base addresses across HBA reset. HR remains set until
+reset completes; writing zero does not cancel it. Non-staggered operation causes
+COMRESET. Sections 3.3.7 and 10.3.2 tie engine-running state to actual engine
+operation. Preserve these distinctions in tests; clearing every register is wrong.
+
+## Review focus
+
+- Reset with pending DMA must not produce stale writes or successful completion.
+- Arithmetic overflow or a bad later PRDT entry must not escape guest memory.
+- Disk failures and readonly targets must propagate without false completion.
+- Interrupt acknowledgement must preserve unrelated pending causes.
+- Source recovery data and existing installed Gumboz disks must remain isolated.
+
+## Task 1: Establish the complete storage contract
+
+- [ ] Read AHCI sections 3–5 and 10 for the implemented subset; record register
+  masks, reset domains and completion/error paths with section references.
+- [ ] Pin the ATA command definitions used by Link's libata discovery and normal
+  disk I/O. Include identify, reset, transfer-mode setup, reads, writes and flush.
+- [x] Audit `vmm/src/nvme.c`, `vmm/include/crosvm.h`, PCI dispatch and memory
+  helpers for reusable services; avoid coupling the AHCI engine to NVMe commands.
+- [ ] Resolve PCI attachment identity separately from transport behavior. If the
+  physical Link identity remains unavailable, keep attachment unimplemented and
+  state that limit; do not label a synthetic controller as Link hardware.
+
+## Task 2: Controller lifecycle and registers
+
+- [ ] Add failing C tests in `vmm/tests/test_ahci.c` for reset-domain preservation,
+  engine transitions, address alignment, invalid widths and unsupported access.
+- [ ] Implement `vmm/include/ahci.h` and `vmm/src/ahci.c` with explicit controller
+  and per-port state. Separate power-on initialization from HBA/port resets.
+- [ ] Test reset while work is pending and verify that no stale operation survives.
+- [ ] Add the component test to `vmm/build-windows.ps1`; run it and the full
+  `vmm/test-windows.ps1` suite before reporting device compatibility.
+
+## Task 3: ATA disk and DMA command processing
+
+- [ ] Add `vmm/include/ata_disk.h`, `vmm/src/ata_disk.c` and
+  `vmm/tests/test_ata_disk.c`. Test capacity boundaries and actual backend effects.
+- [ ] Implement bounded command-table/PRDT parsing and real FIS/status updates.
+  Start with supported nonqueued commands; advertise only implemented features.
+- [ ] Test multi-descriptor transfers, a malformed final descriptor, zero/maximum
+  encoded counts, address overflow, readonly rejection, backend failure and flush.
+- [ ] Add interrupt tests covering masks, acknowledgements and simultaneous causes.
+- [ ] Run all new tests and the required full Windows regression suite.
+
+## Task 4: PCI/WHP integration and original guest acceptance
+
+- [ ] Add an explicitly selected attachment with documented identity/capabilities,
+  ABAR relocation, memory/bus-master gating and correct interrupt routing.
+- [ ] Test BAR probes/relocation and disabled bus mastering with real DMA requests.
+- [ ] Create an isolated Link installation target and persistent platform state;
+  never repurpose existing Gumboz disks or TPM files.
+- [ ] First demonstrate original recovery disk discovery and installation, then
+  normal installed kernel selection, original init and successful dm-verity mount.
+- [ ] Preserve command lines, image/partition hashes, register failure traces and
+  installer logs. Keep diagnostics distinct from authenticated firmware boot.
+- [ ] Run the full Windows suite and a separate Link integration test. Completion
+  of this plan establishes storage/boot progress only, not a graphical desktop.
+
+## Current execution state
+
+Pinned-driver research and shared disk-backend implementation are in progress.
+No AHCI controller, new guest device, Link installation or Link boot has been
+implemented or demonstrated.
+
+### Execution ledger: 2026-11-18
+
+Task 1 memory/backend audit completed:
+
+- `guest_ptr()` in `vmm/src/boot.c` checks address against RAM size before
+  subtracting, then checks length against the remaining space. Reuse it for
+  bounded guest RAM access; it does not authorize MMIO DMA or disk access.
+- `vmm/src/nvme.c` contains private seek/read/write/flush helpers. Windows seek
+  and I/O are separate calls and explicitly assume a single vCPU thread owns
+  the descriptor. Do not introduce parallel access to those descriptors.
+- NVMe's PRP routine validates destination segments before copying. Reuse this
+  validation-before-transfer principle, not its NVMe-specific PRP layout, limits,
+  or queue-completion semantics.
+- `windows.c` currently allocates/maps contiguous 512 MiB guest RAM in normal
+  mode. Its PCI disk dispatch calls NVMe-specific functions; AHCI requires a
+  distinct attachment and MMIO routing rather than merely changing PCI IDs.
+- Recovery and installation disks have separate handles, mappings, IRQs and
+  writable policy. Preserve that separation in AHCI integration and reboot.
+
+Ruling: keep hardware identity unresolved — the Debian page titled Chromebook
+Pixel 2015 lists third-generation Intel graphics and a 7-series controller,
+which conflicts with the page's model label. It does not establish the exact
+Link profile. The Arch report examined instead lists Broadwell/Wildcat Point,
+so it is a different platform. Neither is grounds to select 8086:1e03 for Link.
+
+Ruling: the reusable disk backend must preserve short-I/O and flush failures,
+readonly policy and serialized descriptor ownership — a generic callback
+returning success without real transfer would violate the project contract.
+The ATA command contract and complete AHCI register/state coverage remain open;
+do not mark Task 1 or the controller implementation complete.
+
+Ruling: implement the shared host disk backend before AHCI state-machine work —
+it has a complete contract independent of unresolved chipset identity and removes
+the need to duplicate NVMe's private host-I/O functions. This is a prerequisite
+for Task 3, not completion of the AHCI transport or ATA disk model.
+
+Implemented `vmm/include/disk_backend.h` and `vmm/src/disk_backend.c` with borrowed,
+serialized descriptors, capacity/offset validation, readonly enforcement, bounded
+OS transfer counts, short-transfer continuation and explicit failure propagation.
+Partial read buffers are never published to NVMe guest memory on failure. Writes
+still require successful host flush before NVMe completion because the device
+does not advertise a volatile write cache. Short/error writes are not atomic;
+the backend documents possible partial host side effects rather than promising
+rollback. NVMe now calls this backend; AHCI remains unattached.
+
+`test_disk_backend.c` covers actual file reads/writes, readonly and bounds
+rejection, truncated-file reads, multi-chunk transfer fidelity, signed-offset
+overflow and closed-descriptor failures. It is registered in native Windows and
+Makefile test builds. The focused backend and NVMe tests passed. The full
+`powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1` run
+exited 0; log: `logs/native-suite-disk-backend.log`. Independent read-only review
+found no actionable issues. The Makefile path was updated but no Linux runtime
+test was run. This verifies the shared backend and preserves existing Windows
+regressions; it does not verify AHCI or boot Link.
