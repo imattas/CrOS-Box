@@ -262,3 +262,33 @@ revision, size and inspected pages are recorded in the source inventory. See
 `docs/sata-device-reset-design.md` for implementation ownership and acceptance
 tests. The software-reset source-access gap is resolved for this revision; the
 device/controller implementation and profile selection are still open.
+
+Implemented the internal basic virtual-disk SRST lifecycle (`ata_device.h/.c`)
+using the recovered SATA 3.0 state sequence. Assertion, diagnostics, pending
+result and idle remain separate. Diagnostics check geometry and actually read
+the first and last backend sectors; truncated/closed files produce failed results.
+Reset neither writes media nor reports success merely because a request arrived.
+
+Ruling: the model's diagnostic checks and status bits are explicit virtual-disk
+profile choices; they are not physical Link observations. The model starts
+unavailable and requires SRST for this testable subset. It must not be attached
+as a complete disk until power-on/COMRESET, IDENTIFY, settings and FIS/IRQ behavior
+are implemented. The generic AHCI controller keeps ownership of those transport
+effects and must publish a reset result before acknowledging it to the device.
+
+Tests exercise original-driver-style SRST snapshots, command gating, immediate
+deassertion, repeated assertion, failed real diagnostics, non-consuming result
+inspection, stale diagnostic/acceptance/command generations, counter exhaustion,
+readonly policy and retained disk bytes. A new internal `ATA_DISK_NOT_READY`
+result distinguishes lifecycle rejection without inventing an ATA error register.
+
+Independent read-only review found no actionable correctness issues within this
+internal contract. Optional coverage suggestions retained for future work:
+zero/one-sector and over-LBA48 geometry, plus blocked READ/FLUSH cases alongside
+the current blocked WRITE tests. These are coverage limits, not demonstrated bugs.
+
+Validation: focused lifecycle tests passed after the initial missing-header
+failure. The full native Windows suite exited 0; log:
+`logs/native-suite-ata-device.log`. Makefile registration was updated but no
+Linux runtime test was run. This validates device-layer behavior and preserves
+existing Windows regressions, not AHCI publication or original Link discovery.

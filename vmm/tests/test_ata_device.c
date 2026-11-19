@@ -1,0 +1,93 @@
+#include "ata_device.h"
+#include "ahci_command.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+static void p32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
+static enum ata_device_control_result fis(struct ata_device *d,struct guest_memory *m,bool command,uint8_t control){
+    memset(m->data+0x400,0,1024);memset(m->data+0x1000,0,128);
+    p32(m->data+0x400,5|(control&4?0x500:0));p32(m->data+0x408,0x1000);
+    m->data[0x1000]=0x27;m->data[0x1001]=command?0x80:0;
+    m->data[0x1002]=0x35;m->data[0x100f]=control;
+    struct ahci_command c={0};assert(ahci_command_prepare(&c,m,0x400,0,true)==AHCI_COMMAND_OK);
+    enum ata_device_control_result r=ata_device_control(d,c.kind==AHCI_FIS_COMMAND,c.control);
+    ahci_command_release(&c);return r;
+}
+static void reset_to_pending(struct ata_device *d,struct guest_memory *m){
+    assert(fis(d,m,false,12)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(fis(d,m,false,8)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(d,d->generation));
+}
+int main(void){
+    FILE *f=tmpfile();assert(f);uint8_t bytes[1024];memset(bytes,0x31,sizeof(bytes));
+    assert(fwrite(bytes,1,sizeof(bytes),f)==sizeof(bytes));assert(fflush(f)==0);
+    struct disk_backend disk={fileno(f),1024,true};struct ata_device d;
+    assert(ata_device_init(&d,&disk));
+    struct guest_memory m={calloc(1,65536),65536};assert(m.data);
+    p32(m.data+0x2080,0x3000);p32(m.data+0x208c,511);memset(m.data+0x3000,0x77,512);
+    struct ahci_prdt dma={0};assert(ahci_prdt_build(&dma,&m,0x2000,1,true));
+    struct ata_disk_request write={0x35,1,1,true};
+    assert(ata_device_execute(&d,0,&write,&dma).status==ATA_DISK_NOT_READY);
+    assert(fis(&d,&m,false,12)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(d.phase==ATA_DEVICE_RESET_ASSERTED && d.generation==1);
+    assert(!ata_device_run_diagnostics(&d,1));
+    assert(fis(&d,&m,true,0)==ATA_DEVICE_COMMAND_HELD && d.generation==1);
+    assert(fis(&d,&m,false,14)==ATA_DEVICE_CONTROL_ACCEPTED && d.generation==2);
+    assert(ata_device_execute(&d,2,&write,&dma).status==ATA_DISK_NOT_READY);
+    assert(fis(&d,&m,false,10)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(d.phase==ATA_DEVICE_DIAGNOSTICS && d.control==10);
+    assert(ata_device_execute(&d,2,&write,&dma).status==ATA_DISK_NOT_READY);
+    assert(!ata_device_run_diagnostics(&d,1));assert(ata_device_run_diagnostics(&d,2));
+    struct ata_device_reset_result a,b;
+    assert(ata_device_peek_reset(&d,&a) && ata_device_peek_reset(&d,&b));
+    assert(a.generation==2 && a.passed && a.status==0x40 && a.error==1 && a.count==1 && a.lba==1);
+    assert(b.generation==a.generation && b.status==a.status);
+    assert(d.phase==ATA_DEVICE_STATUS_PENDING && !ata_device_run_diagnostics(&d,2));
+    assert(ata_device_execute(&d,2,&write,&dma).status==ATA_DISK_NOT_READY);
+    assert(disk_backend_read(&disk,0,bytes,1024));for(unsigned i=0;i<1024;i++)assert(bytes[i]==0x31);
+    assert(!ata_device_accept_reset(&d,1));assert(ata_device_accept_reset(&d,2));
+    assert(!ata_device_accept_reset(&d,2) && !ata_device_peek_reset(&d,&b));
+    assert(ata_device_execute(&d,1,&write,&dma).status==ATA_DISK_NOT_READY);
+    struct ata_disk_result r=ata_device_execute(&d,2,&write,&dma);
+    assert(r.status==ATA_DISK_OK && r.bytes_completed==512);
+    assert(fis(&d,&m,false,8)==ATA_DEVICE_CONTROL_ACCEPTED && d.generation==2);
+    assert(fis(&d,&m,true,4)==ATA_DEVICE_NOT_CONTROL && d.phase==ATA_DEVICE_IDLE);
+    reset_to_pending(&d,&m);uint64_t stale=d.generation;
+    assert(fis(&d,&m,false,12)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(!ata_device_peek_reset(&d,&b) && !ata_device_accept_reset(&d,stale));
+    assert(fis(&d,&m,false,8)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(!ata_device_run_diagnostics(&d,stale));assert(ata_device_run_diagnostics(&d,d.generation));
+    assert(!ata_device_accept_reset(&d,stale));assert(ata_device_accept_reset(&d,d.generation));
+    assert(disk_backend_read(&disk,0,bytes,1024));
+    for(unsigned i=0;i<512;i++){assert(bytes[i]==0x31);assert(bytes[512+i]==0x77);}
+    struct ata_device before=d;
+    assert(fis(&d,&m,false,0x80)==ATA_DEVICE_CONTROL_UNSUPPORTED);
+    assert(d.phase==before.phase && d.generation==before.generation && d.control==before.control);
+    /* A readable first sector cannot hide a missing end of the backing file. */
+    struct ata_device broken;struct disk_backend truncated={disk.fd,2048,false};
+    assert(ata_device_init(&broken,&truncated));reset_to_pending(&broken,&m);
+    assert(ata_device_peek_reset(&broken,&b) && !b.passed && b.error==0 && b.status==0);
+    assert(ata_device_accept_reset(&broken,b.generation));
+    assert(ata_device_execute(&broken,b.generation,&write,&dma).status==ATA_DISK_NOT_READY);
+    int closed=dup(disk.fd);assert(closed>=0);assert(close(closed)==0);
+    struct ata_device closeddev;truncated=(struct disk_backend){closed,1024,false};
+    assert(ata_device_init(&closeddev,&truncated));reset_to_pending(&closeddev,&m);
+    assert(ata_device_peek_reset(&closeddev,&b) && !b.passed);
+    struct ata_device readonly;truncated=(struct disk_backend){disk.fd,1024,false};
+    assert(ata_device_init(&readonly,&truncated));reset_to_pending(&readonly,&m);
+    assert(ata_device_peek_reset(&readonly,&b) && b.passed);
+    assert(ata_device_accept_reset(&readonly,b.generation));
+    assert(ata_device_execute(&readonly,b.generation,&write,&dma).status==ATA_DISK_READ_ONLY);
+    struct ata_device odd;truncated.size=513;
+    assert(ata_device_init(&odd,&truncated));reset_to_pending(&odd,&m);
+    assert(ata_device_peek_reset(&odd,&b) && !b.passed);
+    d.generation=UINT64_MAX;before=d;
+    assert(fis(&d,&m,false,4)==ATA_DEVICE_CONTROL_REJECTED);
+    assert(d.phase==before.phase && d.control==before.control && d.generation==UINT64_MAX);
+    assert(!ata_device_init(NULL,&disk) && !ata_device_init(&d,NULL));
+    assert(!ata_device_peek_reset(NULL,&b) && !ata_device_peek_reset(&d,NULL));
+    ahci_prdt_release(&dma);free(m.data);assert(fclose(f)==0);
+    puts("ATA device SRST lifecycle, real diagnostics and stale-work rejection passed");return 0;
+}

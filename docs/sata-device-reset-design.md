@@ -1,6 +1,7 @@
 # SATA device reset implementation design
 
-This is implementation work remaining, not a claim that reset currently works.
+The device-layer SRST lifecycle is implemented in `vmm/src/ata_device.c`.
+Controller publication, attachment and guest reset acceptance remain unimplemented.
 Source provenance is in `ata-reset-source-inventory.json`. The full SATA 3.0
 Gold PDF is now available locally, removing the previous document-access gap for
 software reset. Physical Link controller identity remains unresolved.
@@ -62,3 +63,32 @@ separate settings-preservation policies.
 
 The full controller and disk model remain incomplete. The next implementation
 can use the recovered transport source directly instead of repeating PDF searches.
+
+## Implemented device-layer subset
+
+The explicit basic virtual-disk profile has 512-byte sectors, no volatile write
+cache, and no advertised optional ATA settings. Its reset diagnostics validate
+geometry and perform real first/last-sector backend reads. They do not scan all
+media, probe write permission or reproduce a physical SSD's internal self-test.
+Successful diagnostics select status `0x40` and error `0x01`; failure selects
+status `0x00` and error `0x00`. These permitted values are profile choices, not
+claims about the physical Link disk. A failed result cannot enable disk commands.
+
+`ata_device_control` accepts decoded command/control classification and the
+control byte, keeping it independent of AHCI. SRST assertion invalidates old
+results; deassertion enables diagnostic execution. Command FISes during assertion
+are held. Ordinary control writes do not fabricate a reset result. nIEN and the
+driver's obsolete control bit are retained; IRQ behavior remains the future
+transport's responsibility. Other control bits fail explicitly.
+
+Diagnostic execution, status inspection and status acceptance are separate APIs.
+Diagnostic failure is a completed diagnostic operation with a failed result.
+Reads of that result do not consume it. The controller must publish status before
+calling the acceptance API; no current controller does so. Generation checks gate
+diagnostics, acceptance and all device-layer disk operations. Exhausting the
+generation counter rejects another assertion instead of wrapping.
+
+Initialization starts unavailable and is only for a new object lifetime; it is
+not a shortcut for power-on, COMRESET or resetting an existing instance. No new
+device is attached to the VM. IDENTIFY, settings negotiation and protocol-specific
+FIS completion remain required before original guest discovery.

@@ -1,0 +1,54 @@
+#ifndef CROS_BOX_ATA_DEVICE_H
+#define CROS_BOX_ATA_DEVICE_H
+#include "ata_disk.h"
+
+enum ata_device_phase {
+    ATA_DEVICE_UNINITIALIZED,ATA_DEVICE_RESET_ASSERTED,ATA_DEVICE_DIAGNOSTICS,
+    ATA_DEVICE_STATUS_PENDING,ATA_DEVICE_IDLE
+};
+enum ata_device_control_result {
+    ATA_DEVICE_CONTROL_ACCEPTED,ATA_DEVICE_COMMAND_HELD,ATA_DEVICE_NOT_CONTROL,
+    ATA_DEVICE_CONTROL_UNSUPPORTED,ATA_DEVICE_CONTROL_REJECTED
+};
+/* Logical non-PACKET reset output, not a received FIS or host interrupt.
+ * This virtual disk chooses DRDY (40h) for passing diagnostics, 00h on failure.
+ * These are model choices, not observed physical Link disk values. */
+struct ata_device_reset_result {
+    uint64_t generation;
+    bool passed;
+    uint8_t status,error,count;
+    uint32_t lba;
+};
+struct ata_device {
+    struct disk_backend disk;
+    enum ata_device_phase phase;
+    uint64_t generation;
+    uint8_t control;
+    bool available;
+    struct ata_device_reset_result reset_result;
+};
+/* Internal, serialized device layer. The backend is borrowed; its fd and size
+ * must remain stable. Initialize once per object lifetime, never to reset an
+ * active instance. Starts unavailable: power-on/COMRESET are not implemented.
+ * Supported profile: 512-byte sectors, no volatile cache or optional settings.
+ * The owner must release old command/PRDT snapshots on reset. */
+bool ata_device_init(struct ata_device *,const struct disk_backend *);
+/* command_fis corresponds to the H2D FIS C bit (not the AHCI header C flag).
+ * nIEN and obsolete bit 3 are retained; the future transport owns IRQ behavior.
+ * A successful return only accepts the control write, never completes reset. */
+enum ata_device_control_result ata_device_control(struct ata_device *,bool command_fis,uint8_t control);
+/* Real virtual-disk diagnostics: validate geometry and read first/last sectors.
+ * Not a full media scan, write-permission probe or physical-drive self-test.
+ * true means diagnostic processing finished; peek the result to learn pass/fail.
+ * Stale requests and wrong phases fail without changing state. */
+bool ata_device_run_diagnostics(struct ata_device *,uint64_t generation);
+bool ata_device_peek_reset(const struct ata_device *,struct ata_device_reset_result *);
+/* Call only after successful controller-side status publication. Never call to
+ * make a poll succeed. A stale or duplicate acceptance has no effect. */
+bool ata_device_accept_reset(struct ata_device *,uint64_t generation);
+/* The caller captures generation when preparing a command. This gate precedes
+ * all backend/DMA effects. Errors here are internal, not ATA status/FIS errors.
+ * Input semantic validation remains the transport dispatcher's responsibility. */
+struct ata_disk_result ata_device_execute(struct ata_device *,uint64_t generation,
+    const struct ata_disk_request *,const struct ahci_prdt *);
+#endif

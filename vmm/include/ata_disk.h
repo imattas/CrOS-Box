@@ -14,7 +14,7 @@ struct ata_disk_request {
 };
 enum ata_disk_status {
     ATA_DISK_OK,ATA_DISK_INVALID,ATA_DISK_UNSUPPORTED,ATA_DISK_RANGE,
-    ATA_DISK_READ_ONLY,ATA_DISK_IO,ATA_DISK_NO_MEMORY
+    ATA_DISK_READ_ONLY,ATA_DISK_IO,ATA_DISK_NO_MEMORY,ATA_DISK_NOT_READY
 };
 /* Internal execution result, NOT ATA status/error bits or HBA completion.
  * bytes_completed is nonzero only on full successful data operations. A host
