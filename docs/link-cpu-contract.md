@@ -292,6 +292,10 @@ as intermediate evidence. No production Link CPU profile was enabled.
 
 ## Additional same-CPU observation
 
+The subsequent [XSAVE backend experiment](link-xsave-probe.md) distinguishes
+active save-area size from supported state and records two rejected restricted
+feature configurations. It does not enable a production Intel profile.
+
 The later [published Dell i5-3427U reference](link-cpu-reference.md) supplies
 CPUID rows and selected MSR observations with different firmware/microcode
 provenance. It is not a Link snapshot. In particular its 1A0h bit 3 is set,
