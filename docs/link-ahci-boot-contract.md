@@ -500,3 +500,44 @@ passed (exit 0; `logs/native-suite-ahci-pio.log`). Read-only review found no
 blocking defect under the documented owner contract; added coverage includes
 multi-block completion, late invalid DMA and malformed setup fields. No Link
 guest compatibility claim follows from these component results.
+
+### Synthetic WHP guest attachment
+
+`vmm/tests/test_whp_ahci.c` runs actual 32-bit guest instructions against the
+shared PCI adapter, HBA, port engine and file-backed SATA device. Its small
+test-only CF8/CFC router selects 00:1f.2 for the implemented command/BAR fields;
+it supplies no PCI identity and does not implement device enumeration. An
+unmapped ABAR produces WHP memory exits serviced by the Windows instruction
+emulator callbacks. Guest RAM is the same mapping used by the AHCI DMA model.
+
+The guest programs BAR5 and MSE, writes its command header, READ DMA EXT FIS
+and PRDT into RAM, starts the engines, and queues an LBA-1 sector read. With
+BME disabled, guest loads confirm CI remains set, payload is unchanged, and
+PRDBC retains its sentinel. A guest OUT enabling BME allows the scheduler to
+perform the real backend read. Subsequent guest loads observe CI retirement,
+DHRS/DPS causes, global interrupt status and the first/last payload DWORDs.
+The host additionally checks all 512 payload bytes, PRDBC and the received FIS.
+Guest W1C acknowledgments clear the pending interrupt state.
+
+A second fresh partition supplies a PRD starting just beyond guest RAM. It must
+stop specifically with `AHCI_ISSUE_STOP`, slot zero and
+`AHCI_DMA_READ_REJECTED`, without DMA or a completion FIS. Independent review
+identified the need for that exact failure check; a generic stopped result
+could otherwise accept an unrelated failure.
+
+The ready-device fixture explicitly runs backend diagnostics and accepts the
+reset result before guest execution. It does not establish power-on, COMRESET,
+SRST transport, IDENTIFY, original-kernel binding, or CPU interrupt delivery.
+The asserted/deasserted controller interrupt line is observed by the host;
+no interrupt is injected into the VP. The production Windows executable still
+does not attach this controller. Link L1/L2/L3 remain unachieved.
+
+The test is compiled and run with a 15-second process deadline by
+`vmm/test-windows.ps1`. This is a synthetic guest integration check of the
+existing model, not a new ATA implementation or an original Link boot claim.
+
+Validation: both focused cases passed, followed by the full native Windows
+suite with exit 0 (`logs/native-suite-whp-ahci.log` and `.exit`). The tightened
+rejection assertion was saved before the suite compiled this test and was
+included in that successful run. Existing original-image regressions remain
+enabled. No production device semantics or original guest files changed.

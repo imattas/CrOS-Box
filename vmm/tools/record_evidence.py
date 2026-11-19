@@ -53,6 +53,8 @@ def main():
              'vmm/build/test-ahci-hba.exe', 'logs/native-suite-ahci-hba.log', 'logs/native-suite-ahci-hba.exit',
              'vmm/include/ahci_pci.h', 'vmm/src/ahci_pci.c', 'vmm/tests/test_ahci_pci.c',
              'vmm/build/test-ahci-pci.exe', 'logs/native-suite-ahci-pci.log', 'logs/native-suite-ahci-pci.exit',
+             'vmm/tests/test_whp_ahci.c', 'vmm/build/test-whp-ahci.exe',
+             'logs/native-suite-whp-ahci.log', 'logs/native-suite-whp-ahci.exit',
              'vmm/tools/whp_msr_step_probe.c', 'vmm/build/whp-msr-step-probe.exe',
              'logs/whp-msr-step.log', 'logs/whp-msr-step.exit',
              'logs/native-suite-ata-verify.log', 'logs/native-suite-ata-verify.exit',

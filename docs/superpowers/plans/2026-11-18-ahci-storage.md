@@ -786,3 +786,13 @@ Initial API/dispatch assertions failed before implementation and passed after.
 Review found no actionable defects. Full native Windows suite passed exit 0
 (native-suite-ahci-pio-write). General ATA error mapping, IDENTIFY and original
 Link disk discovery remain incomplete.
+
+The shared AHCI model now has a permanent synthetic WHP guest integration test.
+Actual guest OUTs configure BAR5/MSE/BME; guest stores build the command table
+and PRDT and program the HBA. A real file read supplies payload DMA, observed
+by subsequent guest loads. Tests cover BME gating, retirement, completion
+causes/W1C and a specifically classified out-of-RAM PRDT rejection. Read-only
+review caught an overly broad failure assertion; the corrected test was
+compiled and passed in the full Windows suite (native-suite-whp-ahci, exit 0).
+Reset readiness is an explicit fixture. CPU IRQ delivery, PCI enumeration,
+production backend attachment and original Link L1/L2/L3 remain unfinished.
