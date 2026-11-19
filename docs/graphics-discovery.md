@@ -603,10 +603,10 @@ wraparound, truncated packets, rejected fields and a partial destination failure
 This connects command execution to actual page-table contents, but does not
 establish guest GPUVM initialization or desktop rendering.
 
-Constant-fill remains unsupported: the original emitter and generated field
-definitions alone did not resolve its fill-size behavior in this investigation.
-The cited older gem5 source skips constant-fill without implementing it; that is
-not accepted as a hardware behavior or reproduced as a successful operation.
+Constant-fill was initially unsupported because the original emitter and generated
+field definitions alone did not resolve fill-size behavior. The later OSS4-source
+investigation below adds byte/dword fills. The older gem5 source cited here skips
+constant-fill without implementing it; that behavior is not reproduced.
 
 Additional source SHA-256:
 
@@ -749,6 +749,55 @@ These are component tests, not evidence that the original guest reaches SDMA.
 | nbio_v7_0.c | `bca4319b25e9161e4571e7121681a4b214f7871bfad1a3949dbb6458757dfee3` |
 | vega10_reg_init.c | `fcf1f2c8c8425676338755cfcc6ca0aa84ddad2e3900f2fc9a10c40c03a5fa2c` |
 | soc15.c | `916202ef77999a547e4a45ff1b8708ecdd48f7bc297f57566248da6a8b6f3eb8` |
+
+## SDMA constant-fill execution
+
+The original `sdma_v4_0_emit_fill_buffer` emits opcode 11, a 64-bit destination,
+32-bit source data, and a byte count minus one. Its header has FILL_SIZE zero.
+The matching generated Vega10 header locates the size field at bits 31:30,
+swap at 17:16 and count at bits 21:0 of the fifth dword.
+
+AMD's published
+[OSS4 fill emitter](https://github.com/GPUOpen-Drivers/pal/blob/40af910391fb8c287cb37bf520c41310bf88d405/src/core/hw/ossip/oss4/oss4DmaCmdBuffer.cpp)
+provides the missing dword-mode contract: it sets FILL_SIZE=2, supplies the
+complete 32-bit pattern, programs bytes minus one, and explicitly says the low
+two count bits are ignored. Its
+[SDMA4 packet structure](https://github.com/GPUOpen-Drivers/pal/blob/40af910391fb8c287cb37bf520c41310bf88d405/src/core/hw/ossip/oss4/sdma40_pkt_struct.h)
+agrees with the matching kernel's field positions. The matching kernel's
+[older CIK definitions](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/cikd.h)
+also identify size zero as byte fill and size two as dword fill. That older
+generation's definitions are corroboration for the size encoding, not the source
+of the SDMA4 packet layout or count bias.
+
+The executor now performs byte fills (`COUNT+1` repetitions of the low source
+byte) and dword fills (`(COUNT/4+1)*4` bytes of the little-endian source pattern).
+Both are limited by the documented 22-bit count. Dword destinations must be
+aligned to four bytes; unaligned dword operations remain explicitly unsupported
+by this model rather than being given assumed hardware behavior. Other size
+encodings, swaps, suboperations and reserved fields are rejected.
+
+Writes pass through the existing page-bounded memory backend, preserving GART
+permissions. A later-page fault retains earlier writes but stops the packet,
+does not retire it, and suppresses subsequent fences. Tests verify unequal-byte
+patterns, byte and dword counts, ignored low count bits, translated page edges,
+truncation, unsupported options, alignment, address overflow and fault behavior.
+The BAR2/NBIO/queue fixture also executes a real dword fill and pointer writeback.
+This is component execution, not evidence of original guest SDMA initialization.
+
+Do not substitute the newer
+[gem5 fill implementation](https://github.com/gem5/gem5/blob/795b456636e6cc2f13a858a87e9928ae90ec27b9/src/dev/amdgpu/sdma_engine.cc)
+for the SDMA4 contract. At that revision its packet struct places count after
+ten unused bits, unlike the matching SDMA4 headers. Its executor scales count
+by the fill width and uses `memset`, which does not repeat a general 32-bit
+pattern. These discrepancies prevent using it as the oracle for this change.
+
+| Source snapshot | SHA-256 |
+| --- | --- |
+| PAL oss4DmaCmdBuffer.cpp | `5c19ebaa1366c29a35ed56d946f506703f37a75e3939fd0c481c085f1e2a171c` |
+| PAL sdma40_pkt_struct.h | `7185d23fc8e7f63f00869a74f7cc731e25bac0fd7ea4333e4c23644845fdf7f6` |
+| Matching kernel cikd.h | `818a584aaf9edf58c0bbbd8c4c3b95af600cc5a8112464dff397964d0cefed5b` |
+| Newer gem5 sdma_engine.cc | `7150ed1c7a540951f750ba677fea5e1534fce1f0b92b8d9d68f86be83a7da372` |
+| Newer gem5 sdma_packets.hh | `0a0ded865e1a813b5712adaf823f039b44fae5f8a246d14dec5f85e6b2386ad4` |
 
 ## ATOM data-table contract (inventory)
 

@@ -95,6 +95,23 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
         if(!ok)return AMD_SDMA_MEMORY;
         *used=40;return AMD_SDMA_OK;
     }
+    if(header==11 || header==0x8000000bu) { /* CONST_FILL: byte / dword, no swap. */
+        if(n<20)return AMD_SDMA_TRUNCATED;
+        uint32_t encoded=word(p+16);
+        if(encoded>0x3fffff)return AMD_SDMA_UNSUPPORTED;
+        size_t width=header==11?1:4;
+        /* OSS4 counts bytes minus one; dword mode ignores low two bits. */
+        size_t count=((size_t)encoded/width+1)*width;
+        uint64_t dst=address(p+4);
+        if(dst%width || !valid_range(dst,count))return AMD_SDMA_RANGE;
+        uint8_t *data=malloc(count);
+        if(!data)return AMD_SDMA_RESOURCE;
+        for(size_t i=0;i<count;i++)data[i]=p[12+i%width];
+        bool ok=transfer(d,dst,data,count,true);
+        free(data);
+        if(!ok)return AMD_SDMA_MEMORY;
+        *used=20;return AMD_SDMA_OK;
+    }
     if(header==2 || header==5) { /* WRITE_LINEAR / FENCE */
         if(n<16)return AMD_SDMA_TRUNCATED;
         size_t count=4,packet_bytes=16;

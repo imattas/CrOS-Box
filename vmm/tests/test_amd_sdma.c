@@ -156,5 +156,43 @@ int main(void) {
     assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_RANGE && m.writes==0);
     d=init(&m);words(packets,ptes,14);put32(packets,0x10c);
     assert(amd_sdma_execute(&d,packets,56,&done)==AMD_SDMA_UNSUPPORTED && m.writes==0);
+    /* Original driver byte fill, crossing a translated page, then a fence. */
+    const uint32_t fill[]={11,0x80000ffd,0,0x123456ab,8,5,0x80000020,0,7};
+    d=init(&m);words(packets,fill,9);
+    assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_OK && done==36);
+    for(unsigned i=4093;i<4102;i++)assert(m.data[i]==0xab);
+    assert(m.data[4092]==0 && m.data[4102]==0 && m.data[32]==7 && m.reads==0);
+    /* OSS4 dword fill: low count bits ignored; repeat all four source bytes. */
+    for(unsigned low=0;low<4;low++) {
+        d=init(&m);words(packets,fill,9);put32(packets,0x8000000b);
+        put32(packets+4,0x80000ffc);put32(packets+16,4+low);
+        assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_OK && done==36);
+        const uint8_t pattern[]={0xab,0x56,0x34,0x12,0xab,0x56,0x34,0x12};
+        assert(!memcmp(m.data+4092,pattern,8) && m.data[4091]==0 && m.data[4100]==0);
+    }
+    /* COUNT=0 still fills one byte. */
+    d=init(&m);words(packets,fill,9);put32(packets+16,0);
+    assert(amd_sdma_execute(&d,packets,20,&done)==AMD_SDMA_OK && done==20);
+    assert(m.data[4093]==0xab && m.data[4094]==0);
+    /* A later-page permission failure preserves the first write, not the fence. */
+    d=init(&m);words(packets,fill,9);put32(m.pt+8,0x1021);
+    assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_MEMORY && done==0 && d.stopped);
+    assert(m.data[4093]==0xab && m.data[4095]==0xab && m.data[4096]==0 && m.data[32]==0);
+    assert(amd_sdma_execute(&d,packets+20,16,&done)==AMD_SDMA_STOPPED && m.data[32]==0);
+    for(size_t n=1;n<20;n++) {
+        d=init(&m);words(packets,fill,9);
+        assert(amd_sdma_execute(&d,packets,n,&done)==AMD_SDMA_TRUNCATED && m.writes==0);
+    }
+    const uint32_t fill_flags[]={0x4000000b,0xc000000b,0x1000b,0x2000b,0x10b,0x4000b};
+    for(unsigned i=0;i<sizeof fill_flags/sizeof *fill_flags;i++) {
+        d=init(&m);words(packets,fill,9);put32(packets,fill_flags[i]);
+        assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_UNSUPPORTED && m.writes==0);
+    }
+    d=init(&m);words(packets,fill,9);put32(packets+16,0x400000);
+    assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_UNSUPPORTED && m.writes==0);
+    d=init(&m);words(packets,fill,9);put32(packets,0x8000000b);
+    assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_RANGE && m.writes==0);
+    d=init(&m);words(packets,fill,9);put32(packets+4,0xfffffffc);put32(packets+8,0xffffffff);
+    assert(amd_sdma_execute(&d,packets,36,&done)==AMD_SDMA_RANGE && m.writes==0);
     puts("AMD SDMA packet execution tests passed");return 0;
 }

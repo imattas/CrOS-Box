@@ -156,7 +156,8 @@ int main(void) {
     assert(amd_sdma_queue_service(&q)==AMD_SDMA_OK && m.bytes[0x2000]==0xef && q.ring.rptr==32);
     /* Relocation must not leave a stale doorbell mapping. */
     assert(pci_memory_bar_write(&apertures.bars[1],0,4,0xd2000000));
-    for(unsigned i=0;i<8;i++)put32(m.bytes+0x1020+i*4,live[i]);
+    const uint32_t fill_work[]={0x8000000b,0x2004,0,0x12345678,7,0x20000,0,0};
+    for(unsigned i=0;i<8;i++)put32(m.bytes+0x1020+i*4,fill_work[i]);
     bell[0]=64;
     routing=0;
     assert(amd_gpu_apertures_write(&apertures,true,0xd1003780,&routing,4));
@@ -171,6 +172,8 @@ int main(void) {
     assert(!amd_gpu_apertures_write(&apertures,true,0xd0000200,bell,8) && q.ring.wptr==32);
     assert(amd_gpu_apertures_write(&apertures,true,0xd2000200,bell,8));
     assert(amd_sdma_queue_service(&q)==AMD_SDMA_OK && m.bytes[0x2004]==0x78 && q.ring.rptr==64);
+    const uint8_t filled[]={0x78,0x56,0x34,0x12,0x78,0x56,0x34,0x12};
+    assert(!memcmp(m.bytes+0x2004,filled,8) && m.bytes[0x200c]==0 && m.bytes[0x3000]==64);
     assert(!amd_gpu_regs_write(&regs,0x4bc8,4,0x40000000)); /* unknown CAPTURED semantics */
     assert(amd_gpu_regs_write(&regs,0x4a28,4,1));
     assert(!amd_gpu_regs_write(&regs,0x4c2c,4,0x204)); /* not a 64-bit slot */
