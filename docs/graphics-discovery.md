@@ -1374,3 +1374,38 @@ Pinned source SHA-256 values:
 This step changes host inspection tooling only. The clock backend, WHP graphics
 initialization and desktop remain unimplemented; firmware remains explicitly
 blocked at the original ASF access.
+
+## DTO timing implementation gate
+
+[dcn1-timing-contract.json](dcn1-timing-contract.json) records the published
+layout, source hashes, driver observations and unresolved runtime semantics.
+Its 12 byte addresses, 28 per-instance control fields and eight phase/modulo
+masks were checked against the pinned offset, mask and segment-base headers.
+This is evidence for implementation, not an executable reset profile.
+
+The newly inspected
+[dcn_1_0_sh_mask.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_1_0_sh_mask.h)
+defines more than an enable bit: pixel-source selection, DTO enable and
+DS-disable, add/drop-pixel controls, a two-bit FIFO-error field and a 12-bit
+error count. Field masks do not establish access permissions or error-lifecycle
+behavior. Returning a complete control word from only a stored enable bit would
+invent the remaining state. Reset, reserved-bit read behavior, latching and
+error clear/update rules remain unresolved.
+
+The driver callback `get_pixel_clk_frequency_100hz` returns **100-Hz units**,
+despite naming its output variable `pixel_clk_khz`. Its usual path returns
+PHASE divided by 100, relying on a VBIOS agreement that MODULO equals DPREFCLK.
+The vblank-alignment path instead computes
+`floor(PHASE * dprefclk_khz * 10 / MODULO)`, with a software zero-divisor guard.
+For illustration, phase 148,500,000, modulo 600,000,000 and reference 600,000 kHz
+produce 1,485,000 units of 100 Hz, or 148.5 MHz. These are illustrative inputs,
+not selected Gumboz clock values. The software guard does not establish what
+physical hardware does when MODULO is zero.
+
+The disable/write/enable sequence in `dcn20_override_dp_pix_clk` belongs to the
+DCN2 function table. DCN1's `dce112_clk_src_funcs` does not install that override.
+Consequently it is not sufficient evidence for DCN1's phase-latching or update
+timing. A timing backend must establish these semantics and connect reference
+clock changes to an observable timing consumer before a mailbox completion can
+support a display claim. No pixel-clock backend was added based on the incomplete
+contract in this step; no device behavior or guest boot result changed.

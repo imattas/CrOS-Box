@@ -1,0 +1,71 @@
+{
+  "purpose": "Published DCN1 register layout and driver observations; not an executable hardware profile",
+  "kernel_revision": "f1167629f209",
+  "register_address_unit": "BAR5 bytes",
+  "instances": [
+    {"instance": 0, "control": 1280, "phase": 1284, "modulo": 1288},
+    {"instance": 1, "control": 1296, "phase": 1300, "modulo": 1304},
+    {"instance": 2, "control": 1312, "phase": 1316, "modulo": 1320},
+    {"instance": 3, "control": 1328, "phase": 1332, "modulo": 1336}
+  ],
+  "control_fields": [
+    {"name": "PIXEL_RATE_SOURCE", "shift": 0, "mask": "0x00000003"},
+    {"name": "DP_DTO_ENABLE", "shift": 4, "mask": "0x00000010"},
+    {"name": "DP_DTO_DS_DISABLE", "shift": 5, "mask": "0x00000020"},
+    {"name": "ADD_PIXEL", "shift": 8, "mask": "0x00000100"},
+    {"name": "DROP_PIXEL", "shift": 9, "mask": "0x00000200"},
+    {"name": "DISPOUT_FIFO_ERROR", "shift": 14, "mask": "0x0000c000"},
+    {"name": "DISPOUT_ERROR_COUNT", "shift": 16, "mask": "0x0fff0000"}
+  ],
+  "phase_field_mask": "0xffffffff",
+  "modulo_field_mask": "0xffffffff",
+  "field_mask_caveat": "Named masks do not establish write permissions, reset values, side effects, or reserved-bit read behavior",
+  "driver_observations": {
+    "dcn1_constructor": "dcn10_clock_source_create -> dce112_clk_src_construct",
+    "pixel_programming": "dce112_program_pix_clk -> BIOS set_pixel_clock",
+    "frequency_query": "get_pixel_clk_frequency_100hz",
+    "frequency_query_output_unit": "100 Hz, despite local variable pixel_clk_khz",
+    "normal_query": "phase / 100, relying on the caller's VBIOS agreement that modulo equals DPREFCLK",
+    "vblank_alignment_query": "floor(phase * dprefclk_khz * 10 / modulo); zero when modulo is zero",
+    "dcn20_override_hook": "Not installed by dce112_clk_src_funcs; its disable/write/enable sequence is not evidence of DCN1 update semantics"
+  },
+  "unresolved_runtime_contract": {
+    "reset_control_values": null,
+    "pixel_source_encoding": null,
+    "phase_modulo_latching": null,
+    "ds_disable_semantics": null,
+    "add_drop_pixel_semantics": null,
+    "fifo_error_encoding_and_clear": null,
+    "error_counter_update_and_clear": null,
+    "reserved_bit_read_values": null,
+    "zero_modulo_hardware_behavior": null,
+    "timing_phase_on_reprogramming": null
+  },
+  "sources": {
+    "segment_bases": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/vega10_ip_offset.h",
+      "local_file": "downloads/zork-kernel-vega10_ip_offset.h",
+      "sha256": "e4b58214914f73e75e1dcc9c83c746cc0089fd47035d09e8f43bb4b24384a96b"
+    },
+    "offsets": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_1_0_offset.h",
+      "local_file": "downloads/zork-kernel-dcn_1_0_offset.h",
+      "sha256": "7c650d2868b406d3a30eb71fd8c544ff68dcc64dcf6304e033f0c59de7c1d090"
+    },
+    "fields": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_1_0_sh_mask.h",
+      "local_file": "downloads/zork-kernel-dcn_1_0_sh_mask.h",
+      "sha256": "6490e16ac9ec0b73a2c617c6b109ff233e09e0308d8b2082c313d2def062ffb7"
+    },
+    "clock_source": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/dce/dce_clock_source.c",
+      "local_file": "downloads/zork-kernel-dce_clock_source.c",
+      "sha256": "bbb4615fe1ce4d6499abe43f46df85894843a719a567f821b37f28c7d924453e"
+    },
+    "resource": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/display/dc/dcn10/dcn10_resource.c",
+      "local_file": "downloads/zork-kernel-dcn10_resource.c",
+      "sha256": "c25a6690eb1ca93eefc7072e331da5ff89df73a0188dd8e549ae27583968e42e"
+    }
+  }
+}

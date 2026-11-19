@@ -101,3 +101,15 @@ the firmware, installed-root, TPM and persistence tests. Extend regression
 coverage as each guest-visible graphics behavior is verified. A login screenshot
 does not establish authentication, networking, updates, hardware-backed security,
 or complete Chromebook equivalence.
+
+## Timing dependency still open
+
+The original ATOM clock and pixel-clock command graphs are now inspectable, and
+INDEX/DATA transport plus an explicit-backend clock mailbox have component tests.
+Neither provides a working pixel-clock consumer. The source-backed
+[DCN1 timing contract](dcn1-timing-contract.json) records the exact register
+layout and frequency-query units while leaving reset, control-status lifecycle
+and phase-update behavior unresolved. The next timing milestone requires an
+observable consumer driven by the actual applied reference clock and original
+guest programming; stored clock rates or successful mailbox tests alone do not
+meet it. The original probe still cannot pass the unknown revision strap.
