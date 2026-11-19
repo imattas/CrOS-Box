@@ -601,3 +601,14 @@ assertions plus backend-failure isolation passed in a separate focused run;
 implementation source was unchanged during the full suite. Engine/reset
 ownership, IDENTIFY and normal error completion remain required before storage
 discovery; L1/L2/L3 remain open.
+
+Added ahci_issue to own W1S queue submission and bounded round-robin selection
+over the integrated read path. One step issues one command; gate/readiness
+deferral causes no DMA. Unsupported dispatch retains CI with explicit stop and
+selected-slot diagnostics. A separate quiescent ST-stop hook clears CI and
+invalidates receiver tokens while preserving ATA state; actual engine drain,
+CR/FR and register/PCI state remain outside this module. Tests exercise fairness,
+1/32-slot bounds, all gates, stale bindings, stop preservation and overflow.
+Full native suite passed exit0 (native-suite-ahci-issue); static review found no
+defects. Next integration still requires the actual engine/register owner and
+discovery/reset path. This does not enable original Link AHCI enumeration.

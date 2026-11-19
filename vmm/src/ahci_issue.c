@@ -1,0 +1,55 @@
+#include "ahci_issue.h"
+static bool valid(const struct ahci_issue *q){
+    return q && q->receiver && q->slots>=1 && q->slots<=32 && q->cursor<q->slots &&
+        q->current_slot<q->slots;
+}
+static uint32_t mask(const struct ahci_issue *q){
+    return q->slots==32?UINT32_MAX:(UINT32_C(1)<<q->slots)-1;
+}
+bool ahci_issue_init(struct ahci_issue *q,struct ahci_receive *p,unsigned slots){
+    if(!q || q->receiver || !p || slots<1 || slots>32 || p->slot!=32 || p->ci ||
+       p->pending || p->pio_active)return false;
+    *q=(struct ahci_issue){.receiver=p,.generation=p->generation,.slots=slots,.cursor=slots-1};
+    return true;
+}
+bool ahci_issue_write(struct ahci_issue *q,const struct ahci_issue_gates *g,uint32_t bits){
+    if(!valid(q) || !g || q->generation!=q->receiver->generation ||
+       !g->ahci_enabled || !g->start || (bits&~mask(q)) || (q->receiver->ci&~mask(q)))return false;
+    q->receiver->ci|=bits;return true;
+}
+static struct ahci_issue_result result(enum ahci_issue_status status){
+    return (struct ahci_issue_result){status,32,AHCI_DMA_READ_REJECTED};
+}
+struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_issue_gates *g,
+    struct ata_device *d,struct guest_memory *m){
+    if(!valid(q) || !g || !d || !m || !m->data)return result(AHCI_ISSUE_INVALID);
+    struct ahci_receive *p=q->receiver;
+    if(p->generation!=q->generation)return result(AHCI_ISSUE_STALE);
+    if((p->ci&~mask(q)) || p->slot>32)return result(AHCI_ISSUE_INVALID);
+    if(!g->ahci_enabled || !g->start || !g->receive || !g->link_active || !g->bus_master)
+        return result(AHCI_ISSUE_WAIT);
+    if(p->slot!=32 || p->pending || p->pio_active || (p->tfd&0x88) ||
+       !d->available || d->phase!=ATA_DEVICE_IDLE)return result(AHCI_ISSUE_WAIT);
+    if(!p->ci)return result(AHCI_ISSUE_IDLE);
+    unsigned selected=q->cursor;
+    for(unsigned n=0;n<q->slots;n++){
+        selected=(selected+1)%q->slots;
+        if(p->ci&(UINT32_C(1)<<selected))break;
+    }
+    /* Snapshot selection until the synchronous operation has succeeded. An
+     * unsupported transaction leaves the live queue intact for diagnostics. */
+    struct ahci_receive next=*p;next.slot=selected;
+    enum ahci_dma_read_status dispatch=ahci_dma_read(&next,d,m,q->generation,d->generation);
+    if(dispatch!=AHCI_DMA_READ_COMPLETE)
+        return (struct ahci_issue_result){AHCI_ISSUE_STOP,selected,dispatch};
+    *p=next;q->cursor=selected;q->current_slot=selected;
+    return (struct ahci_issue_result){AHCI_ISSUE_COMPLETE,selected,dispatch};
+}
+bool ahci_issue_quiesced_stop(struct ahci_issue *q){
+    if(!valid(q))return false;
+    struct ahci_receive *p=q->receiver;
+    if(p->generation!=q->generation || p->generation==UINT64_MAX ||
+       p->slot!=32 || p->pending || p->pio_active)return false;
+    if(!ahci_receive_invalidate(p,p->generation+1))return false;
+    p->ci=0;q->generation=p->generation;q->cursor=q->slots-1;return true;
+}

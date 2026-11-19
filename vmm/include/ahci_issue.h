@@ -1,0 +1,37 @@
+#ifndef CROS_BOX_AHCI_ISSUE_H
+#define CROS_BOX_AHCI_ISSUE_H
+#include "ahci_dma_read.h"
+/* Serialized non-NCQ issue owner. Receiver is borrowed and must not move.
+ * Initialization binds existing quiescent state, not power-on/PHY emulation.
+ * Register/engine owner supplies real gates; none are manufactured here. */
+struct ahci_issue {
+    struct ahci_receive *receiver;
+    uint64_t generation;
+    unsigned slots,cursor,current_slot;
+};
+struct ahci_issue_gates { bool ahci_enabled,start,receive,link_active,bus_master; };
+enum ahci_issue_status { AHCI_ISSUE_IDLE,AHCI_ISSUE_WAIT,AHCI_ISSUE_COMPLETE,
+    AHCI_ISSUE_INVALID,AHCI_ISSUE_STALE,AHCI_ISSUE_STOP };
+struct ahci_issue_result {
+    enum ahci_issue_status status;
+    unsigned slot; /* 32 when no command was selected */
+    enum ahci_dma_read_status dispatch; /* meaningful only for COMPLETE/STOP */
+};
+/* Zero-initialize the issue object once; reinitialization is rejected. */
+bool ahci_issue_init(struct ahci_issue *,struct ahci_receive *,unsigned slots);
+/* PxCI write-one-set, without fetching or executing guest memory. Invalid
+ * stopped/disabled writes or bits outside the configured slots stop explicitly.
+ * No behavior is assigned to those software-contract violations. */
+bool ahci_issue_write(struct ahci_issue *,const struct ahci_issue_gates *,uint32_t bits);
+/* At most one READ DMA EXT per call. Completion syncs no IRQ itself: the owner
+ * must call ahci_interrupt_sync before presenting its registers/line. Unsupported
+ * commands stop with CI retained and diagnostic slot returned, not fake success. */
+struct ahci_issue_result ahci_issue_step(struct ahci_issue *,const struct ahci_issue_gates *,
+    struct ata_device *,struct guest_memory *);
+/* Commit ST falling-edge work only after owner has established a quiescent
+ * engine. Rejects active receive/command work; does not pretend to drain it or
+ * update CR/FR. Clears CI and resets selection cursor, invalidates old receiver
+ * tokens; preserves ATA state, TFD, signature, causes and DMA base addresses.
+ * HBA/COMRESET/SRST are separate lifecycle operations. */
+bool ahci_issue_quiesced_stop(struct ahci_issue *);
+#endif

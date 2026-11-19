@@ -46,6 +46,37 @@ separately after the suite's C-test phase and passed, recorded in
 during the suite. Discovery, reset/engine ownership, IDENTIFY, normal ATA
 error mapping and PCI/MMIO integration remain unfinished. L1/L2/L3 are unchanged.
 
+## Internal issue owner
+
+`ahci_issue` binds the DMA-read dispatcher to a shared PxCI word and bounded
+round-robin selection. AHCI 1.3.1 sections 3.3.14, 5.3.2.3 and 5.3.2.12 define
+the write-one-set behavior, stopped-port cursor, and selection order. Queue
+writes do not fetch memory or execute commands. One step processes at most one
+command; repeated writes to an already queued bit do not duplicate it. Bounds
+cover one through 32 slots, including bit 31.
+
+The future register/engine owner must supply actual AE/ST/FRE, link and PCI
+bus-master state. Missing execution gates, busy/DRQ state, pending reception,
+active slot or unavailable ATA device defer work without guest-memory changes.
+Unsupported commands stop with CI intact and the selected slot in the returned
+diagnostic result. They are not repeatedly polled to manufacture completion.
+
+On an ST falling edge, the engine owner must explicitly call the quiescent-stop
+operation after establishing that active work has drained. This clears CI,
+resets the selection cursor, and advances the receiver generation. It preserves
+the device, taskfile, signature, interrupt causes and base addresses. A false
+ST execution gate alone does not perform the stop transition. Active receive
+work and generation overflow reject the stop; CR/FR and asynchronous drain
+behavior remain unimplemented. External receiver reset makes the binding stale.
+
+The integration test queues distinct file-backed reads, verifies round-robin
+fairness and wraparound, exercises all execution gates and one/32-slot bounds,
+and checks stale bindings and stop preservation. This remains internal
+integration, not a guest-visible AHCI controller. Focused tests and the full
+native Windows suite passed on 2026-11-19, exit 0, recorded in
+`logs/native-suite-ahci-issue.log` and `.exit`. Static review found no correctness
+defects. No new original-kernel storage milestone is established.
+
 ## Pinned evidence
 
 The Link kernel source is pinned to
