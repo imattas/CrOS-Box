@@ -366,3 +366,19 @@ revision data from the board log's missing revision readout. The boot contract
 now records why PCS programming needs port-state effects rather than a stored
 word. This is evidence and design progress only; no emulator code or regression
 results changed. JSON/source assertions and whitespace checks passed.
+
+Implemented the internal fixed-configuration PCS port substate: independent
+enables, current observation and latched presence, with per-port cancellation
+tokens and atomic exhaustion handling. Unavailable enables stay zero; software
+cannot write presence. ORM retry requests remain unsupported. Tests exercise
+disable/re-enable with stale callbacks, removal versus latched presence,
+independent ports, reserved/RO writes, excluded ports and power-reset state.
+The component is registered in Windows/Makefile tests and evidence recording.
+It is not attached to PCI or an AHCI engine; mode selection, PHY negotiation and
+whole-controller reset/integration remain necessary.
+
+PCS validation completed: read-only review found no blocking component issue;
+its initialization coverage suggestion was applied. The full native Windows
+suite exited 0 (`logs/native-suite-pch-sata-ports.log`), including existing guest
+regressions and the new component tests. This does not establish Link boot or
+advance either unsupported Gumboz register boundary.

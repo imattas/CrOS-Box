@@ -134,3 +134,30 @@ Use the HM75 interpretation in `link-pci-evidence.json` for SKU selection. The
 manufacturer tables were available through browser extraction; native downloads
 returned 403. No local PDF hash or visual table check is claimed, and no register
 model was added in this research pass.
+
+### PCS component implementation
+
+`pch_sata_ports` now models a decoded PCS word for a fixed, explicitly supplied
+AHCI-mode port configuration. Its enable mask, current presence observation and
+latched presence are distinct. Reads do not perform detection. Only a current
+event from the future link owner can record presence. Disable transitions clear
+presence and advance per-port cancellation tokens; re-enabling cannot accept an
+old callback. An unchanged enable write preserves the token and presence latch.
+
+This component does not determine the board's permitted enable mask from its
+disk image or from AHCI PI. The owner must derive that configuration from the
+selected SKU and programmed mode. There is no runtime mode-switching interface.
+The helper's power reset is limited to this substate, not a whole PCH reset.
+It must not be used for FLR, AHCI HR or ATA SRST.
+
+The owner must gate scheduled work on the current enable token and independently
+check PHY/ATA readiness. The helper does not cancel an existing engine's DMA by
+itself. ORM requests remain explicitly unsupported until OOB retry is modeled.
+PCI access widths/dispatch, link negotiation, engine integration and original
+guest discovery are still absent; this is component evidence only.
+
+Validation: the full native Windows suite exited successfully on 2026-11-18,
+including the PCS tests and existing guest regressions. The run is preserved in
+`logs/native-suite-pch-sata-ports.log`. Review found no blocking component issue;
+separate invalid-configuration and repeated-initialization tests were added.
+No Link guest boot, PCI attachment or firmware handoff is demonstrated.

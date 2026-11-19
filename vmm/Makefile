@@ -29,7 +29,9 @@ $(BUILD)/test-ahci-receive: tests/test_ahci_receive.c src/ahci_receive.c src/boo
 	$(CC) $(CFLAGS) tests/test_ahci_receive.c src/ahci_receive.c src/boot.c -o $@
 $(BUILD)/test-ahci-control: tests/test_ahci_control.c src/ahci_control.c src/ahci_receive.c src/ata_device.c src/ahci_command.c src/ahci_prdt.c src/ata_disk.c src/disk_backend.c src/boot.c include/ahci_control.h include/ahci_receive.h include/ata_device.h include/ahci_command.h include/ahci_prdt.h include/ata_disk.h include/disk_backend.h include/crosvm.h | $(BUILD)
 	$(CC) $(CFLAGS) tests/test_ahci_control.c src/ahci_control.c src/ahci_receive.c src/ata_device.c src/ahci_command.c src/ahci_prdt.c src/ata_disk.c src/disk_backend.c src/boot.c -o $@
-test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command $(BUILD)/test-ata-device $(BUILD)/test-ahci-receive $(BUILD)/test-ahci-control
+$(BUILD)/test-pch-sata-ports: tests/test_pch_sata_ports.c src/pch_sata_ports.c include/pch_sata_ports.h | $(BUILD)
+	$(CC) $(CFLAGS) tests/test_pch_sata_ports.c src/pch_sata_ports.c -o $@
+test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command $(BUILD)/test-ata-device $(BUILD)/test-ahci-receive $(BUILD)/test-ahci-control $(BUILD)/test-pch-sata-ports
 	./$(BUILD)/test-boot
 	./$(BUILD)/test-nvme
 	./$(BUILD)/test-uart
@@ -40,7 +42,8 @@ test: $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-dis
 	./$(BUILD)/test-ata-device
 	./$(BUILD)/test-ahci-receive
 	./$(BUILD)/test-ahci-control
+	./$(BUILD)/test-pch-sata-ports
 clean:
-	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command $(BUILD)/test-ata-device $(BUILD)/test-ahci-receive $(BUILD)/test-ahci-control $(BUILD)/stop-boundary.so
+	rm -f $(BUILD)/cros-vmm $(BUILD)/test-boot $(BUILD)/test-nvme $(BUILD)/test-uart $(BUILD)/test-disk-backend $(BUILD)/test-ahci-prdt $(BUILD)/test-ata-disk $(BUILD)/test-ahci-command $(BUILD)/test-ata-device $(BUILD)/test-ahci-receive $(BUILD)/test-ahci-control $(BUILD)/test-pch-sata-ports $(BUILD)/stop-boundary.so
 integration: all $(BUILD)/stop-boundary.so
 	python3 tests/integration.py
