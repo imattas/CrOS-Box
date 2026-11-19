@@ -253,3 +253,14 @@ After adding those assertions and copying the original exception fields into
 the pending event, all four focused WHP cases passed again, exit 0
 (`logs/whp-intel-decode-reviewed.log`). That final test-only refinement was
 validated by the focused run, not a second full-suite run.
+
+## Additional same-CPU observation
+
+The later [published Dell i5-3427U reference](link-cpu-reference.md) supplies
+CPUID rows and selected MSR observations with different firmware/microcode
+provenance. It is not a Link snapshot. In particular its 1A0h bit 3 is set,
+while our pinned model table marks that bit reserved. The partial initializer's
+zero-reserved-bit policy cannot import that value. Do not generalize that policy
+into a claim that real hardware must return zero for every reserved field.
+An evidence-backed opaque-state policy remains to be designed before importing
+such a snapshot; undocumented writes remain unsupported.

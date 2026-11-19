@@ -546,3 +546,14 @@ native suite passed exit0 (native-suite-intel-decode.log/.exit). Review found no
 blockers; its fault-metadata test-hardening suggestion was applied and all four
 focused WHP cases reran successfully (whp-intel-decode-reviewed.log). No original
 guest or production runtime attachment; coherent Intel profile still required.
+
+CPU profile research found a published AIDA64 i5-3427U/306A9 Dell XPS report.
+Pinned raw HTML and added reproducible CPU-only extraction (four CPUs,28 rows
+each) in link-cpu-reference.json. Repeated leaves preserve occurrence order with
+unknown input ECX; no guessed subleaf numbering. MSR1A0=850089h includes bit3,
+which the pinned SDM table calls reserved, so the current zero-reserved snapshot
+policy cannot import it; do not mistake that component limit for physical
+hardware invalidity. Other published same-signature InstLatX64 captures examined
+were different SKUs and were not substituted. No runtime changes. Extraction
+reproduction, APIC-ID consistency, unknown-index preservation and changed-source
+rejection passed; full device suite was not rerun for this evidence-only change.

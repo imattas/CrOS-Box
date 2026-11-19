@@ -1,0 +1,1057 @@
+{
+  "source": {
+    "url": "https://www.hwsw.hu/kepek/hirek/2012/12/xps/report.htm",
+    "local_path": "downloads/link-cpu-reference-dell-xps-report.html",
+    "sha256": "11601d27206c088235a1b3424cc8132a3b29726759ec06fe010d0446f9ca760c",
+    "bytes": 507637,
+    "report_date": "2012-11-12",
+    "report_time": "10:54",
+    "tool": "AIDA64 v2.70.2200/hu",
+    "machine": "Dell XPS 9Q23",
+    "bios": "X24 (2012-08-20)",
+    "cpu": "Intel Core i5-3427U",
+    "signature": "000306A9"
+  },
+  "scope": "Published same-CPU Dell observation, not Link firmware or a runtime profile. Input ECX is not printed; occurrence is NOT a subleaf index. Virtual labels are preserved verbatim, not proof of a hypervisor.",
+  "cpus": [
+    {
+      "report_cpu": 1,
+      "report_virtual_label": false,
+      "rows": [
+        {
+          "leaf": "00000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "0000000D",
+          "ebx": "756E6547",
+          "ecx": "6C65746E",
+          "edx": "49656E69"
+        },
+        {
+          "leaf": "00000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "000306A9",
+          "ebx": "00100800",
+          "ecx": "7FBAE3FF",
+          "edx": "BFEBFBFF"
+        },
+        {
+          "leaf": "00000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "76035A01",
+          "ebx": "00F0B2FF",
+          "ecx": "00000000",
+          "edx": "00CA0000"
+        },
+        {
+          "leaf": "00000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "1C004121",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "1C004122",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 2,
+          "input_ecx": null,
+          "eax": "1C004143",
+          "ebx": "01C0003F",
+          "ecx": "000001FF",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 3,
+          "input_ecx": null,
+          "eax": "1C03C163",
+          "ebx": "02C0003F",
+          "ecx": "00000FFF",
+          "edx": "00000006"
+        },
+        {
+          "leaf": "00000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000040",
+          "ebx": "00000040",
+          "ecx": "00000003",
+          "edx": "00021120"
+        },
+        {
+          "leaf": "00000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000077",
+          "ebx": "00000002",
+          "ecx": "00000009",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000281",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000009",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000A",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "07300403",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000603"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000001",
+          "ebx": "00000002",
+          "ecx": "00000100",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000004",
+          "ebx": "00000004",
+          "ecx": "00000201",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000C",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000007",
+          "ebx": "00000340",
+          "ecx": "00000340",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000100",
+          "ebx": "00000240",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "80000008",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000001",
+          "edx": "28100000"
+        },
+        {
+          "leaf": "80000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "20202020",
+          "ebx": "49202020",
+          "ecx": "6C65746E",
+          "edx": "20295228"
+        },
+        {
+          "leaf": "80000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "65726F43",
+          "ebx": "294D5428",
+          "ecx": "2D356920",
+          "edx": "37323433"
+        },
+        {
+          "leaf": "80000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "50432055",
+          "ebx": "20402055",
+          "ecx": "30382E31",
+          "edx": "007A4847"
+        },
+        {
+          "leaf": "80000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "01006040",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000100"
+        },
+        {
+          "leaf": "80000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00003024",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        }
+      ]
+    },
+    {
+      "report_cpu": 2,
+      "report_virtual_label": true,
+      "rows": [
+        {
+          "leaf": "00000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "0000000D",
+          "ebx": "756E6547",
+          "ecx": "6C65746E",
+          "edx": "49656E69"
+        },
+        {
+          "leaf": "00000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "000306A9",
+          "ebx": "01100800",
+          "ecx": "7FBAE3FF",
+          "edx": "BFEBFBFF"
+        },
+        {
+          "leaf": "00000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "76035A01",
+          "ebx": "00F0B2FF",
+          "ecx": "00000000",
+          "edx": "00CA0000"
+        },
+        {
+          "leaf": "00000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "1C004121",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "1C004122",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 2,
+          "input_ecx": null,
+          "eax": "1C004143",
+          "ebx": "01C0003F",
+          "ecx": "000001FF",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 3,
+          "input_ecx": null,
+          "eax": "1C03C163",
+          "ebx": "02C0003F",
+          "ecx": "00000FFF",
+          "edx": "00000006"
+        },
+        {
+          "leaf": "00000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000040",
+          "ebx": "00000040",
+          "ecx": "00000003",
+          "edx": "00021120"
+        },
+        {
+          "leaf": "00000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000077",
+          "ebx": "00000002",
+          "ecx": "00000009",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000281",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000009",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000A",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "07300403",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000603"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000001",
+          "ebx": "00000002",
+          "ecx": "00000100",
+          "edx": "00000001"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000004",
+          "ebx": "00000004",
+          "ecx": "00000201",
+          "edx": "00000001"
+        },
+        {
+          "leaf": "0000000C",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000007",
+          "ebx": "00000340",
+          "ecx": "00000340",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000100",
+          "ebx": "00000240",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "80000008",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000001",
+          "edx": "28100000"
+        },
+        {
+          "leaf": "80000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "20202020",
+          "ebx": "49202020",
+          "ecx": "6C65746E",
+          "edx": "20295228"
+        },
+        {
+          "leaf": "80000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "65726F43",
+          "ebx": "294D5428",
+          "ecx": "2D356920",
+          "edx": "37323433"
+        },
+        {
+          "leaf": "80000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "50432055",
+          "ebx": "20402055",
+          "ecx": "30382E31",
+          "edx": "007A4847"
+        },
+        {
+          "leaf": "80000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "01006040",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000100"
+        },
+        {
+          "leaf": "80000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00003024",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        }
+      ]
+    },
+    {
+      "report_cpu": 3,
+      "report_virtual_label": false,
+      "rows": [
+        {
+          "leaf": "00000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "0000000D",
+          "ebx": "756E6547",
+          "ecx": "6C65746E",
+          "edx": "49656E69"
+        },
+        {
+          "leaf": "00000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "000306A9",
+          "ebx": "02100800",
+          "ecx": "7FBAE3FF",
+          "edx": "BFEBFBFF"
+        },
+        {
+          "leaf": "00000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "76035A01",
+          "ebx": "00F0B2FF",
+          "ecx": "00000000",
+          "edx": "00CA0000"
+        },
+        {
+          "leaf": "00000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "1C004121",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "1C004122",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 2,
+          "input_ecx": null,
+          "eax": "1C004143",
+          "ebx": "01C0003F",
+          "ecx": "000001FF",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 3,
+          "input_ecx": null,
+          "eax": "1C03C163",
+          "ebx": "02C0003F",
+          "ecx": "00000FFF",
+          "edx": "00000006"
+        },
+        {
+          "leaf": "00000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000040",
+          "ebx": "00000040",
+          "ecx": "00000003",
+          "edx": "00021120"
+        },
+        {
+          "leaf": "00000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000077",
+          "ebx": "00000002",
+          "ecx": "00000009",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000281",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000009",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000A",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "07300403",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000603"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000001",
+          "ebx": "00000002",
+          "ecx": "00000100",
+          "edx": "00000002"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000004",
+          "ebx": "00000004",
+          "ecx": "00000201",
+          "edx": "00000002"
+        },
+        {
+          "leaf": "0000000C",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000007",
+          "ebx": "00000340",
+          "ecx": "00000340",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000100",
+          "ebx": "00000240",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "80000008",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000001",
+          "edx": "28100000"
+        },
+        {
+          "leaf": "80000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "20202020",
+          "ebx": "49202020",
+          "ecx": "6C65746E",
+          "edx": "20295228"
+        },
+        {
+          "leaf": "80000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "65726F43",
+          "ebx": "294D5428",
+          "ecx": "2D356920",
+          "edx": "37323433"
+        },
+        {
+          "leaf": "80000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "50432055",
+          "ebx": "20402055",
+          "ecx": "30382E31",
+          "edx": "007A4847"
+        },
+        {
+          "leaf": "80000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "01006040",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000100"
+        },
+        {
+          "leaf": "80000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00003024",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        }
+      ]
+    },
+    {
+      "report_cpu": 4,
+      "report_virtual_label": true,
+      "rows": [
+        {
+          "leaf": "00000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "0000000D",
+          "ebx": "756E6547",
+          "ecx": "6C65746E",
+          "edx": "49656E69"
+        },
+        {
+          "leaf": "00000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "000306A9",
+          "ebx": "03100800",
+          "ecx": "7FBAE3FF",
+          "edx": "BFEBFBFF"
+        },
+        {
+          "leaf": "00000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "76035A01",
+          "ebx": "00F0B2FF",
+          "ecx": "00000000",
+          "edx": "00CA0000"
+        },
+        {
+          "leaf": "00000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "1C004121",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "1C004122",
+          "ebx": "01C0003F",
+          "ecx": "0000003F",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 2,
+          "input_ecx": null,
+          "eax": "1C004143",
+          "ebx": "01C0003F",
+          "ecx": "000001FF",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000004",
+          "occurrence": 3,
+          "input_ecx": null,
+          "eax": "1C03C163",
+          "ebx": "02C0003F",
+          "ecx": "00000FFF",
+          "edx": "00000006"
+        },
+        {
+          "leaf": "00000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000040",
+          "ebx": "00000040",
+          "ecx": "00000003",
+          "edx": "00021120"
+        },
+        {
+          "leaf": "00000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000077",
+          "ebx": "00000002",
+          "ecx": "00000009",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000281",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "00000009",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000A",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "07300403",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000603"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000001",
+          "ebx": "00000002",
+          "ecx": "00000100",
+          "edx": "00000003"
+        },
+        {
+          "leaf": "0000000B",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000004",
+          "ebx": "00000004",
+          "ecx": "00000201",
+          "edx": "00000003"
+        },
+        {
+          "leaf": "0000000C",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000007",
+          "ebx": "00000340",
+          "ecx": "00000340",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "0000000D",
+          "occurrence": 1,
+          "input_ecx": null,
+          "eax": "00000100",
+          "ebx": "00000240",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000000",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "80000008",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000001",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000001",
+          "edx": "28100000"
+        },
+        {
+          "leaf": "80000002",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "20202020",
+          "ebx": "49202020",
+          "ecx": "6C65746E",
+          "edx": "20295228"
+        },
+        {
+          "leaf": "80000003",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "65726F43",
+          "ebx": "294D5428",
+          "ecx": "2D356920",
+          "edx": "37323433"
+        },
+        {
+          "leaf": "80000004",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "50432055",
+          "ebx": "20402055",
+          "ecx": "30382E31",
+          "edx": "007A4847"
+        },
+        {
+          "leaf": "80000005",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000006",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "01006040",
+          "edx": "00000000"
+        },
+        {
+          "leaf": "80000007",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00000000",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000100"
+        },
+        {
+          "leaf": "80000008",
+          "occurrence": 0,
+          "input_ecx": null,
+          "eax": "00003024",
+          "ebx": "00000000",
+          "ecx": "00000000",
+          "edx": "00000000"
+        }
+      ]
+    }
+  ],
+  "selected_msrs": {
+    "00000017": "0010000000000000",
+    "0000001B": "00000000FEE00D00",
+    "00000035": "0000000000020004",
+    "0000008B": "0000001300000000",
+    "000001A0": "0000000000850089"
+  }
+}
