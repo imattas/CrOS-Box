@@ -537,3 +537,12 @@ all bytes succeed. Tests cover missing/NX pages, RAM bounds, aliasing, overflow,
 1..15 byte limits, and RAM/register/output preservation. Full native suite
 passed exit0 (native-suite-whp-fetch.log/.exit), review found no blockers.
 CS:RIP calculation, opcode/prefix decoding and runtime attachment remain open.
+
+Added qualified long-mode 1A0h fault decoder: profile/CPL/vector/error/MSR gates,
+bounded translated-byte fetch, unprefixed RDMSR/WRMSR classification, explicit
+unsupported-prefix/mode/overflow stops, and untouched rejection output. The WHP
+fixture now uses it and tests prefixed RDMSR stopping at original RIP. Full
+native suite passed exit0 (native-suite-intel-decode.log/.exit). Review found no
+blockers; its fault-metadata test-hardening suggestion was applied and all four
+focused WHP cases reran successfully (whp-intel-decode-reviewed.log). No original
+guest or production runtime attachment; coherent Intel profile still required.

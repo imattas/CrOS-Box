@@ -8,8 +8,14 @@
 #include <stdio.h>
 #include <string.h>
 #include "intel_misc.h"
+#include "intel_misc_decode.h"
 #include "whp_fetch.h"
 #define CHECK(c) do {HRESULT hr=(c);if(FAILED(hr)){fprintf(stderr,"%s: %08lx\n",#c,(unsigned long)hr);return 1;}}while(0)
+struct fetch_context {WHV_PARTITION_HANDLE partition;const uint8_t *ram;};
+static bool fetch_byte(void *context,uint64_t linear,uint8_t *byte) {
+    struct fetch_context *c=context;
+    return whp_fetch_instruction(c->partition,0,linear,c->ram,16384,byte,1)==WHP_FETCH_OK;
+}
 static int run(unsigned kind) {
     uint8_t *ram=VirtualAlloc(NULL,16384,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);assert(ram);
     const uint8_t program[]={
@@ -22,6 +28,7 @@ static int run(unsigned kind) {
     assert(sizeof program==38);memcpy(ram,program,sizeof program);
     if(kind==0)ram[38]=0xf4;
     else if(kind==1) {const uint8_t tail[]={0x83,0xf0,1,0x0f,0x30,0xf4};memcpy(ram+38,tail,sizeof tail);}
+    else if(kind==3) {const uint8_t tail[]={0x66,0x0f,0x32,0xf4};memcpy(ram+38,tail,sizeof tail);}
     else {const uint8_t tail[]={0xb9,0xef,0xbe,0xad,0xde,0x0f,0x32,0xf4};memcpy(ram+38,tail,sizeof tail);}
     ram[0x100]=0xf4;
     const uint64_t gdt[]={0,0x00af9b000000ffffULL,0x00cf93000000ffffULL};memcpy(ram+0x200,gdt,sizeof gdt);
@@ -51,6 +58,7 @@ static int run(unsigned kind) {
     values[5].Reg64=0x80000011;values[7].Reg64=0xf00;values[8].Reg64=2;
     values[9].Reg64=0x1000;values[10].Reg64=0x20;values[11].Reg64=0x500;
     CHECK(WHvSetVirtualProcessorRegisters(p,0,names,12,values));
+    struct fetch_context fetch={p,ram};
     unsigned cpuid_count=0,reads=0,writes=0,reinjects=0;bool terminal=false,stopped=false;
     for(unsigned step=0;step<12;step++) {
         WHV_RUN_VP_EXIT_CONTEXT e;CHECK(WHvRunVirtualProcessor(p,0,&e,sizeof e));
@@ -66,23 +74,27 @@ static int run(unsigned kind) {
             assert(v[1].Reg64==original.Ecx && v[2].Reg64==original.Edx && v[3].Reg64==original.Ebx);
             v[4].Reg64=ip+2;CHECK(WHvSetVirtualProcessorRegisters(p,0,regs,5,v));cpuid_count++;
         } else if(e.ExitReason==WHvRunVpExitReasonException) {
-            assert(e.VpException.ExceptionType==13 && e.VpException.ExceptionInfo.ErrorCodeValid && e.VpException.ErrorCode==0);
-            assert(!e.VpException.ExceptionInfo.SoftwareException && (e.VpContext.Cs.Selector&3)==0);
-            /* In long mode CS.base is ignored. Translate every instruction
-             * byte instead of treating RIP as a physical RAM offset. */
-            assert(e.VpContext.Cs.Long);
-            uint8_t opcode[2];
-            assert(whp_fetch_instruction(p,0,ip,ram,16384,opcode,sizeof opcode)==WHP_FETCH_OK);
-            assert(opcode[0]==0x0f);
-            bool rd=opcode[1]==0x32,wr=opcode[1]==0x30;assert(rd||wr);
-            if((uint32_t)v[1].Reg64!=0x1a0) {
+            struct intel_misc_fault fault={.profile_enabled=true,.long_mode=e.VpContext.Cs.Long,
+                .error_valid=e.VpException.ExceptionInfo.ErrorCodeValid,.software=e.VpException.ExceptionInfo.SoftwareException,
+                .vector=e.VpException.ExceptionType,.cpl=e.VpContext.Cs.Selector&3,
+                .error_code=e.VpException.ErrorCode,.rip=ip,.rcx=v[1].Reg64};
+            struct intel_misc_instruction instruction;
+            enum intel_misc_decode_result decoded=intel_misc_decode(&fault,fetch_byte,&fetch,&instruction);
+            if(decoded==INTEL_MISC_DECODE_UNRELATED) {
                 assert(kind==2 && ip==43 && (uint32_t)v[1].Reg64==0xdeadbeef);
+                assert(fault.vector==13 && fault.error_valid && fault.error_code==0 && !fault.software);
                 WHV_REGISTER_NAME pending=WHvRegisterPendingEvent;WHV_REGISTER_VALUE event={0};
                 event.ExceptionEvent.EventPending=1;event.ExceptionEvent.EventType=WHvX64PendingEventException;
-                event.ExceptionEvent.DeliverErrorCode=1;event.ExceptionEvent.Vector=13;
+                event.ExceptionEvent.DeliverErrorCode=fault.error_valid;event.ExceptionEvent.Vector=fault.vector;
+                event.ExceptionEvent.ErrorCode=fault.error_code;
+                event.ExceptionEvent.ExceptionParameter=e.VpException.ExceptionParameter;
                 CHECK(WHvSetVirtualProcessorRegisters(p,0,&pending,1,&event));reinjects++;continue;
             }
-            if(rd) {
+            if(decoded==INTEL_MISC_DECODE_UNSUPPORTED) {
+                assert(kind==3 && ip==38 && state.value==base);stopped=true;terminal=true;break;
+            }
+            assert(decoded==INTEL_MISC_DECODE_READ || decoded==INTEL_MISC_DECODE_WRITE);
+            if(decoded==INTEL_MISC_DECODE_READ) {
                 uint64_t value;assert(intel_misc_read(&state,&value)==INTEL_MISC_OK);
                 v[0].Reg64=(uint32_t)value;v[2].Reg64=(uint32_t)(value>>32);reads++;
             } else {
@@ -93,20 +105,21 @@ static int run(unsigned kind) {
                 }
                 assert(result==INTEL_MISC_OK);writes++;
             }
-            v[4].Reg64=ip+2;CHECK(WHvSetVirtualProcessorRegisters(p,0,regs,5,v));
+            v[4].Reg64=instruction.next_rip;CHECK(WHvSetVirtualProcessorRegisters(p,0,regs,5,v));
         } else {
             assert(e.ExitReason==WHvRunVpExitReasonX64Halt);
             assert(ip==(kind==2?0x101u:39u));terminal=true;break;
         }
     }
     assert(terminal && cpuid_count==2 && reads==2 && writes==1 && state.value==base);
-    assert(stopped==(kind==1) && reinjects==(kind==2));
+    assert(stopped==(kind==1 || kind==3) && reinjects==(kind==2));
     WHV_REGISTER_NAME observed[]={WHvX64RegisterR8,WHvX64RegisterR9,WHvX64RegisterR10,WHvX64RegisterRip};
     WHV_REGISTER_VALUE out[4];CHECK(WHvGetVirtualProcessorRegisters(p,0,observed,4,out));
     assert(out[0].Reg64==2 && out[1].Reg64==original.Eax && out[2].Reg64==base);
     if(kind==1)assert(out[3].Reg64==41);
+    if(kind==3)assert(out[3].Reg64==38);
     if(kind==2) {uint64_t frame[6];memcpy(frame,ram+0xed0,sizeof frame);assert(frame[0]==0 && frame[1]==43 && frame[2]==8 && frame[4]==0xf00 && frame[5]==16);}
     printf("WHP misc case %u: CPUID %u -> %u, readback %llx, stopped=%u reinjected=%u\n",kind,(unsigned)out[0].Reg64,(unsigned)out[1].Reg64,(unsigned long long)out[2].Reg64,stopped,reinjects);
     CHECK(WHvDeleteVirtualProcessor(p,0));CHECK(WHvDeletePartition(p));VirtualFree(ram,0,MEM_RELEASE);return 0;
 }
-int main(void) {for(unsigned kind=0;kind<3;kind++)if(run(kind))return 1;return 0;}
+int main(void) {for(unsigned kind=0;kind<4;kind++)if(run(kind))return 1;return 0;}

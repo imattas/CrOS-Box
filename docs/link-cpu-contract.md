@@ -217,3 +217,39 @@ Validation on 2026-11-19: full native suite exit 0, retained in
 issues within the ownership contract. NX denial is tested at the first byte;
 missing-page and backing-bound failures cover failure after a successful byte.
 No original Link guest or production runtime uses this helper yet.
+
+## Qualified MSR instruction decoding
+
+`intel_misc_decode.h/.c` now classifies the fault before any MSR state access.
+An explicitly enabled profile, CPL0, hardware #GP with valid zero error code,
+and low ECX equal to 1A0h are required. Candidate decoding supports 64-bit long
+mode only; the caller must supply authoritative mode/event state and keep code
+stable. The WHP fixture establishes EFER.LMA and a long-mode CS explicitly.
+
+The only emulated encodings are unprefixed RDMSR (0F32) and WRMSR (0F30), per
+Intel's [RDMSR](https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-2b-manual.pdf)
+and [WRMSR](https://cdrdv2-public.intel.com/843855/334569-sdm-vol-2d-dec-24.pdf)
+instruction entries. High RCX bits do not select a different MSR. A bounded
+prefix scan identifies prefixed MSR candidates but does not implement their
+semantics: those candidates stop as unsupported. Other instructions and unrelated
+faults remain unrelated; fetch errors and invalid/unsupported candidates stop
+without publishing a decoded instruction. No rejection advances RIP or mutates
+MSR state. Scanning is capped at 15 bytes and checks address arithmetic.
+
+Host tests cover read/write decoding, qualification without fetching unrelated
+events, high RCX bits, non-MSR instructions, prefix classes, overlong scans,
+missing bytes, unsupported modes, missing error metadata and RIP overflow.
+The WHP fixture consumes the reusable decoder and its computed next RIP. Its
+fourth partition executes 66h-prefixed RDMSR and requires a stop at its original
+RIP with MSR state unchanged. The successful unprefixed transition, unsupported
+write and unrelated-fault delivery cases continue to pass. This remains a
+synthetic execution fixture; the production runtime and Link profile are not
+attached, and prefixed MSR execution is not claimed as implemented.
+
+Validation: full native suite passed on 2026-11-19, exit 0, in
+`logs/native-suite-intel-decode.log` and `.exit`. Review found no blocking issues
+and suggested making fault-metadata preservation explicit in the fixture.
+After adding those assertions and copying the original exception fields into
+the pending event, all four focused WHP cases passed again, exit 0
+(`logs/whp-intel-decode-reviewed.log`). That final test-only refinement was
+validated by the focused run, not a second full-suite run.
