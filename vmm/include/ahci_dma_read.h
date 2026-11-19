@@ -1,0 +1,18 @@
+#ifndef CROS_BOX_AHCI_DMA_READ_H
+#define CROS_BOX_AHCI_DMA_READ_H
+#include "ahci_command.h"
+#include "ahci_receive.h"
+#include "ata_device.h"
+enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
+    AHCI_DMA_READ_UNSUPPORTED,AHCI_DMA_READ_NOT_READY,AHCI_DMA_READ_BACKEND_ERROR };
+/* Serialized READ DMA EXT dispatch for an already selected, running port.
+ * Owner establishes ST/FRE, active link and PCI bus mastering before calling.
+ * No scheduling, MMIO, PHY or ATA error-to-FIS mapping is implied. Failure is an
+ * explicit emulator stop, never a fabricated device success. IRQ owner must
+ * sync after completion. All buffers remain stable during this synchronous call.
+ * The virtual disk zeros reserved normal-output fields and returns DRDY.
+ * Only nIEN=0 and the ordinary nonqueued read protocol are supported.
+ * Generation tokens cover both device and receiver; stale work has no effects. */
+enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+#endif

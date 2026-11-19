@@ -4,6 +4,48 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Integrated DMA-read dispatcher (2026-11-19)
+
+`ahci_dma_read` now connects command-list/FIS/PRDT decoding, the ready ATA
+device's actual backend read, D2H completion, PRDBC/PxCI bookkeeping and port
+interrupt causes. This is a synchronous internal integration path; no PCI/MMIO
+attachment, command scheduler or original Link driver execution is claimed.
+Its caller must establish ST/FRE, an active link and PCI bus mastering first.
+
+The supported command is ordinary READ DMA EXT with nIEN clear. Other commands,
+unsupported flags/control transitions and internal/backend failures return an
+explicit stop result; they do not generate a successful completion or invented
+ATA error mapping. The dispatcher validates command and completion storage,
+rejects aliased metadata/data destinations, and checks both device and receiver
+generations before I/O. Command completion is published only after successful
+data movement. The existing interrupt owner then synchronizes its global latch
+and line from the updated port causes.
+
+The virtual disk success FIS uses DRDY with cleared error/status-failure bits,
+and zeros reserved normal-output fields per ACS-3 7.22.4/table 211. This is a
+virtual-disk response policy, not an observed physical SanDisk register dump.
+SATA 3.0 section 10.3.5 defines the D2H format and distinguishes its I bit from
+nIEN. AHCI 1.3.1 sections 5.3.8, 5.3.11 and 5.4.2 supply completion and PRD
+interrupt requirements. The implementation aggregates causes during the
+serialized operation; it does not model SATA wire timing or CRC faults.
+
+The new integration test uses a real temporary backend and guest-memory command
+structures. It validates scattered data, untouched PRDT tail bytes, all 20 D2H
+bytes, full PRDBC overwrite, preservation of unrelated CI slots, and delivery
+through the existing interrupt tiers. IOC cases distinguish a completed first
+descriptor, a partially consumed last descriptor, an exactly completed last
+descriptor, and no IOC. Stale work, invalid/aliased destinations, unsupported
+commands/control, pending reception, range failure and actual backend-read
+failure leave receiver and guest memory unchanged in the covered cases.
+
+The full native Windows suite passed exit 0 on 2026-11-19, recorded in
+`logs/native-suite-ahci-dma-read.log` and `.exit`. Review found no implementation
+defects and requested stronger IOC/FIS assertions. The expanded test was run
+separately after the suite's C-test phase and passed, recorded in
+`logs/ahci-dma-read-focused.log` and `.exit`; dispatcher source did not change
+during the suite. Discovery, reset/engine ownership, IDENTIFY, normal ATA
+error mapping and PCI/MMIO integration remain unfinished. L1/L2/L3 are unchanged.
+
 ## Pinned evidence
 
 The Link kernel source is pinned to

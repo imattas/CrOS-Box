@@ -32,6 +32,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AHCI control test build failed' }
     & ./build/test-ahci-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI control tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_dma_read.c src/ahci_dma_read.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-dma-read.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI DMA read integration build failed' }
+    & ./build/test-ahci-dma-read.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AHCI DMA read integration failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_pch_sata_ports.c src/pch_sata_ports.c -o build/test-pch-sata-ports.exe
     if ($LASTEXITCODE -ne 0) { throw 'PCH SATA port test build failed' }
     & ./build/test-pch-sata-ports.exe

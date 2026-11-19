@@ -588,3 +588,16 @@ Standalone experiments preserve raw results (actionprobe exit1, classified
 behaviorprobe exit0); neither installs a fake revision or changes the runtime.
 See link-microcode-interface.md. Exact write contract/ownership remains to be
 resolved; direction splitting does not solve interception on this host.
+
+Added an internal synchronous READ DMA EXT dispatcher joining command decode,
+PRDT validation, actual ready-device backend reads, D2H publication, byte count,
+CI and interrupt causes. It preflights completion/data aliases and both reset
+generations; unsupported commands and backend failures stop without fake FIS
+success. No PCI/MMIO attachment or original Link driver integration yet.
+New integration test verifies file-backed scatter reads, completion bytes,
+PRDBC, unrelated slot preservation and interrupt tiers. Full Windows suite
+passed exit0 (native-suite-ahci-dma-read). Review-requested IOC boundary/full-FIS
+assertions plus backend-failure isolation passed in a separate focused run;
+implementation source was unchanged during the full suite. Engine/reset
+ownership, IDENTIFY and normal error completion remain required before storage
+discovery; L1/L2/L3 remain open.
