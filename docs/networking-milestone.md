@@ -1,0 +1,66 @@
+# Original ChromeOS networking track
+
+Graphics and original firmware remain separate evidence-blocked work. Networking
+is implementation-incomplete, not known to be evidence-blocked. The selected
+research target is a virtual Intel 82540EM adapter (`8086:100E`) on the existing
+WHP machine. This is an explicitly added virtual peripheral, not a claim that
+physical Gumboz contains this NIC. It requires no Intel CPU identity change.
+
+## Original software evidence
+
+Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_platform_drivers.py`.
+The tool hashes the complete preserved recovery image before reading its
+filesystem, validates the module ELF class/endianness/machine and embedded
+kernel-release string, and records module hashes, dependencies and PCI aliases.
+Output: `logs/stock-platform-driver-inventory.json`. It never mounts or writes
+the guest image. The fixed root range is applicable only to the asserted image.
+
+Observed on 2026-11-20:
+
+* Recovery SHA-256: `08fd74a0f6a096f1aea8d488efd023b51335afd59b22bf3931aeaeef17878968`.
+* Kernel: `6.6.143-09594-gf1167629f209`.
+* `e1000.ko.gz` SHA-256: `0f668dace12a478d1f234d87729b44ebebff286548f2a4eed253a263d2b2d496`.
+* Decompressed ELF: 233280 bytes, SHA-256
+  `940150232ae273bc1ee3aefa05362d351dedc8e8c3a6dbec02c7eef53f0d5bb8`.
+* Matching `8086:100E` wildcard subsystem alias; no dependencies in modules.dep.
+* e1000e/r8169 alternatives also packaged; i8042, atkbd and evdev built in.
+
+Presence and matching metadata do not prove module loading, successful driver
+initialization or traffic. The tool does not verify module signatures.
+
+## Primary implementation sources
+
+Intel's [PCI/PCI-X Gigabit Ethernet controller manual, revision 4.0](https://www.intel.com/content/dam/doc/manual/pci-pci-x-family-gbe-controllers-software-dev-manual.pdf)
+covers 82540EM among other parts. Register and feature applicability must be
+checked for 82540EM specifically rather than copied from newer Intel adapters.
+
+Original driver files under
+`https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/net/ethernet/intel/e1000/`:
+
+| File | SHA-256 |
+| --- | --- |
+| e1000_main.c | `e677297aa44d53737a31bbcb3fba61abb9a1dbad416812c86c9b7df8b9876b26` |
+| e1000_hw.c | `ef8b207d22cac4560e71196077a9e1f50f697ad86e4f79bf1e68caf57d96a298` |
+| e1000_hw.h | `e3c8b99f42b640c98560341017474978ca0c23452dc0754eb63fc67009380ea3` |
+
+Local source copies use `downloads/zork-kernel-` prefixes and are not committed.
+
+## Implementation sequence and acceptance
+
+1. Trace the pinned probe/reset path and establish PCI/BAR, EEPROM/checksum,
+   MAC-address, PHY/MDIC and interrupt contracts against the manual. Implement
+   coherent explicit configuration; unknown operations stop. A device ID alone
+   must never imply a working controller.
+2. Run the original guest driver against that model. Require binding, valid
+   address readout and an actual network interface before claiming discovery.
+3. Implement TX/RX descriptor DMA, ownership, bounds, completion and interrupts.
+   Verify exact packets and failure paths; never complete rejected DMA as success.
+4. Connect a Windows network backend, test packet exchange, then original guest
+   address acquisition, routing and DNS. Local packet tests are not Internet
+   connectivity or ChromeOS sign-in evidence.
+
+The next concrete task is the probe/reset contract and controller implementation,
+not another STRAP0 search. All device changes must run the full Windows suite
+and preserve both original serial-login paths. This inventory changes no runtime
+device behavior, so the full suite was not rerun; its last passing result remains
+`logs/native-suite-ih-queue.log` (exit 0). No networking is demonstrated yet.
