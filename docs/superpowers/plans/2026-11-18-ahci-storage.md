@@ -858,3 +858,14 @@ failed before implementation and focused tests passed afterward. Read-only
 review found no actionable issue. Full native Windows suite passed exit 0 in
 native-suite-ahci-nien. Original Link CPU initialization and storage discovery
 remain incomplete; this is a documented device-contract correction.
+
+Pinned Link `ata_build_rw_tf` selects LBA28 for small requests even on an LBA48
+device. Added C8h/CAh DMA executor and AHCI scheduling paths with 28-bit address
+assembly and zero count meaning 256 sectors. Existing scatter/gather, completion
+and flush behavior is reused. Tests cover real data, high-nibble non-aliasing,
+128 KiB zero-count read, unsupported upper fields/direction, and PCI dispatch.
+Missing-API compilation failed before implementation; focused tests passed.
+Read-only review found no correctness issue, and full native Windows suite
+passed exit 0 in native-suite-ahci-dma28. This resolves a source-established
+driver dependency; IDENTIFY, CPU initialization and original Link L1/L2/L3 are
+still unfinished.

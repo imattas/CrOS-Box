@@ -6,7 +6,8 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 }
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
-    bool write_data=opcode==0x35 || opcode==0x34;
+    bool legacy=opcode==0xc8 || opcode==0xca;
+    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca;
     if(!p || !d || !m || !m->data)return AHCI_DMA_READ_REJECTED;
     if(pg!=p->generation || dg!=d->generation || !d->available || d->phase!=ATA_DEVICE_IDLE)
         return AHCI_DMA_READ_NOT_READY;
@@ -20,7 +21,13 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     enum ahci_dma_read_status result=AHCI_DMA_READ_UNSUPPORTED;
     if(c.kind!=AHCI_FIS_COMMAND || c.command!=opcode ||
        c.flags!=(write_data?0x40:0) || c.features ||
-       (c.control&~0x0a) || (c.device&~0xe0) || !(c.device&0x40))goto done;
+       (c.control&~0x0a) || (c.device&~(legacy?0xef:0xe0)) || !(c.device&0x40))goto done;
+    if(legacy){
+        /* Upper taskfile bytes are not part of a 28-bit request. This subset
+         * rejects nonzero upper fields rather than silently truncating them. */
+        if(c.lba>>24 || c.sector_count>255)goto done;
+        c.lba|=(uint64_t)(c.device&15)<<24;
+    }
     /* SATA 3.0 10.3.4/10.3.5 and Appendix C: nIEN is ignored in received
      * H2D FISes; it does not suppress the device's pending interrupt state. */
     uint64_t fb=p->address64?p->fis_base:(uint32_t)p->fis_base;
@@ -30,7 +37,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     uint64_t table_size=128+(uint64_t)c.dma.count*16;
     if(!guest_ptr(m,c.table_address,table_size))goto done;
     if(overlap(c.table_address,table_size,clb,1024) || overlap(c.table_address,table_size,fb,256))goto done;
-    uint32_t bytes=(c.sector_count?c.sector_count:65536u)*512u;
+    uint32_t bytes=(c.sector_count?c.sector_count:(legacy?256u:65536u))*512u;
     if(c.dma.bytes<bytes)goto done;
     uint64_t total=0;bool ioc=false;
     for(unsigned i=0;i<c.dma.count;i++){
@@ -96,6 +103,11 @@ enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *p,struct ata_device
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x25);}
 enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x35);}
+
+enum ahci_dma_read_status ahci_dma_read28(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0xc8);}
+enum ahci_dma_read_status ahci_dma_write28(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0xca);}
 enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x24);}
 enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *p,struct ata_device *d,

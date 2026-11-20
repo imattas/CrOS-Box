@@ -12,7 +12,7 @@ enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
  * explicit emulator stop, never a fabricated device success. IRQ owner must
  * sync after completion. All buffers remain stable during this synchronous call.
  * The virtual disk zeros reserved normal-output fields and returns DRDY.
- * Only nIEN=0 and the ordinary nonqueued read protocol are supported.
+ * SATA nIEN is ignored; the ordinary nonqueued protocol is supported.
  * Generation tokens cover both device and receiver; stale work has no effects. */
 enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
@@ -21,6 +21,11 @@ enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device 
  * Backend failures stop without guest completion; partial media changes may
  * already have happened. No rollback or hardware power-loss guarantee. */
 enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* Non-EXT DMA: eight-bit count (zero=256), low 24 LBA bits plus DEVICE[3:0]. */
+enum ahci_dma_read_status ahci_dma_read28(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+enum ahci_dma_read_status ahci_dma_write28(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 /* READ SECTORS EXT: prefetch complete device payload before publishing PIO
  * setup/data blocks. Same serialized gates and preflight as DMA, W=0. */

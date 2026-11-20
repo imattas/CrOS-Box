@@ -12,9 +12,9 @@ struct ata_disk_result ata_disk_execute(const struct disk_backend *disk,
         return fail(disk_backend_flush(disk)?ATA_DISK_OK:ATA_DISK_IO);
     }
     bool verify=r->command==0x40 || r->command==0x42;
-    bool legacy=r->command==0x40;
-    if(r->command!=0x25 && r->command!=0x35 && !verify)return fail(ATA_DISK_UNSUPPORTED);
-    bool write_data=r->command==0x35;
+    bool legacy=r->command==0x40 || r->command==0xc8 || r->command==0xca;
+    if(r->command!=0x25 && r->command!=0x35 && !legacy && !verify)return fail(ATA_DISK_UNSUPPORTED);
+    bool write_data=r->command==0x35 || r->command==0xca;
     if(write_data!=r->host_to_device)return fail(ATA_DISK_INVALID);
     if(legacy && r->sector_count>255)return fail(ATA_DISK_INVALID);
     uint32_t sectors=r->sector_count?r->sector_count:(legacy?256:65536);

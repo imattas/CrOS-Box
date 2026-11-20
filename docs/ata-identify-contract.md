@@ -1,5 +1,37 @@
 # ATA discovery capability contract — unfinished
 
+## Original Link small-request DMA dependency
+
+The pinned `downloads/link-drivers-ata-libata-core.c` selects LBA28 in
+`ata_build_rw_tf` whenever `lba_28_ok(block, n_block)` succeeds, even if the
+device also supports LBA48. `ata_rwcmd_protocol` then selects ordinary DMA
+commands for a non-NCQ, non-PIO request. Advertising LBA48 alone would therefore
+not make the previous EXT-only dispatcher sufficient for reading the disk's GPT.
+
+READ DMA C8h and WRITE DMA CAh now share the validated scatter/gather and
+completion path with their EXT counterparts. Their decoded executor uses a
+28-bit range and an eight-bit count, with zero meaning 256 sectors, following
+the pinned ACS-3 sections 7.21 and 7.58. The SATA taskfile address uses the low
+three LBA bytes plus the low DEVICE nibble. Nonzero upper taskfile bytes remain
+explicitly unsupported by this subset; they are not silently truncated.
+
+The command scheduler routes both opcodes. Reads fetch actual backend bytes;
+writes and backend flush finish before the normal completion is published.
+The existing alias, generation, direction, DMA and interrupt checks remain in
+force. ATA error taskfile mapping remains unfinished; a backend failure stops
+explicitly rather than fabricating successful completion.
+
+Focused tests cover actual read/write payloads, rejection of a high LBA nibble
+that would otherwise alias a small disk, a 128 KiB zero-count transfer, invalid
+upper count and wrong header direction. The PCI test exercises a C8h port
+alongside an EXT port and routes CAh through the command scheduler. Initial
+missing-API compilation failed; focused builds and executions passed. These
+tests do not establish original-kernel storage discovery or complete IDENTIFY.
+
+Read-only review found no correctness issues. The full native Windows suite
+passed with exit 0 in `logs/native-suite-ahci-dma28.log` and `.exit`; no
+production changes were made during the run.
+
 ## SATA nIEN handling
 
 The implemented DMA, PIO and non-data command paths now ignore nIEN in both

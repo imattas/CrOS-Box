@@ -77,6 +77,35 @@ int main(void){
         assert(d.control==stored*2); /* Ignoring nIEN does not invent a control FIS. */
     }
     prepare(&m,&p);assert(ahci_dma_read(&p,&d,&m,8,d.generation-1)==AHCI_DMA_READ_NOT_READY);
+    prepare(&m,&p);m.data[0x1002]=0xc8;
+    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
+    assert(!memcmp(m.data+0x2000,media+512,256) && !memcmp(m.data+0x840,expected_fis,20));
+    prepare(&m,&p);m.data[0x1002]=0xc8;m.data[0x1007]=0x41;
+    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_BACKEND_ERROR);
+    assert(m.data[0x2000]==0xcc && p.ci==3 && !p.interrupt_status); /* High LBA nibble must not alias sector 1. */
+    prepare(&m,&p);m.data[0x1002]=0xca;put32(m.data+0x400,5|0x40|(2u<<16));
+    d.disk.writable=true;
+    assert(ahci_dma_write28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
+    assert(disk_backend_read(&d.disk,512,media,512));
+    for(unsigned i=0;i<512;i++)assert(media[i]==0xcc);
+    assert(p.transferred==512 && p.ci==2 && p.interrupt_status==0x21);
+    /* Zero COUNT is 256 sectors in the non-EXT protocol, not 65,536. */
+    assert(!fseek(f,0,SEEK_SET));
+    for(unsigned sector=0;sector<256;sector++){
+        memset(media,(int)sector,512);assert(fwrite(media,1,512,f)==512);
+    }
+    assert(!fflush(f));d.disk.size=256*512;
+    m.size=0x24000;uint8_t *larger=realloc(m.data,m.size);assert(larger);m.data=larger;
+    prepare(&m,&p);m.data[0x1002]=0xc8;m.data[0x1004]=0;m.data[0x100c]=0;
+    put32(m.data+0x400,5|(1u<<16));put32(m.data+0x108c,0x8001ffff);
+    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
+    for(unsigned i=0;i<256*512;i++)assert(m.data[0x2000+i]==(uint8_t)(i/512));
+    assert(p.transferred==256*512 && p.interrupt_status==0x21 && p.ci==2);
+    prepare(&m,&p);m.data[0x1002]=0xc8;m.data[0x100d]=1;
+    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_UNSUPPORTED);
+    assert(p.ci==3 && !p.interrupt_status && m.data[0x2000]==0xcc);
+    prepare(&m,&p);m.data[0x1002]=0xca; /* Incorrect header direction. */
+    assert(ahci_dma_write28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_UNSUPPORTED);
     free(m.data);fclose(f);puts("AHCI DMA read dispatch: scatter data, completion, interrupts and rejected-work isolation passed");
     return 0;
 }

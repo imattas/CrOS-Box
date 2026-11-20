@@ -43,7 +43,7 @@ int main(void){
         unsigned p=0x100+i*0x80,clb=0x400+i*0x1000,fb=0x800+i*0x1000,table=0x3000+i*0x100;
         MM(p,clb);MM(p+8,fb);MM(p+0x14,1);MM(p+0x18,0x10);MM(p+0x18,0x11);
         put32(m.data+clb,5|(1u<<16));put32(m.data+clb+8,table);
-        uint8_t *cf=m.data+table;cf[0]=0x27;cf[1]=0x80;cf[2]=0x25;cf[7]=0x40;cf[12]=1;
+        uint8_t *cf=m.data+table;cf[0]=0x27;cf[1]=0x80;cf[2]=i?0x25:0xc8;cf[7]=0x40;cf[12]=1;
         put32(cf+128,0x4000+i*512);put32(cf+140,511);MM(p+0x38,1);
     }
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT && m.data[0x4000]==0);
@@ -193,7 +193,7 @@ int main(void){
     MM(0x110,0x40000000);MM(8,1);assert(!ahci_pci_interrupt(&pci));
     /* DMA write and explicit flush use the same PCI/controller path and a
      * disposable backing file. Failed operations cannot publish success. */
-    MM(0x118,0x11);m.data[0x3002]=0x35;m.data[0x3003]=0;
+    MM(0x118,0x11);m.data[0x3002]=0xca;m.data[0x3003]=0;
     m.data[0x3007]=0x40;m.data[0x300c]=1;
     put32(m.data+0x400,5|0x40|(1u<<16));put32(m.data+0x308c,0x800001ff);
     memset(m.data+0x4000,0x5e,512);MM(0x138,1);
