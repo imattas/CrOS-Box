@@ -7,7 +7,7 @@ static enum ahci_pci_status status(enum ahci_engine_status s){
 }
 static void msi_transition(void *context,uint32_t before,uint32_t after,enum ahci_interrupt_change reason){
     struct ahci_pci *p=context;(void)before;
-    if(reason==AHCI_INTERRUPT_RESET || !after || !p->msi_enable ||
+    if(p->d3hot || reason==AHCI_INTERRUPT_RESET || !after || !p->msi_enable ||
        !p->hba->interrupt_enable || p->msi_failed)return;
     /* Deferred MSI while bus mastering is disabled is not modeled. Stop
      * rather than submit an ungated memory write or drop the notification. */
@@ -19,6 +19,42 @@ bool ahci_pci_bind_msi(struct ahci_pci *p,ahci_pci_msi_sink sink,void *context){
     p->msi_sink=sink;p->msi_context=context;return true;
 }
 bool ahci_pci_msi_failed(const struct ahci_pci *p){return p && p->msi_failed;}
+bool ahci_pci_bind_power(struct ahci_pci *p){
+    if(!valid(p) || p->power_bound || p->command || p->msi_enable || p->msi_failed ||
+       !p->hba->phy_bound || p->hba->reset_requested || p->hba->interrupt_enable ||
+       p->hba->irq->status)return false;
+    p->power_bound=true;return true;
+}
+static bool power_access(unsigned offset,unsigned width){
+    return (width==1 || width==2) && !(offset&(width-1)) && offset>=0x74 && offset<=0x76-width;
+}
+static bool power_quiescent(const struct ahci_hba *h){
+    if(h->reset_requested || !h->phy_bound)return false;
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        const struct ahci_engine *e=h->ports[i]->engine;
+        const struct ahci_receive *r=e->issue.receiver;
+        if(!h->phys[i]->offline || (h->sctl[i]&15)!=4 || e->start || e->receive ||
+           e->command_running || e->reset_pending || r->ci || r->slot!=32 ||
+           r->pending || r->pio_active || r->fatal_taskfile)return false;
+    }
+    return true;
+}
+static enum ahci_pci_status power_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
+    uint32_t mask=width==1?255u:65535u,shift=(offset-0x74)*8;
+    if(value&~mask)return AHCI_PCI_UNSUPPORTED;
+    uint32_t next=((p->d3hot?11u:8u)&~(mask<<shift))|(value<<shift);
+    /* NSFRST is RO one. PMES is W1C, initially zero; wake sources/PMEE are
+     * not modeled, so enabling PME is an explicit stop, not a no-op. */
+    if((next&~UINT32_C(0x800b)) || (next&3)==1 || (next&3)==2)return AHCI_PCI_UNSUPPORTED;
+    bool d3=(next&3)==3;
+    if(d3 && !p->d3hot && !power_quiescent(p->hba))return AHCI_PCI_UNSUPPORTED;
+    bool resume=p->d3hot && !d3;p->d3hot=d3;
+    /* Intel 326776-003 5.16.9.2.3: pending interrupt may assert at D0.
+     * INTx follows the level query; MSI needs one explicit resume event.
+     * A failed delivery latches after the committed power transition. */
+    if(resume)msi_transition(p,0,p->hba->irq->status,AHCI_INTERRUPT_SYNC);
+    return p->msi_failed?AHCI_PCI_DELIVERY_FAILED:AHCI_PCI_OK;
+}
 static bool msi_access(unsigned offset,unsigned width){
     return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
         offset>=0x80 && offset<0x8a && width<=0x8a-offset;
@@ -59,6 +95,8 @@ static bool command_access(unsigned offset,unsigned width){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->power_bound && power_access(offset,width))return (struct ahci_pci_read){AHCI_PCI_OK,
+        ((p->d3hot?11u:8u)>>((offset-0x74)*8))&(width==1?255u:65535u)};
     if(p->msi_sink && msi_access(offset,width)){
         uint32_t value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)msi_byte(p,offset+i)<<(8*i);
         return (struct ahci_pci_read){AHCI_PCI_OK,value};
@@ -90,6 +128,7 @@ static bool stop_all(struct ahci_hba *h){
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->power_bound && power_access(offset,width))return power_write(p,offset,width,value);
     if(p->msi_sink && msi_access(offset,width))return msi_write(p,offset,width,value);
     if(command_access(offset,width)){
         uint32_t mask=width==1?255u:65535u,shift=(offset-4)*8;
@@ -105,6 +144,7 @@ enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,un
 }
 struct ahci_pci_read ahci_pci_mmio_read(struct ahci_pci *p,uint64_t address,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->d3hot)return (struct ahci_pci_read){AHCI_PCI_NO_DECODE,0};
     uint64_t offset;
     if(!pci_memory_bar_translate(&p->abar,(p->command&2)!=0,address,width,&offset))
         return (struct ahci_pci_read){AHCI_PCI_NO_DECODE,0};
@@ -112,11 +152,12 @@ struct ahci_pci_read ahci_pci_mmio_read(struct ahci_pci *p,uint64_t address,unsi
     return (struct ahci_pci_read){status(r.status),r.value};
 }
 static struct ahci_hba_host host(const struct ahci_pci *p,uint32_t links){
-    return (struct ahci_hba_host){links,(p->command&4)!=0,(p->command&0x400)!=0};
+    return (struct ahci_hba_host){links,!p->d3hot && (p->command&4)!=0,(p->command&0x400)!=0};
 }
 enum ahci_pci_status ahci_pci_mmio_write(struct ahci_pci *p,uint32_t links,uint64_t address,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->d3hot)return AHCI_PCI_NO_DECODE;
     uint64_t offset;
     if(!pci_memory_bar_translate(&p->abar,(p->command&2)!=0,address,width,&offset))return AHCI_PCI_NO_DECODE;
     /* Software must disable MSI before voluntarily leaving AHCI mode.
@@ -132,16 +173,28 @@ enum ahci_pci_status ahci_pci_mmio_write(struct ahci_pci *p,uint32_t links,uint6
 struct ahci_issue_result ahci_pci_step(struct ahci_pci *p,uint32_t links,unsigned port){
     if(!valid(p))return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
     if(p->msi_failed)return (struct ahci_issue_result){AHCI_ISSUE_STOP,32,AHCI_DMA_READ_REJECTED};
+    if(port>=32 || !p->hba->ports[port])return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
+    if(p->d3hot)return (struct ahci_issue_result){AHCI_ISSUE_WAIT,32,AHCI_DMA_READ_REJECTED};
     struct ahci_hba_host g=host(p,links);struct ahci_issue_result result=ahci_hba_step(p->hba,&g,port);
     if(p->msi_failed){result.status=AHCI_ISSUE_STOP;result.dispatch=AHCI_DMA_READ_REJECTED;}
     return result;
 }
 enum ahci_receive_result ahci_pci_receive(struct ahci_pci *p,unsigned port){
     if(!valid(p) || p->msi_failed)return AHCI_RECEIVE_REJECTED;
+    if(port>=32 || !p->hba->ports[port])return AHCI_RECEIVE_REJECTED;
+    if(p->d3hot)return AHCI_RECEIVE_DEFERRED;
     struct ahci_hba_host g=host(p,0);enum ahci_receive_result result=ahci_hba_receive(p->hba,&g,port);
     return p->msi_failed?AHCI_RECEIVE_REJECTED:result;
 }
 bool ahci_pci_interrupt(const struct ahci_pci *p){
-    if(!valid(p) || p->msi_enable)return false;
+    if(!valid(p) || p->d3hot || p->msi_enable)return false;
     struct ahci_hba_host g=host(p,0);return ahci_hba_interrupt(p->hba,&g);
+}
+enum ahci_reset_progress ahci_pci_reset_progress(struct ahci_pci *p,uint32_t links,
+    unsigned port,enum ahci_reset_interrupt interrupt){
+    if(!valid(p) || p->msi_failed || port>=32 || !p->hba->ports[port])return AHCI_RESET_STOP;
+    if(p->d3hot)return AHCI_RESET_WAIT;
+    struct ahci_hba_host g=host(p,links);
+    enum ahci_reset_progress result=ahci_hba_reset_progress(p->hba,&g,port,interrupt);
+    return p->msi_failed?AHCI_RESET_STOP:result;
 }

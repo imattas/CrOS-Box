@@ -5,7 +5,7 @@
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
  * Supports command MSE/BME/ID, RO-zero IOSE, and 32-bit non-prefetchable BAR5.
  * Optional MSI register subset at 80h; status, identity, capability-list
- * discovery and power management remain explicit stops.
+ * discovery remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
  * Config supports byte/word command and byte/word/dword BAR accesses; MMIO
  * supports the HBA's DWORD subset. Bus owner handles collisions and no-decode.
  * Borrowed HBA and bindings stay serialized/stable. BME fall preflights all
@@ -15,10 +15,20 @@ struct ahci_pci {
     struct ahci_hba *hba;struct pci_memory_bar abar;uint16_t command;
     ahci_pci_msi_sink msi_sink;void *msi_context;
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
+    bool power_bound,d3hot;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
+/* Bind before programming PCI command/IRQ state, with all PHYs bound. PMCS
+ * supports D0/D3hot and NSFRST=1, not a discoverable PM capability. PME enable,
+ * wake events, D3cold and bus/system reset remain unsupported. D3 entry needs
+ * stopped engines, no transfer/reset work, and every PHY disabled via DET=4.
+ * Owner must route guest accesses and DMA scheduling through this wrapper;
+ * direct HBA operations bypass its power gates. PHYs must remain disabled
+ * until the guest resumes D0 and explicitly restarts them. No ATA standby
+ * command, device power removal, or implicit reset is synthesized. */
+bool ahci_pci_bind_power(struct ahci_pci *);
 /* Bind once before IRQ enables/status. PCI/HBA/IRQ/context must remain stable
  * and serialized. Sink validates/routes the raw message and returns delivery
  * acceptance; it must not re-enter or mutate devices. No fallback/retry on
@@ -33,8 +43,8 @@ bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t ba
  * An MSI event with BME clear latches a fault; deferred-message handling is
  * not modeled. This is an explicit stop, not a hardware fault claim.
  * Enabling MSI with AE=0, or voluntarily clearing AE while MSI is enabled,
- * stops unsupported. PCI MSI state survives AHCI HR; cold/bus reset and D3
- * are not implemented. Guest GHC accesses must go through this PCI wrapper
+ * stops unsupported. PCI MSI state survives AHCI HR and bound D3hot; cold/bus
+ * reset is not implemented. Guest GHC accesses must go through this PCI wrapper
  * to enforce the cross-device MSI/mode preconditions. */
 bool ahci_pci_bind_msi(struct ahci_pci *,ahci_pci_msi_sink,void *context);
 bool ahci_pci_msi_failed(const struct ahci_pci *);
@@ -47,5 +57,7 @@ struct ahci_issue_result ahci_pci_step(struct ahci_pci *,uint32_t active_links,u
  * of MMIO MSE. The FIFO already owns the received FIS; no caller link mask or
  * manually supplied bus-master state is accepted. Does not create a response. */
 enum ahci_receive_result ahci_pci_receive(struct ahci_pci *,unsigned port);
+enum ahci_reset_progress ahci_pci_reset_progress(struct ahci_pci *,uint32_t active_links,
+    unsigned port,enum ahci_reset_interrupt);
 bool ahci_pci_interrupt(const struct ahci_pci *);
 #endif
