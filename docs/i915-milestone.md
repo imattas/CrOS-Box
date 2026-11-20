@@ -129,3 +129,55 @@ ends with the full-suite success message. Both preserved original ChromeOS
 installations reached `localhost login:` in fresh logs. Existing STRAP0 and
 ASF01 explicit-stop checks remain passing. No new original-guest i915, DRM or
 graphical-login evidence was obtained.
+
+## GTT modification window (2026-11-20)
+
+`ivb_gtt_window` now provides the BAR-relative GTT alias and private GSM
+contents, connected to the bounded GGTT RAM-transfer component. Supported
+backing sizes are 1 and 2 MiB; the platform owner must validate GGC/BGSM,
+reservations, power and PCI decode before dispatching accesses. The component
+does not select or claim a complete Link memory layout.
+
+Evidence:
+
+- [Intel Ivy Bridge PRM Volume 1 Part 2, sections 2.1.1 and 4.6.1](https://cdrdv2-public.intel.com/690898/ivb-ihd-os-vol1-part2.pdf)
+  specifies aligned dword access and places the table at the start of GSM,
+  inaccessible through ordinary direct CPU memory accesses.
+- [PCI PRM section 1.10](https://cdrdv2-public.intel.com/690914/ivb-ihd-os-vol3-part2.pdf)
+  defines the alias at BAR0 + 2 MiB, with a 2 MiB window, and translation
+  invalidation on writes. This component has no translation cache: subsequent
+  supported transfers resolve the updated entry directly.
+- Intel datasheet 326769-004 sections 2.3.2.6.1 and 2.5.13 establish GSM
+  protection and supported GGMS sizes, also decoded by `intel_ggc_sizes`.
+- The pinned original `gen6_ggtt_bind_object()` above writes PTEs and reads the
+  last entry before writing `GFX_FLSH_CNTL_GEN6` at 0x101008. Synchronous window
+  writes support that PTE readback. The separate flush register is **not**
+  implemented or acknowledged by this component.
+
+Allocation marks all entries unknown; calloc storage is not presented as a
+hardware reset value. Reading an unknown entry fails explicitly. Writing even
+an invalid PTE establishes its exact readback, while attempting translation
+through it fails. No FLR, power-loss or retention behavior is inferred; an
+owner must establish lifecycle semantics before attachment. All calls require
+serialized CPU/GPU activity and appropriate engine/flush ordering.
+
+`test_ivb_gtt_window.c` checks posting readback, invalid widths/alignment/ranges,
+both GSM sizes, last-entry and bitmap boundaries, unknown versus invalid PTEs,
+real cross-page RAM transfers, replacement mappings, policy denial and RAM
+bounds. Failed cross-page operations preserve RAM and read buffers. The test
+is mandatory in `build-windows.ps1`. It first failed at the missing PTE write,
+then passed after implementation.
+
+Evidence category: host-side component correctness. The window is not yet
+attached to a WHP Intel PCI GPU; no new original-guest i915 initialization,
+DRM node, scanout or graphical login is demonstrated. Remaining dependencies
+include Link CPU execution, coherent device identity/layout, documented flush
+register behavior, PCI attachment and the display/render engines. AMD STRAP0
+and ASF01 remain unsupported. Next: establish the flush register's read/write
+and completion semantics before accepting the driver's full bind sequence.
+
+Validation: the full native Windows suite completed with process exit 0 and
+`logs/native-suite-ivb-gtt-window.exit` containing 0. Its matching log ends with
+the full-suite success message. Both preserved original ChromeOS installations
+produced fresh `localhost login:` prompts; the suite retained the STRAP0 and
+ASF01 stop tests. No Google image, firmware or guest binary was changed.
