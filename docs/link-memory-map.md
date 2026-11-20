@@ -232,3 +232,42 @@ path also means that a repeated command need not repeat all hardware writes.
 
 Validation: the expanded focused audit passed. No device behavior changed and
 the full suite was not rerun for this static evidence update.
+
+## Original payload's pre-kernel trigger
+
+`python vmm/tools/inspect_link_payload.py` extracts and hashes the original
+`fallback/payload` at CBFS header offset 73C880h in the pinned Link AP image.
+Its banner is `U-Boot 2011.12-g3110373 (Nov 18 2015 - 13:04:37)`. The short
+commit resolves to published U-Boot commit
+3110373eb3d2482e0d96f7a359cdd1cfc319364e. This matches source identity, not an
+independently reproduced build. The payload must not be assumed to be
+Depthcharge merely because this is a ChromeOS board.
+
+The CODE segment loads at 01110000h and the declared entry is 01110008h.
+Its expanded 265712 bytes have SHA-256
+1808552f71958e155c7cc9c03827aca327b7a0dca1926ad45a70f6afa93bf4ab.
+The DATA segment and all segment metadata are recorded in
+`link-payload-finalization.json`. CODE's declared memory size exceeds its
+expanded bytes; this audit does not emulate initialization of that tail.
+
+Original code at 01110310h matches `board_final_cleanup`: it reads MTRRcap,
+examines the last variable MTRR, and conditionally clears that base/mask pair
+when its type is write-protected, with the surrounding cache-control sequence.
+It then prints `Finalizing Coreboot` and, at 01110357h–01110359h, issues
+`mov al, 0xcb; out 0xb2, al`.
+
+The original `boot_zimage` path calls cleanup at 011125F1h, before its eventual
+indirect kernel jump at 0111261Ah. The matching ChromeOS `boot_kernel` source
+prepares boot parameters and calls `boot_zimage`; the original call site at
+01120A31h is also checked. This supplies a pre-kernel payload trigger separate
+from the previously identified resume hook. Legacy boot can call cleanup too,
+so an observed cleanup invocation alone would not prove verified kernel boot.
+
+This establishes the static path. It does not establish successful kernel
+selection, signature enforcement, SMI delivery, SMM relocation, finalizer
+execution, RSM, or the kernel jump. Those operations must actually execute.
+The next integration must also preserve the MTRR/cache work preceding the
+APMC write, not reduce cleanup to a port-write acknowledgement.
+
+Validation: extraction, hashes, segment bounds and the focused instruction
+audit passed. No device behavior changed; the full suite was not rerun.

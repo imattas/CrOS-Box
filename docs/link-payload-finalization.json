@@ -1,0 +1,300 @@
+{
+  "scope": "Original payload extraction and static finalization path; no guest execution",
+  "ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+  "cbfs_header_offset": "0x73c880",
+  "cbfs_name": "fallback/payload",
+  "payload_sha256": "542b1771b322c2074c98b42ac9657a22c06cff05870f8771986b831337309b4a",
+  "entry": "0x1110008",
+  "banner": "U-Boot 2011.12-g3110373 (Nov 18 2015 - 13:04:37)",
+  "source_commit": "3110373eb3d2482e0d96f7a359cdd1cfc319364e",
+  "source_match_limit": "Banner commit resolves to pinned sources; not a reproducible build attestation",
+  "segments": [
+    {
+      "type": "CODE",
+      "load": "0x1110000",
+      "stored_bytes": 115976,
+      "declared_memory_bytes": 351312,
+      "expanded_bytes": 265712,
+      "sha256": "1808552f71958e155c7cc9c03827aca327b7a0dca1926ad45a70f6afa93bf4ab",
+      "path": "logs/link-original-payload-code.bin"
+    },
+    {
+      "type": "DATA",
+      "load": "0x1165c50",
+      "stored_bytes": 4410,
+      "declared_memory_bytes": 35424,
+      "expanded_bytes": 35424,
+      "sha256": "dbfc903fc0421c3429bf0974685703b963ced63e2595f5c1f229b7b2ac8955df",
+      "path": "logs/link-original-payload-data.bin"
+    }
+  ],
+  "instructions": [
+    {
+      "address": "0x1110310",
+      "bytes": "b8fe000000",
+      "instruction": "mov eax, 0xfe"
+    },
+    {
+      "address": "0x1110315",
+      "bytes": "89c1",
+      "instruction": "mov ecx, eax"
+    },
+    {
+      "address": "0x1110317",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0x1110319",
+      "bytes": "48",
+      "instruction": "dec eax"
+    },
+    {
+      "address": "0x111031a",
+      "bytes": "0fb6c0",
+      "instruction": "movzx eax, al"
+    },
+    {
+      "address": "0x111031d",
+      "bytes": "8d8c0000020000",
+      "instruction": "lea ecx, [eax + eax + 0x200]"
+    },
+    {
+      "address": "0x1110324",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0x1110326",
+      "bytes": "3c05",
+      "instruction": "cmp al, 5"
+    },
+    {
+      "address": "0x1110328",
+      "bytes": "7523",
+      "instruction": "jne 0x111034d"
+    },
+    {
+      "address": "0x111032a",
+      "bytes": "0f20c0",
+      "instruction": "mov eax, cr0"
+    },
+    {
+      "address": "0x111032d",
+      "bytes": "0f09",
+      "instruction": "wbinvd"
+    },
+    {
+      "address": "0x111032f",
+      "bytes": "0d00000040",
+      "instruction": "or eax, 0x40000000"
+    },
+    {
+      "address": "0x1110334",
+      "bytes": "0f22c0",
+      "instruction": "mov cr0, eax"
+    },
+    {
+      "address": "0x1110337",
+      "bytes": "0f09",
+      "instruction": "wbinvd"
+    },
+    {
+      "address": "0x1110339",
+      "bytes": "31c0",
+      "instruction": "xor eax, eax"
+    },
+    {
+      "address": "0x111033b",
+      "bytes": "31d2",
+      "instruction": "xor edx, edx"
+    },
+    {
+      "address": "0x111033d",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    },
+    {
+      "address": "0x111033f",
+      "bytes": "41",
+      "instruction": "inc ecx"
+    },
+    {
+      "address": "0x1110340",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    },
+    {
+      "address": "0x1110342",
+      "bytes": "0f20c0",
+      "instruction": "mov eax, cr0"
+    },
+    {
+      "address": "0x1110345",
+      "bytes": "25ffffff9f",
+      "instruction": "and eax, 0x9fffffff"
+    },
+    {
+      "address": "0x111034a",
+      "bytes": "0f22c0",
+      "instruction": "mov cr0, eax"
+    },
+    {
+      "address": "0x111034d",
+      "bytes": "68065b1401",
+      "instruction": "push 0x1145b06"
+    },
+    {
+      "address": "0x1110352",
+      "bytes": "e8696a0000",
+      "instruction": "call 0x1116dc0"
+    },
+    {
+      "address": "0x1110357",
+      "bytes": "b0cb",
+      "instruction": "mov al, 0xcb"
+    },
+    {
+      "address": "0x1110359",
+      "bytes": "e6b2",
+      "instruction": "out 0xb2, al"
+    },
+    {
+      "address": "0x111035b",
+      "bytes": "58",
+      "instruction": "pop eax"
+    },
+    {
+      "address": "0x111035c",
+      "bytes": "31c0",
+      "instruction": "xor eax, eax"
+    },
+    {
+      "address": "0x111035e",
+      "bytes": "c3",
+      "instruction": "ret"
+    },
+    {
+      "address": "0x11125e7",
+      "bytes": "55",
+      "instruction": "push ebp"
+    },
+    {
+      "address": "0x11125e8",
+      "bytes": "57",
+      "instruction": "push edi"
+    },
+    {
+      "address": "0x11125e9",
+      "bytes": "56",
+      "instruction": "push esi"
+    },
+    {
+      "address": "0x11125ea",
+      "bytes": "53",
+      "instruction": "push ebx"
+    },
+    {
+      "address": "0x11125eb",
+      "bytes": "56",
+      "instruction": "push esi"
+    },
+    {
+      "address": "0x11125ec",
+      "bytes": "89c6",
+      "instruction": "mov esi, eax"
+    },
+    {
+      "address": "0x11125ee",
+      "bytes": "891424",
+      "instruction": "mov dword ptr [esp], edx"
+    },
+    {
+      "address": "0x11125f1",
+      "bytes": "e81addffff",
+      "instruction": "call 0x1110310"
+    },
+    {
+      "address": "0x11125f6",
+      "bytes": "68c85f1401",
+      "instruction": "push 0x1145fc8"
+    },
+    {
+      "address": "0x11125fb",
+      "bytes": "e8c0470000",
+      "instruction": "call 0x1116dc0"
+    },
+    {
+      "address": "0x1112600",
+      "bytes": "b84c040000",
+      "instruction": "mov eax, 0x44c"
+    },
+    {
+      "address": "0x1112605",
+      "bytes": "e8f9e2ffff",
+      "instruction": "call 0x1110903"
+    },
+    {
+      "address": "0x111260a",
+      "bytes": "31ff",
+      "instruction": "xor edi, edi"
+    },
+    {
+      "address": "0x111260c",
+      "bytes": "31db",
+      "instruction": "xor ebx, ebx"
+    },
+    {
+      "address": "0x111260e",
+      "bytes": "8b542404",
+      "instruction": "mov edx, dword ptr [esp + 4]"
+    },
+    {
+      "address": "0x1112612",
+      "bytes": "89d0",
+      "instruction": "mov eax, edx"
+    },
+    {
+      "address": "0x1112614",
+      "bytes": "bd00000000",
+      "instruction": "mov ebp, 0"
+    },
+    {
+      "address": "0x1112619",
+      "bytes": "fa",
+      "instruction": "cli"
+    },
+    {
+      "address": "0x111261a",
+      "bytes": "ffe0",
+      "instruction": "jmp eax"
+    }
+  ],
+  "static_path": [
+    "ChromeOS boot_kernel prepares boot parameters and calls boot_zimage",
+    "boot_zimage calls board_final_cleanup before kernel jump",
+    "cleanup examines last variable MTRR and removes it if write-protected",
+    "cleanup sends 0xcb to APM port 0xb2",
+    "boot_zimage clears EDI/EBX/EBP, disables interrupts and jumps through EAX"
+  ],
+  "chromeos_call_site": "0x1120a31",
+  "source_urls": [
+    "https://chromium.googlesource.com/chromiumos/third_party/u-boot/+/3110373eb3d2482e0d96f7a359cdd1cfc319364e/arch/x86/cpu/coreboot/coreboot.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/u-boot/+/3110373eb3d2482e0d96f7a359cdd1cfc319364e/arch/x86/lib/zimage.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/u-boot/+/3110373eb3d2482e0d96f7a359cdd1cfc319364e/cros/lib/boot_kernel.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/u-boot/+/3110373eb3d2482e0d96f7a359cdd1cfc319364e/cros/coreboot/legacy.c"
+  ],
+  "source_artifacts": {
+    "link-original-uboot-coreboot.c": "522ea02b7cd3bcc7b9ec2dff162f05fd1378ee523ce06dbeb68ef01681da1ac3",
+    "link-uboot-arch-x86-lib-zimage.c": "c46d1f2c348b45e028f728e1eb1f87d7ffaf64492fe4282037adca9d1c09ce4c",
+    "link-uboot-cros-lib-boot_kernel.c": "bcf719261e032ac7355dabba095b5cb76fedf96dce781f2e997b5290b9139858",
+    "link-uboot-cros-coreboot-legacy.c": "ff98184e6974f05ccbd78e9b28e574b9f85b2ef7ae933e4a41b242997a0c48ed",
+    "link-uboot-commit.json": "ce9f583939c58b53b2ae6978ee074528f8911103969ebff48d9909de4ec92f80"
+  },
+  "limits": [
+    "No original SMI/SMM execution or RSM demonstrated",
+    "No actual kernel jump, kernel selection or signature enforcement demonstrated",
+    "CODE expansion is shorter than declared memory; loader treatment of the tail is not emulated",
+    "Alternate legacy payload is separate from this fallback/payload and can also use cleanup"
+  ]
+}

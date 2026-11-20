@@ -15,6 +15,11 @@ def digest(path):
 
 def main():
     paths = ['docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',
+             'vmm/tools/inspect_link_payload.py', 'docs/link-payload-finalization.json',
+             'logs/link-original-payload-code.bin', 'logs/link-original-payload-data.bin',
+             'downloads/link-original-uboot-coreboot.c', 'downloads/link-uboot-commit.json',
+             'downloads/link-uboot-arch-x86-lib-zimage.c',
+             'downloads/link-uboot-cros-lib-boot_kernel.c', 'downloads/link-uboot-cros-coreboot-legacy.c',
              'vmm/tools/audit_link_reserved_memory.py', 'docs/link-reserved-memory-audit.json',
              'downloads/intel-326769-004-reservations.txt',
              'downloads/link-published-sandybridge-finalize.c',
