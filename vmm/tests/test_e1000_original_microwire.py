@@ -1,19 +1,24 @@
 """Original pinned e1000 bit-shifting functions against the EEPROM pin model.
 
-Host oracle only: synthetic EECD wiring, no grant/reset controller, no guest.
+Host oracle only. Default uses synthetic pins; --controller exercises real
+EECD ownership. Neither mode supplies a full NIC reset model or boots a guest.
 """
 import hashlib
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT/'downloads/zork-kernel-e1000_hw.c').read_bytes()
 assert hashlib.sha256(source).hexdigest() == 'ef8b207d22cac4560e71196077a9e1f50f697ad86e4f79bf1e68caf57d96a298'
 text = source.decode()
+controller = '--controller' in sys.argv
 functions = []
-for name in ('e1000_raise_ee_clk', 'e1000_lower_ee_clk', 'e1000_shift_out_ee_bits', 'e1000_shift_in_ee_bits'):
-    match = re.search(r'static (?:void|u16) ' + name + r'\([^;]*?\)\n\{', text)
+names = ['e1000_raise_ee_clk', 'e1000_lower_ee_clk', 'e1000_shift_out_ee_bits', 'e1000_shift_in_ee_bits']
+if controller: names += ['e1000_acquire_eeprom', 'e1000_standby_eeprom', 'e1000_release_eeprom']
+for name in names:
+    match = re.search(r'static (?:void|u16|s32) ' + name + r'\([^;]*?\)\n\{', text)
     assert match, name
     # These pinned functions contain no brace characters in comments/strings.
     depth, end = 1, match.end()
@@ -62,14 +67,49 @@ int main(int argc,char **argv) {
     puts("Original e1000 serial shift functions read all 64 explicit EEPROM words");return 0;
 }
 '''
+if controller:
+    prelude = prelude.replace('#include "microwire93.h"', '#include "e1000_eecd.h"')
+    prelude = prelude.replace('typedef uint32_t u32;', 'typedef uint32_t u32; typedef int32_t s32;')
+    prelude = prelude.replace('struct e1000_hw {', 'struct e1000_hw { int mac_type;')
+    start, end = prelude.index('static struct microwire93 chip;'), prelude.index('#define er32')
+    prelude = prelude[:start] + r'''
+#define E1000_EECD_REQ 64
+#define E1000_EECD_GNT 128
+#define E1000_EEPROM_GRANT_ATTEMPTS 1000
+#define E1000_ERR_EEPROM 1
+#define E1000_SUCCESS 0
+#define e1000_82544 0
+#define e_dbg(...) ((void)0)
+static struct e1000_eecd device;
+static int invert;
+static u32 read_pins(void) {
+    u32 v;assert(e1000_eecd_read(&device,0x10,4,&v));
+    return v ^ ((invert && device.chip.driven)?8:0);
+}
+static void write_pins(u32 v) {assert(e1000_eecd_write(&device,0x10,4,v));}
+''' + prelude[end:]
+    harness = harness.replace('microwire93_init(&chip,words,64)', 'e1000_eecd_init(&device,words,64,false)')
+    harness = harness.replace('.eeprom={e1000_eeprom_microwire,50}', '.mac_type=1,.eeprom={e1000_eeprom_microwire,50}')
+    harness = harness.replace('    for(unsigned i=0;i<64;i++) {', r'''
+    assert(e1000_eecd_hardware_begin(&device));
+    assert(e1000_acquire_eeprom(&hw)==-E1000_ERR_EEPROM);
+    assert(!device.request && device.hardware_busy);
+    assert(e1000_eecd_hardware_end(&device));
+    assert(e1000_acquire_eeprom(&hw)==E1000_SUCCESS);
+    for(unsigned i=0;i<64;i++) {
+''')
+    harness = harness.replace('write_pins(0);write_pins(2);', 'e1000_standby_eeprom(&hw);')
+    harness = harness.replace('    puts(', '    e1000_release_eeprom(&hw);assert(!device.request && !device.chip.selected);\n    puts(')
 build = ROOT/'vmm/build'
 build.mkdir(exist_ok=True)
-path = build/'original-e1000-microwire.c'
+stem = 'original-e1000-eecd' if controller else 'original-e1000-microwire'
+path = build/(stem+'.c')
 path.write_text(prelude + '\n'.join(functions) + harness)
-exe = build/'original-e1000-microwire.exe'
+exe = build/(stem+'.exe')
 subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror','-I'+str(ROOT/'vmm/include'),
-                str(path),str(ROOT/'vmm/src/microwire93.c'),'-o',str(exe)],check=True)
+                str(path),str(ROOT/'vmm/src/microwire93.c'),str(ROOT/'vmm/src/e1000_eecd.c'),'-o',str(exe)],check=True)
 subprocess.run([str(exe)],check=True,timeout=5)
 negative = subprocess.run([str(exe),'--invert-do'],timeout=5)
 assert negative.returncode == 1, 'DO corruption was not detected'
 print('Original e1000 Microwire oracle and corrupted-DO control passed')
+if controller: print('Original acquire timeout, grant, standby and release passed against EECD')

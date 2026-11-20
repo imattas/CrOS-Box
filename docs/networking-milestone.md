@@ -130,3 +130,40 @@ Validation on 2026-11-20: `vmm/test-windows.ps1` completed with exit 0 and its
 final success message (`logs/native-suite-microwire.log` and `.exit`). Both
 original serial-login paths, STRAP0/ASF01 stops and existing device tests passed.
 This adds host component/source-consumer evidence, not guest NIC initialization.
+
+## EECD direct-access controller
+
+`e1000_eecd.c` binds the attached 64-word device to aligned 32-bit EECD
+accesses. Intel manual sections 5.3.1 and 13.4.3 establish request/grant,
+SK/CS/DI control, read-only DO/size, and flash-write control. A request waits
+while the explicit hardware owner is active; release makes the pending
+software request eligible. Owners use the same real pin model. Hardware cannot
+seize a granted software transaction. Reads return actual driven data or an
+explicit caller-supplied electrical pull level. Read-only fields cannot be
+forged by writes.
+
+The supported configuration is an attached 64-word EEPROM, flash disabled,
+and settled synchronous accesses. Presence reflects that explicit attachment;
+no startup scan or autoload is claimed. Non-default flash control, unsupported
+registers/widths, unauthorized pin changes and release with CS asserted reject.
+Unsupported EEPROM opcodes retain the device's stop. No physical access-time,
+EERD, flash programming or full reset model is supplied.
+
+The source-consumer oracle now has a `--controller` mode. Alongside the original
+shift functions, it compiles unchanged `e1000_acquire_eeprom`,
+`e1000_standby_eeprom` and `e1000_release_eeprom`. It verifies timeout while
+hardware owns the device, cancellation of the failed request, subsequent grant,
+all-word data reads and request release. Inverted DO must still fail. Unit tests
+also check deferred grants, ownership exclusion and invalid accesses. Both
+oracle variants run in the Windows suite. Delay and flush calls remain harness
+stubs; this is host-side original-function execution, not a running guest NIC.
+
+Next: actual startup scan and loading of documented configuration fields,
+followed by PCI exposure/reset and the original driver's first probe. EEPROM
+content must consistently define the virtual adapter identity; the controller
+must not accept a bad checksum by returning a manufactured success value.
+
+Validation on 2026-11-20: full `vmm/test-windows.ps1` exited 0 with the final
+compatibility-success message (`logs/native-suite-eecd.log` and `.exit`).
+Both original ChromeOS serial-login paths and the STRAP0/ASF01 stop regressions
+passed. No original-guest NIC discovery or network traffic is claimed.
