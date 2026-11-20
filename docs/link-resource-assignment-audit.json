@@ -1,0 +1,221 @@
+{
+  "scope": "Original binary assignment guard plus published allocator prerequisites; no new guest execution",
+  "timestamp_utc": "2026-11-20T10:28:10.839631+00:00",
+  "source_urls": [
+    "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/devices/device.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/devices/pci_device.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/northbridge/intel/sandybridge/northbridge.c",
+    "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/include/device/resource.h"
+  ],
+  "ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+  "stage_sha256": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
+  "published_revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "source_revision_limit": "Published revision differs from embedded firmware; binary guard independently corroborated",
+  "operations": {
+    "read_resources": "0x10e3a6",
+    "set_resources": "0x10d932",
+    "enable_resources": "0x10d7c0"
+  },
+  "guard_instructions": [
+    {
+      "address": "0x10d932",
+      "bytes": "55",
+      "instruction": "push ebp"
+    },
+    {
+      "address": "0x10d933",
+      "bytes": "57",
+      "instruction": "push edi"
+    },
+    {
+      "address": "0x10d934",
+      "bytes": "56",
+      "instruction": "push esi"
+    },
+    {
+      "address": "0x10d935",
+      "bytes": "53",
+      "instruction": "push ebx"
+    },
+    {
+      "address": "0x10d936",
+      "bytes": "8d6424e4",
+      "instruction": "lea esp, [esp - 0x1c]"
+    },
+    {
+      "address": "0x10d93a",
+      "bytes": "8b5c2430",
+      "instruction": "mov ebx, dword ptr [esp + 0x30]"
+    },
+    {
+      "address": "0x10d93e",
+      "bytes": "8b5b34",
+      "instruction": "mov ebx, dword ptr [ebx + 0x34]"
+    },
+    {
+      "address": "0x10d941",
+      "bytes": "e9b0020000",
+      "instruction": "jmp 0x10dbf6"
+    },
+    {
+      "address": "0x10d946",
+      "bytes": "8b5c2404",
+      "instruction": "mov ebx, dword ptr [esp + 4]"
+    },
+    {
+      "address": "0x10d94a",
+      "bytes": "8b431c",
+      "instruction": "mov eax, dword ptr [ebx + 0x1c]"
+    },
+    {
+      "address": "0x10d94d",
+      "bytes": "a900000040",
+      "instruction": "test eax, 0x40000000"
+    },
+    {
+      "address": "0x10d952",
+      "bytes": "753e",
+      "instruction": "jne 0x10d992"
+    },
+    {
+      "address": "0x10d954",
+      "bytes": "83ec0c",
+      "instruction": "sub esp, 0xc"
+    },
+    {
+      "address": "0x10d957",
+      "bytes": "8b7308",
+      "instruction": "mov esi, dword ptr [ebx + 8]"
+    },
+    {
+      "address": "0x10d95a",
+      "bytes": "8b7b0c",
+      "instruction": "mov edi, dword ptr [ebx + 0xc]"
+    },
+    {
+      "address": "0x10d95d",
+      "bytes": "53",
+      "instruction": "push ebx"
+    },
+    {
+      "address": "0x10d95e",
+      "bytes": "e844ecffff",
+      "instruction": "call 0x10c5a7"
+    },
+    {
+      "address": "0x10d963",
+      "bytes": "89c3",
+      "instruction": "mov ebx, eax"
+    },
+    {
+      "address": "0x10d965",
+      "bytes": "8b442414",
+      "instruction": "mov eax, dword ptr [esp + 0x14]"
+    },
+    {
+      "address": "0x10d969",
+      "bytes": "59",
+      "instruction": "pop ecx"
+    },
+    {
+      "address": "0x10d96a",
+      "bytes": "8b6820",
+      "instruction": "mov ebp, dword ptr [eax + 0x20]"
+    },
+    {
+      "address": "0x10d96d",
+      "bytes": "ff74243c",
+      "instruction": "push dword ptr [esp + 0x3c]"
+    },
+    {
+      "address": "0x10d971",
+      "bytes": "e8ade6ffff",
+      "instruction": "call 0x10c023"
+    },
+    {
+      "address": "0x10d976",
+      "bytes": "83c40c",
+      "instruction": "add esp, 0xc"
+    },
+    {
+      "address": "0x10d979",
+      "bytes": "57",
+      "instruction": "push edi"
+    },
+    {
+      "address": "0x10d97a",
+      "bytes": "56",
+      "instruction": "push esi"
+    },
+    {
+      "address": "0x10d97b",
+      "bytes": "53",
+      "instruction": "push ebx"
+    },
+    {
+      "address": "0x10d97c",
+      "bytes": "55",
+      "instruction": "push ebp"
+    },
+    {
+      "address": "0x10d97d",
+      "bytes": "50",
+      "instruction": "push eax"
+    },
+    {
+      "address": "0x10d97e",
+      "bytes": "68d1be1100",
+      "instruction": "push 0x11bed1"
+    },
+    {
+      "address": "0x10d983",
+      "bytes": "6a03",
+      "instruction": "push 3"
+    },
+    {
+      "address": "0x10d985",
+      "bytes": "e8dab2ffff",
+      "instruction": "call 0x108c64"
+    },
+    {
+      "address": "0x10d98a",
+      "bytes": "83c420",
+      "instruction": "add esp, 0x20"
+    },
+    {
+      "address": "0x10d98d",
+      "bytes": "e95d020000",
+      "instruction": "jmp 0x10dbef"
+    }
+  ],
+  "observed_resource_flags": [
+    "0x100",
+    "0x100",
+    "0x100",
+    "0x100",
+    "0x100",
+    "0x200"
+  ],
+  "source_sequence": [
+    "read domain and child resources",
+    "compute resource requirements",
+    "avoid fixed resources",
+    "select memory window bases",
+    "allocate child resources and set ASSIGNED",
+    "program device resources"
+  ],
+  "next_requirement": "Execute original allocator with coherent domain windows and fixed reservations before claiming resource assignment; do not set ASSIGNED or bases in host memory",
+  "limits": [
+    "No original allocator execution demonstrated",
+    "Northbridge set-resources also reads chipset memory-map registers",
+    "No firmware boot, kernel driver binding, disk discovery or root mount"
+  ],
+  "artifacts": {
+    "downloads/link-published-src-devices-device.c": "4882fac6531f5f721ae9bd81d7875299389a4b767b28eb01f714c33fd7090e4d",
+    "downloads/link-published-src-devices-pci_device.c": "0e2cf56afbec60d51291842c3461f13d9aabe491928892f04615c383f9af6f5d",
+    "downloads/link-published-sandybridge-northbridge.c": "a9e579833d22b583278cb1e55aed967c23c581502a55a8e3e16d10e37a5a6a2d",
+    "downloads/link-published-resource.h": "a24d924f105a156d7bcd9ce9d10bcb982a2fc985ab6c8f8de3915dfa8f26134f",
+    "logs/whp-link-resources-probe.log": "6918b8986c28af7729118d3f4fc6d90ae35e465cac7d0e361c417acb9a11638f",
+    "logs/whp-link-resources-probe.json": "46473a649ed6ff153eb40c0d6555e0751e69a3a50d69228279800ac69a0a7950"
+  }
+}

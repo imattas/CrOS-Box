@@ -74,3 +74,29 @@ unproven, including the original Link kernel's earlier HWCR stop.
 Validation: focused tests passed, followed by the full native Windows suite
 with exit 0 and its final success marker in `logs/native-suite-link-resources.log`.
 The adjacent `.exit` file records status; the suite wrapper was confirmed terminal.
+
+## Assignment is a separate original-firmware operation
+
+`python vmm/tools/audit_link_resource_assignment.py` checks the hash-pinned
+original set-resources operation at 10D932h. Its instructions test resource
+flags against 40000000h at 10D94Dh; unassigned resources take an error-reporting
+path that skips programming. The six records in the discovery trace contain
+only I/O or memory type flags, so none meets that precondition.
+
+The published `dev_configure` path first reads domain/child resources, computes
+requirements, avoids fixed resources, selects memory-window bases, then runs
+the allocator before calling the register-programming callbacks. Northbridge
+resource handling also depends on chipset memory-map registers. The matching
+published source revision is not the embedded firmware's exact revision; the
+assignment guard itself is independently corroborated in the original binary.
+
+The next useful step is to establish coherent domain windows and reservations
+for original allocator execution. Writing addresses or ASSIGNED flags into
+guest records from the host would skip that step and would not demonstrate
+firmware allocation. The audit records source URLs/hashes, original guard
+instructions and discovery-witness hashes in
+`docs/link-resource-assignment-audit.json`.
+
+This audit changes no device or guest behavior. Its reproduction passed; the
+previous full-suite result remains the latest device validation, rather than
+a newly claimed suite run.
