@@ -4,15 +4,37 @@
 #include "pci_memory_bar.h"
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
  * Supports command MSE/BME/ID, RO-zero IOSE, and 32-bit non-prefetchable BAR5.
- * Status, identity, capabilities, other command features remain explicit stops.
+ * Optional MSI register subset at 80h; status, identity, capability-list
+ * discovery and power management remain explicit stops.
  * Config supports byte/word command and byte/word/dword BAR accesses; MMIO
  * supports the HBA's DWORD subset. Bus owner handles collisions and no-decode.
  * Borrowed HBA and bindings stay serialized/stable. BME fall preflights all
  * engine stops before committing anything; unsupported drains stop atomically. */
-struct ahci_pci { struct ahci_hba *hba;struct pci_memory_bar abar;uint16_t command; };
-enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID };
+typedef bool (*ahci_pci_msi_sink)(void *,uint32_t address,uint16_t data);
+struct ahci_pci {
+    struct ahci_hba *hba;struct pci_memory_bar abar;uint16_t command;
+    ahci_pci_msi_sink msi_sink;void *msi_context;
+    uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
+};
+enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
+/* Bind once before IRQ enables/status. PCI/HBA/IRQ/context must remain stable
+ * and serialized. Sink validates/routes the raw message and returns delivery
+ * acceptance; it must not re-enter or mutate devices. No fallback/retry on
+ * failure: fault latches until teardown, preserving possibly committed I/O.
+ * Writes return DELIVERY_FAILED; step returns STOP; receive returns REJECTED.
+ * Call msi_failed to distinguish a delivery fault, including after direct HBA
+ * scheduler operations. Reads remain available for diagnosis. A successful
+ * sink call is not proof that a guest handler ran.
+ * Fixed 32-bit single MSI subset derived from Intel 326776-003. This does not
+ * make the AHCI-only adapter an enumeratable Intel profile. Mode changes with
+ * pending IS, unmasking pending IS, and live message edits stop unsupported.
+ * An MSI event with BME clear latches a fault; deferred-message handling is
+ * not modeled. This is an explicit stop, not a hardware fault claim.
+ * PCI MSI state survives AHCI HR; cold/bus reset and D3 are not implemented. */
+bool ahci_pci_bind_msi(struct ahci_pci *,ahci_pci_msi_sink,void *context);
+bool ahci_pci_msi_failed(const struct ahci_pci *);
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *,unsigned offset,unsigned width);
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *,unsigned offset,unsigned width,uint32_t value);
 struct ahci_pci_read ahci_pci_mmio_read(struct ahci_pci *,uint64_t address,unsigned width);

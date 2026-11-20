@@ -241,3 +241,43 @@ inspected here do not explicitly settle that latter behavior; no guessed
 pending-message policy was implemented. The local specification extraction
 and original source hashes are pinned in the inventory. No production code
 changed and no new full suite or Link discovery result is claimed.
+
+## Optional PCI adapter MSI routing
+
+The existing AHCI-only PCI adapter now optionally binds an MSI sink before IRQ
+activity. It exposes the documented 80h-89h single-message register subset,
+including aligned byte/word/DWORD accesses, read-only fields and address
+alignment. Capability-list discovery, PM at 70h, complete Intel identity and
+runtime attachment remain unsupported; this is not an enumeratable HM75.
+The sink accepts raw address/data and must validate the route and actually
+submit the interrupt. The adapter excludes INTx while MSI is enabled and uses
+the shared IS observer, gated by GHC.IE, to send messages. CMD.ID does not mask
+MSI. PCI configuration survives guest GHC.HR and its scheduled completion.
+
+Mode changes with pending IS, unmasking pending IS and message changes while
+MSI is enabled return UNSUPPORTED without applying the requested change.
+An event requiring MSI while BME is clear stops explicitly; deferred-message
+behavior is not implemented. A rejected sink submission also latches a host
+fault. Neither case manufactures guest interrupt delivery or retries I/O.
+Writes report DELIVERY_FAILED; step reports STOP; receive reports REJECTED;
+`ahci_pci_msi_failed` identifies the delivery fault, including after direct HBA
+scheduler calls. Diagnostic reads remain available. A fault can follow already
+committed DMA/media effects, so the owner must stop rather than replay. Fault
+recovery requires teardown; guest reset cannot conceal it.
+
+The new permanent PCI MSI test first failed to compile before the API existed.
+It now passes with real command-table/PRDT-backed reads through the PCI adapter,
+verifying payload and configured sink messages, MSI/INTx exclusion, masked
+status acknowledgments, pending-mode rejection, partial configuration accesses,
+HR preservation, and sink failure after committed read completion. Separate
+cases cover failure during a global-status operation and an event with BME
+clear. This validates the adapter-to-sink path; the earlier WHP experiment
+validates a separate fixed observer-to-guest path. They have not yet been
+combined into a PCI-programmed WHP storage integration test or Link boot.
+
+Validation: read-only review found no actionable issues. Full native Windows
+regressions completed with exit 0 and their final success marker in
+`logs/native-suite-ahci-pci-msi.log` / `.exit`; wrapper process 2808 was
+confirmed terminal. Implementation and tests stayed unchanged during the run.
+This does not establish original Link controller binding, disk discovery or
+root mounting.

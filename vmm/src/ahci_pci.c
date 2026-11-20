@@ -5,6 +5,44 @@ static bool valid(const struct ahci_pci *p){
 static enum ahci_pci_status status(enum ahci_engine_status s){
     return s==AHCI_ENGINE_OK?AHCI_PCI_OK:s==AHCI_ENGINE_UNSUPPORTED?AHCI_PCI_UNSUPPORTED:AHCI_PCI_INVALID;
 }
+static void msi_transition(void *context,uint32_t before,uint32_t after,enum ahci_interrupt_change reason){
+    struct ahci_pci *p=context;(void)before;
+    if(reason==AHCI_INTERRUPT_RESET || !after || !p->msi_enable ||
+       !p->hba->interrupt_enable || p->msi_failed)return;
+    /* Deferred MSI while bus mastering is disabled is not modeled. Stop
+     * rather than submit an ungated memory write or drop the notification. */
+    if(!(p->command&4) || !p->msi_sink(p->msi_context,p->msi_address,p->msi_data))p->msi_failed=true;
+}
+bool ahci_pci_bind_msi(struct ahci_pci *p,ahci_pci_msi_sink sink,void *context){
+    if(!valid(p) || !sink || p->msi_sink || p->hba->interrupt_enable || p->hba->reset_requested)return false;
+    if(!ahci_interrupt_observe(p->hba->irq,msi_transition,p))return false;
+    p->msi_sink=sink;p->msi_context=context;return true;
+}
+bool ahci_pci_msi_failed(const struct ahci_pci *p){return p && p->msi_failed;}
+static bool msi_access(unsigned offset,unsigned width){
+    return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
+        offset>=0x80 && offset<0x8a && width<=0x8a-offset;
+}
+static uint8_t msi_byte(const struct ahci_pci *p,unsigned offset){
+    if(offset==0x80)return 5;if(offset==0x81)return 0x70;
+    if(offset==0x82)return p->msi_enable?1:0;if(offset==0x83)return 0;
+    if(offset<0x88)return (uint8_t)(p->msi_address>>((offset-0x84)*8));
+    return (uint8_t)(p->msi_data>>((offset-0x88)*8));
+}
+static enum ahci_pci_status msi_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
+    if(width<4 && value>>(width*8))return AHCI_PCI_UNSUPPORTED;
+    uint32_t address=p->msi_address;uint16_t data=p->msi_data;bool enable=p->msi_enable;
+    for(unsigned i=0;i<width;i++){
+        unsigned at=offset+i;uint32_t b=(value>>(8*i))&255;
+        if(at==0x82)enable=(b&1)!=0;
+        else if(at>=0x84 && at<0x88){unsigned shift=(at-0x84)*8;address=(address&~(255u<<shift))|(b<<shift);}
+        else if(at>=0x88){unsigned shift=(at-0x88)*8;data=(uint16_t)((data&~(255u<<shift))|(b<<shift));}
+    }
+    address&=~3u;
+    if(enable!=p->msi_enable && p->hba->irq->status)return AHCI_PCI_UNSUPPORTED;
+    if(p->msi_enable && (address!=p->msi_address || data!=p->msi_data))return AHCI_PCI_UNSUPPORTED;
+    p->msi_address=address;p->msi_data=data;p->msi_enable=enable;return AHCI_PCI_OK;
+}
 bool ahci_pci_init(struct ahci_pci *p,struct ahci_hba *h,uint64_t size,uint64_t base){
     if(!p || p->hba || ahci_hba_read(h,12,4).status!=AHCI_ENGINE_OK)return false;
     for(unsigned i=0;i<32;i++)if(h->ports[i] && size<0x100+(i+1)*0x80)return false;
@@ -17,6 +55,10 @@ static bool command_access(unsigned offset,unsigned width){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->msi_sink && msi_access(offset,width)){
+        uint32_t value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)msi_byte(p,offset+i)<<(8*i);
+        return (struct ahci_pci_read){AHCI_PCI_OK,value};
+    }
     if(command_access(offset,width))return (struct ahci_pci_read){AHCI_PCI_OK,
         (p->command>>((offset-4)*8))&(width==1?255u:65535u)};
     uint32_t value;
@@ -43,6 +85,8 @@ static bool stop_all(struct ahci_hba *h){
 }
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
+    if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->msi_sink && msi_access(offset,width))return msi_write(p,offset,width,value);
     if(command_access(offset,width)){
         uint32_t mask=width==1?255u:65535u,shift=(offset-4)*8;
         if(value&~mask)return AHCI_PCI_UNSUPPORTED;
@@ -68,19 +112,28 @@ static struct ahci_hba_host host(const struct ahci_pci *p,uint32_t links){
 }
 enum ahci_pci_status ahci_pci_mmio_write(struct ahci_pci *p,uint32_t links,uint64_t address,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
+    if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
     uint64_t offset;
     if(!pci_memory_bar_translate(&p->abar,(p->command&2)!=0,address,width,&offset))return AHCI_PCI_NO_DECODE;
-    struct ahci_hba_host g=host(p,links);return status(ahci_hba_write(p->hba,&g,(uint32_t)offset,width,value));
+    if(offset==4 && width==4 && p->msi_enable && !p->hba->interrupt_enable &&
+       (value&2) && !(value&1) && p->hba->irq->status)return AHCI_PCI_UNSUPPORTED;
+    struct ahci_hba_host g=host(p,links);
+    enum ahci_pci_status result=status(ahci_hba_write(p->hba,&g,(uint32_t)offset,width,value));
+    return p->msi_failed?AHCI_PCI_DELIVERY_FAILED:result;
 }
 struct ahci_issue_result ahci_pci_step(struct ahci_pci *p,uint32_t links,unsigned port){
     if(!valid(p))return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
-    struct ahci_hba_host g=host(p,links);return ahci_hba_step(p->hba,&g,port);
+    if(p->msi_failed)return (struct ahci_issue_result){AHCI_ISSUE_STOP,32,AHCI_DMA_READ_REJECTED};
+    struct ahci_hba_host g=host(p,links);struct ahci_issue_result result=ahci_hba_step(p->hba,&g,port);
+    if(p->msi_failed){result.status=AHCI_ISSUE_STOP;result.dispatch=AHCI_DMA_READ_REJECTED;}
+    return result;
 }
 enum ahci_receive_result ahci_pci_receive(struct ahci_pci *p,unsigned port){
-    if(!valid(p))return AHCI_RECEIVE_REJECTED;
-    struct ahci_hba_host g=host(p,0);return ahci_hba_receive(p->hba,&g,port);
+    if(!valid(p) || p->msi_failed)return AHCI_RECEIVE_REJECTED;
+    struct ahci_hba_host g=host(p,0);enum ahci_receive_result result=ahci_hba_receive(p->hba,&g,port);
+    return p->msi_failed?AHCI_RECEIVE_REJECTED:result;
 }
 bool ahci_pci_interrupt(const struct ahci_pci *p){
-    if(!valid(p))return false;
+    if(!valid(p) || p->msi_enable)return false;
     struct ahci_hba_host g=host(p,0);return ahci_hba_interrupt(p->hba,&g);
 }

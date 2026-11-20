@@ -18,6 +18,8 @@ def main():
              'images/stock-vmlinuz', 'images/stock-recovery-vmlinuz',
              'images/gumboz-stock-ap.bin', 'images/gumboz-stock-ec.bin',
              'vmm/build/cros-box.exe', 'vmm/include/dsdt.h',
+             'vmm/tests/test_ahci_pci_msi.c', 'vmm/build/test-ahci-pci-msi.exe',
+             'logs/native-suite-ahci-pci-msi.log', 'logs/native-suite-ahci-pci-msi.exit',
              'vmm/tools/whp_ahci_msi_probe.c', 'vmm/build/whp-ahci-msi-probe.exe',
              'logs/whp-ahci-msi-probe.log',
              'logs/native-suite-ahci-msi-delivery.log', 'logs/native-suite-ahci-msi-delivery.exit',
