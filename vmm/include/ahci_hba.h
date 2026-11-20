@@ -9,6 +9,12 @@
 struct ahci_hba { struct ahci_interrupt *irq;struct ahci_port *ports[32];bool interrupt_enable; };
 struct ahci_hba_host { uint32_t active_links;bool bus_master,pci_interrupt_disabled; };
 bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32]);
+/* Controller-reset register phase only (AHCI 1.3.1 10.4.3). Atomically resets
+ * all modeled ports/IRQ state, preserving DMA bases and capability bindings.
+ * Cancels host-owned work, not media effects already committed. ATA devices
+ * are untouched: caller must separately implement COMRESET and link lifecycle.
+ * GHC.HR writes remain unsupported until that complete path exists. */
+bool ahci_hba_reset_registers(struct ahci_hba *);
 struct ahci_port_read ahci_hba_read(struct ahci_hba *,uint32_t offset,unsigned width);
 enum ahci_engine_status ahci_hba_write(struct ahci_hba *,const struct ahci_hba_host *,uint32_t offset,unsigned width,uint32_t value);
 struct ahci_issue_result ahci_hba_step(struct ahci_hba *,const struct ahci_hba_host *,unsigned port);

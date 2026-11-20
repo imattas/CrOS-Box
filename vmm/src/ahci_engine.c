@@ -29,6 +29,17 @@ bool ahci_engine_base(struct ahci_engine *e,bool fis,uint64_t address){
     }
     return true;
 }
+bool ahci_engine_reset_registers(struct ahci_engine *e){
+    if(!valid(e) || e->issue.receiver->generation==UINT64_MAX)return false;
+    struct ahci_receive *r=e->issue.receiver;
+    struct ahci_receive next={.generation=r->generation+1,.command_list=r->command_list,
+        .fis_base=r->fis_base,.address64=r->address64,.slot=32,.tfd=0x7f,
+        .signature=UINT32_MAX,.update_signature=true};
+    struct ahci_engine reset={.memory=e->memory,.device=e->device,
+        .issue={.receiver=r,.generation=next.generation,.slots=e->issue.slots,
+            .cursor=e->issue.slots-1}};
+    *r=next;*e=reset;return true;
+}
 enum ahci_engine_status ahci_engine_base_register(struct ahci_engine *e,bool fis,bool upper,uint32_t value){
     if(!valid(e))return AHCI_ENGINE_INVALID;
     struct ahci_receive *p=e->issue.receiver;

@@ -68,6 +68,51 @@ int main(void){
     assert(ahci_hba_write(&h,&host,4,2,2)==AHCI_ENGINE_UNSUPPORTED);
     assert(ahci_hba_step(&h,&host,32).status==AHCI_ISSUE_INVALID);
     WR(4,0);assert(rd(&h,4)==0x80000000);
+    /* Internal reset phase, deliberately not GHC.HR completion. Cancel a
+     * queued command plus receiver-owned work without DMA or disk changes. */
+    WR(4,2);WR(0x138,1);WR(0x10b8,1);
+    assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_COMPLETE);
+    assert(ahci_hba_step(&h,&host,31).status==AHCI_ISSUE_COMPLETE);
+    assert(rd(&h,0x110)==1 && rd(&h,0x1090)==1 && rd(&h,8)==0x80000001);
+    assert(ahci_hba_interrupt(&h,&host));
+    WR(0x138,1);WR(0x10b8,1); /* Queue fresh work while real completion causes remain. */
+    rx[0].slot=0;rx[0].tfd=0x80;
+    const uint8_t completion[20]={0x34,0x40,0x40};
+    assert(ahci_receive_d2h(&rx[0],rx[0].generation,true,completion,20)==AHCI_RECEIVE_ACCEPTED);
+    rx[1].pio_active=true;rx[1].pio_input=true;rx[1].pio_count=512;rx[1].fatal_taskfile=true;
+    eng[1].reset_pending=true;eng[1].reset_device_generation=dev[1].generation;
+    eng[1].reset_receiver_generation=rx[1].generation;
+    uint8_t ram_before[0x8000];memcpy(ram_before,mem.data,sizeof ram_before);
+    struct ata_device dev_before[2];memcpy(dev_before,dev,sizeof dev);
+    struct ahci_receive saved_rx[2];struct ahci_engine saved_eng[2];
+    uint64_t old_generation=rx[1].generation;
+    rx[1].generation=eng[1].issue.generation=UINT64_MAX;
+    memcpy(saved_rx,rx,sizeof rx);memcpy(saved_eng,eng,sizeof eng);
+    struct ahci_interrupt saved_irq=irq;struct ahci_hba saved_hba=h;
+    assert(!ahci_hba_reset_registers(&h)); /* Late port cannot wrap token. */
+    assert(!memcmp(saved_rx,rx,sizeof rx) && !memcmp(saved_eng,eng,sizeof eng));
+    assert(!memcmp(&saved_irq,&irq,sizeof irq) && !memcmp(&saved_hba,&h,sizeof h));
+    rx[1].generation=eng[1].issue.generation=old_generation;
+    memcpy(saved_rx,rx,sizeof rx);
+    assert(ahci_hba_reset_registers(&h));
+    assert(rd(&h,4)==0x80000000 && rd(&h,8)==0 && rd(&h,12)==0x80000001);
+    assert(!ahci_hba_interrupt(&h,&host));
+    for(unsigned i=0;i<2;i++){
+        uint32_t base=i?0x1080:0x100;
+        assert(rx[i].generation==saved_rx[i].generation+1 && eng[i].issue.generation==rx[i].generation);
+        assert(rx[i].command_list==saved_rx[i].command_list && rx[i].fis_base==saved_rx[i].fis_base);
+        assert(rd(&h,base+0x18)==0 && rd(&h,base+0x14)==0 && rd(&h,base+0x10)==0);
+        assert(rd(&h,base+0x20)==0x7f && rd(&h,base+0x24)==UINT32_MAX && rd(&h,base+0x38)==0);
+        assert(!rx[i].pending && !rx[i].pio_active && !rx[i].fatal_taskfile && !rx[i].transferred);
+        assert(rx[i].slot==32 && rx[i].update_signature && !eng[i].reset_pending);
+        assert(!eng[i].reset_receiver_generation && !eng[i].reset_device_generation);
+        assert(ahci_receive_publish(&rx[i],&mem,saved_rx[i].generation,true)==AHCI_RECEIVE_REJECTED);
+        assert(ahci_hba_step(&h,&host,i?31:0).status==AHCI_ISSUE_WAIT);
+    }
+    assert(!memcmp(ram_before,mem.data,sizeof ram_before) && !memcmp(dev_before,dev,sizeof dev));
+    assert(ahci_hba_write(&h,&host,4,4,1)==AHCI_ENGINE_UNSUPPORTED); /* COMRESET still absent. */
+    assert(ahci_hba_reset_registers(&h)); /* Another reset advances tokens again. */
+    for(unsigned i=0;i<2;i++)assert(rx[i].generation==saved_rx[i].generation+2);
     free(mem.data);fclose(f);puts("AHCI global routing: two-port DMA, sticky interrupts, gates and explicit unsupported reset passed");
     return 0;
 }

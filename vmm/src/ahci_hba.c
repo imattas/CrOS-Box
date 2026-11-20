@@ -23,6 +23,24 @@ static struct ahci_port *port_at(struct ahci_hba *h,uint32_t offset){
     if(offset<0x100 || offset>=0x1100)return NULL;
     return h->ports[(offset-0x100)/0x80];
 }
+bool ahci_hba_reset_registers(struct ahci_hba *h){
+    if(!valid(h))return false;
+    struct ahci_engine engines[32];struct ahci_receive receivers[32];
+    /* Preflight every port on private copies. A late token overflow must not
+     * leave earlier ports reset or interrupt causes partially cleared. */
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        engines[i]=*h->ports[i]->engine;receivers[i]=*engines[i].issue.receiver;
+        engines[i].issue.receiver=&receivers[i];
+        if(!ahci_engine_reset_registers(&engines[i]))return false;
+    }
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        struct ahci_engine *e=h->ports[i]->engine;
+        struct ahci_receive *r=e->issue.receiver;
+        *r=receivers[i];engines[i].issue.receiver=r;*e=engines[i];
+        h->irq->ports[i].enable=0;
+    }
+    h->irq->status=0;h->interrupt_enable=false;return true;
+}
 struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned width){
     if(!valid(h))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};
     if(width!=4 || (offset&3))return (struct ahci_port_read){AHCI_ENGINE_UNSUPPORTED,0};

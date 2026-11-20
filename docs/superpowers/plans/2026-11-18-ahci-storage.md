@@ -805,3 +805,14 @@ production pending external-interrupt environment. Independent review found
 no actionable issue. The full Windows suite passed with exit 0 in
 native-suite-whp-ahci-irq. Link routing, interrupt-window notifications and
 halted-VP wakeup are outside this test; production models are unchanged.
+
+Implemented the internal HBA register-reset phase, preserving DMA bases and
+capability bindings while stopping engines, invalidating queued/FIFO/PIO/reset
+ownership and clearing interrupt state. All ports preflight atomically; a late
+generation overflow leaves earlier ports untouched. ATA device/media lifecycle
+is separate, and GHC.HR remains unsupported pending COMRESET. Initial absent-API
+test failed; focused and full Windows suite passed (native-suite-ahci-reset-registers,
+exit 0). Review strengthened interrupt-clear coverage using actual completed
+reads; the later test-only refinement passed separately in ahci-reset-registers-reviewed.
+The full suite used the same final production implementation. No Link boot gate
+was crossed.

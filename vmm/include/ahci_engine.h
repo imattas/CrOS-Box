@@ -20,6 +20,11 @@ struct ahci_engine_host { bool ahci_enabled,link_active,bus_master; };
 enum ahci_engine_status { AHCI_ENGINE_OK,AHCI_ENGINE_INVALID,AHCI_ENGINE_UNSUPPORTED };
 struct ahci_engine_view { enum ahci_engine_status status;uint32_t command; };
 bool ahci_engine_init(struct ahci_engine *,struct ahci_receive *,struct guest_memory *,struct ata_device *,unsigned slots);
+/* Internal HBA-reset register phase for this synchronous engine. Requires a
+ * serialized owner; invalidates queued/FIFO/PIO work without publishing DMA.
+ * Preserves CLB/FB and capability bindings, leaves ATA device/media untouched.
+ * Not COMRESET, not a completed port reset, and not authorization to clear HR. */
+bool ahci_engine_reset_registers(struct ahci_engine *);
 /* Validated configuration helpers, not raw MMIO reserved-bit semantics. */
 bool ahci_engine_base(struct ahci_engine *,bool fis,uint64_t address);
 /* Raw split-register programming masks RO alignment bits and ignores upper

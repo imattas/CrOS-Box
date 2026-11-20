@@ -577,3 +577,37 @@ Windows suite with exit 0 in `logs/native-suite-whp-ahci-irq.log` and `.exit`.
 The IRQ case recorded two actual completed reads and two injected interrupts;
 guest handler counts and acknowledgment checks passed. Existing original-image
 regressions remained enabled. This result does not cross Link L1/L2/L3.
+
+### Internal controller-reset register phase
+
+`ahci_hba_reset_registers` applies the modeled register portion of HBA reset
+atomically across implemented ports. The basis is AHCI 1.3.1 sections 3.3.8–9,
+5.2.2.1 and [10.4.3](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf).
+CLB/CLBU/FB/FBU and capability bindings survive. Engines, queues, receive/PIO
+work, reset-response ownership and interrupt state are cleared. TFD becomes
+7Fh and SIG becomes FFFFFFFFh; neither is a ready-device claim. The existing
+AHCI-only subset retains read-only AE=1.
+
+Every receiver generation advances before reuse. Private copies preflight all
+ports, so a late generation overflow causes no partial reset. Guest RAM and
+ATA device state are untouched; previously committed media changes are not
+rolled back. The API requires the existing serialized, synchronous owner.
+
+This is not COMRESET or a completed HBA reset. The future link owner must
+perform the required device/link lifecycle. Guest GHC.HR writes still return
+unsupported, and register reads cannot fabricate reset completion. The helper
+is not attached to the production backend.
+
+Tests cancel queued commands, an accepted receive FIFO, PIO/reset work, and
+real completion interrupt causes on ports 0 and 31. They verify preserved
+bases, stale-event rejection, repeated reset and atomic overflow failure.
+
+Validation: the initial test failed to compile before the reset API existed.
+The implementation passed the full native Windows suite with exit 0
+(`logs/native-suite-ahci-reset-registers.log` and `.exit`). Review then
+strengthened the test to produce real interrupt causes before reset; that
+test-only refinement passed in `logs/ahci-reset-registers-reviewed.log` with
+exit 0. The suite had already compiled the earlier test, so the stronger
+assertions are supported by the focused run, not a second full-suite run.
+Production implementation did not change during verification. No implementation
+defects were reported within this internal-phase scope.
