@@ -4,41 +4,82 @@
 #include "tpm_engine.h"
 #include "cr50.h"
 #include "tpm_boot.h"
+#include "cr50_spi.h"
+#include "cr50_spi_regs.h"
 
 static uint8_t reply[4096];
 static size_t reply_size;
 static struct cr50 device;
+static struct cr50_spi_regs spi_regs;
+static struct cr50_spi spi;
+static bool spi_mode;
+static unsigned spi_transactions;
+static size_t largest_spi_write;
+static uint32_t spi_address(uint8_t reg) {
+    switch(reg){case 0:return 0;case 1:return 0x18;case 5:return 0x24;default:assert(false);return 0;}
+}
+static bool spi_transfer(uint8_t reg,const uint8_t *in,uint8_t *out,size_t size) {
+    assert(size && size<=64 && (!!in != !!out));
+    uint32_t address=spi_address(reg);
+    /* Exercise the original driver's one-byte status controls. */
+    if(in && reg==1){assert(size==4 && !in[1] && !in[2] && !in[3]);size=1;}
+    uint8_t rx,header[]={(uint8_t)((out?0x80:0)|(size-1)),0xd4,(uint8_t)(address>>8),(uint8_t)address};
+    if(!cr50_spi_select(&spi))return false;
+    for(size_t i=0;i<4;i++)if(!cr50_spi_clock(&spi,header[i],&rx))return false;
+    if(!cr50_spi_clock(&spi,0,&rx)||rx!=1)return false;
+    for(size_t i=0;i<size;i++){
+        if(!cr50_spi_clock(&spi,in?in[i]:0,&rx))return false;
+        if(out)out[i]=rx;
+    }
+    if(!cr50_spi_release(&spi))return false;
+    spi_transactions++;
+    if(in && reg==5 && size>largest_spi_write)largest_spi_write=size;
+    return true;
+}
+static bool register_read(uint8_t reg,uint8_t *out,size_t size) {
+    return spi_mode?spi_transfer(reg,NULL,out,size):cr50_read(&device,reg,out,size);
+}
+static bool register_write(uint8_t reg,const uint8_t *in,size_t size) {
+    return spi_mode?spi_transfer(reg,in,NULL,size):cr50_write(&device,reg,in,size);
+}
+static void attach_device(void) {
+    cr50_init(&device,tpm_engine_execute,NULL);
+    cr50_spi_regs_init(&spi_regs,&device);
+    cr50_spi_init(&spi,cr50_spi_regs_read,cr50_spi_regs_write,&spi_regs);
+    uint8_t request=2;
+    assert(register_write(0,&request,1));
+}
 static uint32_t be32(const uint8_t *p)
 { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
-static void command(const uint8_t *cmd, size_t size)
+static void command_result(const uint8_t *cmd, size_t size,uint32_t expected)
 {
     uint8_t ready[4] = {0x40}, go[4] = {0x20}, sts[4];
-    assert(cr50_write(&device, 1, ready, 4));
-    assert(cr50_write(&device, 1, ready, 4));
+    assert(register_write(1, ready, 4));
+    assert(register_write(1, ready, 4));
     for (size_t pos = 0; pos < size;) {
-        size_t count = size - pos > 62 ? 62 : size - pos;
-        assert(cr50_write(&device, 5, cmd + pos, count));
+        size_t burst=spi_mode?63:62;
+        size_t count = size - pos > burst ? burst : size - pos;
+        assert(register_write(5, cmd + pos, count));
         pos += count;
     }
-    assert(cr50_write(&device, 1, go, 4));
+    assert(register_write(1, go, 4));
     reply_size = 0;
     while (true) {
-        assert(cr50_read(&device, 1, sts, 4));
+        assert(register_read(1, sts, 4));
         if (!(sts[0] & 0x10)) break;
         size_t count = sts[1] | (size_t)sts[2] << 8;
         assert(count && count <= 63 && reply_size + count <= sizeof(reply));
-        assert(cr50_read(&device, 5, reply + reply_size, count));
+        assert(register_read(5, reply + reply_size, count));
         reply_size += count;
     }
     assert(reply_size >= 10 && be32(reply+2) == reply_size);
-    if (be32(reply+6)) fprintf(stderr, "TPM command %08x returned %08x\n", be32(cmd+6), be32(reply+6));
-    assert(be32(reply+6) == 0);
+    if (be32(reply+6)!=expected) fprintf(stderr, "TPM command %08x returned %08x\n", be32(cmd+6), be32(reply+6));
+    assert(be32(reply+6) == expected);
 }
+static void command(const uint8_t *cmd,size_t size){command_result(cmd,size,0);}
 static void startup(void)
 {
-    cr50_init(&device, tpm_engine_execute, NULL);
-    uint8_t request = 2;
-    assert(cr50_write(&device, 0, &request, 1));
+    attach_device();
     const uint8_t cmd[] = {0x80,1,0,0,0,12,0,0,1,0x44,0,0};
     command(cmd, sizeof(cmd));
 }
@@ -106,9 +147,7 @@ static void handoff(bool expected_owner)
     for (unsigned i = 0; i < 2; ++i) {
         assert(tpm_engine_reset());
         assert(tpm_boot_os_handoff(tpm_engine_execute, NULL));
-        cr50_init(&device, tpm_engine_execute, NULL);
-        uint8_t request = 2;
-        assert(cr50_write(&device, 0, &request, 1));
+        attach_device();
         platform_enabled(false);
         owner(expected_owner);
     }
@@ -116,7 +155,8 @@ static void handoff(bool expected_owner)
 }
 int main(int argc, char **argv)
 {
-    assert(argc == 2);
+    assert(argc == 2 || (argc==3 && !strcmp(argv[2],"--spi")));
+    spi_mode=argc==3;
     bool create = !strcmp(argv[1], "create");
     assert(tpm_engine_open(L"state.tpm", create));
     startup();
@@ -135,8 +175,7 @@ int main(int argc, char **argv)
         owner(true); /* persisted across process exit */
         const uint8_t unauthorized[] = {0x80,2,0,0,0,29,0,0,1,0x29,0x40,0,0,1,
             0,0,0,9,0x40,0,0,9,0,0,0,0,0,0,0};
-        reply_size = sizeof(reply);
-        assert(tpm_engine_execute(NULL, unauthorized, sizeof(unauthorized), reply, &reply_size));
+        command_result(unauthorized,sizeof(unauthorized),0x9a2);
         assert(reply_size == 10 && be32(reply+6) == 0x9a2); /* BAD_AUTH, session 1 */
         owner(true);
         const uint8_t clear[] = {0x80,2,0,0,0,27,0,0,1,0x26,0x40,0,0,0x0a,
@@ -162,6 +201,8 @@ int main(int argc, char **argv)
         command(shutdown, sizeof(shutdown));
         tpm_engine_close();
     }
-    printf("TPM Windows engine %s lifecycle passed\n", argv[1]);
+    if(spi_mode){assert(spi_transactions);if(create)assert(largest_spi_write==63);}
+    printf("TPM Windows engine %s lifecycle passed (%s, SPI transactions=%u, largest FIFO write=%zu)\n",
+           argv[1],spi_mode?"SPI":"register",spi_transactions,largest_spi_write);
     return 0;
 }

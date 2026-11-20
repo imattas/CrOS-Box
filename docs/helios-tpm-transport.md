@@ -319,3 +319,39 @@ native Windows success message, with process exit 0 and `.exit` value 0. Both
 preserved original installations reached `localhost login:` in fresh logs.
 STRAP0/ASF01 explicit stops and the shared TPM regressions remain passing.
 These runs do not constitute original-guest use of the new SPI backend.
+
+## Real software TPM engine through SPI
+
+`test_tpm_engine.c` now supports `--spi`, routing locality acquisition, status
+controls, command FIFO writes, status polling and response FIFO reads through
+the byte-clocked SPI transport and register adapter. SPI command chunks use
+the advertised 63-byte burst; controls use one-byte status writes. The existing
+direct-register mode remains a separate control. `test-tpm-engine.ps1` runs
+create/clear/verify as three separate processes for each mode, with unique
+state directories so neither mode can satisfy the other's persistence checks.
+
+The unauthorized owner-auth operation now traverses the selected transport too;
+its real TPM_RC_BAD_AUTH response is checked explicitly. This replaces the
+previous direct-engine bypass for that particular test. Firmware-style
+`tpm_boot_os_handoff` still invokes the engine directly by design; subsequent
+platform/owner-state queries use the selected transport. The intentional failed
+handoff fixture prints a failure diagnostic and is asserted to fail; it is not
+a regression or an emulated successful TPM response.
+
+The focused run passed in both modes, including actual Startup/Shutdown,
+CreatePrimary/ContextSave/ContextLoad, owner-auth persistence over engine reset
+and process exit, rejected unauthorized change, Clear, and cleared-state
+persistence on reopen. SPI mode recorded 206 transactions for create, 65 for
+clear, and 111 for verify. Create exercised 63-byte FIFO writes. No fixture
+response replaces the TPM engine on these SPI command paths.
+
+This is native host component integration with the existing persistent software
+TPM engine. It does not execute Google's SPI driver, emulate Intel GSPI, or
+establish physical Cr50 security. The remaining guest prerequisites include
+firmware-version/reset semantics and Intel controller/ACPI/interrupt integration.
+
+The full native Windows suite also passed: process exit 0,
+`logs/native-suite-tpm-spi-engine.exit` value 0, and the final success message in
+the matching `.log`. Both original preserved ChromeOS installations reached
+`localhost login:` in fresh logs. The new SPI create/clear/verify checks ran
+inside that suite, along with STRAP0/ASF01 stop checks and existing TPM tests.
