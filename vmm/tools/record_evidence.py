@@ -137,6 +137,8 @@ def main():
              'vmm/include/sata_phy.h', 'vmm/src/sata_phy.c', 'vmm/tests/test_sata_phy.c',
              'vmm/build/test-sata-phy.exe', 'logs/native-suite-sata-phy.log',
              'logs/native-suite-sata-phy.exit',
+             'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
+             'logs/ahci-phy-reviewed.log', 'vmm/build/test-ahci-phy.exe',
              'logs/link-original-chromeos-install', 'logs/link-original-write_gpt.sh',
              'logs/link-original-chromeos-common.sh', 'logs/link-original-postinst',
              'logs/link-original-chromeos-postinst', 'logs/link-original-cros_installer',

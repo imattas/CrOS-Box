@@ -39,6 +39,18 @@ int main(void){
     assert(ahci_pci_mmio_read(&pci,0xd1001000,4).status==AHCI_PCI_NO_DECODE);
     assert(ahci_pci_mmio_read(&pci,UINT64_MAX,4).status==AHCI_PCI_NO_DECODE);
     assert(ahci_pci_mmio_read(&pci,0xd1000000,4).status==AHCI_PCI_UNSUPPORTED);
+    /* Pre-negotiated PHY handoff fixture; the ATA readiness fixture above is
+     * separate. The PCI adapter exposes the bound model's real capability. */
+    struct sata_phy phys[2]={0};struct sata_phy *phy_bindings[32]={&phys[0],&phys[1]};
+    for(unsigned n=0;n<2;n++){
+        assert(sata_phy_init(&phys[n],0));
+        for(unsigned i=0;i<55;i++)assert(sata_phy_step(&phys[n],1,3)==
+            (i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+    }
+    assert(ahci_hba_bind_phys(&h,phy_bindings));
+    assert(ahci_pci_mmio_read(&pci,0xd1000000,4).value==0x148001);
+    assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0x113);
+    assert(ahci_pci_mmio_read(&pci,0xd10001a8,4).value==0x113);
     for(unsigned i=0;i<2;i++){
         unsigned p=0x100+i*0x80,clb=0x400+i*0x1000,fb=0x800+i*0x1000,table=0x3000+i*0x100;
         MM(p,clb);MM(p+8,fb);MM(p+0x14,1);MM(p+0x18,0x10);MM(p+0x18,0x11);

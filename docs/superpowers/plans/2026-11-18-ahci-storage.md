@@ -1041,3 +1041,55 @@ rates and general link-loss recovery remain outside this implementation.
 Read-only review found no actionable correctness findings. The full native
 Windows suite passed with exit 0 in `logs/native-suite-sata-phy.log` and `.exit`.
 Executable implementation and tests remained unchanged during the run.
+
+## HBA-owned PHY binding and discovery registers
+
+The HBA can now bind one distinct digital PHY per implemented port while all
+engines and receive paths are stopped and have no pending work. Binding is
+one-time and makes the HBA the exclusive PHY owner. Unbound legacy component
+fixtures retain explicit external link gates and unsupported CAP/PxSSTS.
+Bound gates derive readiness from the PHY and ignore the caller's active-link
+mask, preventing that mask from inventing link establishment.
+
+CAP describes the virtual implementation: ISS=Gen1, SAM=1, PMD=1, no optional
+features advertised; NP spans the highest implemented port, while NCS and S64A
+come from the validated engine bindings. This is not the physical HM75 CAP
+value or a whole-controller compliance claim. PxSSTS reports no detection
+initially, presence after qualified COMINIT, and DET=3/SPD=1/IPM=1 only after
+both endpoints complete negotiation. Reads are observational; CAP/PxSSTS
+writes cannot change these read-only values. AHCI 1.3.1 3.1.1 and 3.3.10 are
+the register-contract references.
+
+Internal coordinated HBA reset now preflights all bound PHY restarts alongside
+ATA and receiver reset state, then commits without a fallible tail. The
+logical controller-reset phase makes devices unavailable before wire progress.
+Timed COMRESET negation releases the held ATA reset through the existing
+generation-checked engine API. Diagnostics then wait for actual link readiness;
+their completed result still waits at UNKNOWN interrupt policy. No response I
+bit is inferred. Autonomous PHY retry stops unsupported in this integration
+until a per-port reset owner can apply the required ATA/receiver lifecycle.
+External PHY epoch changes and stale ATA/receiver work are rejected.
+
+HBA tests cover ports 0 and 31, incomplete/shared binding rejection, read-only
+discovery values, late PHY-generation overflow without partial reset, stale
+device work, timed release, presence/ready transitions, UNKNOWN policy stop
+and actual backing reads after negotiated reset. The test's eventual I=0 is
+an explicit fixture, not a resolved endpoint policy. PCI tests also read CAP
+and both SStatus registers through BAR MMIO using pre-negotiated PHY fixtures
+and retain existing DMA/PIO/error checks. Initial missing-API compilation
+failed; the stale-device assertion exposed a missing pre-step epoch guard,
+which was added. Focused HBA and PCI tests passed. GHC.HR, PxSCTL reset and
+production WHP attachment remain unfinished; no original Link gate is crossed.
+
+Read-only review found no blocking implementation issues. The full native
+Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-ahci-phy.log` / `.exit`. After that run, a test-only
+extension exercised the host ALIGN timeout through the HBA and verified
+that its unsupported retry leaves both PHYs, ATA devices, receivers and
+command engines unchanged. The rebuilt focused HBA test passed in
+`logs/ahci-phy-reviewed.log`; production implementation did not change.
+CAP coverage currently exercises NCS=0 and S64A=0; other capability bindings
+remain a coverage gap. These results do not demonstrate original Link
+driver binding, disk discovery, or root mounting. The production harness's
+missing AHCI attachment and the recorded early CPU/MSR fault remain separate
+prerequisites to collecting the original driver's first AHCI transactions.

@@ -25,6 +25,10 @@ enum sata_phy_result { SATA_PHY_REJECTED,SATA_PHY_UNSUPPORTED,SATA_PHY_WAIT,
 bool sata_phy_init(struct sata_phy *,uint64_t now);
 bool sata_phy_restart(struct sata_phy *,uint64_t now);
 bool sata_phy_ready(const struct sata_phy *);
+/* Pure AHCI-compatible observation: DET=1 after observed COMINIT, DET=3,
+ * SPD=Gen1 and IPM=active only after both endpoints negotiate. No register
+ * read advances time. Invalid state returns false without writing output. */
+bool sata_phy_status(const struct sata_phy *,uint32_t *sstatus);
 /* delivered bits: 0 host->device, 1 device->host. During OOB, advances one
  * timed envelope span. Thereafter each call exchanges one simultaneous decoded
  * Dword (80 one-third-ns ticks). Fault input drops a direction, never supplies
@@ -33,7 +37,7 @@ bool sata_phy_ready(const struct sata_phy *);
  * Calibration is bypassed and optional asynchronous signal recovery disabled.
  * For each ready endpoint only undisturbed reception is modeled: loss returns
  * UNSUPPORTED without time/state advance; the caller must stop, not ignore it.
- * No frames/CRC, recovery after link loss, power management, CAP/PxSSTS or ATA
+ * No frames/CRC, recovery after link loss, power management, AHCI MMIO or ATA
  * reset publication is implemented. Readiness is internal digital evidence,
  * not a physical-Link identity or original ChromeOS driver result. */
 enum sata_phy_result sata_phy_step(struct sata_phy *,uint64_t generation,unsigned delivered);

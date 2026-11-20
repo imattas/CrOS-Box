@@ -1,14 +1,32 @@
 #ifndef CROS_BOX_AHCI_HBA_H
 #define CROS_BOX_AHCI_HBA_H
 #include "ahci_port.h"
+#include "sata_phy.h"
 /* Internal AHCI-only global/register router, not a complete hardware profile.
- * CAP/VS/CAP2, HR, PHY and PCI attachment remain unsupported. GHC.AE is RO one
+ * CAP/PxSSTS require explicit PHY binding; VS/CAP2, HR and production PCI
+ * attachment remain unsupported. GHC.AE is RO one
  * for this explicit subset; do not attach it as a legacy-capable HM75 profile.
  * Borrowed bindings are immutable and serialized. Sources synchronize IRQ
  * state after events; reads never advance devices or complete commands. */
-struct ahci_hba { struct ahci_interrupt *irq;struct ahci_port *ports[32];bool interrupt_enable; };
+struct ahci_hba {
+    struct ahci_interrupt *irq;struct ahci_port *ports[32];bool interrupt_enable;
+    bool phy_bound;struct sata_phy *phys[32];uint64_t phy_generation[32];
+};
 struct ahci_hba_host { uint32_t active_links;bool bus_master,pci_interrupt_disabled; };
 bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32]);
+/* Bind all implemented ports once, while engines and receive paths are stopped
+ * with no pending work. HBA then exclusively owns PHY advancement/restart.
+ * Bound gates ignore host.active_links and derive readiness from each PHY.
+ * Virtual CAP: Gen1, AHCI-only, PIO multiple-DRQ; optional features absent.
+ * NP covers the highest implemented port; NCS/S64A derive from engine bindings.
+ * Not an observed HM75 capability value or a complete compliance claim. */
+bool ahci_hba_bind_phys(struct ahci_hba *,struct sata_phy *const phys[32]);
+/* Bound reset progress only: actual timed COMRESET negation releases the ATA
+ * device. Autonomous PHY retry needs a port-reset owner and stops unsupported.
+ * Does not choose the reset-response I bit or run diagnostics implicitly. */
+enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *,unsigned port,unsigned delivered);
+enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *,const struct ahci_hba_host *,
+    unsigned port,enum ahci_reset_interrupt);
 /* Controller-reset register phase only (AHCI 1.3.1 10.4.3). Atomically resets
  * all modeled ports/IRQ state, preserving DMA bases and capability bindings.
  * Cancels host-owned work, not media effects already committed. ATA devices
@@ -17,8 +35,9 @@ bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *c
 bool ahci_hba_reset_registers(struct ahci_hba *);
 /* Compose register reset and device-side COMRESET assertion atomically across
  * all attached ports. Captures both epochs and hands progress to each engine.
- * This is an internal owner entry, not GHC.HR completion: PHY/OOB signaling,
- * release timing and the diagnostic response's I policy remain external.
+ * This is an internal owner entry, not GHC.HR completion. Bound PHYs restart
+ * atomically and own timed release; without binding that remains external.
+ * The diagnostic response's I policy still needs an explicit evidence-backed input.
  * Cannot be used as standalone PxSCTL reset (different register reset domain). */
 bool ahci_hba_comreset_begin(struct ahci_hba *);
 struct ahci_port_read ahci_hba_read(struct ahci_hba *,uint32_t offset,unsigned width);

@@ -22,6 +22,13 @@ bool sata_phy_ready(const struct sata_phy *p){
     return valid(p) && p->handshake.phase==SATA_HANDSHAKE_NEEDS_ALIGN &&
         p->host_ready && p->device_ready;
 }
+bool sata_phy_status(const struct sata_phy *p,uint32_t *sstatus){
+    if(!valid(p) || !sstatus || p->handshake.phase<SATA_HANDSHAKE_RESET ||
+       p->handshake.phase>SATA_HANDSHAKE_NEEDS_ALIGN)return false;
+    bool present=p->handshake.phase>=SATA_HANDSHAKE_HOST_WAKE ||
+        (p->handshake.phase==SATA_HANDSHAKE_INIT && p->handshake.qualified);
+    *sstatus=sata_phy_ready(p)?0x113u:present?1u:0u;return true;
+}
 static struct sata_phy_word word(uint32_t v){
     return (struct sata_phy_word){v,v==SATA_PHY_D10?0:1,true};
 }

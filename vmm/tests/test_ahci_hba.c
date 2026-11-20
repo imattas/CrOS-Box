@@ -162,6 +162,69 @@ int main(void){
     memset(mem.data+0x4000,0x91,512);WR(0x138,1);
     assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_COMPLETE);
     assert(!memcmp(mem.data+0x4000,media,512)); /* Actual I/O after coordinated reset. */
-    free(mem.data);fclose(f);puts("AHCI global routing: two-port DMA, sticky interrupts, gates and explicit unsupported reset passed");
+    /* Bind real digital PHY owners; host.active_links must no longer be able
+     * to invent readiness. Coordinated reset ties PHY and ATA lifecycle. */
+    WR(0x118,0x10);WR(0x118,0);WR(0x1098,0);dev[1].disk.size=512;
+    struct sata_phy phys[2]={0};
+    assert(sata_phy_init(&phys[0],0) && sata_phy_init(&phys[1],0));
+    struct sata_phy *links[32]={0};links[0]=&phys[0];
+    assert(!ahci_hba_bind_phys(&h,links));links[31]=&phys[0];
+    assert(!ahci_hba_bind_phys(&h,links));links[31]=&phys[1];
+    assert(ahci_hba_bind_phys(&h,links));assert(!ahci_hba_bind_phys(&h,links));
+    assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0 && rd(&h,0x10a8)==0);
+    WR(0,UINT32_MAX);WR(0x128,UINT32_MAX);assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0);
+    phys[1].handshake.generation=h.phy_generation[31]=UINT64_MAX;
+    struct sata_phy phy_before[2];memcpy(phy_before,phys,sizeof phys);
+    memcpy(dev_before,dev,sizeof dev);memcpy(saved_rx,rx,sizeof rx);
+    assert(!ahci_hba_comreset_begin(&h));
+    assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
+    assert(!memcmp(rx,saved_rx,sizeof rx));
+    phys[1].handshake.generation=h.phy_generation[31]=1;
+    assert(ahci_hba_comreset_begin(&h));
+    assert(!dev[0].available && !dev[1].available);
+    dev[0].generation++;phy_before[0]=phys[0];
+    assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_REJECTED);
+    assert(!memcmp(&phys[0],&phy_before[0],sizeof phys[0]));dev[0].generation--;
+    /* A host ALIGN timeout cannot restart only the PHY while retaining ATA
+     * and receiver epochs from the previous reset. Reject it atomically. */
+    for(unsigned i=0;i<48;i++)assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_PROGRESS);
+    for(unsigned i=0;i<32767;i++)assert(ahci_hba_phy_step(&h,0,1)==SATA_PHY_PROGRESS);
+    memcpy(phy_before,phys,sizeof phys);memcpy(dev_before,dev,sizeof dev);
+    memcpy(saved_rx,rx,sizeof rx);memcpy(saved_eng,eng,sizeof eng);
+    assert(ahci_hba_phy_step(&h,0,1)==SATA_PHY_UNSUPPORTED);
+    assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
+    assert(!memcmp(rx,saved_rx,sizeof rx) && !memcmp(eng,saved_eng,sizeof eng));
+    assert(ahci_hba_comreset_begin(&h));
+    for(unsigned n=0;n<2;n++){
+        unsigned port=n?31:0;uint32_t base=n?0x1080:0x100;
+        assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+        for(unsigned i=0;i<55;i++){
+            assert(ahci_hba_phy_step(&h,port,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+            assert(!dev[n].available);
+            if(i==11){
+                assert(dev[n].phase==ATA_DEVICE_DIAGNOSTICS);
+                assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+                assert(dev[n].phase==ATA_DEVICE_DIAGNOSTICS);
+            }
+            if(i==19)assert(rd(&h,base+0x28)==1);
+            if(i<54)assert(rd(&h,base+0x28)!=0x113);
+        }
+        assert(rd(&h,base+0x28)==0x113);
+        host.active_links=0; /* Derived link state, not the external mask. */
+        assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
+        assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_NEEDS_INTERRUPT);
+        assert(!dev[n].available && !rx[n].pending);
+        /* I=0 remains an explicit fixture, not a discovered endpoint policy. */
+        assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_DELIVERED);
+        struct ahci_engine_host real={true,true,true};
+        WR(base+0x18,0x10);
+        assert(ahci_port_receive(h.ports[port],&real)==AHCI_RECEIVE_PUBLISHED);
+    }
+    WR(0x118,0x11);memset(mem.data+0x4000,0,512);WR(0x138,1);
+    assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_COMPLETE);
+    assert(!memcmp(mem.data+0x4000,media,512));
+    assert(sata_phy_restart(&phys[0],phys[0].time)); /* Unauthorized owner epoch. */
+    assert(ahci_hba_read(&h,0x128,4).status==AHCI_ENGINE_INVALID);
+    free(mem.data);fclose(f);puts("AHCI global routing, timed PHY, derived capability/status and reset lifecycle passed");
     return 0;
 }
