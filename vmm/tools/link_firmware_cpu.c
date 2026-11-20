@@ -10,6 +10,7 @@
 #include "intel_spi_descriptor.h"
 #include "intel_spi_clock.h"
 #include "intel_rtc_ram.h"
+#include "link_target_cpuid.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +18,17 @@
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
     struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;
-    struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;struct intel_rtc_ram rtc;};
+    struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;struct intel_rtc_ram rtc;
+    const struct x86_fw_cpu *cpu;};
+static bool target_cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t out[4]){
+    struct fixture *f=context;
+    /* CPUID does not change CR4. The committed pre-instruction CPU is the
+     * same control state as the interpreter's transactional copy here. */
+    bool ok=f->cpu && link_target_cpuid(leaf,subleaf,f->cpu->cr4,&f->apic,out);
+    printf("CPUID leaf=%08x subleaf=%08x CR4=%08x accepted=%u\n",leaf,subleaf,f->cpu?f->cpu->cr4:0,ok);
+    if(ok)printf("CPUID result=%08x:%08x:%08x:%08x\n",out[0],out[1],out[2],out[3]);
+    return ok;
+}
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -160,8 +171,9 @@ int main(int argc,char **argv){
        !QueryPerformanceCounter(&f.qpc_epoch) || f.qpc_epoch.QuadPart<0){free(f.rom);return 1;}
     invariant_tsc_reset(&f.tsc,18,0);
     struct x86_fw_cpu cpu;x86_fw_reset(&cpu,0xffff0000);
-    struct x86_fw_bus bus={.context=&f,.read=read_rom,.write=write_mmio,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence,.tsc=read_tsc};
-    puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; nominal 1.8 GHz TSC; no board CPUID/full MSR model");
+    f.cpu=&cpu;
+    struct x86_fw_bus bus={.context=&f,.read=read_rom,.write=write_mmio,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence,.tsc=read_tsc,.cpuid=target_cpuid};
+    puts("Original Link software CPU fixture; BSP ID0 reset subset; nominal 1.8 GHz TSC; inferred same-SKU target leaf1; incomplete instruction/MSR implementation");
     int result=1;
     for(unsigned step=0;step<256;step++){
         struct x86_fw_cpu before=cpu;

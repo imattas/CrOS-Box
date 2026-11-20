@@ -50,7 +50,10 @@ class LinkFirmwareTsc(unittest.TestCase):
         self.assertIn('RTC_CONFIG value=00000004', output)
         self.assertIn('GCS value=00000c00 LPC_POST80=10 valid=1 PCI_POST80_valid=0', output)
         self.assertIn('RCBA value=fed1c001', output)
-        self.assertIn('Stopped result=1 physical=fffffb23', output)
+        self.assertIn('CPUID leaf=00000001 subleaf=0000001b CR4=00000200 accepted=1', output)
+        self.assertIn('CPUID result=000306a9:00100800:77bae3ff:bfebfbff', output)
+        self.assertIn('RDMSR index=00000194 accepted=0', output)
+        self.assertIn('Stopped result=1 physical=fffffb38', output)
         self.assertIn('BIOS_CNTL read=20', output)
         rom = re.search(r'ROM bios_control=([0-9a-f]+) demand=(\d+) prefetch=(\d+) hits=(\d+)', output)
         self.assertIsNotNone(rom, output)
@@ -66,8 +69,8 @@ class LinkFirmwareTsc(unittest.TestCase):
             'image_sha256': SHA, 'executable_sha256': digest(Path(command[0])),
             'log_sha256': hashlib.sha256(result.stdout).hexdigest(),
             'nominal_ratio': ratio, 'elapsed_ns': ns, 'ticks': ticks,
-            'rcba': 'fed1c001', 'rtc_config': '00000004', 'unsupported_instruction': 'CPUID leaf 1',
-            'stopped_at': 'fffffb23', 'stop_result': 1,
+            'rcba': 'fed1c001', 'rtc_config': '00000004', 'unsupported_instruction': 'RDMSR 194h',
+            'stopped_at': 'fffffb38', 'stop_result': 1,
             'ssfc_high_byte': 'f9', 'nominal_sw_clock_hz': 33000000,
             'ordinary_read_clock_hz': 20000000,
             'fdoc': '00001000', 'fdod': f'{component:08x}',

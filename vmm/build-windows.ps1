@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_link_target_cpuid.c -o build/test-link-target-cpuid.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link target CPUID build failed' }
+    & ./build/test-link-target-cpuid.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link target CPUID tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cpuid_osxsave.c -o build/test-cpuid-osxsave.exe
     if ($LASTEXITCODE -ne 0) { throw 'CPUID OSXSAVE policy build failed' }
     & ./build/test-cpuid-osxsave.exe

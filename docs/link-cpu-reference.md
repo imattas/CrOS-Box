@@ -145,3 +145,13 @@ The full suite finished with exit 0 and its final success marker in
 `logs/native-suite-cpuid-osxsave.log`; the adjacent `.exit` records the result.
 This is component and native-backend evidence, not original Link CPU-profile
 integration or a firmware handoff.
+
+## Subsequent bounded firmware target profile
+
+The later `link_target_cpuid.h` fixture integration uses an explicitly inferred
+matching-SKU target leaf 1 with reset-state restrictions and this OSXSAVE helper.
+See `link-target-cpuid-inventory.json` and `link-reset-entry.md` for provenance,
+limits and the new MSR stop. The earlier audit and unattached-helper descriptions
+above describe their respective checkpoints; they are not the current fixture
+status. A bounded target-hardware description remains distinct from full
+instruction execution support or measured Link cold-reset equivalence.

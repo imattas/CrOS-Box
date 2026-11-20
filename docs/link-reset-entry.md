@@ -794,3 +794,44 @@ with exit 0 and the final success marker in `logs/native-suite-link-rtc-ram.log`
 the adjacent `.exit` file records the result. Preserved original-image and
 executable hashes and the trace are in `logs/link-rtc-ram-guest.json` and its log.
 This does not certify firmware handoff, Link disk discovery or a desktop.
+
+### Bounded target CPUID leaf 1
+
+`link_target_cpuid.h` supplies a target-hardware leaf-1 profile for the reset
+diagnostic. This is an explicit inference from the published matching i5-3427U
+observation, independently matched to Link's published 306A9h signature. It is
+not a captured original-Link cold-reset CPUID dump. The raw reference, Link
+hardware log, Intel definitions and transformations are pinned in
+`link-target-cpuid-inventory.json`.
+
+The observed OSXSAVE bit is removed and derived from live CR4. MONITOR is kept
+enabled under its documented reset default; the fixture accepts no MISC_ENABLE
+writes. APIC ID and enable state must match the existing BSP-ID0 reset model.
+Other leaves, expanded CR4 states and different APIC configurations reject
+without changing output. Leaf 1 does not interpret input ECX as a subleaf.
+The observed addressable logical-ID capacity remains 16; it is not replaced
+with the number of currently instantiated CPUs.
+
+This resolves a distinction in the earlier profile discussion: the modeled
+target's advertised hardware capabilities and the interpreter's implemented
+instruction set are separate. The profile does not certify that the latter
+is complete. Missing instructions and MSRs continue to stop the emulator;
+they are not acknowledged, skipped, or converted into invented successful
+results. No full MISC_ENABLE snapshot or other Dell MSR state is imported,
+and this profile must not be used as a WHP execution-capability ceiling.
+
+Component tests and the original-firmware regression both failed before their
+implementations and passed afterward. The original CPUID at FFFFFB23h receives
+EAX=1, ECX=1Bh and live CR4=200h, and returns
+306A9h:00100800h:77BAE3FFh:BFEBFBFFh. The unchanged bootblock performs its
+CPU-revision comparison and now stops explicitly at FFFFFB38h, reading
+MSR_FLEX_RATIO (194h). No value for that register is supplied.
+`logs/link-target-cpuid-guest.json` and its log preserve this execution and
+the original-image/executable/output hashes. Independent review found no
+actionable defects. This is a conditional target-profile integration result,
+not proof of complete hardware equivalence or a firmware-stage handoff.
+
+The full Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-link-target-cpuid.log`; the adjacent `.exit` records the result.
+The passing suite does not certify complete Intel hardware equivalence, a
+firmware handoff, Link storage discovery or a graphical desktop.

@@ -1,0 +1,66 @@
+{
+  "scope": "Bounded reset-state i5-3427U target-hardware leaf1; explicit cross-system inference, not full CPU or Link reset capture",
+  "sources": [
+    {
+      "path": "downloads/link-cpu-reference-dell-xps-report.html",
+      "sha256": "11601d27206c088235a1b3424cc8132a3b29726759ec06fe010d0446f9ca760c"
+    },
+    {
+      "path": "downloads/link-board-status-2014-kernel_log.txt",
+      "sha256": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302"
+    },
+    {
+      "path": "downloads/intel-link-cpuid-leaf1-source.txt",
+      "sha256": "c3edc4676f874e16d5bd974e95ef4faf08f373807d39fe25e7ab47064b129986"
+    },
+    {
+      "path": "downloads/intel-sdm-vol4-335592.pdf",
+      "sha256": "fc0812277c824ce3e199b79c649141c997bb36966d6a3ed2fb733d84606fbd01"
+    },
+    {
+      "path": "downloads/intel-sdm-vol4-335592.txt",
+      "sha256": "42af9cf8cd331b3e17dcc66e3e9f731232d0ed36560cec8d6e4a5cdae7cf7147"
+    },
+    {
+      "path": "downloads/intel-apic-reset-source.txt",
+      "sha256": "90a231847a98582a0e40453f28dce7a424c531d93cbbc6855d96e46b5bfc96b8"
+    }
+  ],
+  "observed_same_sku": [
+    "000306a9",
+    "00100800",
+    "7fbae3ff",
+    "bfebfbff"
+  ],
+  "selected_output": [
+    "000306a9",
+    "00100800",
+    "77bae3ff",
+    "bfebfbff"
+  ],
+  "transformations": [
+    "Remove observed OSXSAVE state; derive from current interpreter CR4",
+    "MONITOR remains enabled per documented reset default, not imported complete MISC_ENABLE value",
+    "APIC ID0 and hardware enabled must agree with existing reset model"
+  ],
+  "constraints": [
+    "leaf1 only; inputECX ignored per architectural leaf definition",
+    "BSP ID0 at APICBASEfee00900 only",
+    "CR4 limited to accepted interpreter mask204",
+    "No MISC_ENABLE/APIC writes accepted by fixture",
+    "No feature masking to choose a firmware branch",
+    "Advertised target capability does not certify interpreter execution support; missing instructions stop explicitly"
+  ],
+  "not_established": [
+    "Original Link cold-reset CPUID dump",
+    "All capability equivalence across different microcode/firmware contexts",
+    "Complete Intel CPU or WHP backend compatibility",
+    "Firmware-stage handoff"
+  ],
+  "guest_report": "logs/link-target-cpuid-guest.json",
+  "next_stop": {
+    "ip": "fffffb38",
+    "operation": "RDMSR 194h",
+    "value": "unknown; no fabricated response"
+  }
+}

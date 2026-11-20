@@ -111,6 +111,6 @@
     "OSXSAVE is live CR4 state, not a static SKU capability. Copying these observed ECX values would contradict current interpreter state.",
     "EBX logical-ID field describes addressable capacity, not the number of running virtual processors. Do not replace it with the report row count.",
     "Clearing OSXSAVE alone does not establish an executable XSAVE/AVX profile, consistent topology, or MSR initialization.",
-    "The Dell snapshot remains distinct from Link reset state. Runtime CPUID remains unsupported."
+    "The Dell snapshot remains distinct from Link reset state. This audit alone does not authorize runtime CPUID; see the separate bounded target-profile inventory."
   ]
 }
