@@ -21,6 +21,7 @@ struct ahci_pci {
     struct pch_sata_ports pcs;uint64_t retry_interval;
     bool capabilities_bound,sata_next_written;uint8_t sata_next,flr_id;
     bool io_bound;uint16_t io_base,io_index;
+    uint16_t legacy_base[4];
 };
 /* Bound capability metadata enables PCISTS. Owner reports actual PCI interface
  * parity/master-abort events only; ATA errors and unsupported emulator accesses
@@ -31,7 +32,10 @@ bool ahci_pci_report_error(struct ahci_pci *,enum ahci_pci_error);
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 /* Optional documented non-IDE capability metadata. Bind after power, wake,
- * I/O window and MSI, before programming. Owner supplies a coherent fixed GCS
+ * I/O window and MSI, before programming. Also exposes BAR0-3 configuration
+ * storage (8/4/8/4-byte legacy I/O resources), not legacy I/O execution.
+ * HR retains these BARs; platform/FLR resets remain unsupported.
+ * Owner supplies a coherent fixed GCS
  * snapshot; bit 12 selects AF/vendor format. Dynamic GCS/IDE changes unsupported.
  * SATA NEXT is write-once, including same-value writes, and survives AHCI HR.
  * Unknown B3 flags/version remain unsupported, including crossing reads.

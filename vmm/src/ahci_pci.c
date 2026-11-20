@@ -210,6 +210,18 @@ bool ahci_pci_init(struct ahci_pci *p,struct ahci_hba *h,uint64_t size,uint64_t 
 static bool command_access(unsigned offset,unsigned width){
     return (width==1 || width==2) && !(offset&(width-1)) && offset>=4 && offset<=6-width;
 }
+static bool legacy_bar_access(unsigned offset,unsigned width){
+    return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
+        offset>=0x10 && offset<0x20 && width<=4-(offset&3);
+}
+static enum ahci_pci_status legacy_bar_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
+    uint32_t mask=width==4?UINT32_MAX:(UINT32_C(1)<<(width*8))-1;
+    if(value&~mask)return AHCI_PCI_UNSUPPORTED;
+    unsigned index=(offset-0x10)/4,shift=(offset&3)*8;
+    uint32_t next=(((uint32_t)p->legacy_base[index]|1u)&~(mask<<shift))|(value<<shift);
+    p->legacy_base[index]=(uint16_t)(next&(index&1?0xfffcu:0xfff8u));
+    return AHCI_PCI_OK;
+}
 static bool status_access(unsigned offset,unsigned width){
     return (width==1 || width==2) && !(offset&(width-1)) && offset>=6 && offset<=8-width;
 }
@@ -220,6 +232,10 @@ static uint16_t status_value(const struct ahci_pci *p){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->capabilities_bound && legacy_bar_access(offset,width))
+        return (struct ahci_pci_read){AHCI_PCI_OK,
+            (((uint32_t)p->legacy_base[(offset-0x10)/4]|1u)>>((offset&3)*8))&
+            (width==4?UINT32_MAX:(UINT32_C(1)<<(width*8))-1)};
     if(p->capabilities_bound && offset==4 && width==4)
         return (struct ahci_pci_read){AHCI_PCI_OK,((uint32_t)status_value(p)<<16)|p->command};
     if(p->capabilities_bound && status_access(offset,width))
@@ -268,6 +284,7 @@ static bool stop_all(struct ahci_hba *h){
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->capabilities_bound && legacy_bar_access(offset,width))return legacy_bar_write(p,offset,width,value);
     if(p->capabilities_bound && offset==4 && width==4){
         enum ahci_pci_status result=ahci_pci_config_write(p,4,2,value&65535u);
         if(result!=AHCI_PCI_OK)return result;
