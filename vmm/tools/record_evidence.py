@@ -139,6 +139,8 @@ def main():
              'logs/native-suite-sata-phy.exit',
              'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
              'logs/native-suite-ahci-link-events.log', 'logs/native-suite-ahci-link-events.exit',
+             'logs/native-suite-ahci-hr.log', 'logs/native-suite-ahci-hr.exit',
+             'logs/ahci-hr-reviewed.log',
              'logs/ahci-link-events-reviewed.log',
              'logs/ahci-phy-reviewed.log', 'vmm/build/test-ahci-phy.exe',
              'logs/link-original-chromeos-install', 'logs/link-original-write_gpt.sh',

@@ -3,7 +3,7 @@
 #include "ahci_port.h"
 #include "sata_phy.h"
 /* Internal AHCI-only global/register router, not a complete hardware profile.
- * CAP/PxSSTS require explicit PHY binding; VS/CAP2, HR and production PCI
+ * CAP/PxSSTS/HR require explicit PHY binding; VS/CAP2 and production PCI
  * attachment remain unsupported. GHC.AE is RO one
  * for this explicit subset; do not attach it as a legacy-capable HM75 profile.
  * Borrowed bindings are immutable and serialized. Sources synchronize IRQ
@@ -12,6 +12,7 @@ struct ahci_hba {
     struct ahci_interrupt *irq;struct ahci_port *ports[32];bool interrupt_enable;
     bool phy_bound;struct sata_phy *phys[32];uint64_t phy_generation[32];
     uint32_t serr[32]; /* Bound PHY events: DIAG.X and DIAG.N, W1C. */
+    bool reset_requested;
 };
 struct ahci_hba_host { uint32_t active_links;bool bus_master,pci_interrupt_disabled; };
 bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32]);
@@ -22,6 +23,11 @@ bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *c
  * NP covers the highest implemented port; NCS/S64A derive from engine bindings.
  * Not an observed HM75 capability value or a complete compliance claim. */
 bool ahci_hba_bind_phys(struct ahci_hba *,struct sata_phy *const phys[32]);
+/* Complete a requested controller reset after its atomic register/device
+ * reset action. Reads never retire HR. Port negotiation/diagnostics follow
+ * independently. Owner must schedule promptly (AHCI timeout is one second).
+ * Stale device/receiver ownership refuses completion without mutation. */
+bool ahci_hba_reset_step(struct ahci_hba *);
 /* Bound reset progress only: actual timed COMRESET negation releases the ATA
  * device. Autonomous PHY retry needs a port-reset owner and stops unsupported.
  * Does not choose the reset-response I bit or run diagnostics implicitly. */
@@ -32,7 +38,7 @@ enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *,const struct 
  * all modeled ports/IRQ state, preserving DMA bases and capability bindings.
  * Cancels host-owned work, not media effects already committed. ATA devices
  * are untouched: caller must separately implement COMRESET and link lifecycle.
- * GHC.HR writes remain unsupported until that complete path exists. */
+ * Cannot be called during a pending guest HR request. */
 bool ahci_hba_reset_registers(struct ahci_hba *);
 /* Compose register reset and device-side COMRESET assertion atomically across
  * all attached ports. Captures both epochs and hands progress to each engine.

@@ -4,12 +4,47 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Guest HBA reset request (2026-11-19)
+
+With explicit PHY binding, GHC.HR now requests the existing atomic reset:
+all ports lose outstanding host-owned work, interrupt state is cleared,
+ATA devices enter held COMRESET, and PHY owners restart. DMA bases,
+capability bindings, PCI configuration and committed media are preserved.
+Failure to preflight any port rejects the request without partial reset.
+The simultaneous IE value is superseded by reset's cleared IE state.
+
+HR remains visible until an explicit `ahci_hba_reset_step` scheduler call
+validates ownership and completes the controller phase. Repeated HR=1 is
+not a new transition; HR=0 cannot cancel the request. Reads are purely
+observational. During this phase, HBA command, PHY and diagnostic work waits;
+other MMIO writes and IE programming return unsupported. Unbound component
+fixtures still reject HR because their external link lifecycle is incomplete.
+
+After HR clears, timed PHY negotiation, ATA diagnostics and reset-response
+delivery proceed independently. Unknown device interrupt policy still stops
+explicitly. This follows AHCI 1.3.1 sections 5.2.2.1, 5.3.2.1-2 and 10.4.3:
+controller reset completion is distinct from subsequent port initialization.
+The future production event loop must schedule completion within the driver's
+one-second deadline; these component calls do not prove that timing integration.
+
+Tests exercise public writes, repeated/zero requests, stale completion tokens,
+late preflight failure, waiting schedulers, and subsequent negotiated disk I/O.
+PCI/MMIO coverage resets pending failed I/O and verifies preserved DMA bases,
+PCI command state, guest RAM and previously written disk sectors. VS/CAP2,
+PxSCTL reset, complete IDENTIFY and production AHCI attachment remain pending.
+No original Link driver binding, disk discovery or root mounting is claimed.
+
+Validation: full native Windows suite exit 0 in `logs/native-suite-ahci-hr.log`
+and `.exit`. Post-review assertions for pending IE, stale receiver ownership
+and late public-HR rejection passed separately in `logs/ahci-hr-reviewed.log`
+without production changes.
+
 ## Bound PHY connection events (2026-11-19)
 
 The bound HBA now derives CAP and PxSSTS from its virtual Gen1 profile and
 digital PHY. Original Link `ahci_save_initial_config` also reads HOST_VERSION,
-and `ahci_reset_controller` requests/polls HOST_RESET; those guest-facing
-interfaces remain unsupported. Returning a version or clearing HR alone
+and `ahci_reset_controller` requests/polls HOST_RESET; at this earlier step
+both interfaces remained unsupported. Returning a version or clearing HR alone
 would not establish the complete discovery/reset contract.
 
 The next implemented connection is AHCI 1.3.1 sections 5.3.2.4 and 7.3:

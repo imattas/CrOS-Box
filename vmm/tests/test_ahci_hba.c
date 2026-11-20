@@ -177,9 +177,21 @@ int main(void){
     struct sata_phy phy_before[2];memcpy(phy_before,phys,sizeof phys);
     memcpy(dev_before,dev,sizeof dev);memcpy(saved_rx,rx,sizeof rx);
     assert(!ahci_hba_comreset_begin(&h));
+    assert(ahci_hba_write(&h,&host,4,4,3)==AHCI_ENGINE_INVALID);
+    assert(!h.reset_requested);
     assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
     assert(!memcmp(rx,saved_rx,sizeof rx));
     phys[1].handshake.generation=h.phy_generation[31]=1;
+    memcpy(saved_eng,eng,sizeof eng);memcpy(saved_rx,rx,sizeof rx);
+    memcpy(phy_before,phys,sizeof phys);memcpy(dev_before,dev,sizeof dev);
+    saved_hba=h;saved_irq=irq;
+    rx[1].generation=eng[1].issue.generation=UINT64_MAX;
+    assert(ahci_hba_write(&h,&host,4,4,3)==AHCI_ENGINE_INVALID);
+    assert(!memcmp(&h,&saved_hba,sizeof h) && !memcmp(&irq,&saved_irq,sizeof irq));
+    assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
+    assert(!memcmp(&rx[0],&saved_rx[0],sizeof rx[0]));
+    assert(!memcmp(&eng[0],&saved_eng[0],sizeof eng[0]));
+    rx[1]=saved_rx[1];eng[1]=saved_eng[1];
     assert(ahci_hba_comreset_begin(&h));
     assert(!dev[0].available && !dev[1].available);
     dev[0].generation++;phy_before[0]=phys[0];
@@ -196,7 +208,28 @@ int main(void){
     assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
     assert(!memcmp(rx,saved_rx,sizeof rx) && !memcmp(eng,saved_eng,sizeof eng));
     assert(!memcmp(&h,&saved_hba,sizeof h));
-    assert(ahci_hba_comreset_begin(&h));
+    /* Guest HR is a request, not a read-driven completion. It cancels work
+     * and resets ports atomically; explicit scheduler progress retires HR. */
+    WR(4,3);assert(rd(&h,4)==0x80000001);
+    memcpy(phy_before,phys,sizeof phys);memcpy(dev_before,dev,sizeof dev);
+    memcpy(saved_rx,rx,sizeof rx);memcpy(saved_eng,eng,sizeof eng);
+    WR(4,1);WR(4,0); /* Repeated one and zero do not restart or clear HR. */
+    assert(ahci_hba_write(&h,&host,4,4,2)==AHCI_ENGINE_UNSUPPORTED);
+    assert(!ahci_hba_comreset_begin(&h) && !ahci_hba_reset_registers(&h));
+    assert(rd(&h,4)==0x80000001);
+    assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_WAIT);
+    assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_WAIT);
+    assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+    assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
+    assert(!memcmp(rx,saved_rx,sizeof rx) && !memcmp(eng,saved_eng,sizeof eng));
+    assert(ahci_hba_write(&h,&host,0x118,4,0x10)==AHCI_ENGINE_UNSUPPORTED);
+    dev[0].generation++;assert(!ahci_hba_reset_step(&h));
+    assert(rd(&h,4)==0x80000001);dev[0].generation--;
+    rx[0].generation++;eng[0].issue.generation++;
+    assert(!ahci_hba_reset_step(&h) && rd(&h,4)==0x80000001);
+    rx[0].generation--;eng[0].issue.generation--;
+    assert(ahci_hba_reset_step(&h));assert(rd(&h,4)==0x80000000);
+    assert(!ahci_hba_reset_step(&h));
     for(unsigned n=0;n<2;n++){
         unsigned port=n?31:0;uint32_t base=n?0x1080:0x100;
         WR(base+0x14,0x400040);WR(4,2);

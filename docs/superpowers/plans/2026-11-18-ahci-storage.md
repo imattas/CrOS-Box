@@ -1125,3 +1125,24 @@ HR writes, scheduled progress, cancellation and preserved DMA bases need
 their own integration coverage before the unsupported guest-facing reset
 path is enabled. The unresolved device reset-response interrupt policy
 remains explicit and must not be fabricated to finish this sequence.
+
+## Guest-visible HBA reset request and scheduled completion
+
+Expose HR only on bound PHY profiles. Reuse the all-port atomic reset
+preflight/commit, then hold the visible HR bit until an explicit scheduler
+completion validates ownership. Do not make reads complete reset. Do not
+conflate HR clearing with disk diagnostics or choose an unknown response I
+bit. Preserve bases, capabilities, PCI state and already-committed media.
+Reject unsupported reprogramming during pending reset; park port work.
+
+The new scheduler test initially failed compilation because the API did not
+exist. Focused HBA and PCI tests now pass, covering public reset request,
+late preflight rejection, repeated/zero HR writes, stale completion tokens,
+no state progress while pending, post-reset negotiation and actual I/O,
+plus pending-I/O cancellation through BAR MMIO with preserved guest RAM and
+disk contents. The full native Windows suite completed with exit 0 and its
+final success marker in `logs/native-suite-ahci-hr.log` / `.exit`. Read-only
+review found no correctness defects. After the full run, test-only additions
+covered pending IE rejection, stale receiver ownership and late receiver
+overflow through the public HR path. The rebuilt focused HBA test passed in
+`logs/ahci-hr-reviewed.log`. Production implementation stayed unchanged.

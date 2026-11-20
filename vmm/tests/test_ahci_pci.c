@@ -326,5 +326,23 @@ int main(void){
     for(unsigned i=0;i<20;i++)assert(m.data[0x840+i]==0xa7);
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT);
     d[0].disk.fd=disk.fd;
+    /* Guest MMIO reset cancels pending I/O, not committed media. */
+    memcpy(snapshot,m.data,sizeof snapshot);
+    uint64_t old_clb=rx[0].command_list,old_fb=rx[0].fis_base;
+    uint16_t old_command=pci.command;
+    uint64_t old_generation=rx[0].generation;
+    MM(4,3);
+    assert(ahci_pci_mmio_read(&pci,0xd1000004,4).value==0x80000001);
+    assert(rx[0].generation==old_generation+1 && !rx[0].ci && !rx[0].pending);
+    assert(rx[0].command_list==old_clb && rx[0].fis_base==old_fb);
+    assert(pci.command==old_command && !ahci_pci_interrupt(&pci));
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_WAIT);
+    assert(!memcmp(snapshot,m.data,sizeof snapshot));
+    assert(ahci_hba_reset_step(&h));
+    assert(ahci_pci_mmio_read(&pci,0xd1000004,4).value==0x80000000);
+    assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0);
+    assert(!d[0].available && d[0].phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+    uint8_t after_reset[1024];assert(disk_backend_read(&d[0].disk,0,after_reset,sizeof after_reset));
+    assert(!memcmp(after_reset,written,sizeof written));
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR, DMA/PIO, non-data, error recovery and BME stop passed");return 0;
 }
