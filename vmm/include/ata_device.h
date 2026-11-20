@@ -4,7 +4,7 @@
 
 enum ata_device_phase {
     ATA_DEVICE_UNINITIALIZED,ATA_DEVICE_RESET_ASSERTED,ATA_DEVICE_DIAGNOSTICS,
-    ATA_DEVICE_STATUS_PENDING,ATA_DEVICE_IDLE
+    ATA_DEVICE_STATUS_PENDING,ATA_DEVICE_IDLE,ATA_DEVICE_HARD_RESET_ASSERTED
 };
 enum ata_device_control_result {
     ATA_DEVICE_CONTROL_ACCEPTED,ATA_DEVICE_COMMAND_HELD,ATA_DEVICE_NOT_CONTROL,
@@ -30,7 +30,7 @@ struct ata_device {
     struct disk_backend disk;
     enum ata_device_phase phase;
     uint64_t generation;
-    uint8_t control;
+    uint8_t control; /* Last accepted control-FIS byte; phase owns reset state. */
     bool available;
     struct ata_transfer_state transfer;
     bool revert_defaults;
@@ -38,7 +38,7 @@ struct ata_device {
 };
 /* Internal, serialized device layer. The backend is borrowed; its fd and size
  * must remain stable. Initialize once per object lifetime, never to reset an
- * active instance. Starts unavailable: power-on/COMRESET are not implemented.
+ * active instance. Starts unavailable: power-on and PHY are not implemented.
  * Supported backend: 512-byte sectors, no volatile cache. Mode-selection state
  * is partial discovery infrastructure, not a complete advertised ATA profile.
  * The owner must release old command/PRDT snapshots on reset. */
@@ -47,6 +47,16 @@ bool ata_device_init(struct ata_device *,const struct disk_backend *);
  * nIEN and obsolete bit 3 are retained; the future transport owns IRQ behavior.
  * A successful return only accepts the control write, never completes reset. */
 enum ata_device_control_result ata_device_control(struct ata_device *,bool command_fis,uint8_t control);
+/* Partial device-side COMRESET, driven by a future transport/PHY owner, not
+ * by register polling. Expected generation rejects stale transport events.
+ * Repeated assertion of the same held level is idempotent; each new reset
+ * invalidates old work. Deassertion permits diagnostics, never invents ready.
+ * Current non-SSP profile restores transfer/revert defaults. The last control
+ * byte is retained; nIEN does not gate hardware reset, which supersedes SRST.
+ * Unknown control bits are rejected atomically. No OOB timing, link
+ * negotiation or reset I policy is implemented.
+ * The owner separately cancels controller work before reusing the device. */
+bool ata_device_comreset(struct ata_device *,uint64_t generation,bool asserted);
 /* Real virtual-disk diagnostics: validate geometry and read first/last sectors.
  * Not a full media scan, write-permission probe or physical-drive self-test.
  * true means diagnostic processing finished; peek the result to learn pass/fail.
@@ -54,7 +64,7 @@ enum ata_device_control_result ata_device_control(struct ata_device *,bool comma
 bool ata_device_run_diagnostics(struct ata_device *,uint64_t generation);
 bool ata_device_peek_reset(const struct ata_device *,struct ata_device_reset_result *);
 struct ata_device_reset_frame { bool valid;uint8_t bytes[20]; };
-/* Non-PACKET SRST response derived from completed diagnostics, not a default
+/* Non-PACKET reset response derived from completed diagnostics, not a default
  * ready value. Reserved/unused fields are zero. The application-layer interrupt
  * state is explicit and independent of nIEN; this API does not select a policy. */
 struct ata_device_reset_frame ata_device_reset_frame(const struct ata_device *,uint64_t generation,bool interrupt_asserted);
@@ -84,7 +94,7 @@ struct ata_disk_result ata_device_pio_write(struct ata_device *,uint64_t generat
  * Modes: PIO 0..4, MWDMA 0..2, UDMA 0..5; unsupported requests leave state intact.
  * Model defaults: PIO0, IORDY enabled, no DMA selected, SRST preservation.
  * With reverting enabled, SRST restores transfer defaults (permitted policy).
- * COMRESET/power lifecycle and IDENTIFY emission are still unimplemented. */
+ * Full COMRESET transport, power lifecycle and IDENTIFY remain unimplemented. */
 enum ata_disk_status ata_device_set_features(struct ata_device *,uint64_t generation,
     uint8_t feature,uint8_t count);
 #endif

@@ -281,3 +281,43 @@ same-nIEN/both-I-values encoding assertion passed in the separate focused run
 C-test phase; implementation remained unchanged. Tests also cover PIO
 backpressure, rejection without mutation and stale publication after receiver
 invalidation. This is component integration evidence only.
+
+## Partial device-side COMRESET lifecycle
+
+`ata_device_comreset` implements assertion, held state and deassertion for the
+current non-SSP virtual device. SATA 3.0 section 11.1 supplies the DHR0–DHR3
+sequence and diagnostic result fields; archived source hashes are in
+`ata-reset-source-inventory.json`. A new assertion advances the device token,
+removes availability and discards old diagnostic results. Reasserting an
+already-held level is idempotent. A distinct hardware-reset phase prevents
+control/SRST traffic from releasing it. Deassertion only enables diagnostics;
+availability still requires actual backend checks and response acceptance.
+
+The modeled transfer settings return to the existing defaults, and reverting
+to defaults is disabled. This is the selected non-SSP profile's hardware-reset
+behavior, separate from the SRST preservation policy. Basis: ACS-3 revision 5
+sections 4.21, 7.45.15 and 7.45.17.7. SSP is not newly advertised or implemented.
+
+The last accepted control-FIS byte is retained; the phase owns active reset
+state. Hardware reset supersedes an asserted software reset (section 11.1),
+and nIEN does not gate this device-side sequence (section 10.3.5 and Appendix C).
+The initial conservative restriction on those fields was removed after checking
+these rules; unknown control bits still fail atomically. This does not extend
+the AHCI command dispatcher's currently limited nIEN support. The API is not
+connected to AHCI reset completion. PHY/OOB signaling, negotiation, power-on,
+the response interrupt policy and full COMRESET remain unfinished.
+
+Tests cover stale release/diagnostics, held-state command rejection, repeated
+assertion, canceled diagnostics/responses, default restoration under both
+SRST policies, truncated backing media, nIEN, preemption of an asserted SRST,
+unknown control bits and token overflow. The SRST-preemption case also verifies
+an actual backend read with the new token after diagnostics and acceptance.
+
+Validation: the absent-API test failed before implementation, and the nIEN
+case failed against the initial conservative control restriction. The final
+implementation passed focused tests and the full native Windows suite with
+exit 0 (`logs/native-suite-ata-comreset-final.log` and `.exit`). The earlier
+successful `native-suite-ata-comreset` run and `ata-comreset-focused` test
+predate the nIEN/SRST refinement and are intermediate evidence only. Read-only
+review found no actionable issue in either reviewed iteration. Original-image
+regressions remained enabled; no Link storage-discovery gate was crossed.

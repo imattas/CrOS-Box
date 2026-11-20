@@ -816,3 +816,16 @@ exit 0). Review strengthened interrupt-clear coverage using actual completed
 reads; the later test-only refinement passed separately in ahci-reset-registers-reviewed.
 The full suite used the same final production implementation. No Link boot gate
 was crossed.
+
+The device-side COMRESET sequence now has a distinct held state, generation
+invalidation, explicit release to diagnostics, and real backend validation
+before response acceptance can make the device available. Non-SSP transfer
+defaults are restored independently of the SRST preservation policy. Published
+SATA rules support nIEN-independent reset and hardware-reset preemption of
+asserted SRST; those cases pass, including a post-reset backend read. The last
+control-FIS byte is retained while phase owns active reset state. Unknown
+control bits still fail atomically. Initial missing-API and conservative-nIEN
+tests failed before implementation/refinement. Independent review found no
+actionable issue; final full Windows suite passed exit 0 in
+native-suite-ata-comreset-final. PHY/OOB, negotiated link state, reset response
+interrupt policy and AHCI wiring remain unfinished.

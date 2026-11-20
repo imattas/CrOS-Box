@@ -8,6 +8,7 @@ bool ata_device_init(struct ata_device *d,const struct disk_backend *disk){
 }
 enum ata_device_control_result ata_device_control(struct ata_device *d,bool command,uint8_t control){
     if(!d)return ATA_DEVICE_CONTROL_REJECTED;
+    if(d->phase==ATA_DEVICE_HARD_RESET_ASSERTED)return ATA_DEVICE_COMMAND_HELD;
     if(command)return d->phase==ATA_DEVICE_RESET_ASSERTED?ATA_DEVICE_COMMAND_HELD:ATA_DEVICE_NOT_CONTROL;
     if(control&~0x0e)return ATA_DEVICE_CONTROL_UNSUPPORTED;
     if(control&4){
@@ -19,6 +20,23 @@ enum ata_device_control_result ata_device_control(struct ata_device *d,bool comm
         d->phase=ATA_DEVICE_DIAGNOSTICS;
     }
     d->control=control;return ATA_DEVICE_CONTROL_ACCEPTED;
+}
+bool ata_device_comreset(struct ata_device *d,uint64_t generation,bool asserted){
+    if(!d || d->generation!=generation || (d->control&~0x0e))return false;
+    if(!asserted){
+        if(d->phase!=ATA_DEVICE_HARD_RESET_ASSERTED)return false;
+        d->phase=ATA_DEVICE_DIAGNOSTICS;return true;
+    }
+    if(d->phase==ATA_DEVICE_HARD_RESET_ASSERTED)return true;
+    if(d->generation==UINT64_MAX)return false;
+    ++d->generation;d->available=false;d->phase=ATA_DEVICE_HARD_RESET_ASSERTED;
+    /* SATA 3.0 11.1: hardware reset supersedes current command/reset state.
+     * control retains the last received H2D byte, not the reset owner. Its
+     * nIEN field does not gate this device-side sequence (10.3.5/Appendix C). */
+    /* This device has not implemented SSP. ACS-3 4.21/7.45.17.7 distinguish
+     * COMRESET default restoration from the separately selected SRST policy. */
+    d->transfer=(struct ata_transfer_state){.iordy=true};d->revert_defaults=false;
+    memset(&d->reset_result,0,sizeof d->reset_result);return true;
 }
 bool ata_device_run_diagnostics(struct ata_device *d,uint64_t generation){
     if(!d || d->phase!=ATA_DEVICE_DIAGNOSTICS || d->generation!=generation)return false;

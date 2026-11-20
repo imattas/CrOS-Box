@@ -156,6 +156,81 @@ int main(void){
     assert(d.phase==before.phase && d.control==before.control && d.generation==UINT64_MAX);
     assert(!ata_device_init(NULL,&disk) && !ata_device_init(&d,NULL));
     assert(!ata_device_peek_reset(NULL,&b) && !ata_device_peek_reset(&d,NULL));
+    /* COMRESET is a separate held state, not a synthetic SRST toggle. The
+     * current virtual profile has no SSP; hardware reset restores settings. */
+    struct ata_device hard;assert(ata_device_init(&hard,&disk));
+    assert(!ata_device_comreset(&hard,hard.generation,false));
+    assert(ata_device_comreset(&hard,0,true));
+    uint64_t hg=hard.generation;assert(hg==1 && !hard.available);
+    assert(hard.phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+    before=hard;assert(ata_device_comreset(&hard,hg,true)); /* Same held level. */
+    assert(!memcmp(&before,&hard,sizeof hard));
+    assert(!ata_device_comreset(&hard,0,false));
+    assert(ata_device_control(&hard,false,0)==ATA_DEVICE_COMMAND_HELD);
+    assert(ata_device_control(&hard,false,4)==ATA_DEVICE_COMMAND_HELD);
+    assert(ata_device_control(&hard,true,0)==ATA_DEVICE_COMMAND_HELD);
+    assert(!ata_device_run_diagnostics(&hard,hg) && !ata_device_accept_reset(&hard,hg));
+    assert(ata_device_execute(&hard,hg,&write,&dma).status==ATA_DISK_NOT_READY);
+    assert(!memcmp(&before,&hard,sizeof hard));
+    assert(ata_device_comreset(&hard,hg,false));
+    assert(hard.phase==ATA_DEVICE_DIAGNOSTICS && !hard.available);
+    assert(ata_device_run_diagnostics(&hard,hg));
+    assert(ata_device_peek_reset(&hard,&b) && b.passed && b.status==0x40 && b.error==1 && b.lba==1 && b.count==1);
+    assert(!hard.available && ata_device_accept_reset(&hard,hg));
+    assert(ata_device_control(&hard,false,8)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_set_features(&hard,hg,3,0x45)==ATA_DISK_OK);
+    assert(ata_device_set_features(&hard,hg,3,0x0c)==ATA_DISK_OK);
+    assert(ata_device_set_features(&hard,hg,0xcc,0)==ATA_DISK_OK);
+    struct ata_device no_revert=hard;
+    assert(ata_device_set_features(&no_revert,hg,0x66,0)==ATA_DISK_OK);
+    assert(ata_device_comreset(&no_revert,hg,true));
+    assert(!no_revert.transfer.dma_kind && !no_revert.transfer.pio_mode && no_revert.transfer.iordy);
+    assert(!no_revert.revert_defaults); /* SRST preservation cannot override COMRESET. */
+    assert(ata_device_comreset(&hard,hg,true));
+    assert(!hard.transfer.dma_kind && !hard.transfer.pio_mode && hard.transfer.iordy && !hard.revert_defaults);
+    assert(hard.generation==hg+1 && !hard.available && !hard.reset_result.passed);
+    assert(hard.control==8);
+    assert(!ata_device_accept_reset(&hard,hg));
+    assert(ata_device_comreset(&hard,hard.generation,false));
+    /* A new COMRESET cancels in-progress diagnostics and pending responses. */
+    hg=hard.generation;assert(ata_device_comreset(&hard,hg,true));
+    assert(!ata_device_run_diagnostics(&hard,hg));hg=hard.generation;
+    assert(ata_device_comreset(&hard,hg,false) && ata_device_run_diagnostics(&hard,hg));
+    assert(ata_device_comreset(&hard,hg,true) && !ata_device_accept_reset(&hard,hg));
+    hg=hard.generation;assert(ata_device_comreset(&hard,hg,false));
+    hard.disk.size=1536; /* Actual backing is shorter: no false ready status. */
+    assert(ata_device_run_diagnostics(&hard,hg));
+    assert(ata_device_peek_reset(&hard,&b) && !b.passed && b.error==0);
+    assert(ata_device_accept_reset(&hard,hg) && !hard.available);
+    hard.disk=disk;
+    for(unsigned control=2;control<=10;control+=8){
+        struct ata_device nien=hard;
+        assert(ata_device_control(&nien,false,(uint8_t)control)==ATA_DEVICE_CONTROL_ACCEPTED);
+        assert(ata_device_comreset(&nien,hg,true));
+        assert(nien.control==control && nien.phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+        assert(ata_device_comreset(&nien,nien.generation,false));
+        assert(ata_device_run_diagnostics(&nien,nien.generation));
+        struct ata_device_reset_frame frame=ata_device_reset_frame(&nien,nien.generation,true);
+        assert(frame.valid && frame.bytes[1]==0x40 && frame.bytes[2]==0x40);
+        assert(ata_device_accept_reset(&nien,nien.generation) && nien.available);
+    }
+    struct ata_device soft;assert(ata_device_init(&soft,&disk));
+    assert(ata_device_control(&soft,false,12)==ATA_DEVICE_CONTROL_ACCEPTED);
+    uint64_t sg=soft.generation;assert(soft.phase==ATA_DEVICE_RESET_ASSERTED);
+    assert(ata_device_comreset(&soft,sg,true));
+    assert(soft.generation==sg+1 && soft.phase==ATA_DEVICE_HARD_RESET_ASSERTED && soft.control==12);
+    assert(ata_device_control(&soft,false,8)==ATA_DEVICE_COMMAND_HELD && soft.control==12);
+    assert(ata_device_comreset(&soft,soft.generation,false));
+    assert(ata_device_run_diagnostics(&soft,soft.generation) && ata_device_accept_reset(&soft,soft.generation));
+    assert(soft.available && soft.phase==ATA_DEVICE_IDLE);
+    assert(ata_device_pio_read(&soft,sg,0,1,pio_payload,512).status==ATA_DISK_NOT_READY);
+    assert(ata_device_pio_read(&soft,soft.generation,0,1,pio_payload,512).status==ATA_DISK_OK);
+    for(unsigned i=0;i<512;i++)assert(pio_payload[i]==0x31);
+    hard.control=0x80;before=hard;
+    assert(!ata_device_comreset(&hard,hg,true) && !memcmp(&before,&hard,sizeof hard));
+    hard.control=8;hard.generation=UINT64_MAX;before=hard;
+    assert(!ata_device_comreset(&hard,hard.generation,true) && !memcmp(&before,&hard,sizeof hard));
+    assert(!ata_device_comreset(NULL,0,true));
     ahci_prdt_release(&dma);free(m.data);assert(fclose(f)==0);
     puts("ATA device SRST lifecycle, real diagnostics and stale-work rejection passed");return 0;
 }
