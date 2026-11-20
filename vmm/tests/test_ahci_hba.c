@@ -306,6 +306,61 @@ int main(void){
     WR(0x118,0x11);memset(mem.data+0x4000,0,512);WR(0x138,1);
     assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_COMPLETE);
     assert(!memcmp(mem.data+0x4000,media,512));
+    /* Port reset is not HBA reset: preserve FRE, bases, IRQs and other port. */
+    assert(ahci_hba_write(&h,&host,0x12c,4,0x301)==AHCI_ENGINE_UNSUPPORTED); /* ST=1 */
+    WR(0x118,0x10);
+    for(unsigned fault=0;fault<4;fault++){
+        struct ahci_receive original_rx=rx[0];struct ata_device original_dev=dev[0];
+        struct sata_phy original_phy=*h.phys[0];struct ahci_engine original_eng=eng[0];
+        uint64_t original_pg=h.phy_generation[0];
+        if(fault==0){rx[0].generation=UINT64_MAX;eng[0].issue.generation=UINT64_MAX;}
+        if(fault==1)dev[0].generation=UINT64_MAX;
+        if(fault==2){h.phys[0]->handshake.generation=UINT64_MAX;h.phy_generation[0]=UINT64_MAX;}
+        if(fault==3)rx[0].pending=true;
+        struct ahci_receive rejected_rx=rx[0];struct ata_device rejected_dev=dev[0];
+        struct sata_phy rejected_phy=*h.phys[0];struct ahci_hba rejected_h=h;
+        assert(ahci_hba_write(&h,&host,0x12c,4,0x301)!=AHCI_ENGINE_OK);
+        assert(!memcmp(&rejected_rx,&rx[0],sizeof rejected_rx));
+        assert(!memcmp(&rejected_dev,&dev[0],sizeof rejected_dev));
+        assert(!memcmp(&rejected_phy,h.phys[0],sizeof rejected_phy));
+        assert(!memcmp(&rejected_h,&h,sizeof rejected_h));
+        rx[0]=original_rx;dev[0]=original_dev;*h.phys[0]=original_phy;eng[0]=original_eng;
+        h.phy_generation[0]=original_pg;
+    }
+    struct ata_device other_device=dev[1];struct ahci_receive other_rx=rx[1];
+    struct sata_phy other_phy=*h.phys[31];
+    uint64_t clb_saved=rx[0].command_list,fb_saved=rx[0].fis_base,rg_saved=rx[0].generation;
+    uint32_t sig_saved=rx[0].signature,ie_saved=rd(&h,0x114),is_saved=rd(&h,0x110);
+    rx[0].tfd=0x440; /* Preserve ERR byte while resetting STS. */
+    WR(0x12c,0x301);
+    assert(rd(&h,0x12c)==0x301 && rd(&h,0x120)==0x47f && rd(&h,0x128)==0);
+    assert(rd(&h,0x118)==0x4016 && rd(&h,0x114)==ie_saved);
+    assert(rx[0].command_list==clb_saved && rx[0].fis_base==fb_saved && rx[0].signature==sig_saved);
+    assert(rx[0].generation==rg_saved+1 && rx[0].update_signature);
+    assert((rd(&h,0x110)&is_saved)==is_saved && (rd(&h,0x130)&0x10000));
+    uint64_t dg=dev[0].generation,pg=h.phy_generation[0];
+    WR(0x12c,0x301);assert(dev[0].generation==dg && h.phy_generation[0]==pg);
+    for(unsigned i=0;i<24;i++){
+        assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_PROGRESS);
+        assert(rd(&h,0x128)==0 && dev[0].phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+        assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+    }
+    struct sata_phy held_copy=*h.phys[0];struct ata_device held_device=dev[0];
+    for(unsigned i=0;i<4;i++)assert(rd(&h,0x12c)==0x301);
+    assert(!memcmp(&held_copy,h.phys[0],sizeof held_copy));
+    assert(!memcmp(&held_device,&dev[0],sizeof held_device));
+    assert(ahci_hba_write(&h,&host,0x12c,4,0x304)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x12c,2,0)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x12c,4,0x800)==AHCI_ENGINE_UNSUPPORTED);
+    assert(rd(&h,0x12c)==0x301 && !memcmp(&held_copy,h.phys[0],sizeof held_copy));
+    WR(0x12c,0x300);assert(dev[0].phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+    for(unsigned i=0;i<55;i++)assert(ahci_hba_phy_step(&h,0,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+    assert(dev[0].phase==ATA_DEVICE_DIAGNOSTICS && rd(&h,0x128)==0x113);
+    assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
+    assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_NEEDS_INTERRUPT);
+    assert(!memcmp(&other_device,&dev[1],sizeof other_device));
+    assert(!memcmp(&other_rx,&rx[1],sizeof other_rx));
+    assert(!memcmp(&other_phy,h.phys[31],sizeof other_phy));
     assert(sata_phy_restart(&phys[0],phys[0].time)); /* Unauthorized owner epoch. */
     assert(ahci_hba_read(&h,0x128,4).status==AHCI_ENGINE_INVALID);
     free(mem.data);fclose(f);puts("AHCI global routing, timed PHY, derived capability/status and reset lifecycle passed");

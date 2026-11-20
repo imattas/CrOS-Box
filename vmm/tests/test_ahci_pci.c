@@ -368,5 +368,19 @@ int main(void){
     assert(!d[0].available && d[0].phase==ATA_DEVICE_HARD_RESET_ASSERTED);
     uint8_t after_reset[1024];assert(disk_backend_read(&d[0].disk,0,after_reset,sizeof after_reset));
     assert(!memcmp(after_reset,written,sizeof written));
+    /* Guest port control holds actual OOB for more than the driver's 1 ms. */
+    MM(0x12c,0x301);
+    uint64_t reset_start=phys[0].time;
+    for(unsigned i=0;i<4704;i++)assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_PROGRESS);
+    assert(phys[0].time-reset_start>=3000000); /* ticks = 1/3 ns */
+    assert(ahci_pci_mmio_read(&pci,0xd100012c,4).value==0x301);
+    assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0);
+    assert(d[0].phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+    MM(0x12c,0x300);
+    for(unsigned i=0;i<55;i++)assert(ahci_hba_phy_step(&h,0,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+    assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0x113);
+    assert(d[0].phase==ATA_DEVICE_DIAGNOSTICS && !d[0].available);
+    assert(!memcmp(snapshot,m.data,sizeof snapshot));
+    MM(4,1);assert(ahci_pci_mmio_read(&pci,0xd100012c,4).value==0); /* HR resets SControl. */
     free(m.data);fclose(f);puts("AHCI PCI bridge: BAR, DMA/PIO, non-data, error recovery and BME stop passed");return 0;
 }

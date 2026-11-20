@@ -1276,3 +1276,28 @@ marker preserved in `logs/native-suite-sata-held-reset.log` / `.exit`.
 Implementation and tests were unchanged during the run. This remains
 component evidence; original Link driver discovery and root mounting are
 not established.
+
+
+## Compose guest port-reset control with PHY and ATA
+
+Added bound PxSCTL DET0/1 handling, preserving the port-reset domain instead
+of applying the global reset helper. Require a stopped/quiescent engine;
+preflight receiver, device and PHY copies before committing new epochs.
+Held reset composes the existing signal model with ATA COMRESET; release only
+permits the actual clocked negation to release ATA. Other ports and interrupt
+configuration survive. Valid speed/power restrictions are retained, while
+offline and reserved DET values remain explicit stops.
+
+New tests initially encountered the older unauthorized-PHY-epoch fixture;
+that destructive fixture was moved to the end, then the new test failed on
+the unsupported SControl write as intended. Implementation passed focused
+HBA and PCI tests. Coverage includes actual >1ms held signaling, release and
+negotiation, preserved state and atomic failure. The full suite was started
+after final test changes, with source/tests frozen while review runs read-only.
+See `docs/link-ahci-boot-contract.md` for remaining limitations.
+
+Read-only review found no correctness defect. Documented the idempotent ATA
+assertion case separately from receiver/PHY epoch advancement. Full native
+Windows suite completed with exit 0 and final success marker in
+`logs/native-suite-ahci-sctl.log` / `.exit`, with source/tests unchanged during
+the run. No original Link storage discovery or root mounting is established.

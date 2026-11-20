@@ -59,7 +59,7 @@ bool ahci_hba_reset_registers(struct ahci_hba *h){
         struct ahci_receive *r=e->issue.receiver;
         *r=receivers[i];engines[i].issue.receiver=r;*e=engines[i];
         h->irq->ports[i].enable=0;
-        h->serr[i]=0;
+        h->serr[i]=0;h->sctl[i]=0;
     }
     h->irq->status=0;h->interrupt_enable=false;return true;
 }
@@ -98,6 +98,8 @@ struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned 
         uint32_t status;if(!sata_phy_status(h->phys[p->index],&status))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};
         return (struct ahci_port_read){AHCI_ENGINE_OK,status};
     }
+    if(h->phy_bound && (offset-0x100)%0x80==0x2c)
+        return (struct ahci_port_read){AHCI_ENGINE_OK,h->sctl[p->index]};
     if(h->phy_bound && (offset-0x100)%0x80==0x30)
         return (struct ahci_port_read){AHCI_ENGINE_OK,h->serr[p->index]};
     return ahci_port_read(p,(offset-0x100)%0x80,width);
@@ -137,6 +139,38 @@ bool ahci_hba_reset_step(struct ahci_hba *h){
     }
     h->reset_requested=false;return true;
 }
+/* AHCI 3.3.11, 5.3.2.14, 10.4.2: port reset has a narrower domain than HR.
+ * Only the quiescent stopped path is modeled; never discard unhandled FIFO work. */
+static enum ahci_engine_status scontrol(struct ahci_hba *h,unsigned port,uint32_t value){
+    struct ahci_engine *e=h->ports[port]->engine;struct ahci_receive *r=e->issue.receiver;
+    value&=0xfff; /* Upper fields are RO zero. */
+    unsigned det=value&15,old=h->sctl[port]&15;
+    if(e->start || e->command_running || det>1 || ((value>>4)&15)>3 || (value>>8)>7)
+        return AHCI_ENGINE_UNSUPPORTED;
+    if(e->reset_pending && (e->reset_receiver_generation!=r->generation ||
+        e->reset_device_generation!=e->device->generation))return AHCI_ENGINE_INVALID;
+    if(det==1 && old!=1){
+        if(r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile)
+            return AHCI_ENGINE_UNSUPPORTED;
+        if(r->generation==UINT64_MAX)return AHCI_ENGINE_INVALID;
+        struct ata_device device=*e->device;struct sata_phy phy=*h->phys[port];
+        struct ahci_receive receive=*r;uint32_t status;
+        if(!sata_phy_status(&phy,&status) || !ata_device_comreset(&device,device.generation,true) ||
+           !sata_phy_restart(&phy,phy.time) || !sata_phy_hold_reset(&phy,phy.handshake.generation,true) ||
+           !ahci_receive_invalidate(&receive,receive.generation+1))return AHCI_ENGINE_INVALID;
+        receive.tfd=(receive.tfd&~UINT32_C(0xff))|0x7f;receive.update_signature=true;
+        *r=receive;*e->device=device;*h->phys[port]=phy;
+        e->issue.generation=r->generation;e->reset_pending=true;e->reset_hardware=true;
+        e->reset_receiver_generation=r->generation;e->reset_device_generation=device.generation;
+        h->phy_generation[port]=phy.handshake.generation;
+        if(status==0x113){h->serr[port]|=0x10000;r->interrupt_status|=0x400000;}
+    }else if(det==0 && old==1){
+        if(!e->reset_pending || !e->reset_hardware ||
+           !sata_phy_hold_reset(h->phys[port],h->phy_generation[port],false))return AHCI_ENGINE_INVALID;
+    }
+    h->sctl[port]=value;ahci_interrupt_sync(h->irq);return AHCI_ENGINE_OK;
+}
+
 enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_host *host,
     uint32_t offset,unsigned width,uint32_t value){
     if(!valid(h) || !host)return AHCI_ENGINE_INVALID;
@@ -165,6 +199,7 @@ enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_
     }
     struct ahci_port *p=port_at(h,offset);
     if(!p)return AHCI_ENGINE_UNSUPPORTED;
+    if(h->phy_bound && (offset-0x100)%0x80==0x2c)return scontrol(h,p->index,value);
     if(h->phy_bound && (offset-0x100)%0x80==0x28)return AHCI_ENGINE_OK;
     if(h->phy_bound && (offset-0x100)%0x80==0x30){
         /* PCS/PRCS directly reflect SError X/N; PxIS writes cannot clear them.

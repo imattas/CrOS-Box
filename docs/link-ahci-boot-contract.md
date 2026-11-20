@@ -4,6 +4,49 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Guest port-reset control (2026-11-19)
+
+The PHY-bound HBA now implements PxSCTL DET=1 assertion and DET=0 release
+for a stopped, quiescent port. This follows [AHCI 1.3.1 sections 3.3.11,
+5.3.2.14 and 10.4.2](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf).
+Assertion preserves DMA bases, FRE/FR, interrupt configuration and pending
+interrupt causes, the previous signature and the taskfile error byte. It resets
+STS to 7Fh, requests a new signature and starts held COMRESET. Other ports are
+untouched. A previously ready link falling down latches its PhyRdy-change
+cause. Repeated DET=1 does not restart the exchange.
+
+Release changes the held signal request; ATA remains held until the clocked
+PHY observes COMRESET negation. COMINIT and negotiated readiness retain their
+existing event paths. Diagnostics then run independently; UNKNOWN reset I-bit
+policy still prevents response delivery. Reads never clock the wire.
+
+SPD ceilings 0-3 are accepted because every allowed ceiling includes the
+single implemented Gen1 rate. IPM restrictions 0-7 are retained; no power-state
+entry is implemented or advertised. Upper read-only fields ignore writes.
+Unsupported/reserved DET values, including offline DET=4, reject explicitly.
+Controller HR resets SControl; port reset does not perform a controller reset.
+
+This implementation requires ST/CR clear and no queued command, pending FIFO,
+active PIO or unrecovered fatal taskfile. It rejects those cases rather than
+silently dropping work. Receiver/device/PHY copies are preflighted before
+mutation, including generation overflow. If ATA is already held, its reset
+assertion is idempotent: the device epoch stays unchanged, while receiver
+and PHY epochs advance. Port reset cannot yet recover an
+engine that remains hung after ST-clear. Production WHP attachment is pending.
+
+The HBA tests cover preserved registers, IRQ causes, an independent port,
+repeated assertion, read purity, malformed accesses and atomic rejection of
+pending reception or exhausted epochs. The PCI test clocks 4704 held spans
+(over 1 ms), releases through MMIO, then observes 55 actual negotiation steps
+before diagnostics become eligible. Guest RAM and committed media remain
+unchanged. It also checks that a subsequent HR resets SControl. These are
+component tests, not original Link driver binding or disk discovery.
+
+Validation: independent read-only review found no correctness defect in this
+scope. Full native Windows suite completed with exit 0 and the final success
+marker in `logs/native-suite-ahci-sctl.log` / `.exit`. Source and tests were
+unchanged during that run. Original Link L1/L2/L3 remain unachieved.
+
 ## Initial capability discovery (2026-11-19)
 
 The PHY-bound virtual HBA now exposes VS=00010301h at offset 10h and CAP2=0
