@@ -1,5 +1,5 @@
 {
-  "scope": "Published RTC contract and original-image static control flow; no RTC implementation or execution beyond current stop",
+  "scope": "Historical pre-implementation RTC contract audit at c68095b; runtime checkpoint below predates intel_rtc_ram.h. Current evidence: logs/link-rtc-ram-guest.json",
   "timestamp_utc": "2026-11-20T07:04:19.205535+00:00",
   "image_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
   "sources": [

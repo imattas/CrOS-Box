@@ -9,6 +9,7 @@
 #include "intel_gcs.h"
 #include "intel_spi_descriptor.h"
 #include "intel_spi_clock.h"
+#include "intel_rtc_ram.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +17,7 @@
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
     struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;
-    struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;};
+    struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;struct intel_rtc_ram rtc;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -37,6 +38,9 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     uint32_t offset;
     if(intel_rcba_decode(&f->rcba,address,size,&offset)){
         uint32_t value;
+        if(size==4 && intel_rtc_ram_config(&f->rtc,offset,4,false,&value)){
+            memcpy(out,&value,4);printf("RTC_CONFIG read=%08x\n",value);return true;
+        }
         if(size==4 && intel_gcs_access(&f->gcs,offset,4,false,&value)){
             memcpy(out,&value,4);printf("GCS read=%08x\n",value);return true;
         }
@@ -59,6 +63,9 @@ static bool write_mmio(void *context,uint32_t address,const void *bytes,size_t s
     if(!intel_rcba_decode(&f->rcba,address,size,&offset))return false;
     if(size==4){
         memcpy(&value,bytes,4);
+        if(intel_rtc_ram_config(&f->rtc,offset,4,true,&value)){
+            printf("RTC_CONFIG write=%08x accepted\n",value);return true;
+        }
         if(intel_gcs_access(&f->gcs,offset,4,true,&value)){
             printf("GCS write=%08x accepted\n",value);return true;
         }
@@ -88,6 +95,7 @@ static bool post_sink(void *context,bool pci,uint16_t port,uint8_t value){
 static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
     struct fixture *f=context;
     printf("OUT port=%04x width=%u value=%08x\n",port,width,value);
+    if(port>=0x70 && port<=0x77)return intel_rtc_ram_io(&f->rtc,port,width,true,&value);
     if(intel_gcs_post_index(port)>=0)return intel_gcs_post(&f->gcs,port,width,true,&value,post_sink,f);
     if(port==0xcf8 && width==4){
         if(value!=0x8000f8dc && value!=0x8000f8f0 && !link_boot_scratch_io(&f->scratch,port,width,true,&value))return false;
@@ -105,6 +113,7 @@ static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
 }
 static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
     struct fixture *f=context;printf("IN port=%04x width=%u\n",port,width);
+    if(port>=0x70 && port<=0x77)return intel_rtc_ram_io(&f->rtc,port,width,false,value);
     if(intel_gcs_post_index(port)>=0)return intel_gcs_post(&f->gcs,port,width,false,value,post_sink,f);
     if(port==0xcf8 && width==4){*value=f->pci_address;return true;}
     if(f->pci_address==0x8000f8dc){
@@ -125,7 +134,7 @@ static bool memory_fence(void *context){
     (void)context;
     /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
      * deferred transactions. ROM demand/prefetch reads, APIC reads and accepted
-     * PIO, GCS and SPI configuration MMIO writes complete synchronously.
+     * PIO, RTC RAM, GCS and SPI configuration MMIO writes complete synchronously.
      * No CPU cache writeback/invalidation is performed.
      * Revisit this contract when adding mutable memory or asynchronous devices. */
     return true;
@@ -133,6 +142,7 @@ static bool memory_fence(void *context){
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);if(argc!=2)return 2;
     struct fixture f={0};intel_apic_reset_init(&f.apic,0,true);f.rom=malloc(0x800000);if(!f.rom)return 1;
+    intel_rtc_ram_system_reset(&f.rtc);
     FILE *file=fopen(argv[1],"rb");if(!file){free(f.rom);return 1;}
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
@@ -162,6 +172,7 @@ int main(int argc,char **argv){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             printf("ESP=%08x\n",cpu.r[4]);
+            printf("RTC_CONFIG value=%08x\n",f.rtc.control);
             printf("SW_CLOCK selector=%u nominal_hz=%u ordinary_read_hz=%u\n",f.sw_clock.selector,
                 intel_spi_clock_hz(&f.sw_clock,false),intel_spi_clock_hz(&f.sw_clock,true));
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);

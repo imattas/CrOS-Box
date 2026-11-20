@@ -760,3 +760,37 @@ read from nearby index definitions. Alternate-access mode is also separate.
 This is a source and control-flow audit only. Device code did not change and
 the full Windows suite was not rerun for this audit. Original firmware handoff
 and Link storage gates remain unproven.
+
+### RTC SRAM bank implementation
+
+`intel_rtc_ram.h` now binds RCBA+3400h to the corresponding SRAM bank and
+indexed I/O behavior in the software firmware fixture. Disabled upper ports
+alias the lower bank; enabling UE exposes independent upper-bank contents.
+Both banks' 38h–3Fh locks are sticky until the explicit system-reset operation.
+Locked writes are dropped and locked reads stop as unsupported, rather than
+returning protected data or claiming a documented value for undefined data.
+
+RAM validity is tracked per byte. A newly constructed fixture has unknown RAM,
+not an asserted all-zero hardware reset image. Writes establish valid contents.
+System reset resets configuration and lower index/NMI-mask state while retaining
+RAM and validity; the upper index remains unknown until selected. This is not
+RTCRST, a complete reset-domain model, or persistence to disk. Standard-bank
+time/control registers, index reads, Alt Access mode, and RTC interrupt/time
+generation remain unsupported. NMI mask writes are recorded; there are no NMI
+sources or delivery semantics in this fixture. The production WHP CMOS model
+has not yet been migrated to this helper.
+
+Component tests failed before implementation, then passed bank separation,
+all SRAM bytes, aliases, lock ranges and boundaries, dropped writes, sticky
+locks, system-reset retention, and unchanged state on rejected operations.
+The original-firmware test also failed before integration. With integration,
+the unmodified bootblock writes RC=4 and now stops at CPUID leaf 1 at FFFFFB23h
+with unchanged CPU state. This confirms the configuration write executes; the
+bootblock has not exercised SRAM I/O, completed CPU initialization or handed
+off to another firmware stage. SRAM I/O is component-test evidence only.
+
+Independent review found no actionable defects. The full Windows suite finished
+with exit 0 and the final success marker in `logs/native-suite-link-rtc-ram.log`;
+the adjacent `.exit` file records the result. Preserved original-image and
+executable hashes and the trace are in `logs/link-rtc-ram-guest.json` and its log.
+This does not certify firmware handoff, Link disk discovery or a desktop.
