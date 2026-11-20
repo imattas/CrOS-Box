@@ -1,0 +1,59 @@
+{
+  "scope": "Published documentation and pinned source audit, not hardware observation or guest integration",
+  "kernel_revision": "a4b7ca125cbd",
+  "sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/mfd/intel-lpss.c?format=TEXT",
+      "sha256": "9d0d95eb288b3a55f0c5e67820d33346f1526d380c04e4dcf4f6cd4d813e9cdc"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx.c?format=TEXT",
+      "sha256": "1162bb62c0e3a90fd84c347291370f97afbd4692bb0769521d686de0230aa534"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx.h?format=TEXT",
+      "sha256": "a68cfc5409a70157f03a2a2272e3c6dac3d46fba608a501becc49894b8f03a8d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/linux/pxa2xx_ssp.h?format=TEXT",
+      "sha256": "0fee1c5afa490b97b1135551aa929fe137e14755ae37786aed332480b3cee2f3"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi.c?format=TEXT",
+      "sha256": "7c4ccfde943f99f473eae2fa3c788ae0a2bab1fd377d451d3b68703db5b08f49"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/capabilities-capablities-offset-2fc/",
+      "sha256": "55aaea36773f42e0cd7be732f6a4fceef758669ff5be1215923d6d2befa9fcf1",
+      "content": "HTML snapshot; navigation may change",
+      "device": "UART, not GSPI"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/capabilities-capablities-offset-2fc_1/",
+      "sha256": "98196f6f30aa36a1b9b48d4f4828152b01ebd3ec215b4cc3a5e4f97f0bb20ff1",
+      "content": "HTML snapshot; navigation may change",
+      "device": "I2C, not GSPI"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/capabilities-capablities-offset-2fc_2/",
+      "sha256": "0f5556f7f54414b75f9543f1dabe255048bca83ee28f3cea647afa482bfe0abf",
+      "content": "HTML snapshot; navigation may change",
+      "device": "GSPI"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/spi-cs-control-spi-cs-control-offset-224/",
+      "sha256": "fe7ad10ee96bb4bdfe175be6cc692f558a43060bd272bebfe7db55504253dd62",
+      "content": "HTML snapshot; navigation may change",
+      "device": "GSPI"
+    }
+  ],
+  "capabilities": {
+    "bar0_offset": "0x2fc",
+    "documented_type": 2,
+    "documented_no_idma_default": 0,
+    "chip_select_field": "Pinned driver consumes bits 12:9; Intel table calls bits 30:9 reserved without numeric default",
+    "complete_reset_value": null,
+    "zero_field_consequence": "ffz(0) = 0; spi_register_controller rejects num_chipselect == 0 with -EINVAL"
+  },
+  "validation": "Read and cross-checked source consumers; no runtime change or new guest run"
+}

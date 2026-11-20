@@ -392,6 +392,14 @@ This removes the stream-mechanics implementation gap. It does not remove the
 board-identity evidence requirement or the Intel GSPI/ACPI/IRQ integration work,
 and it does not establish original ChromeOS TPM discovery or graphics.
 
+The subsequent [GSPI controller contract audit](helios-gspi-contract.md)
+identifies the original LPSS/MFD probe path and a missing capability-field
+definition: the driver consumes chip-select bits that Intel's public GSPI
+table labels reserved without a numeric default. Zero-filling them would
+cause controller registration to fail. The audit records the distinct GSPI,
+UART and I2C documentation URLs and the clock-gated CS behavior required
+before attaching this endpoint.
+
 Validation: full native Windows suite passed in
 `logs/native-suite-cr50-version.log`, process exit 0 and `.exit` value 0. Both
 preserved installations reached `localhost login:` in fresh logs. The suite
