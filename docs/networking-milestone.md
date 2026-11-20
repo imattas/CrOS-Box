@@ -525,3 +525,33 @@ Windows suite exited 0 with its final success message
 (`logs/native-suite-e1000-pm-disabled.log` and `.exit`). Both original installed
 ChromeOS serial-login tests reached `localhost login:`. Existing STRAP0/ASF01
 stops remain passing. No original guest exercised this NIC configuration.
+
+## Complete standard-header reads
+
+PCI Local Bus 2.3 section 6.1 requires reads of reserved configuration registers
+to return zero and writes to discard data. Intel Table 4-1 identifies header
+bytes `0x35..0x3B` as reserved. The virtual peripheral now applies that standard
+contract to these seven bytes, allowing DWORD reads at `0x34` and `0x38`.
+The capability pointer at `0x34` remains read-only with value `0xDC`.
+
+This is a standards-based virtual-peripheral policy, not a measured physical
+82540EM readout. Intel section 4.1.2 warns that reserved/undefined addresses may
+produce indeterminate behavior; this limitation remains relevant to physical
+equivalence. No zero fallback is added for device-specific configuration space,
+unknown MMIO, or other unsupported operations.
+
+The focused regression checks every DWORD and byte of the 64-byte header
+against fixed expected values, all aligned write widths in the newly covered
+range, preserved capability metadata and PCI/interrupt state, misalignment,
+and continued rejection beyond the standard header. This removes the two
+header-snapshot gaps identified by the pinned `pci_save_state()` source audit.
+It does not establish execution of that original function or successful PCI
+enumeration in the guest. The next driver dependency remains coherent MAC
+STATUS and reset/PHY initialization; capability-specific paths also remain
+partially implemented.
+
+Validation on 2026-11-20: focused bus tests passed; the complete native Windows
+suite exited 0 with its final success message
+(`logs/native-suite-e1000-header-snapshot.log` and `.exit`). Both original
+ChromeOS serial-login paths reached `localhost login:`. STRAP0/ASF01 explicit
+stops remain passing. This NIC is still unattached to the original guest.

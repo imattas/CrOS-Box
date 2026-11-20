@@ -45,7 +45,10 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     else if(field(a,n,0x1c,16)) {base=a;value=0;} /* Unused BARs and 82540EM CIS. */
     else if(field(a,n,0x2c,4)) {base=0x2c;value=b->identity.ids.subvendor|((uint32_t)b->identity.ids.subsystem<<16);}
     else if(field(a,n,0x30,4)) {base=0x30;value=(b->identity.init3&8)?0:(b->rom_base|b->rom_enabled);}
-    else if(field(a,n,0x34,1)) {base=0x34;value=0xdc;}
+    /* Type-0 header reserved bytes: PCI 2.3 section 6.1 requires read-zero.
+     * Scope is 35h..3Bh only, not Intel's undefined device-specific space. */
+    else if(field(a,n,0x34,4)) {base=0x34;value=0xdc;}
+    else if(field(a,n,0x38,4)) {base=0x38;value=0;}
     else if(field(a,n,0x3c,4)) {base=0x3c;value=0x00ff0100|b->interrupt_line;}
     else if(field(a,n,0xdc,2)) {base=0xdc;value=0xe401;}
     else if(field(a,n,0xdc,4)) {
@@ -105,7 +108,7 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
         if(a==0x3c)b->interrupt_line=(uint8_t)v;
         return true; /* Pin, minimum grant and maximum latency are read-only. */
     }
-    if(field(a,n,0x34,1) || field(a,n,0xdc,4))return true; /* Read-only capability metadata. */
+    if(field(a,n,0x34,8) || field(a,n,0xdc,4))return true; /* RO metadata and reserved header bytes. */
     if(field(a,n,0xe0,4))return pm_disabled(b); /* Documented discarded writes. */
     if(field(a,n,0xe4,4)) {
         unsigned shift=8*(a-0xe4);

@@ -10,6 +10,26 @@ int main(void) {
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     uint32_t v=99;
     assert(e1000_bus_config_read(&b,0,4,&v) && v==0x100e8086);
+    assert(e1000_bus_config_read(&b,0x34,4,&v) && v==0xdc);
+    assert(e1000_bus_config_read(&b,0x38,4,&v) && v==0);
+    const uint32_t header[16]={0x100e8086,0x02300000,0x02000002,0,
+        0xd2000000,0,0xc001,0,0,0,0,0,0,0xdc,0,0x00ff0100};
+    /* Same full header range read by pinned pci_save_state(), with fixed expected values. */
+    for(unsigned i=0;i<16;i++) {
+        assert(e1000_bus_config_read(&b,i*4,4,&v) && v==header[i]);
+        for(unsigned lane=0;lane<4;lane++)
+            assert(e1000_bus_config_read(&b,i*4+lane,1,&v) && v==((header[i]>>(8*lane))&255));
+    }
+    for(unsigned width=1;width<=4;width*=2)for(unsigned a=0x34;a<0x3c;a+=width) {
+        assert(e1000_bus_config_write(&b,a,width,width==4?UINT32_MAX:(1u<<(width*8))-1));
+        assert(e1000_bus_config_read(&b,0x34,4,&v) && v==0xdc);
+        assert(e1000_bus_config_read(&b,0x38,4,&v) && v==0);
+    }
+    v=99;assert(!e1000_bus_config_read(&b,0x35,2,&v) && v==99);
+    assert(!e1000_bus_config_write(&b,0x37,2,0));
+    assert(!e1000_bus_config_read(&b,0x40,4,&v) && v==99);
+    assert(!e1000_bus_config_write(&b,0x40,4,0)); /* No blanket reserved fallback. */
+    assert(b.command==0 && !level);
     assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
     assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300000);
     /* Bus observations latch independently; config writes can only clear them. */
