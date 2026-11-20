@@ -14,7 +14,10 @@ def digest(path):
     return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
 
 def main():
-    paths = ['images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
+    paths = ['docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',
+             'vmm/tools/audit_link_memory_map.py',
+             'downloads/intel-326769-004.pdf', 'downloads/intel-326769-004-memory.txt',
+             'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
              'images/stock-vmlinuz', 'images/stock-recovery-vmlinuz',
              'images/gumboz-stock-ap.bin', 'images/gumboz-stock-ec.bin',
              'vmm/build/cros-box.exe', 'vmm/include/dsdt.h',

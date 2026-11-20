@@ -1,0 +1,241 @@
+{
+  "scope": "Published contract and static original-code audit; no hardware model or new guest execution",
+  "datasheet": {
+    "number": "326769-004",
+    "date": "November 2013",
+    "url": "https://www.intel.com.tw/content/dam/www/public/us/en/documents/datasheets/3rd-gen-core-family-mobile-vol-2-datasheet.pdf",
+    "note": "Publisher URL serves revision 004, not search-indexed revision 002"
+  },
+  "registers": [
+    {
+      "name": "REMAPBASE",
+      "offset": "0x90",
+      "width_bits": 64,
+      "address_field": "35:20",
+      "address_mask": "0xffff00000",
+      "reset_value": "0xffff00000",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 74
+    },
+    {
+      "name": "REMAPLIMIT",
+      "offset": "0x98",
+      "width_bits": 64,
+      "address_field": "35:20",
+      "address_mask": "0xffff00000",
+      "reset_value": "0x0",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 75
+    },
+    {
+      "name": "TOM",
+      "offset": "0xa0",
+      "width_bits": 64,
+      "address_field": "38:20",
+      "address_mask": "0x7ffff00000",
+      "reset_value": "0x7ffff00000",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 75
+    },
+    {
+      "name": "TOUUD",
+      "offset": "0xa8",
+      "width_bits": 64,
+      "address_field": "38:20",
+      "address_mask": "0x7ffff00000",
+      "reset_value": "0x0",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 76
+    },
+    {
+      "name": "BDSM",
+      "offset": "0xb0",
+      "width_bits": 32,
+      "address_field": "31:20",
+      "address_mask": "0xfff00000",
+      "reset_value": "0x0",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 77
+    },
+    {
+      "name": "BGSM",
+      "offset": "0xb4",
+      "width_bits": 32,
+      "address_field": "31:20",
+      "address_mask": "0xfff00000",
+      "reset_value": "0x100000",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 77
+    },
+    {
+      "name": "TSEGMB",
+      "offset": "0xb8",
+      "width_bits": 32,
+      "address_field": "31:20",
+      "address_mask": "0xfff00000",
+      "reset_value": "0x0",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 78
+    },
+    {
+      "name": "TOLUD",
+      "offset": "0xbc",
+      "width_bits": 32,
+      "address_field": "31:20",
+      "address_mask": "0xfff00000",
+      "reset_value": "0x100000",
+      "lock_bit": 0,
+      "reset_domain": "Uncore",
+      "datasheet_page": 79
+    }
+  ],
+  "original_read_sites": [
+    {
+      "name": "TOUUD high",
+      "offset": "0xac",
+      "push_address": "0x101641",
+      "call_address": "0x101647",
+      "width_bits": 32
+    },
+    {
+      "name": "TOUUD low",
+      "offset": "0xa8",
+      "push_address": "0x101650",
+      "call_address": "0x101656",
+      "width_bits": 32
+    },
+    {
+      "name": "TOLUD",
+      "offset": "0xbc",
+      "push_address": "0x101665",
+      "call_address": "0x10166b",
+      "width_bits": 32
+    },
+    {
+      "name": "TOM high",
+      "offset": "0xa4",
+      "push_address": "0x101674",
+      "call_address": "0x10167a",
+      "width_bits": 32
+    },
+    {
+      "name": "TOM low",
+      "offset": "0xa0",
+      "push_address": "0x101685",
+      "call_address": "0x10168b",
+      "width_bits": 32
+    },
+    {
+      "name": "MEBASE high",
+      "offset": "0x74",
+      "push_address": "0x1016b3",
+      "call_address": "0x1016b6",
+      "width_bits": 32
+    },
+    {
+      "name": "MEBASE low",
+      "offset": "0x70",
+      "push_address": "0x1016c1",
+      "call_address": "0x1016c4",
+      "width_bits": 32
+    },
+    {
+      "name": "GGC",
+      "offset": "0x50",
+      "push_address": "0x10176e",
+      "call_address": "0x101771",
+      "width_bits": 16
+    }
+  ],
+  "physical_e820": {
+    "firmware": "4.0-6588-g4acd8ea-dirty",
+    "os": "Fedora Linux 3.17.7",
+    "original_google_handoff": false,
+    "ranges": [
+      {
+        "start": "0x0",
+        "end_inclusive": "0x9fbff",
+        "type": "usable"
+      },
+      {
+        "start": "0x9fc00",
+        "end_inclusive": "0x9ffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0xf0000",
+        "end_inclusive": "0xfffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0x100000",
+        "end_inclusive": "0x1fffffff",
+        "type": "usable"
+      },
+      {
+        "start": "0x20000000",
+        "end_inclusive": "0x201fffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0x20200000",
+        "end_inclusive": "0x3fffffff",
+        "type": "usable"
+      },
+      {
+        "start": "0x40000000",
+        "end_inclusive": "0x401fffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0x40200000",
+        "end_inclusive": "0xacee3fff",
+        "type": "usable"
+      },
+      {
+        "start": "0xacee4000",
+        "end_inclusive": "0xaf9fffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0xf0000000",
+        "end_inclusive": "0xf3ffffff",
+        "type": "reserved"
+      },
+      {
+        "start": "0x100000000",
+        "end_inclusive": "0x14f5fffff",
+        "type": "usable"
+      }
+    ],
+    "register_readback": false
+  },
+  "requirements": [
+    "Address fields have 1 MiB granularity; bit 0 locks all writable settings including itself",
+    "TOM describes populated memory, not highest mapped address",
+    "TOUUD and TOLUD are exclusive upper boundaries; reclaim window uses its documented limit semantics",
+    "Decode and backing memory must agree with programmed boundaries and reservations",
+    "TXT locking and Uncore reset must be mapped to actual lifecycle events before claiming complete behavior",
+    "MEBASE, GGC, PCIEXBAR, legacy holes and firmware reservations also constrain allocation"
+  ],
+  "limits": [
+    "Published coreboot revision differs from original binary; read sites independently checked",
+    "Physical e820 does not establish complete register values, lock state, or cold reset values",
+    "Datasheet reset values are not a usable initialized memory map",
+    "No Link kernel AHCI binding, disk discovery, root mount, or firmware handoff demonstrated"
+  ],
+  "artifacts": {
+    "downloads/intel-326769-004.pdf": "d44d50387302718a8b01ad6b2a2b6913b6351e9c8eebb093c644a247d023a00a",
+    "downloads/intel-326769-004-memory.txt": "4e2c42e27d95de73b9dc44d50f7d33d1d961fffe07a3992e5a691c945712c445",
+    "downloads/link-published-sandybridge-northbridge.c": "a9e579833d22b583278cb1e55aed967c23c581502a55a8e3e16d10e37a5a6a2d",
+    "downloads/link-board-status-2014-kernel_log.txt": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302",
+    "logs/link-original-coreboot_ram.bin": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88"
+  }
+}
