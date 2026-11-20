@@ -482,3 +482,50 @@ handling path (potentially narrowly decoded #GP emulation), with unrelated
 exceptions preserved. These tests do not establish Intel microcode state or
 justify presenting the observed AMD-host values as physical Link values.
 No runtime device change was made and no new Link storage gate was crossed.
+
+
+## Native CPUID privilege observation (2026-11-19)
+
+The original Link failure remains the HWCR RDMSR before AHCI discovery. A new
+standalone probe constrains another HWCR-dependent behavior rather than
+supplying a guessed register value. AMD 56713 revision 3.05, page 201,
+`CpuidFltEn` bit 35 specifies a CPUID fault outside SMM at CPL greater than
+zero when enabled (source provenance remains in
+`amd-hwcr-source-inventory.json`). This does not resolve the manual's stepping
+applicability or any other HWCR field.
+
+`vmm/tools/whp_cpuid_privilege_probe.c` creates a fresh WHP partition for each
+case, uses flat protected-mode segments at CPL0 or CPL3, and intercepts only
+exceptions. It executes MOV EAX,1; CPUID; INT3, with no CPUID exit/result
+substitution. A second variant inserts CLI before INT3 as a privilege control.
+Flags start with IOPL0. CPUID's resulting EAX is compared to the partition API's
+native leaf-1 signature; the exception must be at the exact next instruction.
+
+| Native sequence | CPL | Observed termination |
+| --- | --- | --- |
+| CPUID; INT3 | 0 | INT3 exception at RIP 7, signature 00A60F12 |
+| CPUID; INT3 | 3 | INT3 exception at RIP 7, signature 00A60F12 |
+| CPUID; CLI; INT3 | 0 | INT3 exception at RIP 8 |
+| CPUID; CLI; INT3 | 3 | #GP(0) at CLI, RIP 7 |
+
+The CLI control confirms effective privilege enforcement in this fixture.
+Native CPUID was available at CPL3 on this backend. A future coherent HWCR
+model must preserve that behavior or implement the documented fault when its
+control changes; it cannot advertise enabled CPUID faulting while letting the
+same instruction execute. This observation is not a read of physical HWCR,
+proof of a complete virtual CPU profile, or a successful original Link boot.
+
+Reproduction: compile with `clang -std=c17 -O2 -Wall -Wextra -Werror
+vmm/tools/whp_cpuid_privilege_probe.c -lwinhvplatform -o
+vmm/build/whp-cpuid-privilege-probe.exe`. Run the executable with arguments
+`0 cpuid`, `3 cpuid`, `0 cli`, and `3 cli`, each under an external ten-second
+process timeout. All four classified cases returned 0. The preserved report
+`logs/whp-cpuid-privilege.json` includes the probe source hash, timestamp and
+exact output/return codes. The initial observation identified INT3's WHP exit
+RIP as the INT3 instruction; the final probe checks that exact boundary.
+
+No original images or production device code changed. The full native suite
+was not rerun for this isolated probe; `native-suite-ahci-pci-receive` at
+`81a2bbb` remains the latest complete device-model validation. The hardware
+identity search produced no new authoritative stepping-to-B1 mapping, and
+no such mapping was inferred from motherboard screenshots.

@@ -144,6 +144,8 @@ def main():
              'vmm/tests/test_ahci_reset_chain.c', 'vmm/build/test-ahci-reset-chain.exe',
              'logs/native-suite-ahci-pci-receive.log', 'logs/native-suite-ahci-pci-receive.exit',
              'logs/native-suite-ahci-reset-chain.log', 'logs/native-suite-ahci-reset-chain.exit',
+             'vmm/tools/whp_cpuid_privilege_probe.c', 'vmm/build/whp-cpuid-privilege-probe.exe',
+             'logs/whp-cpuid-privilege.json',
              'vmm/tools/probe_link_reset_decisions.py', 'downloads/link-drivers-ata-libata-eh.c',
              'logs/link-reset-decisions.json', 'logs/link-reset-decision-probe.c',
              'vmm/build/link-reset-decision-probe.exe',
