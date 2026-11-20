@@ -1,5 +1,40 @@
 # Original Link kernel: loader probe, not AHCI integration
 
+## HWCR source applicability audit — 2026-11-19
+
+The saved initial WHP CPUID sample is not a Picasso CPU profile. Decoding
+leaf 1 EAX `00a60f12` gives family 19h, model 61h, stepping 2. The sample
+`logs/whp-initial-cpuid.json` has SHA-256
+`1ec223a74fa1006816c60deaa4a723dffc07c3d29fb9fb915d6ac62ae40c0563`.
+This is the previously measured VP identity, not a newly executed guest probe.
+
+The locally preserved AMD 55772-A1 revision 3.08 is for family 17h model 20h
+A1. Its HWCR table gives reset `0000000001000010h`, including read-only
+TscFreqSel=1, and writable controls affecting other architectural behavior.
+That table must not be imported as a family-19h runtime snapshot. Reset values
+also do not by themselves establish the state at an OS firmware handoff.
+
+The matching-family/model source candidate is AMD document 56713, revision
+3.05, for family 19h model 61h revision B1:
+[AMD archive](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56713-B1_3_05.zip).
+The web fetcher recognized application/zip but could not render it. A native
+curl request with a 40-second deadline received zero bytes and exited 28.
+The contents, stepping applicability and HWCR fields remain unverified; the
+archive is a retrieval lead, not evidence authorizing a register value.
+
+The pinned original `downloads/link-cpu-amd.c`, `bsp_init_amd`, checks the
+constant-TSC feature and family/model, performs RDMSR, and warns if bit 24 is
+clear. Thus the immediate failure is the inaccessible MSR, not a guest check
+requiring bit 24 to equal one. Suppressing the feature or returning a value
+just to avoid that warning would not establish an architectural model.
+
+Next CPU work: obtain and pin the matching manual, check stepping coverage,
+map readable fields and their effects to the actual virtual CPU/TSC behavior,
+and preserve explicit stops for unimplemented writes. Existing interception
+evidence establishes transport availability only. No HWCR handler, CPUID
+override or new Link boot result was added by this audit. Full regressions
+remain those of f4b9875; this documentation-only audit requires no device run.
+
 ## Recheck after PIO output integration
 
 At source commit `bd76e51`, the same bounded original-kernel diagnostic again
