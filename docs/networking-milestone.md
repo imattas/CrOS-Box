@@ -881,3 +881,48 @@ contains the final compatibility success message. Both preserved original
 ChromeOS installations reached `localhost login:`. STRAP0/ASF01 stop tests
 remain passing. No original guest exercised this checksum path; networking
 and graphical ChromeOS are not newly demonstrated.
+
+## IPv4 receive checksum flags
+
+`e1000_ipv4_checksums()` analyzes a decoded IPv4 datagram with IPOFL enabled
+and an explicit TUOFL selection. It calculates the header checksum over IHL,
+including options, and reports IPCS/IPE. For complete TCP/UDP datagrams it
+checks the transport checksum including the IPv4 pseudo-header and reports
+TCPCS/TCPE. Total Length bounds the datagram, excluding trailing link padding.
+Fragments receive IP-only checking; transport flags are not fabricated from
+partial data. Non-TCP/UDP protocols receive IP-only checking.
+
+Evidence: Intel 317453006EN section 3.2.9, Table 3-5, sections 3.2.9.3/5 and
+descriptor status/error definitions; [RFC 791](https://www.rfc-editor.org/rfc/rfc791.txt)
+for IPv4 layout, [RFC 768](https://www.rfc-editor.org/rfc/rfc768.txt) for UDP,
+and [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.txt) for TCP pseudo-header
+and checksum rules. Checksum arithmetic reuses the tested packet helper.
+
+Malformed/truncated headers, IP-in-IP protocols 4/41, transport checking with
+source-routing options or a corrupt IP header, and UDP checksum omission or
+length disagreement remain explicit unsupported results with unchanged output.
+These are conservative emulator stops, not claims about physical packet-drop
+or status behavior. IPOFL-disabled combinations, IPv6, Ethernet/SNAP framing
+and full ingress acceptance are not supplied by this datagram API. It emits
+only checksum flags; the owner still supplies other status/error conditions.
+
+Mandatory tests use independently generated fixed TCP/UDP vectors (odd payloads
+and options), corruption, every truncated prefix, fragments, padding, controls
+and malformed/unsupported cases. A hash-pinned host harness executes the
+unchanged original `e1000_rx_checksum()` consumer using generated flags. It
+checks checksum trust for valid UDP, software fallback on corruption and on absent
+transport checking, plus a negative control that suppresses TCPE. This is
+original-source host integration, not original-guest NIC integration.
+
+Next: extend supported framing/IPv6 and controller lifecycle/interrupt routing;
+keep unresolved ingress cases explicit. PHY identity/probe/reset admission is
+still required before exposing the NIC to WHP. GPU and firmware blockers are
+unchanged.
+
+Validation of the IPv4 checksum change on 2026-11-20: focused vectors and the
+pinned original-consumer harness passed, including the suppressed-error
+negative control. The complete native Windows suite exited 0 with its final
+success message (`logs/native-suite-e1000-ipv4-checksum.log` and `.exit`). Both
+preserved original ChromeOS installations reached `localhost login:`.
+STRAP0/ASF01 explicit-stop checks remain passing. No original guest exercised
+the NIC; no networking, DRM or graphical-login milestone is promoted.

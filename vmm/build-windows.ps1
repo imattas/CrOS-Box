@@ -312,6 +312,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 packet checksum build failed' }
     & ./build/test-e1000-checksum.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 packet checksum tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_ipv4_checksum.c src/e1000_checksum.c -o build/test-e1000-ipv4-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv4 checksum build failed' }
+    & ./build/test-e1000-ipv4-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv4 checksum tests failed' }
+    & python tests/test_e1000_original_rx_checksum.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original e1000 checksum consumer failed' }
     & python tests/test_e1000_original_rx_layout.py
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 receive layout check failed' }
     & python tests/test_e1000_original_filters.py
