@@ -69,7 +69,7 @@ Exact output, source/executable hashes and timestamps are recorded in
 Reproduce the positive case:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_apic_delivery_probe.c -lwinhvplatform -o vmm/build/whp-apic-delivery-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c -lwinhvplatform -o vmm/build/whp-apic-delivery-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'APIC probe build failed' }
 python -c "import subprocess; subprocess.run(['vmm/build/whp-apic-delivery-probe.exe'],check=True,timeout=10)"
 ```
@@ -79,3 +79,37 @@ address/data pair, model MSI enable/disable or AHCI event/rearm rules, deliver
 to an original ChromeOS driver, or provide the missing PCI function. Those
 remain required before MSI capability advertisement. No production code changed;
 the full Windows suite was not rerun for this standalone probe.
+
+## Partial MSI message decoding
+
+The shared `msi_message_decode` now handles fixed, physical-unicast,
+edge-triggered compatibility messages. The basis is Intel
+[SDM Volume 3A, sections 10.11.1-2](https://www.intel.cn/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-3a-part-1-manual.pdf),
+Figures 10-24/25: address prefix FEEh, destination bits 19:12, vector bits 7:0,
+and an ignored Level bit for edge messages. The accepted vector range is
+10h-FEh. Logical, redirected, broadcast, remapped, level-triggered and
+non-fixed messages remain unsupported; reserved nonzero forms also stop
+rather than being coerced. These stops are emulator limitations, not claims
+that every rejected message is architecturally invalid.
+
+Decoding has no delivery side effects and leaves output untouched on failure.
+The owner must check destination existence and deliver the request. The native
+WHP probe now decodes a synthetic 32-bit address/data pair before making its
+real interrupt request; it still requires the guest handler, IF masking, EOI
+and restored stack observations. This supersedes the earlier probe's manually
+filled destination/vector fields, not its original recorded run.
+
+Permanent unit coverage checks 121,890 destination/vector/Level combinations
+and unsupported forms. The missing-header test failed before implementation;
+the decoder and integrated delivery probe then passed. Both the positive
+delivery and bounded missing-EOI control are now in `test-windows.ps1`.
+This does not implement MSI capability registers, enable/disable transitions,
+AHCI event/rearm semantics or original-driver integration. The PCI capability
+must not be advertised on this evidence alone.
+
+Validation: read-only review found no actionable issues. The full native
+Windows suite rebuilt the decoder and probe and completed with exit 0 in
+`logs/native-suite-msi-message.log` / `.exit`, including its final success
+marker. Wrapper process 7636 was confirmed terminal. The log records all
+121,890 decoder cases, counts 0/1/2 in the guest, and the bounded missing-EOI
+control. Source and tests stayed unchanged during that run.

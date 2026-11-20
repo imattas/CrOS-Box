@@ -1,5 +1,5 @@
-/* Standalone fixed/physical/edge APIC delivery experiment. No PCI capability,
- * MSI message decoder, disk or original guest. Run with an external timeout. */
+/* Standalone decoded fixed/physical/edge MSI delivery experiment. No PCI
+ * capability, device event source, disk or original guest. External timeout. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <winhvplatform.h>
@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <assert.h>
+#include "msi_message.h"
 
 struct code { uint8_t *p;unsigned n; };
 static void byte(struct code *c,uint8_t x){assert(c->n<0x800);c->p[c->n++]=x;}
@@ -82,7 +83,12 @@ int main(int argc,char **argv){
         WHV_INTERRUPT_CONTROL request={0};request.Type=WHvX64InterruptTypeFixed;
         request.DestinationMode=WHvX64InterruptDestinationModePhysical;
         request.TriggerMode=WHvX64InterruptTriggerModeEdge;
-        request.Destination=read32(ram+0x7008)>>24;request.Vector=0x40;
+        struct msi_message message;
+        uint64_t address=UINT64_C(0xfee00000)|((uint64_t)(read32(ram+0x7008)>>24)<<12);
+        /* Synthetic device message fixture; level bit is ignored for edge.
+         * Decode before submitting. No success is claimed for unsupported forms. */
+        if(msi_message_decode(address,0x4040,&message)!=MSI_MESSAGE_OK)goto done;
+        request.Destination=message.destination;request.Vector=message.vector;
         CHECK(WHvRequestInterrupt(partition,&request,sizeof request));
     }
 done:

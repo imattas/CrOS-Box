@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_msi_message.c src/msi_message.c -o build/test-msi-message.exe
+    if ($LASTEXITCODE -ne 0) { throw 'MSI message test build failed' }
+    & ./build/test-msi-message.exe
+    if ($LASTEXITCODE -ne 0) { throw 'MSI message tests failed' }
     & python tools/generate_dsdt.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Generated firmware header is stale' }
     & python tools/prepare_tpm_profile.py
