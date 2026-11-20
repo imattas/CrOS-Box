@@ -64,3 +64,34 @@ not another STRAP0 search. All device changes must run the full Windows suite
 and preserve both original serial-login paths. This inventory changes no runtime
 device behavior, so the full suite was not rerun; its last passing result remains
 `logs/native-suite-ih-queue.log` (exit 0). No networking is demonstrated yet.
+
+## Interrupt-condition component
+
+`e1000_interrupt.c` implements a serialized cause/mask block using manual
+sections 13.4.17-21: ICR read-clear and W1C, ICS setting, IMS enabling, IMC
+disabling. Pending causes survive masking; the output condition follows enabled
+causes. IMC accepts all-ones writes, as explicitly described by the manual.
+ITR=0 is supported; nonzero throttling rejects. This output precedes PCI routing.
+
+Initialization takes an explicit mask and binds an initially inactive line;
+it is not whole-device reset. Invalid widths, write-only reads and unsupported
+bits reject without effects. No EEPROM, PHY, packet engine, PCI binding or
+original-driver integration is implemented yet. Event callers must establish
+real completion themselves; software ICS does not imply a transmitted packet.
+
+One discrepancy remains explicit: the original driver's shared interrupt mask
+includes RXSEQ, while the manual marks that ICR bit reserved for 82540EM. This
+component rejects bit 3 rather than deciding a full-register compatibility
+policy without evidence. Resolve that policy before guest attachment. Reset,
+throttling and PCI interrupt-disable need separate integration.
+
+The focused test covers masked pending work, unmasking, repeated events,
+selective/all-cause acknowledgement, line transitions and invalid accesses.
+It is included in the native Windows build/test script.
+
+Validation on 2026-11-20: full `vmm/test-windows.ps1` exited 0 and printed its
+final success message (`logs/native-suite-e1000-interrupt.log` and `.exit`).
+Both original ChromeOS serial-login paths passed, along with STRAP0/ASF01,
+GPU/SDMA/IH and TPM regressions. No original-guest network interface or packet
+traffic was demonstrated. Next: EEPROM ownership and Microwire transactions
+used by `e1000_init_eeprom_params`, `e1000_acquire_eeprom` and checksum/MAC reads.
