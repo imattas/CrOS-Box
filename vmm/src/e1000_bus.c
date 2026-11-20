@@ -121,6 +121,16 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     return false;
 }
 bool e1000_bus_master(const struct e1000_bus *b) {return valid(b) && (b->command&4)!=0;}
+bool e1000_bus_status_inputs(struct e1000_bus *b,const struct e1000_status_inputs *s) {
+    if(!valid(b) || !b->interrupt->line || !s || (b->identity.init3&3) ||
+       s->speed_code>3 || s->asd_code>3 || (s->tx_paused && !s->full_duplex))return false;
+    uint32_t next=(s->pci66?0x800u:0)|(s->full_duplex?1u:0)|(s->link_up?2u:0)|
+        (s->tx_paused?0x10u:0)|(s->speed_code<<6)|(s->asd_code<<8);
+    if(b->status_known && ((next^b->mac_status)&0x800))return false;
+    bool changed=b->status_known && ((next^b->mac_status)&2);
+    b->mac_status=next;b->status_known=true; /* Publish before interrupt callback. */
+    return !changed || e1000_interrupt_event(b->interrupt,4);
+}
 bool e1000_bus_record_pci_errors(struct e1000_bus *b,uint16_t observed) {
     if(!valid(b) || (observed&~0xb800u))return false;
     b->pci_errors|=observed;
@@ -128,12 +138,17 @@ bool e1000_bus_record_pci_errors(struct e1000_bus *b,uint16_t observed) {
 }
 static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t *v) {
     if(n!=4 || (a&3) || !v)return E1000_BUS_UNSUPPORTED;
+    if(a==8) {
+        if(!b->status_known)return E1000_BUS_UNSUPPORTED;
+        *v=b->mac_status;return E1000_BUS_OK;
+    }
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
 }
 static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t v) {
     if(n!=4 || (a&3))return E1000_BUS_UNSUPPORTED;
+    if(a==8)return b->status_known?E1000_BUS_OK:E1000_BUS_UNSUPPORTED; /* Read-only STATUS. */
     if(a>=0x5200 && a<0x5800)return e1000_filter_write(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_write(b->eeprom,a,n,v):e1000_interrupt_write(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;

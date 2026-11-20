@@ -10,6 +10,10 @@
  * device lifecycle, remaining PCI capabilities, flash backing, address collision policy and
  * actual interrupt routing. Objects remain stationary and calls serialized.
  * Unhandled accesses must stop in the owner; they are not reads of zero. */
+struct e1000_status_inputs {
+    bool pci66,full_duplex,link_up,tx_paused;
+    unsigned speed_code,asd_code; /* Raw two-bit hardware indications, not Mbps. */
+};
 struct e1000_bus {
     struct e1000_identity identity;
     struct e1000_eecd *eeprom;
@@ -23,6 +27,8 @@ struct e1000_bus {
     uint16_t command;
     uint16_t pci_errors;
     uint16_t pcix_command; /* Conventional PCI: visible storage, no PCI-X engine. */
+    bool status_known;
+    uint32_t mac_status;
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;
@@ -40,6 +46,10 @@ bool e1000_bus_config_write(struct e1000_bus *,unsigned,unsigned,uint32_t);
  * BME gates transaction initiation, not receipt of an already-issued completion. */
 bool e1000_bus_record_pci_errors(struct e1000_bus *,uint16_t observed);
 bool e1000_bus_master(const struct e1000_bus *);
+/* Supply actual modeled MAC/PHY signals. First call establishes a baseline,
+ * later LU transitions publish LSC. M66EN is fixed until fresh initialization.
+ * This is not a PHY, autonegotiation, timer, reset or link-success shortcut. */
+bool e1000_bus_status_inputs(struct e1000_bus *,const struct e1000_status_inputs *);
 enum e1000_bus_result e1000_bus_mmio_read(struct e1000_bus *,uint64_t,unsigned,uint32_t *);
 enum e1000_bus_result e1000_bus_mmio_write(struct e1000_bus *,uint64_t,unsigned,uint32_t);
 enum e1000_bus_result e1000_bus_io_read(struct e1000_bus *,uint32_t,unsigned,uint32_t *);

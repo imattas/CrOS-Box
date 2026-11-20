@@ -555,3 +555,41 @@ suite exited 0 with its final success message
 (`logs/native-suite-e1000-header-snapshot.log` and `.exit`). Both original
 ChromeOS serial-login paths reached `localhost login:`. STRAP0/ASF01 explicit
 stops remain passing. This NIC is still unattached to the original guest.
+
+## MAC STATUS inputs and link-change publication
+
+The copper-mode adapter now projects explicit modeled inputs into MAC `STATUS`
+at offset `0x08`: M66EN, duplex, internal link indication, transmit pause, speed
+code and auto-speed-detection code. Fresh initialization leaves these inputs
+unknown, and STATUS reads reject without changing the caller's output. There
+is no invented reset value or automatic link-up. The first supplied snapshot is
+a baseline; subsequent link changes latch LSC through the existing interrupt
+controller, after publishing the new status. Masking, delayed unmask delivery
+and ICR acknowledgement use the existing state machine.
+
+M66EN is fixed for that initialized adapter. Invalid speed/ASD codes, pause in
+half duplex, null inputs and non-copper configurations reject without state
+changes. MMIO and indexed I/O share the view; STATUS writes have no effect.
+This is a conventional 32-bit PCI view, not PCI-X operation. The input API is
+for future MAC/PHY engines to report actual state, not a guest-boot override.
+It implements no PHY negotiation, speed detection, pause timer or reset engine.
+
+Evidence: Intel 317453006EN Table 13-5 and section 13.4.17. The pinned
+`e1000_get_bus_info()` is extracted unchanged and compiled against the host bus
+model by `test_e1000_original_status.py`. Source/header hashes are checked.
+It correctly interprets both PCI bus speeds across all 16 speed/ASD combinations;
+an inverted-PCI66 negative control fails. This executes original source in a
+host harness, not Google's kernel or module in a guest.
+
+Bus tests cover unknown inputs, fixed expected encodings, shared access paths,
+read-only behavior, up/down events, repeated observations, masked pending work,
+acknowledgement, invalid inputs and fresh-init invalidation. The oracle is part
+of the mandatory native build. Next: implement actual PHY/CTRL/reset producers
+for these signals; do not seed them with plausible values to bypass that work.
+
+Validation on 2026-11-20: focused bus tests and the original-source oracle with
+its negative control passed. The full native Windows suite exited 0 with its
+final success message (`logs/native-suite-e1000-status-signals.log` and `.exit`).
+Both original ChromeOS serial-login paths reached `localhost login:`;
+STRAP0/ASF01 explicit-stop regressions remain passing. No original guest used
+the NIC, and no network link, packet traffic or desktop is demonstrated.

@@ -256,5 +256,57 @@ int main(void) {
         assert(!e1000_bus_config_write(&b,0xe0,1,256));
         assert(b.command==0 && b.pci_errors==0 && !level);
     }
+    words[10]=0x6000;words[15]=0x80;words[0x23]=0;words[0x24]=0;
+    assert(e1000_eecd_init(&e,words,64,true));
+    assert(e1000_interrupt_init(&intr,0,irq,&level));
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+    assert(e1000_bus_config_write(&b,4,2,3));
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    struct e1000_status_inputs signals={.pci66=true,.speed_code=2,.asd_code=2};
+    assert(e1000_bus_status_inputs(&b,&signals));
+    assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_OK && v==0xa80);
+    assert(intr.causes==0); /* Initial supplied baseline is not an observed transition. */
+    signals.link_up=true;signals.full_duplex=true;
+    assert(e1000_bus_status_inputs(&b,&signals) && intr.causes==4 && !level);
+    assert(e1000_bus_mmio_write(&b,0xd20000d0,4,4)==E1000_BUS_OK && level);
+    assert(e1000_bus_io_write(&b,0xc000,4,8)==E1000_BUS_OK);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0xa83);
+    assert(e1000_bus_mmio_read(&b,0xd20000c0,4,&v)==E1000_BUS_OK && v==4 && !level);
+    assert(e1000_bus_status_inputs(&b,&signals) && !level && intr.causes==0);
+    signals.tx_paused=true;
+    assert(e1000_bus_status_inputs(&b,&signals) && intr.causes==0);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0xa93);
+    signals.speed_code=4;
+    assert(!e1000_bus_status_inputs(&b,&signals));
+    signals.speed_code=2;signals.asd_code=4;
+    assert(!e1000_bus_status_inputs(&b,&signals));
+    signals.asd_code=2;
+    signals.speed_code=2;signals.full_duplex=false;
+    assert(!e1000_bus_status_inputs(&b,&signals));
+    signals.full_duplex=true;signals.pci66=false;
+    assert(!e1000_bus_status_inputs(&b,&signals)); /* Strap fixed for this lifecycle. */
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0xa93);
+    signals.pci66=true;signals.link_up=false;signals.tx_paused=false;
+    assert(e1000_bus_status_inputs(&b,&signals) && level && intr.causes==4);
+    assert(e1000_bus_io_write(&b,0xc004,4,UINT32_MAX)==E1000_BUS_OK);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0xa81 && level);
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,2,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    assert(e1000_bus_mmio_read(&b,0xd20000c0,4,&v)==E1000_BUS_OK && !level);
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000)==false); /* Active mask forbids fresh init. */
+    assert(e1000_interrupt_init(&intr,0,irq,&level));
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+    assert(e1000_bus_config_write(&b,4,2,2));
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    signals=(struct e1000_status_inputs){0};
+    for(unsigned speed=0;speed<4;speed++)for(unsigned asd=0;asd<4;asd++) {
+        signals.speed_code=speed;signals.asd_code=asd;
+        assert(e1000_bus_status_inputs(&b,&signals));
+        assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_OK && v==((speed<<6)|(asd<<8)));
+    }
+    assert(!e1000_bus_status_inputs(&b,NULL));
+    words[0x24]=0x0100;
+    assert(e1000_eecd_init(&e,words,64,true));
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+    assert(!e1000_bus_status_inputs(&b,&signals)); /* External link mode has no modeled contract. */
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }
