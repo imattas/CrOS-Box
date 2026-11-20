@@ -7,13 +7,15 @@
 #include "intel_spi_rom.h"
 #include "intel_rcba.h"
 #include "intel_gcs.h"
+#include "intel_spi_descriptor.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
-    struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;};
+    struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;
+    struct intel_spi_descriptor descriptor;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -37,6 +39,9 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
         if(size==4 && intel_gcs_access(&f->gcs,offset,4,false,&value)){
             memcpy(out,&value,4);printf("GCS read=%08x\n",value);return true;
         }
+        if(size==4 && offset>=0x3800 && intel_spi_descriptor_access(&f->descriptor,offset-0x3800,4,false,&value)){
+            memcpy(out,&value,4);printf("%s read=%08x\n",offset==0x38b0?"FDOC":"FDOD",value);return true;
+        }
         printf("RCBA read address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
         return false;
     }
@@ -52,6 +57,9 @@ static bool write_mmio(void *context,uint32_t address,const void *bytes,size_t s
         memcpy(&value,bytes,4);
         if(intel_gcs_access(&f->gcs,offset,4,true,&value)){
             printf("GCS write=%08x accepted\n",value);return true;
+        }
+        if(offset>=0x3800 && intel_spi_descriptor_access(&f->descriptor,offset-0x3800,4,true,&value)){
+            printf("FDOC write=%08x accepted\n",value);return true;
         }
     }
     printf("RCBA write address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
@@ -105,7 +113,8 @@ static bool memory_fence(void *context){
     (void)context;
     /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
      * deferred transactions. ROM demand/prefetch reads, APIC reads and accepted
-     * PIO and GCS MMIO writes complete synchronously. No CPU cache writeback/invalidation is performed.
+     * PIO, GCS and descriptor-control MMIO writes complete synchronously.
+     * No CPU cache writeback/invalidation is performed.
      * Revisit this contract when adding mutable memory or asynchronous devices. */
     return true;
 }
@@ -116,6 +125,7 @@ int main(int argc,char **argv){
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
     if(!intel_spi_rom_init(&f.spi_rom,f.rom,0x800000)){free(f.rom);return 1;}
+    if(!intel_spi_descriptor_load(&f.descriptor,f.rom,0x800000)){free(f.rom);return 1;}
     /* Profile inputs, not a physical GCS dump: SPI firmware documented by
      * Google; low NR inferred from published Link TCO initialization.
      * See docs/link-gcs-inventory.json and link-noreboot-evidence.json. */
@@ -139,6 +149,7 @@ int main(int argc,char **argv){
         if(r!=X86_FW_OK){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
+            printf("ESP=%08x\n",cpu.r[4]);
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
             printf("RCBA value=%08x\n",f.rcba.value);
             printf("GCS value=%08x LPC_POST80=%02x valid=%u PCI_POST80_valid=%u\n",f.gcs.value,

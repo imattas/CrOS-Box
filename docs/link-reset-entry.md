@@ -628,3 +628,49 @@ in `logs/native-suite-link-gcs.log`, with the exit code in the adjacent `.exit`
 file. Independent review found no actionable implementation or evidence-wording
 defects. These results establish the narrow GCS/POST contract and preserved
 regressions, not complete chipset behavior or original firmware handoff.
+
+### Loaded SPI descriptor observability
+
+Intel 326776-003 sections 5.25.1.2 and 5.25.2 define descriptor mode and the
+signature at flash offset 10h. Sections 22.1.23-24 define FDOC/FDOD, and section
+22.1 locates SPIBAR at RCBA+3800h. A pinned flashrom source independently maps
+section 0 indices 0-3 to signature/FLMAP0/FLMAP1/FLMAP2, and section 1 indices
+0-2 to FLCOMP/FLILL/FLPB. The existing Link-era ifdtool evidence supplies the
+component-base extraction. Sources and hashes are recorded in
+`link-descriptor-model-inventory.json`.
+
+The fixture now constructs an already-loaded observability snapshot from the
+original AP bytes. It validates the signature and supported component-section
+bounds, then copies the supported words into controller state. This does not
+validate every descriptor field or initialize all descriptor-controlled devices.
+FDOC selects a supported word; FDOD reads that snapshot rather than returning
+a fixed Link constant or fetching mutable flash bytes on each access. Failed
+loads and unsupported selections leave the previous model state unchanged.
+
+This is deliberately not a reset/pre-load-phase model: Intel lists FDOD reset
+default zero, whereas this loaded snapshot with FDOC=0 exposes the descriptor
+signature. No power-sequencing or descriptor-reload lifecycle is claimed.
+Only aligned DWORD FDOC/FDOD accesses are implemented. The physical chipset
+also supports byte and word accesses; those remain unsupported here, rather
+than being described as architecturally invalid. Region/master sections,
+out-of-range indices, reserved bits and FDOD writes also stop explicitly.
+
+The component test first failed without the implementation, then passed with
+a synthetic component base different from Link's, all seven supported words,
+snapshot persistence across backing changes, explicit reload, and atomic
+rejection. The original-firmware test failed at the prior FDOC-write stop before
+integration. It now derives the expected component word from the pinned image,
+observes FDOC=1000h and FDOD=49300024h, and checks the original instructions'
+extraction of selector 1 into ESP. The AP hash remains unchanged.
+
+Execution next stops on a byte read at FED1F893h (software-sequencer control),
+instruction FFFFFAFCh, with unchanged CPU state. The selector result does not
+establish SPI clock operation, sequencing, flash protections, or a firmware-stage
+transition. Preserved evidence is in `logs/link-descriptor-guest.json` and its
+log. Independent review found no actionable defects and identified the reset
+phase distinction recorded above.
+
+The full native Windows suite completed with exit 0 and its final pass marker
+in `logs/native-suite-link-descriptor.log`; the adjacent `.exit` records the
+code. This verifies the descriptor-observation subset and preserved regressions,
+not physical SPI timing, protection enforcement or firmware-stage completion.

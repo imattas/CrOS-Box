@@ -1,0 +1,78 @@
+{
+  "scope": "Already-loaded SPI descriptor observability snapshot; not reset/pre-load phases or complete SPI controller",
+  "sources": [
+    {
+      "document": "Intel 326776-003",
+      "sections": [
+        "5.25.1.2",
+        "5.25.2"
+      ],
+      "path": "downloads/intel-link-descriptor-mode.txt",
+      "bytes": 6810,
+      "sha256": "17172d60d66deece42ad9032c5988d3f7370f48089216796459c3942bb5b0d2b"
+    },
+    {
+      "document": "Intel 326776-003",
+      "sections": [
+        "22.1.23",
+        "22.1.24"
+      ],
+      "path": "downloads/intel-326776-003-descriptor-observability.txt",
+      "bytes": 4488,
+      "sha256": "872e7f7d616dfbcee85cde643ff40827b07ac7e11990b043f5dab120e1f57bf4"
+    },
+    {
+      "document": "Intel 326776-003",
+      "section": "22.1",
+      "pdf_page": 871,
+      "path": "downloads/intel-link-spibar-source.txt",
+      "bytes": 2239,
+      "sha256": "f7bf8c5cd51729f8e390dc5ea64548f5720c52044946295c130d76144ae23523"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/flashrom/+/fe0501de2e2ef93b9dd4e82ea16e41e13d052b3c/ich_descriptors.c",
+      "path": "downloads/link-flashrom-ich-descriptors.c",
+      "bytes": 50150,
+      "sha256": "38d5b38fc9d7e299975854e34b874bff001a93666d60a93455fd60add35a5c1b"
+    }
+  ],
+  "layout_provenance": "docs/link-spi-descriptor-inventory.json pins Link-era ifdtool source and independent original-image decode",
+  "load": {
+    "signature_offset": "10",
+    "signature": "0ff0a55a",
+    "component_base": "(FLMAP0 & 0xff) << 4",
+    "supported_sections": "Signature/map:4DWORD; component:3DWORD",
+    "validation": "Requires 4KiB input, signature and component base bounds; not validation of every descriptor field/security setting",
+    "data_source": "Copy original image words into controller snapshot; FDOD does not return constants or reread mutable backing on each access",
+    "reset_distinction": "Control starts0 in loaded state and FDOD exposes signature. Intel lists FDOD resetdefault0; pre-load/reset transition is not implemented."
+  },
+  "access": {
+    "spibar": "RCBA+3800",
+    "FDOC": "B0",
+    "FDOD": "B4",
+    "width": "DWORD subset. Real chipset also supports byte/word; these narrower operations remain explicitly unsupported.",
+    "unsupported": "Other sections, out-of-range indices, reserved bits, FDOD writes, misaligned addresses"
+  },
+  "guest": {
+    "control": "00001000",
+    "data": "49300024",
+    "selector": 1,
+    "selector_meaning": "write/erase frequency selector; does not demonstrate a running SPI clock",
+    "next_read": "fed1f893, software sequencing control high byte",
+    "stop_ip": "fffffafc",
+    "stop_result": 2
+  },
+  "validation": {
+    "component": "test_intel_spi_descriptor.c: different component base, all supported words, loaded snapshot vs modified backing, reload, invalid load and accesses",
+    "guest": "test_link_firmware_tsc.py derives expected word from original image and checks guest ESP selector",
+    "review": "No actionable defects; pre-load/reset-phase distinction recorded",
+    "suite": "logs/native-suite-link-descriptor.log; completion requires adjacent exit file"
+  },
+  "limits": [
+    "No flash access permissions or protection enforcement added",
+    "No sequencing, physical SPI timing or clock configuration added",
+    "No complete descriptor validity or chipset initialization claim",
+    "No firmware stage transition"
+  ],
+  "report": "logs/link-descriptor-guest.json"
+}

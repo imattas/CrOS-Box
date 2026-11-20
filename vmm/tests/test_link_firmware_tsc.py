@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import struct
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,10 +37,16 @@ class LinkFirmwareTsc(unittest.TestCase):
         self.assertEqual((high << 32) | low, ticks)
         self.assertIn('GCS read=00000c00', output)
         self.assertIn('GCS write=00000c00 accepted', output)
-        self.assertIn('RCBA write address=fed1f8b0 offset=38b0 size=4 unsupported', output)
+        self.assertIn('FDOC write=00001000 accepted', output)
+        image_bytes = image.read_bytes()
+        component_base = (struct.unpack_from('<I', image_bytes, 0x14)[0] & 255) << 4
+        component = struct.unpack_from('<I', image_bytes, component_base)[0]
+        self.assertIn(f'FDOD read={component:08x}', output)
+        self.assertIn(f'ESP={(component >> 24) & 7:08x}', output)
+        self.assertIn('RCBA read address=fed1f893 offset=3893 size=1 unsupported', output)
         self.assertIn('GCS value=00000c00 LPC_POST80=10 valid=1 PCI_POST80_valid=0', output)
         self.assertIn('RCBA value=fed1c001', output)
-        self.assertIn('Stopped result=2 physical=fffffae6', output)
+        self.assertIn('Stopped result=2 physical=fffffafc', output)
         self.assertIn('BIOS_CNTL read=20', output)
         rom = re.search(r'ROM bios_control=([0-9a-f]+) demand=(\d+) prefetch=(\d+) hits=(\d+)', output)
         self.assertIsNotNone(rom, output)
@@ -55,8 +62,10 @@ class LinkFirmwareTsc(unittest.TestCase):
             'image_sha256': SHA, 'executable_sha256': digest(Path(command[0])),
             'log_sha256': hashlib.sha256(result.stdout).hexdigest(),
             'nominal_ratio': ratio, 'elapsed_ns': ns, 'ticks': ticks,
-            'rcba': 'fed1c001', 'unsupported_mmio': 'fed1f8b0',
-            'stopped_at': 'fffffae6', 'stop_result': 2,
+            'rcba': 'fed1c001', 'unsupported_mmio': 'fed1f893',
+            'stopped_at': 'fffffafc', 'stop_result': 2,
+            'fdoc': '00001000', 'fdod': f'{component:08x}',
+            'guest_frequency_selector': (component >> 24) & 7,
             'gcs': '00000c00', 'gcs_profile': 'SPI boot, low No Reboot strap; see link-gcs-inventory.json',
             'bios_control': rom[1], 'demand_fills': int(rom[2]),
             'prefetch_fills': int(rom[3]), 'cache_hits': int(rom[4]),
