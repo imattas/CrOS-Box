@@ -182,3 +182,47 @@ It rules out one callback-routing approach on this configuration; it does not
 prove that ROM policy emulation is impossible or that every WHP host behaves
 the same way. Full Windows regressions were not rerun for this standalone
 diagnostic. Original Link firmware remains at the LPC selection stop.
+
+## Unmapped-ROM instruction emulation experiment
+
+`whp_rom_emulation_probe.c` tests the alternative to execute-only mappings.
+The mapped-code MMIO-load control succeeds. With code unmapped, the native
+exit contains zero instruction bytes. WHP's emulator can fetch those bytes
+through the supplied read callback and execute the tested memory load.
+Supplying the exact fixture bytes also succeeds for a load, immediate move,
+NOP and short jump. Each successful case checks the resulting RIP and register
+values, and rejects writes to the immutable fixture. This is a small tested
+instruction set, not evidence for arbitrary x86 execution.
+
+A separate MOV CR3,EAX case supplies aligned value 2000h with paging disabled.
+It returns HRESULT S_OK but emulator status 2 (InternalEmulationFailure),
+EmulationSuccessful=0, no register-set callback, unchanged RIP and CR3=0.
+Thus HRESULT alone would produce a false success claim.
+
+`whp_link_unmapped_rom_probe.c` then starts the hash-checked original AP image
+with no GPA ROM mapping. Read callbacks serve bounded, unchanged image bytes;
+POST and the existing scratchpad subset are the only accepted I/O. The original
+reset jump, CLI and ordinary instructions execute, and POST 01 is observed.
+Execution stops at CS=f000, hidden base ffff0000, RIP=f9ab: original bytes
+`0f22d8` (MOV CR3,EAX). Emulator status is again 2. An independent final VP
+readback reports RIP=f9ab and CR3=0; no retry or skip occurs. The physical
+address reported by WHP for these fetch exits is page-aligned fffff000, so it
+must not be substituted for the instruction address.
+
+This experiment establishes ROM-callback instruction fetch for the exercised
+instructions, but rules out treating WHP's instruction helper as a complete
+firmware CPU in this configuration. Supporting privileged instructions needs
+an explicit architectural implementation and tests; returning success or
+merely advancing RIP is not an acceptable fallback. The native-mapped probe
+remains independently working through the timestamp writes to fffffa94.
+
+Build the synthetic probe with `-lwinhvplatform -lwinhvemulation`. Build the
+original-image diagnostic with those libraries and `-Ivmm/include`; both use
+C17 and `-Wall -Wextra -Werror`. Run each with an external ten-second timeout.
+The original-image command takes `images/link-stock-ap.bin` as its sole
+argument and requires the AP hash above before execution; exit 3 means an
+explicit unsupported stop. Source, executable and output hashes are recorded
+in `logs/whp-rom-emulation-probe.json` and
+`logs/whp-link-unmapped-rom-probe.json`. The original AP hash was unchanged
+after execution. No production backend or virtual-device implementation
+changed, and no full-suite rerun or further firmware stage progress is claimed.
