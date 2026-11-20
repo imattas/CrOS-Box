@@ -76,3 +76,34 @@ now record this distinction explicitly. Implementing flex-ratio reset must
 couple the clock phase, MSR state and chipset reset state; independently
 hardcoding the post-reset rate before initialization would lose that contract.
 No cold-entry ratio, MSR value, or CPU-only reset behavior was selected here.
+
+## Soft-reset register component
+
+`intel_soft_reset.h` models the documented DWORD register subset at SPIBAR
+F0h/F4h/F8h. Configuration defaults to zero. Setting SSL locks all three
+registers; supported writes while locked have no effect. Reserved-field writes,
+other offsets and other widths stop as unsupported, not as invented hardware
+exceptions. The CF9-event helper clears the lock while retaining selector and
+data. It does not itself request or execute a reset.
+
+A separate field-level operation clears only SRDC and SRD's resume fields.
+It is deliberately not a complete RSMRST handler: the caller must establish
+the reset behavior of the lock and other domains before exposing that event.
+The strap-data resolver chooses stored data when selected, otherwise requires
+an explicitly known processor-default value. An unknown default rejects
+without returning invented zero. It neither delivers a Set_Strap message nor
+changes a clock ratio.
+
+The component test failed before implementation and passed afterward. It
+checks all 14 data bits, independent selection, sticky locks, ignored writes,
+CF9 retention/unlocking, resume-field clearing and unchanged state/output on
+unsupported inputs. The fixture routes the three registers through its RCBA
+decoder. The original guest still stops before these registers at MSR 194h;
+its unchanged checkpoint test passed. This is component evidence, not proof
+that the original firmware used the registers or completed a reset. CF9 guest
+writes remain unsupported until the complete reset interaction is established.
+
+Independent review found no correctness blockers. The full Windows suite
+completed with exit 0 and its final success marker in
+`logs/native-suite-intel-soft-reset.log`; the adjacent `.exit` records the
+terminal result. This does not prove a completed firmware reset or handoff.

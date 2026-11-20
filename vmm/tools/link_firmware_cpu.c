@@ -11,6 +11,7 @@
 #include "intel_spi_clock.h"
 #include "intel_rtc_ram.h"
 #include "link_target_cpuid.h"
+#include "intel_soft_reset.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +20,7 @@ struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scrat
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
     struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;
     struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;struct intel_rtc_ram rtc;
-    const struct x86_fw_cpu *cpu;};
+    const struct x86_fw_cpu *cpu;struct intel_soft_reset soft_reset;};
 static bool target_cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t out[4]){
     struct fixture *f=context;
     /* CPUID does not change CR4. The committed pre-instruction CPU is the
@@ -49,6 +50,9 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     uint32_t offset;
     if(intel_rcba_decode(&f->rcba,address,size,&offset)){
         uint32_t value;
+        if(size==4 && offset>=0x3800 && intel_soft_reset_access(&f->soft_reset,offset-0x3800,4,false,&value)){
+            memcpy(out,&value,4);printf("SOFT_RESET reg=%04x read=%08x\n",offset,value);return true;
+        }
         if(size==4 && intel_rtc_ram_config(&f->rtc,offset,4,false,&value)){
             memcpy(out,&value,4);printf("RTC_CONFIG read=%08x\n",value);return true;
         }
@@ -74,6 +78,9 @@ static bool write_mmio(void *context,uint32_t address,const void *bytes,size_t s
     if(!intel_rcba_decode(&f->rcba,address,size,&offset))return false;
     if(size==4){
         memcpy(&value,bytes,4);
+        if(offset>=0x3800 && intel_soft_reset_access(&f->soft_reset,offset-0x3800,4,true,&value)){
+            printf("SOFT_RESET reg=%04x write=%08x accepted\n",offset,value);return true;
+        }
         if(intel_rtc_ram_config(&f->rtc,offset,4,true,&value)){
             printf("RTC_CONFIG write=%08x accepted\n",value);return true;
         }
