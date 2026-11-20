@@ -527,6 +527,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPIO test build failed' }
     & ./build/test-amd-gpio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPIO tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cr50_spi_regs.c src/cr50_spi_regs.c src/cr50_spi.c src/cr50.c -o build/test-cr50-spi-regs.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Cr50 SPI register adapter build failed' }
+    & ./build/test-cr50-spi-regs.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Cr50 SPI register adapter tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cr50_spi.c src/cr50_spi.c -o build/test-cr50-spi.exe
     if ($LASTEXITCODE -ne 0) { throw 'Cr50 SPI framing build failed' }
     & ./build/test-cr50-spi.exe

@@ -226,3 +226,56 @@ adapter, firmware-version identity, controller and IRQ integration remain work.
 
 Two complete harness runs reproduced the updated record. No VMM device code
 changed, no new ChromeOS boot was run, and the native suite was not repeated.
+
+## Bounded SPI register backend
+
+`cr50_spi_regs.c` connects the framing callbacks to the existing Cr50 command
+state machine, without changing the Gumboz I2C transport. It implements:
+
+- ACCESS at 0x00, one byte; DID/VID at 0xf00, four bytes, through the existing
+  register backend.
+- STS at 0x18, one or four bytes. Single-byte writes are zero-extended for the
+  existing status API; single-byte reads replace only one snapshot byte, as
+  the original firmware's `copy_bytes` does.
+- FIFO at 0x24, currently bounded to the existing backend's 62-byte write and
+  63-byte read limits. Payload, locality and command/response state transitions
+  are real; no response is synthesized by the adapter.
+- Four-byte reads of 0x08 publish the retained read snapshot. Four-byte writes
+  are explicit no-state-change operations supported by the production trace.
+  No other unknown register or width inherits this treatment.
+
+The read snapshot is separate from the framing layer's write buffer. Successful
+short reads replace only their prefix. Framing reset preserves it. Adapter
+initialization marks its bytes unknown and does not reset the attached TPM;
+reading 0x08 before four snapshot bytes are established fails rather than
+inventing initial zero values. Platform cold-reset snapshot initialization is
+not yet modeled. Failed endpoint accesses preserve output and snapshot data.
+
+Writes stage the existing register object before committing. This avoids
+partial command-buffer changes from rejected FIFO input. An actual command
+engine failure instead commits the explicit fault state, preventing a retry
+from disguising a failed command as success.
+
+The focused test first failed for the missing adapter implementation. It now
+replays the traced DID/VID → INT_ENABLE → ACCESS → INT_ENABLE sequence through
+SPI framing, verifies write preservation and framing reset, and sends a complete
+test command through locality acquisition, command-ready, FIFO, GO and response
+FIFO reads. Its explicit fixture engine returns TPM_RC_COMMAND_CODE; this is
+not a real TPM-engine integration claim. Tests cover unsupported addresses and
+widths, invalid FIFO input without partial mutation, absent engines, engine
+faults, missing device/context, null buffers and unknown initial snapshot bytes.
+
+This is component integration only. The original kernel's complete SPI probe
+still requires capability/revision/version handling and register access before
+locality acquisition, among other details. The existing 62-byte FIFO-write limit
+is an I2C-derived backend restriction and must be addressed for SPI's advertised
+burst size before guest attachment. Intel GSPI, IRQ routing and wake behavior
+remain separate work. No new Hatch TPM discovery or i915 initialization follows
+from these tests.
+
+Validation completed in `logs/native-suite-cr50-spi-regs.log`: full native
+Windows success message, process exit 0 and matching `.exit` value 0. Both
+preserved installations reached `localhost login:` in fresh logs. The suite
+included the new adapter test, existing TPM tests, and STRAP0/ASF01 stop checks.
+These original-guest results preserve the Gumboz baseline; they do not exercise
+the new SPI backend or demonstrate Hatch TPM availability.
