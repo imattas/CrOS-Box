@@ -1,6 +1,7 @@
 /* Synthetic WHP guest exercising the shared AHCI model through real I/O/MMIO
  * exits. Not a Link profile: no PCI identity or PHY discovery. The optional
- * IRQ6/PIC route is a synthetic wiring fixture, not a Link routing claim.
+ * IRQ6/PIC and MSI routes are synthetic wiring fixtures, not Link routing claims.
+ * MSI programming, APIC destination discovery and EOI execute in the guest.
  * The only host readiness fixture runs real device diagnostics and accepts its
  * reset result. Guest code constructs every command/PRDT and programs the HBA. */
 #define WIN32_LEAN_AND_MEAN
@@ -9,6 +10,7 @@
 #include <winhvemulation.h>
 #include "ahci_pci.h"
 #include "legacy.h"
+#include "msi_message.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,8 +25,24 @@ struct fixture {
     uint32_t address;
     unsigned io_calls,mmio_calls,completions,injections,if_blocked;
     struct ahci_issue_result failure;
-    bool stopped,irq_seen,route_irq;
+    bool stopped,irq_seen,route_irq,route_msi;
+    uint8_t *ram;
 };
+static uint32_t read32(const uint8_t *p);
+static bool msi(void *context,uint32_t address,uint16_t data){
+    struct fixture *f=context;struct msi_message message;
+    if(msi_message_decode(address,data,&message)!=MSI_MESSAGE_OK ||
+       message.destination!=(read32(f->ram+0x7040)>>24) || message.vector!=0x40)return false;
+    WHV_INTERRUPT_CONTROL request={0};request.Type=WHvX64InterruptTypeFixed;
+    request.DestinationMode=WHvX64InterruptDestinationModePhysical;
+    request.TriggerMode=WHvX64InterruptTriggerModeEdge;
+    request.Destination=message.destination;request.Vector=message.vector;
+    if(FAILED(WHvRequestInterrupt(f->partition,&request,sizeof request)))return false;
+    f->injections++;
+    printf("MSI submitted=%u handler_count=%u address=%08x data=%04x\n",
+        f->injections,read32(f->ram+0x7100),address,(unsigned)data);
+    return true;
+}
 static HRESULT step(struct fixture *f) {
     struct ahci_issue_result r=ahci_pci_step(&f->pci,1,0);
     if(r.status==AHCI_ISSUE_COMPLETE)f->completions++;
@@ -87,10 +105,13 @@ static void out(struct code *c,uint16_t port,uint32_t value,bool narrow){
     byte(c,0xef);
 }
 static void config(struct code *c,uint32_t offset,uint32_t value,bool narrow){
-    out(c,0xcf8,0x8000fa00|offset,false);out(c,0xcfc,value,narrow);
+    out(c,0xcf8,0x8000fa00|(offset&~3u),false);out(c,(uint16_t)(0xcfc+(offset&3)),value,narrow);
 }
 static void out8(struct code *c,uint16_t port,uint8_t value){
     byte(c,0xba);word32(c,port);byte(c,0xb0);byte(c,value);byte(c,0xee);
+}
+static void wait_count(struct code *c,uint8_t count){
+    byte(c,0x83);byte(c,0x3d);word32(c,0x7100);byte(c,count);byte(c,0x75);byte(c,0xf7);
 }
 /* Same pending-event primitive used by windows.c. Do not acknowledge the PIC
  * until the VP can accept an external interrupt, or overwrite queued events.
@@ -115,14 +136,15 @@ static HRESULT inject(struct fixture *f) {
 }
 static uint32_t read32(const uint8_t *p){uint32_t v;memcpy(&v,p,4);return v;}
 #define CHECK(call) do {HRESULT hr=(call);if(FAILED(hr)){fprintf(stderr,"%s: %08lx\n",#call,(unsigned long)hr);goto done;}}while(0)
-static int run(bool invalid_prd,bool route_irq) {
+static int run(bool invalid_prd,bool route_irq,bool route_msi,bool no_eoi) {
+    bool routed=route_irq || route_msi;assert(!(route_irq && route_msi));
     int result=1;bool vp=false;WHV_EMULATOR_HANDLE emulator=NULL;struct fixture f={0};
-    f.route_irq=route_irq;legacy_init(&f.legacy);
+    f.route_irq=route_irq;f.route_msi=route_msi;legacy_init(&f.legacy);
     FILE *file=tmpfile();assert(file);uint8_t media[1024];
     memset(media,0x19,512);for(unsigned i=512;i<1024;i++)media[i]=(uint8_t)(i*7+3);
     assert(fwrite(media,1,sizeof media,file)==sizeof media && !fflush(file));
     struct guest_memory ram={VirtualAlloc(NULL,RAM_SIZE,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE),RAM_SIZE};
-    assert(ram.data);memset(ram.data+0x6000,0x91,512);
+    f.ram=ram.data;assert(ram.data);memset(ram.data+0x6000,0x91,512);
     struct disk_backend disk={_fileno(file),sizeof media,false};struct ata_device device;
     assert(ata_device_init(&device,&disk));
     assert(ata_device_control(&device,false,4)==ATA_DEVICE_CONTROL_ACCEPTED);
@@ -135,6 +157,7 @@ static int run(bool invalid_prd,bool route_irq) {
     assert(ahci_interrupt_init(&irq,1,sources,masks));
     struct ahci_port port={&engine,&irq,0};struct ahci_port *bindings[32]={&port};struct ahci_hba hba={0};
     assert(ahci_hba_init(&hba,&irq,bindings));assert(ahci_pci_init(&f.pci,&hba,0x1000,0));
+    if(route_msi)assert(ahci_pci_bind_msi(&f.pci,msi,&f));
     struct code c={ram.data+0x1000,0};
     if(route_irq) {
         /* Guest programs cascaded PICs and level-triggered IRQ6; IF is clear. */
@@ -143,6 +166,19 @@ static int run(bool invalid_prd,bool route_irq) {
         out8(&c,0x21,0xbf);out8(&c,0xa1,0xff);out8(&c,0x4d0,0x40);
     }
     config(&c,0x24,ABAR,false);config(&c,4,2,true); /* MSE only. */
+    if(route_msi){
+        store(&c,0xfee000f0,0x1ff);store(&c,0xfee00080,0);
+        observe(&c,0xfee00020,0x7040);
+        config(&c,0x82,0,true); /* MSI disabled during message setup. */
+        out(&c,0xcf8,0x8000fa84,false);
+        byte(&c,0xa1);word32(&c,0x7040); /* Load observed APIC ID. */
+        byte(&c,0xc1);byte(&c,0xe8);byte(&c,24); /* SHR EAX,24 */
+        byte(&c,0xc1);byte(&c,0xe0);byte(&c,12); /* SHL EAX,12 */
+        byte(&c,0x0d);word32(&c,0xfee00000); /* OR address prefix */
+        byte(&c,0xa3);word32(&c,0x7044);
+        byte(&c,0xba);word32(&c,0xcfc);byte(&c,0xef); /* OUT DX,EAX */
+        config(&c,0x88,0x4040,true);config(&c,4,0x402,true);config(&c,0x82,1,true);
+    }
     store(&c,0x4000,5|(1u<<16));store(&c,0x4004,0xdeadbeef);store(&c,0x4008,0x5000);
     store(&c,0x5000,0x00258027);store(&c,0x5004,0x40000001);store(&c,0x500c,1);
     store(&c,0x5080,invalid_prd?RAM_SIZE:0x6000);store(&c,0x508c,0x800001ff);
@@ -151,7 +187,7 @@ static int run(bool invalid_prd,bool route_irq) {
     store(&c,ABAR+0x118,0x10);store(&c,ABAR+0x118,0x11);
     store(&c,ABAR+0x138,1);observe(&c,ABAR+0x138,0x7000);
     observe(&c,0x6000,0x701c);observe(&c,0x4004,0x7020);
-    config(&c,4,6,true); /* Actual OUT enables DMA; scheduler now consumes PRDT. */
+    config(&c,4,route_msi?0x406:6,true); /* Actual OUT enables DMA; scheduler now consumes PRDT. */
     if(route_irq) {
         observe(&c,0x7100,0x7024); /* IF clear: no handler. */
         out8(&c,0x21,0xff); /* Mask the pending PIC input before enabling IF. */
@@ -160,31 +196,39 @@ static int run(bool invalid_prd,bool route_irq) {
         out8(&c,0x21,0xbf); /* Late unmask delivers already-pending completion. */
         observe(&c,0x7100,0x702c);
     }
+    if(route_msi){
+        observe(&c,0x7100,0x7024); /* First request queued with IF clear. */
+        byte(&c,0xfb);byte(&c,0x90);wait_count(&c,1);
+        observe(&c,0x7100,0x702c);
+    }
     observe(&c,ABAR+0x138,0x7004);observe(&c,ABAR+0x110,0x7008);
     observe(&c,ABAR+8,0x700c);observe(&c,0x6000,0x7010);observe(&c,0x61fc,0x7014);
     store(&c,ABAR+0x110,0x21);store(&c,ABAR+8,1);observe(&c,ABAR+8,0x7018);
-    if(route_irq) {
+    if(routed) {
         store(&c,ABAR+0x138,1); /* Prove guest EOI allows a second completion. */
+        if(route_msi)wait_count(&c,2);
         observe(&c,0x7100,0x7030);byte(&c,0xfa);
         out8(&c,0x80,0xa5); /* APIC-enabled WHP may retain HLT internally. */
     }
     uint64_t terminal_rip=0x1000+c.n-1;
     byte(&c,0xf4);
     assert(c.n<0x800);
-    if(route_irq) {
+    if(routed) {
         const uint64_t gdt[]={0,UINT64_C(0x00cf9b000000ffff),UINT64_C(0x00cf93000000ffff)};
         const uint64_t gate=UINT64_C(0x00008e0000081800);
-        memcpy(ram.data+0x2000,gdt,sizeof gdt);memcpy(ram.data+0x3000+0x26*8,&gate,8);
+        memcpy(ram.data+0x2000,gdt,sizeof gdt);memcpy(ram.data+0x3000+(route_msi?0x40:0x26)*8,&gate,8);
         struct code handler={ram.data+0x1800,0};byte(&handler,0x60); /* PUSHAD */
         byte(&handler,0xff);byte(&handler,5);word32(&handler,0x7100); /* INC count */
         observe(&handler,ABAR+0x110,0x7104);observe(&handler,ABAR+8,0x7108);
         store(&handler,ABAR+0x110,0x21);store(&handler,ABAR+8,1);
-        out8(&handler,0x20,0x20);byte(&handler,0x61);byte(&handler,0xcf); /* EOI, POPAD, IRETD */
+        if(route_msi){if(!no_eoi)store(&handler,0xfee000b0,0);}
+        else out8(&handler,0x20,0x20);
+        byte(&handler,0x61);byte(&handler,0xcf); /* EOI, POPAD, IRETD */
         assert(handler.n<0x800);
     }
     CHECK(WHvCreatePartition(&f.partition));UINT32 count=1;
     CHECK(WHvSetPartitionProperty(f.partition,WHvPartitionPropertyCodeProcessorCount,&count,sizeof count));
-    if(route_irq) {
+    if(routed) {
         /* Match windows.c's external-interrupt delivery environment. */
         WHV_X64_LOCAL_APIC_EMULATION_MODE apic=WHvX64LocalApicEmulationModeXApic;
         CHECK(WHvSetPartitionProperty(f.partition,WHvPartitionPropertyCodeLocalApicEmulationMode,&apic,sizeof apic));
@@ -200,18 +244,18 @@ static int run(bool invalid_prd,bool route_irq) {
     for(unsigned i=0;i<4;i++){values[i].Segment.Limit=0xffffffff;values[i].Segment.Selector=i?16:8;values[i].Segment.Attributes=i?0xc093:0xc09b;}
     values[4].Reg64=0x11;values[5].Reg64=0x1000;values[6].Reg64=2;
     CHECK(WHvSetVirtualProcessorRegisters(f.partition,0,names,7,values));
-    if(route_irq) {
-        WHV_REGISTER_NAME extra[]={WHvX64RegisterGdtr,WHvX64RegisterIdtr,WHvX64RegisterRsp};
-        WHV_REGISTER_VALUE data[3]={0};data[0].Table.Base=0x2000;data[0].Table.Limit=23;
-        data[1].Table.Base=0x3000;data[1].Table.Limit=0x27*8-1;data[2].Reg64=0xf000;
-        CHECK(WHvSetVirtualProcessorRegisters(f.partition,0,extra,3,data));
+    if(routed) {
+        WHV_REGISTER_NAME extra[]={WHvX64RegisterGdtr,WHvX64RegisterIdtr,WHvX64RegisterRsp,WHvX64RegisterApicBase};
+        WHV_REGISTER_VALUE data[4]={0};data[0].Table.Base=0x2000;data[0].Table.Limit=23;
+        data[1].Table.Base=0x3000;data[1].Table.Limit=(route_msi?0x41:0x27)*8-1;data[2].Reg64=0xf000;data[3].Reg64=0xfee00900;
+        CHECK(WHvSetVirtualProcessorRegisters(f.partition,0,extra,route_msi?4:3,data));
     }
     bool halted=false;
-    for(unsigned exits=0;exits<100;exits++) {
+    for(unsigned exits=0;exits<160;exits++) {
         WHV_RUN_VP_EXIT_CONTEXT e={0};WHV_EMULATOR_STATUS status={0};
         CHECK(inject(&f));
         CHECK(WHvRunVirtualProcessor(f.partition,0,&e,sizeof e));
-        if(route_irq && e.ExitReason==WHvRunVpExitReasonX64IoPortAccess && e.IoPortAccess.PortNumber==0x80) {
+        if(routed && e.ExitReason==WHvRunVpExitReasonX64IoPortAccess && e.IoPortAccess.PortNumber==0x80) {
             assert(e.VpContext.Rip==terminal_rip && e.IoPortAccess.AccessInfo.IsWrite &&
                 e.IoPortAccess.AccessInfo.AccessSize==1 && (e.IoPortAccess.Rax&255)==0xa5);
             halted=true;break;
@@ -235,28 +279,38 @@ static int run(bool invalid_prd,bool route_irq) {
         assert(read32(ram.data+0x4004)==0xdeadbeef && read32(ram.data+0x4840)==0);
         for(unsigned i=0;i<512;i++)assert(ram.data[0x6000+i]==0x91);
     } else {
-        assert(halted && !f.stopped && f.completions==(route_irq?2u:1u) && f.irq_seen && !ahci_pci_interrupt(&f.pci));
-        assert(read32(ram.data+0x7004)==0 && read32(ram.data+0x7008)==(route_irq?0u:0x21u));
-        assert(read32(ram.data+0x700c)==(route_irq?0u:1u) && read32(ram.data+0x7018)==0);
+        assert(halted && !f.stopped && f.completions==(routed?2u:1u) && (route_msi?!f.irq_seen:f.irq_seen) && !ahci_pci_interrupt(&f.pci));
+        assert(read32(ram.data+0x7004)==0 && read32(ram.data+0x7008)==(routed?0u:0x21u));
+        assert(read32(ram.data+0x700c)==(routed?0u:1u) && read32(ram.data+0x7018)==0);
         assert(read32(ram.data+0x7010)==read32(media+512) && read32(ram.data+0x7014)==read32(media+1020));
         assert(!memcmp(ram.data+0x6000,media+512,512) && read32(ram.data+0x4004)==512);
         assert(ram.data[0x4840]==0x34 && ram.data[0x4842]==0x40);
     }
-    if(route_irq) {
-        assert(f.injections==2 && f.if_blocked>0 && read32(ram.data+0x7100)==2);
+    if(routed && !invalid_prd) {
+        assert(f.injections==2 && (route_msi || f.if_blocked>0) && read32(ram.data+0x7100)==2);
         assert(read32(ram.data+0x7024)==0 && read32(ram.data+0x7028)==0);
         assert(read32(ram.data+0x702c)==1 && read32(ram.data+0x7030)==2);
         assert(read32(ram.data+0x7104)==0x21 && read32(ram.data+0x7108)==1);
+        if(route_msi){
+            assert(!ahci_pci_msi_failed(&f.pci) && f.pci.msi_enable && f.pci.command==0x406);
+            assert(f.pci.msi_address==read32(ram.data+0x7044) && f.pci.msi_data==0x4040);
+        }
         assert(legacy_pending(&f.legacy)==-1 && f.legacy.pic[0].isr==0 && !(f.legacy.levels&0x40));
         WHV_REGISTER_NAME sp=WHvX64RegisterRsp;WHV_REGISTER_VALUE value={0};
         CHECK(WHvGetVirtualProcessorRegisters(f.partition,0,&sp,1,&value));assert(value.Reg64==0xf000);
     } else assert(!f.injections);
-    printf("WHP AHCI invalid-prd=%u irq-route=%u io=%u mmio=%u completed=%u injected=%u explicit-stop=%u\n",
-        (unsigned)invalid_prd,(unsigned)route_irq,f.io_calls,f.mmio_calls,f.completions,f.injections,(unsigned)f.stopped);result=0;
+    printf("WHP AHCI invalid-prd=%u irq-route=%u msi-route=%u io=%u mmio=%u completed=%u injected=%u explicit-stop=%u\n",
+        (unsigned)invalid_prd,(unsigned)route_irq,(unsigned)route_msi,f.io_calls,f.mmio_calls,f.completions,f.injections,(unsigned)f.stopped);result=0;
 done:
     if(emulator && FAILED(WHvEmulatorDestroyEmulator(emulator)))result=1;
     if(vp && FAILED(WHvDeleteVirtualProcessor(f.partition,0)))result=1;
     if(f.partition && FAILED(WHvDeletePartition(f.partition)))result=1;
     VirtualFree(ram.data,0,MEM_RELEASE);fclose(file);return result;
 }
-int main(void){setvbuf(stdout,NULL,_IONBF,0);if(run(false,false) || run(true,false))return 1;return run(false,true);}
+int main(int argc,char **argv){
+    setvbuf(stdout,NULL,_IONBF,0);
+    if(argc==2 && !strcmp(argv[1],"--msi-no-eoi"))return run(false,false,true,true);
+    if(argc!=1)return 2;
+    return run(false,false,false,false) || run(true,false,false,false) || run(false,true,false,false) ||
+        run(false,false,true,false) || run(true,false,true,false);
+}

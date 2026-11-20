@@ -281,3 +281,43 @@ regressions completed with exit 0 and their final success marker in
 confirmed terminal. Implementation and tests stayed unchanged during the run.
 This does not establish original Link controller binding, disk discovery or
 root mounting.
+
+## Guest-programmed PCI MSI with AHCI disk reads under WHP
+
+`test_whp_ahci.c` now combines the shared PCI/AHCI adapter and WHP MSI delivery.
+Its synthetic guest reads its APIC ID, builds the message address, programs
+MSI control/address/data through CF8/CFC, disables INTx, and enables MSI. It
+constructs the command header, command table and PRDT in guest RAM. A queued
+read remains incomplete until the guest enables PCI bus mastering. The shared
+AHCI model reads the backing file, publishes payload/PRDBC/D2H and changes IS;
+the PCI MSI sink decodes the configured address/data and calls
+`WHvRequestInterrupt`. The guest handler reads and acknowledges PxIS/IS, writes
+APIC EOI, and returns. The guest then submits a second read and waits for its
+second handler invocation. No PIC or PendingEvent injection is used in MSI mode.
+
+Assertions require two actual completions and two submissions, handler count 2,
+no INTx assertion, no handler before STI, expected payload/PRDBC/D2H, cleared
+interrupt causes and restored stack. An invalid-PRDT MSI case requires an
+explicit stop, no payload write, no completion and no MSI. Existing polling,
+invalid-PRDT and PIC tests remain. The guest's PCI configuration helper now
+uses the correct CFC byte offset for the MSI control word at 82h.
+
+The `--msi-no-eoi` control omits only the guest handler's APIC EOI. It must
+reach the second MSI submission with handler count 1, then fail to complete
+within an external three-second timeout. Both the positive cases (15-second
+bound) and negative control are in the permanent Windows suite. Focused runs
+passed; logs are `logs/whp-ahci-configured-msi.log` and
+`logs/whp-ahci-configured-msi-no-eoi.log`.
+
+This is synthetic guest integration of PCI programming, AHCI read completion
+and MSI delivery. It does not execute the original Link driver, enumerate a
+complete HM75 identity, establish its PHY/reset profile, or resolve Link's
+early CPU prerequisite. L1/L2/L3 remain unproven.
+
+Validation: read-only review found no actionable issues. The full native
+Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-whp-ahci-configured-msi.log` / `.exit`. Wrapper process
+14252 was confirmed terminal. The log records two completions/two MSI
+submissions in the successful case, zero in the invalid-PRDT case, and the
+passing bounded missing-EOI control. Test/suite sources stayed unchanged
+during the run. This is not original Link driver discovery.
