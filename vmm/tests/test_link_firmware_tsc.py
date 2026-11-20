@@ -1,0 +1,52 @@
+"""Original bootblock timestamp transport; not a complete clock or boot profile."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SHA = '3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90'
+
+
+class LinkFirmwareTsc(unittest.TestCase):
+    def test_original_timestamp_reaches_scratchpads(self):
+        image = ROOT / 'images/link-stock-ap.bin'
+        digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assertEqual(digest(image), SHA)
+        command = [str(ROOT / 'vmm/build/link-firmware-cpu.exe'), str(image)]
+        report = ROOT / 'logs/link-firmware-tsc.json'
+        report.unlink(missing_ok=True)
+        result = subprocess.run(command, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=10, cwd=ROOT)
+        (ROOT / 'logs/link-firmware-tsc.log').write_bytes(result.stdout)
+        self.assertEqual(digest(image), SHA)
+        output = result.stdout.decode(errors='replace')
+        self.assertEqual(result.returncode, 3, output)
+        samples = re.findall(r'RDTSC elapsed_ns=(\d+) ticks=(\d+) ratio=(\d+)', output)
+        self.assertEqual(len(samples), 1, output)
+        ns, ticks, ratio = map(int, samples[0])
+        self.assertEqual(ratio, 18)
+        self.assertEqual(ticks, (ns * 18 // 10) & ((1 << 64) - 1))
+        stored = re.search(r'SCRATCH address=([0-9a-f]+) host=([0-9a-f]+) sata=([0-9a-f]+)', output)
+        self.assertIsNotNone(stored, output)
+        address, low, high = (int(v, 16) for v in stored.groups())
+        self.assertEqual(address, 0x8000fad0)
+        self.assertEqual((high << 32) | low, ticks)
+        self.assertIn('physical=fffffa94', output)
+        self.assertIn('CPU_unchanged=1', output)
+        self.assertEqual(re.findall(r'POST=([0-9a-f]+)', output), ['01', '10'])
+        report.write_text(json.dumps({
+            'scope': 'Original bootblock RDTSC to scratchpad transport; no stage handoff',
+            'command': command, 'exit_code': result.returncode,
+            'image_sha256': SHA, 'executable_sha256': digest(Path(command[0])),
+            'log_sha256': hashlib.sha256(result.stdout).hexdigest(),
+            'nominal_ratio': ratio, 'elapsed_ns': ns, 'ticks': ticks,
+            'stopped_at': 'fffffa94',
+            'clock_choice': 'Nominal 1.8 GHz inferred from published Link calibration, not a physical MSR dump',
+        }, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    unittest.main()

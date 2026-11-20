@@ -418,3 +418,47 @@ Instruction count alone is not elapsed platform time. The original firmware
 runner still stops explicitly at RDTSC; this audit adds no clock callback,
 guest modification, or firmware-stage transition. Source linkage and extraction
 assertions passed; no device code changed and no full suite was rerun.
+
+### Elapsed-time TSC and original timestamp transport
+
+The subsequent clock implementation uses Intel SDM Volume 3B 253669-087US,
+sections 19.17, 19.17.1 and 21.7.3.1: RESET clears the counter, an invariant
+TSC advances at a fixed rate, and Ivy Bridge's nominal rate is the platform
+ratio times 100 MHz. Source hashes and limitations are recorded in
+`link-tsc-inventory.json`. The preceding source-only inventory is historical.
+
+The bounded software fixture selects a nominal ratio of 18 (1.8 GHz), inferred
+from the published physical Link calibration near 1.796 GHz. This is a declared
+virtual-clock choice, not an observed Link MSR value or a reproduction of its
+physical oscillator tolerance. The Dell ratio is not imported. MSR CE remains
+unsupported; a future implementation must agree with this clock and establish
+the other fields separately.
+
+Windows QPC supplies elapsed time since fixture reset, converted to nanoseconds.
+The counter uses an absolute epoch so repeated reads cannot accelerate it or
+lose fractional ticks. Split integer arithmetic preserves modulo-64 wrap without
+overflow before division. Backward time and host conversion overflow fail
+explicitly. Host scheduling and diagnostic output consume elapsed time; this is
+not cycle-accurate execution. The fixture has no pause, migration, INIT or
+multi-CPU lifecycle, and no new RDMSR/WRMSR or CPUID responses are supplied.
+Future LAPIC/device timers must share a coherent time domain.
+
+The component test failed before the implementation existed, then passed
+fractional, reset, rollback and wrap checks, including all 255 nonzero ratios
+against independent 128-bit arithmetic. The original-image test verifies that
+the bootblock executes RDTSC and retains exactly its returned value in the host
+and SATA scratchpads. Short runs usually have zero in the high word; this is
+not evidence of a nonzero high-word guest transfer. The unchanged original AP
+hash is verified before and after execution.
+
+The next explicit stop is the LPC CF8 selection `8000f8dc` at `fffffa94`, with
+CPU state unchanged on rejection. POST 01 and 10 occur. This reaches the same
+chipset boundary previously observed in the separate WHP probe; it is not a
+firmware-stage transition, verified firmware boot, or Link kernel handoff.
+Exact run evidence is in `logs/link-firmware-tsc.json` and the adjacent log.
+
+The full native Windows suite completed with exit 0 and the final success
+marker in `logs/native-suite-link-tsc.log` (exit recorded in the adjacent
+`.exit` file). Independent code review found no actionable correctness defects.
+Existing CPU tests separately exercise nonzero RDTSC high bits; the original
+image run establishes the narrower transport result described above.

@@ -1,5 +1,5 @@
 {
-  "scope": "Published source clock contract; no virtual clock or runtime MSR implemented",
+  "scope": "Historical published-source audit at 0cb95ba, before clock binding; see link-tsc-inventory.json for the subsequent diagnostic implementation",
   "public_commit": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
   "internal_revision": "277622db171f0cec82dc7beec437111896730d41",
   "publication": {

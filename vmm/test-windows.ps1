@@ -15,6 +15,10 @@ try {
     New-Item -ItemType Directory -Force logs | Out-Null
     & powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native build or C tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/link_firmware_cpu.c vmm/src/x86_firmware.c -o vmm/build/link-firmware-cpu.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link software firmware fixture build failed' }
+    & python vmm/tests/test_link_firmware_tsc.py
+    if ($LASTEXITCODE -ne 0) { throw 'Link original firmware timestamp regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_memory.c -lwinhvplatform -o vmm/build/test-whp-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-memory.exe'], check=True, timeout=10)"

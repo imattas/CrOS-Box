@@ -3,10 +3,28 @@
 #include "x86_firmware.h"
 #include "link_boot_scratch.h"
 #include "intel_apic_reset.h"
+#include "invariant_tsc.h"
+#include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;};
+struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
+    struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;};
+static bool read_tsc(void *context,uint64_t *value){
+    struct fixture *f=context;LARGE_INTEGER current;
+    if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
+    uint64_t elapsed=(uint64_t)(current.QuadPart-f->qpc_epoch.QuadPart);
+    uint64_t frequency=(uint64_t)f->qpc_frequency.QuadPart;
+    uint64_t seconds=elapsed/frequency;
+    if(seconds>UINT64_MAX/1000000000)return false;
+    uint64_t fraction=((elapsed%frequency)*1000000000)/frequency;
+    uint64_t whole=seconds*1000000000;
+    if(whole>UINT64_MAX-fraction)return false;
+    uint64_t now=whole+fraction;
+    if(!invariant_tsc_read(&f->tsc,now,value))return false;
+    printf("RDTSC elapsed_ns=%llu ticks=%llu ratio=%u\n",(unsigned long long)now,(unsigned long long)*value,f->tsc.ratio);
+    return true;
+}
 static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     struct fixture *f=context;
     if(address>=0xfee00000u && address<0xfee01000u)return intel_apic_reset_read(&f->apic,address,out,size);
@@ -43,9 +61,16 @@ int main(int argc,char **argv){
     FILE *file=fopen(argv[1],"rb");if(!file){free(f.rom);return 1;}
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
+    /* Nominal 1.8 GHz diagnostic profile, inferred from published Link TSC
+     * calibration near 1.796 GHz. Not a physical MSR_PLATFORM_INFO dump.
+     * No other MSR is inferred from this choice. No pause/resume is offered. */
+    if(!QueryPerformanceFrequency(&f.qpc_frequency) || f.qpc_frequency.QuadPart<=0 ||
+       (uint64_t)f.qpc_frequency.QuadPart>UINT64_MAX/1000000000 ||
+       !QueryPerformanceCounter(&f.qpc_epoch) || f.qpc_epoch.QuadPart<0){free(f.rom);return 1;}
+    invariant_tsc_reset(&f.tsc,18,0);
     struct x86_fw_cpu cpu;x86_fw_reset(&cpu,0xffff0000);
-    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence};
-    puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; no board CPUID/clock model");
+    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence,.tsc=read_tsc};
+    puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; nominal 1.8 GHz TSC; no board CPUID/full MSR model");
     int result=1;
     for(unsigned step=0;step<256;step++){
         struct x86_fw_cpu before=cpu;
@@ -55,6 +80,7 @@ int main(int argc,char **argv){
         if(r!=X86_FW_OK){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
+            printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
             if(memcmp(&cpu,&before,sizeof cpu)){free(f.rom);return 1;}
             result=3;break;
         }

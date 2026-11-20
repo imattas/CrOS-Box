@@ -1,0 +1,54 @@
+{
+  "scope": "Read-only nominal invariant TSC in bounded Link software firmware diagnostic; not a complete CPU clock/MSR profile",
+  "source": {
+    "url": "https://cdrdv2-public.intel.com/850979/253669-087-sdm-vol-3b.pdf",
+    "document": "Intel 253669-087US, Volume 3B",
+    "sections": [
+      "19.17",
+      "19.17.1",
+      "21.7.3.1"
+    ],
+    "pdf_pages_one_based": [
+      186,
+      187,
+      371
+    ],
+    "pdf": {
+      "path": "downloads/intel-253669-087-vol3b.pdf",
+      "bytes": 2841689,
+      "sha256": "c34b30715b46ae549b4936d0dfa171e5b149d799e307e0df2990a4fa66ce288a"
+    },
+    "extract": {
+      "path": "downloads/intel-link-tsc-source.txt",
+      "bytes": 12612,
+      "sha256": "612d7010f102d7827769fc218b2b811d2825e79fa6fa24f8f44678adaeff9f5c"
+    }
+  },
+  "profile_choice": {
+    "nominal_ratio": 18,
+    "nominal_hz": 1800000000,
+    "basis": "Published physical Link TSC calibration 1795.892/1795.920 MHz, see link-pci-evidence.json. Nominal integer ratio is a modeling inference, not a readout of MSR CE or exact physical oscillator frequency.",
+    "not_used": "Dell ratio23 snapshot is not Link state"
+  },
+  "backend": {
+    "time_source": "Windows QueryPerformanceCounter elapsed since fixture reset, converted to virtual nanoseconds",
+    "rounding": "QPC-to-nanoseconds floors; TSC floors ns*ratio/10, modulo 2^64",
+    "progress": "Advances with elapsed time, even between reads; not instruction-count driven",
+    "reset": "Reset epoch sets counter zero; no INIT/reset-controller lifecycle wired",
+    "errors": "Reject uninitialized ratio, backward time, or host conversion overflow without a new counter value"
+  },
+  "validation": {
+    "component": "test_invariant_tsc.c: fractional ticks, repeated reads, reset, rollback atomicity, all ratios1..255 against independent 128-bit long-uptime/wrap oracle",
+    "original_guest": "test_link_firmware_tsc.py: original image hash before/after, one timestamp and retained host/SATA scratchpad equality, POST01/10, explicit next stop fffffa94",
+    "guest_limit": "Short live run usually has high32 zero; not evidence of a nonzero high-word transfer. Arithmetic high-word/wrap coverage is component evidence.",
+    "full_suite": "logs/native-suite-link-tsc.log; completion must be checked separately"
+  },
+  "unsupported": [
+    "MSR_PLATFORM_INFO full register",
+    "IA32_TSC RDMSR/WRMSR and TSC_ADJUST",
+    "CPUID clock-feature enumeration",
+    "LAPIC timer binding",
+    "pause/resume, migration, multi-vCPU synchronization",
+    "cycle-accurate timing and firmware-stage handoff"
+  ]
+}
