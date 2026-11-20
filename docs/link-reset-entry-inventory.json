@@ -32,5 +32,33 @@
     "POST writes captured only; first other access stops",
     "Published source revision differs from embedded build",
     "No stage handoff or verified firmware boot"
-  ]
+  ],
+  "host_bridge_scratchpad_source": {
+    "document": "Intel 326769-004, Mobile 3rd Generation Intel Core Processor Family Datasheet Volume 2",
+    "date": "November 2013",
+    "url": "https://www.intel.com.tw/content/dam/www/public/us/en/documents/datasheets/3rd-gen-core-family-mobile-vol-2-datasheet.pdf",
+    "local_path": "downloads\\intel-326769-004.pdf",
+    "sha256": "d44d50387302718a8b01ad6b2a2b6913b6351e9c8eebb093c644a247d023a00a",
+    "section": "2.5.37",
+    "printed_page": 79,
+    "pdf_page_zero_based": 78,
+    "cross_check": "Device 0 Function 0 configuration register summary, printed page 45",
+    "register": {
+      "name": "SKPD",
+      "bdf": "00:00.0",
+      "offset_start": "0xdc",
+      "offset_end": "0xdf",
+      "bits": "31:0",
+      "access": "RW",
+      "reset_value": "0x00000000",
+      "reset_power_domain": "Uncore",
+      "behavior": "Software data storage with no hardware functionality"
+    },
+    "applicability": "Published mobile Ivy Bridge register contract matches the original Link bootblock access and the pinned board-source SKPAD name. Does not establish a complete CPU or chipset profile.",
+    "limits": [
+      "Uncore domain label is not evidence that every warm reset or AHCI controller reset clears this register.",
+      "Distinct from MCHBAR SSKPD and LPC BIOS_CNTL at the same PCI offset.",
+      "No scratchpad implementation or later firmware execution is claimed by this source record."
+    ]
+  }
 }

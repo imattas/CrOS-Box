@@ -605,3 +605,28 @@ failed before implementation (22 default cases instead of 11 reads); after
 implementation, exact address/order/read-only checks passed. The full Windows
 suite was not rerun because production device code did not change. No original
 Link boot progress or storage milestone is claimed.
+
+### Storage acceptance-gate recheck at c035bb3
+
+The original Link kernel was rerun on 2026-11-20 at 05:23 UTC using the
+existing diagnostic command, a 12-second guest deadline and a 25-second host
+timeout. The kernel hash was checked before execution. Exact arguments and
+kernel, executable and output hashes are recorded in
+`logs/link-storage-boundary-recheck.json`; raw output is in the adjacent log.
+
+Decompression and kernel entry completed. The deadline snapshot again contains
+HWCR index `c0010015`, exception-vector value `d`, and the previously diagnosed
+CPU-initialization address `ffffffff8154d8ab`. This corroborates the existing
+CPU blocker; it is not a new direct MSR-exit capture. Exit zero denotes the
+harness reaching its deadline, not successful guest initialization.
+
+The production `windows.c` PCI/storage path still attaches NVMe, not AHCI.
+This diagnostic attaches no disk and retains the unresolved original `%U`
+placeholder. Consequently it cannot capture original-driver AHCI transactions.
+Controller binding (L1), disk discovery/GPT reads (L2), and original verified
+root mounting (L3) all remain unproven. A coherent CPU execution path and
+PCI-visible AHCI runtime attachment precede the requested transaction trace.
+Expanding ATA commands alone cannot resolve this boundary.
+
+No guest or device implementation changed for this recheck. No full regression
+suite was rerun; this is focused diagnostic evidence only.

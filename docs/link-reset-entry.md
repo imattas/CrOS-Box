@@ -40,3 +40,29 @@ The next required model is PCI configuration routing and the evidenced
 scratchpad registers, followed by the bootblock's chipset configuration.
 This checkpoint does not establish original firmware stage transition,
 Verified Boot, kernel selection, or original Link storage discovery.
+
+## Published host-bridge scratchpad contract
+
+Intel [326769-004, section 2.5.37, printed page 79](https://www.intel.com.tw/content/dam/www/public/us/en/documents/datasheets/3rd-gen-core-family-mobile-vol-2-datasheet.pdf)
+identifies PCI 00:00.0 DC-DFh as SKPD: all 32 bits are read/write software
+storage, reset to zero, with no hardware functionality. The table labels its
+reset/power domain Uncore. The configuration summary on page 45 independently
+lists the same address, reset value and access type. The PDF hash and exact
+source location are now pinned in `link-reset-entry-inventory.json`.
+
+This resolves the earlier missing host-bridge definition. The published
+bootblock calls it SKPAD; the datasheet calls it SKPD. Both identify D0:F0 DC.
+The previous SATA SP source independently covers D31:F2 D0. These are distinct
+registers with distinct owners; neither is LPC BIOS_CNTL at D31:F0 DC, nor the
+MCHBAR sticky scratchpad.
+
+The next implementation can retain arbitrary firmware-written timestamp data
+in these documented storage registers instead of accepting and discarding
+writes. Initialize host-bridge SKPD to its documented reset value when creating
+the reset fixture. Do not infer warm-reset or AHCI-reset behavior from that
+initial value: the applicable reset domains must be modeled separately. PCI
+configuration routing and unsupported-access stops must remain explicit.
+
+No device code changed or firmware execution advanced for this evidence update.
+The observed stop remains OUT CF8 at fffffa6e until the documented interfaces
+are implemented and tested.
