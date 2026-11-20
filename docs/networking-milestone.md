@@ -593,3 +593,44 @@ final success message (`logs/native-suite-e1000-status-signals.log` and `.exit`)
 Both original ChromeOS serial-login paths reached `localhost login:`;
 STRAP0/ASF01 explicit-stop regressions remain passing. No original guest used
 the NIC, and no network link, packet traffic or desktop is demonstrated.
+
+## MDI transaction transport
+
+`e1000_mdic` implements queued PHY read/write transactions at MAC offset `0x20`.
+Submission clears READY by requiring the documented command form; reads merely
+observe state and never execute the backend. Owner-scheduled service can remain
+pending, finish a real backend operation, or latch an unsupported-operation
+stop. Completed reads use backend data, completed writes require the backend
+to have applied their effects. READY is published before an optional MDAC event
+enters the existing interrupt mask/acknowledgement path. Read-error completion
+requires actual sampled backend data and sets ERROR; unsupported writes cannot
+masquerade as a successful transaction or a documented read error.
+
+Evidence: Intel 317453006EN section 13.4.7/Table 13-14 and section 13.4.17.
+The pinned driver reads READY in bounded polling loops (50-us read polling,
+5-us write polling); the transport does not equate a poll with completion.
+Fresh DATA is unspecified, so pre-command reads reject. Busy overwrites,
+reserved opcodes, nonzero submission READY/ERROR/reserved bits, and invalid
+widths reject. Unsupported backend results stop without completion or a new IRQ.
+
+The bus adapter optionally binds a stationary transport sharing its interrupt
+controller, in copper mode only. MMIO and indexed I/O share the transaction.
+Absent bindings remain explicit stops. The backend interface is deliberately
+separate from PHY semantics; tests use synthetic register cells, not guessed
+PHY identity or negotiation results. No MDC frequency, physical transfer
+latency, transaction cancellation, hardware reset, or actual PHY is implemented.
+
+Focused tests cover deferred service, real cell writes/reads, pending polling,
+address decoding, completion payloads, interrupt enable and masking, delayed
+unmask delivery, acknowledgement, sampled read errors, invalid commands,
+unsupported-operation latching, fresh initialization and shared bus paths.
+Next: implement an evidence-backed PHY register/reset model and a scheduler
+before attempting original-driver integration. This transport alone cannot
+establish a link or produce the MAC STATUS inputs.
+
+Validation on 2026-11-20: focused transport and bus tests passed, as did the
+existing original-source STATUS oracle and negative control. The complete
+Windows suite exited 0 with its final success message
+(`logs/native-suite-e1000-mdic.log` and `.exit`). Both original ChromeOS
+serial-login paths reached `localhost login:`. STRAP0/ASF01 stop tests remain
+passing. No original guest exercised this NIC or its MDI transport.

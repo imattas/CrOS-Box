@@ -69,7 +69,7 @@ exe = build / 'original-e1000-status.exe'
 # Enum values only select original source branches, not virtual PCI identities.
 cfile.write_text(prelude + '\nenum {' + ','.join(selectors) + '};\n' +
                  '\n'.join(constants) + '\n' + function + '\n' + harness)
-sources = ['e1000_bus', 'e1000_filter', 'e1000_identity', 'e1000_eecd',
+sources = ['e1000_bus', 'e1000_mdic', 'e1000_filter', 'e1000_identity', 'e1000_eecd',
            'microwire93', 'e1000_interrupt', 'pci_memory_bar']
 subprocess.run(['clang', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror',
                 '-Ivmm/include', str(cfile), *['vmm/src/' + s + '.c' for s in sources],

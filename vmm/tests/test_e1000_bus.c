@@ -2,6 +2,12 @@
 #include <assert.h>
 #include <stdio.h>
 static void irq(void *ctx,bool level) {*(bool *)ctx=level;}
+/* Synthetic register cell tests transport effects, not a physical PHY. */
+static enum e1000_mdi_result mdi_cell(void *ctx,const struct e1000_mdi_request *r,uint16_t *out) {
+    if(r->phy!=1 || r->reg!=5)return E1000_MDI_UNSUPPORTED;
+    if(r->write)*(uint16_t *)ctx=r->data;else *out=*(uint16_t *)ctx;
+    return E1000_MDI_DONE;
+}
 int main(void) {
     uint16_t words[64]={0};words[10]=0x6000;words[15]=0x80;
     struct e1000_eecd e;assert(e1000_eecd_init(&e,words,64,true));
@@ -308,5 +314,25 @@ int main(void) {
     assert(e1000_eecd_init(&e,words,64,true));
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     assert(!e1000_bus_status_inputs(&b,&signals)); /* External link mode has no modeled contract. */
+    words[0x24]=0;
+    assert(e1000_eecd_init(&e,words,64,true));
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+    assert(e1000_bus_config_write(&b,4,2,3));
+    assert(e1000_bus_mmio_write(&b,0xd2000020,4,0x08250000)==E1000_BUS_UNSUPPORTED);
+    uint16_t cell=0;
+    struct e1000_mdic mdi;assert(e1000_mdic_init(&mdi,&intr,mdi_cell,&cell));
+    assert(e1000_bus_bind_mdic(&b,&mdi));
+    assert(!e1000_bus_bind_mdic(&b,&mdi));
+    assert(e1000_bus_mmio_write(&b,0xd2000020,4,0x24251234)==E1000_BUS_OK);
+    assert(e1000_bus_io_write(&b,0xc000,4,0x20)==E1000_BUS_OK);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x24251234 && cell==0);
+    assert(e1000_mdic_service(&mdi) && cell==0x1234 && intr.causes==0x200);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x34251234);
+    assert(e1000_bus_io_write(&b,0xc004,4,0x08250000)==E1000_BUS_OK);
+    assert(e1000_mdic_service(&mdi));
+    assert(e1000_bus_mmio_read(&b,0xd2000020,4,&v)==E1000_BUS_OK && v==0x18251234);
+    assert(e1000_bus_io_write(&b,0xc004,4,0x08260000)==E1000_BUS_OK);
+    assert(!e1000_mdic_service(&mdi));
+    v=99;assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }
