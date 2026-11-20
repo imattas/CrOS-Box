@@ -201,6 +201,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU test build failed' }
     & ./build/test-x86-firmware.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_sse_movd.c src/x86_firmware.c -o build/test-firmware-sse-movd.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware SSE2 MOVD test build failed' }
+    & ./build/test-firmware-sse-movd.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware SSE2 MOVD tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_muldiv.c src/x86_firmware.c -o build/test-firmware-muldiv.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware multiply/divide test build failed' }
     & ./build/test-firmware-muldiv.exe

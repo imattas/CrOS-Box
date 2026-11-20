@@ -38,6 +38,7 @@ int main(int argc,char **argv){
         enum x86_fw_result r=x86_fw_step(&cpu,&bus);
         if(r!=X86_FW_OK){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
+            printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             if(memcmp(&cpu,&before,sizeof cpu)){free(f.rom);return 1;}
             result=3;break;
         }

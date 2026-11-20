@@ -1,0 +1,47 @@
+{
+  "scope": "Legacy SSE2 register MOVD for existing paging-disabled interpreter",
+  "sources": [
+    {
+      "document": "253667-060US",
+      "url": "https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-2b-manual.pdf",
+      "path": "downloads\\intel-253667-060us.pdf",
+      "sha256": "036ae35aec4da9dd54ba3b683547f09963f69609a3b98eae15586a692c4cd3d2",
+      "pdf_pages_one_based": [
+        57,
+        58,
+        59,
+        60
+      ],
+      "extract": "downloads\\intel-movd-instruction.txt",
+      "extract_sha256": "b60dca9602d41f692ae03514d1072892b1fc9bf0a6f1acfdc1319c0c444e37e7"
+    },
+    {
+      "document": "253666-060US",
+      "url": "https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-2a-manual.pdf",
+      "path": "downloads\\intel-sdm-vol2a.pdf",
+      "sha256": "71f69c75ae9ce3d4a103333266ac2f22d44f097e5b32279931151d7598993545",
+      "pdf_pages_one_based": [
+        64
+      ],
+      "extract": "downloads\\intel-sse-type5.txt",
+      "extract_sha256": "4eb30e126c41eb96b4ae3443b66b1d5b5feadd7ad0d4f991bf6e99f39336b9f5"
+    }
+  ],
+  "implemented": [
+    "66 0F 6E /r, ModRM.mod=3",
+    "66 0F 7E /r, ModRM.mod=3",
+    "Independent XMM0-XMM7 128-bit storage",
+    "CR0.EM/TS and CR4.OSFXSR rejection without state mutation"
+  ],
+  "limits": [
+    "No memory forms, VEX/EVEX, 64-bit mode or guest exception delivery",
+    "A complete platform CPUID profile must consistently advertise supported features",
+    "Zero-initialized fixture XMM bytes are not a measured hardware reset value"
+  ],
+  "verification": {
+    "native_transfer_cases": 1280,
+    "rejection_cases": 8,
+    "original_image_result": "MOVD executes, then RDMSR 1b at fffffa49 stops without an MSR backend",
+    "report": "logs/link-firmware-sse-movd.json"
+  }
+}

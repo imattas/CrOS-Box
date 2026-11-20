@@ -238,7 +238,7 @@ has a ten-second process timeout.
 The existing interpreter executes the original MOV CR3,EAX, LIDT, LGDT and
 protected-mode transition. POST 01 and POST 10 occur, with CS=0008/base=0 after
 the far jump. The next explicit stop is fffffa40, bytes 660f6ec0, MOVD XMM0,EAX.
-The interpreter currently accepts only the non-66 MMX form of this transfer
+At that checkpoint the interpreter accepted only the non-66 MMX form of this transfer
 and rejects the SSE2 form. The runner verifies the failed step leaves the
 entire CPU structure unchanged. This result identifies a concrete instruction
 gap rather than a missing ROM-callback primitive. It does not establish a
@@ -268,3 +268,40 @@ and passed. No CPU or device implementation changed for this diagnostic, so
 the full Windows suite was not rerun. Implementing SSE2 MOVD will require
 separate XMM state, appropriate enable/fault handling, and regression coverage;
 reusing the MMX/x87 register storage would not reproduce its semantics.
+
+## SSE2 MOVD implementation
+
+The software CPU now implements the register forms of legacy SSE2 MOVD
+(66 0F 6E/7E). XMM0-XMM7 have independent 128-bit storage. Transfers into
+XMM copy 32 bits and clear the upper 96; transfers out copy the low 32 bits
+without changing the source. x87/MMX state and arithmetic flags are preserved.
+The semantics follow Intel SDM 253667-060US, MOVD/MOVQ pages 4-55 through
+4-58, and the Type 5 exception table in 253666-060US page 2-30. Source and
+extract hashes are pinned in `link-sse-movd-inventory.json`.
+
+CR0.EM, CR0.TS or missing CR4.OSFXSR cause an atomic INVALID stop; this does
+not deliver #UD/#NM to a guest. Unsupported memory forms remain explicit.
+The existing interpreter still excludes paging and unsupported privilege modes.
+No general SSE implementation or complete Intel CPUID profile is implied.
+The generic reset fixture zeroes XMM storage; this is not a hardware reset
+observation. XMM state is included in the existing firmware diagnostic JSON.
+
+A new permanent regression compares 1,280 register transfers with native MOVD
+results: both code-size modes, both directions, all XMM/GPR indices and five
+bit patterns. Full CPU-state comparison also checks unrelated registers, flags
+and x87/MMX preservation with a pending x87 exception. Eight rejection cases
+check missing OSFXSR, EM, TS and unsupported memory forms without mutation.
+The missing implementation failed the new test before the instruction change.
+
+The unchanged original Link AP now passes fffffa40 and stops at fffffa49,
+RDMSR with ECX=1b (IA32_APIC_BASE), because this separate runner supplies no
+MSR backend. `logs/link-firmware-sse-movd.json` records exact hashes and the
+bounded invocation. The original image hash remained unchanged. The shared
+software CPU and native-mapped WHP path remain separate; this is not a
+firmware stage transition.
+
+The full native Windows suite completed with exit 0 and its final pass marker
+after this change (`logs/native-suite-firmware-sse-movd.log` and `.exit`).
+Independent review found no actionable correctness issues. This validation
+covers the added instruction subset and preserved regressions, not complete
+SSE2 support, firmware handoff, or a Link desktop.

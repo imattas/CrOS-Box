@@ -9,6 +9,7 @@ enum { X86_ES, X86_CS, X86_SS, X86_DS, X86_FS, X86_GS };
 struct x86_fw_segment { uint32_t base,limit; uint16_t selector; bool db; };
 struct x86_fw_cpu {
     uint32_t r[8],ip,flags,cr0,cr3,cr4;
+    uint32_t xmm[8][4]; /* Legacy 128-bit SSE state, independent of x87/MMX. */
     struct x86_fw_segment seg[6];
     uint32_t gdt_base,idt_base;
     uint16_t gdt_limit,idt_limit;

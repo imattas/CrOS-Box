@@ -496,7 +496,19 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
             set_reg(s,(modrm>>3)&7,width,value);break;
         }
         if(op==0x6e || op==0x7e) {
-            if(operand_override || (modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+            if((modrm>>6)!=3)return X86_FW_UNSUPPORTED;
+            if(operand_override) {
+                /* 66 0F 6E/7E: legacy SSE2 MOVD, always a 32-bit transfer.
+                 * Integer SSE does not alias x87/MMX or raise pending x87 faults.
+                 * #UD/#NM stop atomically; guest exception delivery is absent. */
+                if((s->cr0&0xc) || !(s->cr4&0x200))return X86_FW_INVALID;
+                unsigned xmm=(modrm>>3)&7,r=modrm&7;
+                if(op==0x6e) {
+                    s->xmm[xmm][0]=s->r[r];
+                    s->xmm[xmm][1]=s->xmm[xmm][2]=s->xmm[xmm][3]=0;
+                } else s->r[r]=s->xmm[xmm][0];
+                break;
+            }
             if(s->cr0&0xc)return X86_FW_INVALID; /* EM (#UD) or TS (#NM); no delivery yet. */
             if(s->fp_status&~s->fp_control&0x3f)return X86_FW_UNSUPPORTED;
             unsigned mm=(modrm>>3)&7,r=modrm&7;

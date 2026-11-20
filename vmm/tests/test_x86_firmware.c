@@ -462,7 +462,8 @@ int main(void) {
     s.cr0&=~4u;s.fp_status=1;s.fp_control&=~1u;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
     x86_fw_reset(&s,0);s.ip=0;memory[0]=0x66;memory[1]=0x0f;memory[2]=0x6e;memory[3]=0xc0;before=s;
-    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    /* SSE2 MOVD requires CR4.OSFXSR; fault delivery remains unimplemented. */
+    assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
     x86_fw_reset(&s,0);s.ip=0;memory[0]=0x0f;memory[1]=0x31;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
     bus.tsc=timestamp;step(&s,&bus);

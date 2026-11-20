@@ -34,6 +34,9 @@ static void stop_state(const struct firmware_platform *p,unsigned step,enum x86_
            s->gdt_base,s->gdt_limit,s->idt_base,s->idt_limit,s->fp_control,s->fp_status,s->fp_tag);
     for(unsigned i=0;i<8;i++)printf("%s{\"significand\":\"%016llx\",\"sign_exponent\":\"%04x\"}",
         i?",":"",(unsigned long long)s->fp[i].significand,s->fp[i].sign_exponent);
+    printf("],\"xmm\":[");
+    for(unsigned i=0;i<8;i++)printf("%s[\"%08x\",\"%08x\",\"%08x\",\"%08x\"]",i?",":"",
+        s->xmm[i][0],s->xmm[i][1],s->xmm[i][2],s->xmm[i][3]);
     printf("]},\"memory\":{\"top_mem\":\"%016llx\",\"tom2\":\"%016llx\",\"syscfg\":\"%016llx\",\"def_type\":\"%016llx\",\"fixed\":[",
            (unsigned long long)m->top_mem,(unsigned long long)m->mtrr.tom2,
            (unsigned long long)m->mtrr.syscfg,(unsigned long long)m->mtrr.def_type);
