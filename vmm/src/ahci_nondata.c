@@ -9,6 +9,7 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
        p->pending || p->pio_active || (p->tfd&0x88) || p->slot>=32 || !(p->ci&(1u<<p->slot)))
         return AHCI_DMA_READ_NOT_READY;
     bool set_mode=c->command==0xef;
+    bool reset_policy=set_mode && (c->features==0x66 || c->features==0xcc);
     bool set_multiple=c->command==0xc6;
     bool flush=c->command==0xe7 || c->command==0xea;
     if(p->fatal_taskfile || p->update_signature ||
@@ -17,7 +18,8 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
         return AHCI_DMA_READ_UNSUPPORTED;
     /* nIEN is ignored for this SATA device, including polled commands. The
      * existing FIS interrupt state and AHCI interrupt masks remain independent. */
-    if(set_mode ? (c->features!=3 || c->sector_count>255 || c->lba!=0) :
+    if(set_mode ? ((!reset_policy && c->features!=3) ||
+                  (reset_policy ? c->sector_count!=0 : c->sector_count>255) || c->lba!=0) :
        set_multiple ? (c->features || c->sector_count>255 || c->lba) :
        flush ? (c->command==0xea && (c->features || c->sector_count || c->lba)) :
        (c->features!=0 || !(c->device&0x40)))return AHCI_DMA_READ_UNSUPPORTED;
@@ -36,7 +38,7 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
     struct ata_device device=*d;bool aborted=false;
     if(set_mode || set_multiple){
         enum ata_disk_status selected=set_multiple?ata_device_set_multiple(&device,dg,(uint8_t)c->sector_count):
-            ata_device_set_features(&device,dg,3,(uint8_t)c->sector_count);
+            ata_device_set_features(&device,dg,(uint8_t)c->features,(uint8_t)c->sector_count);
         if(selected==ATA_DISK_UNSUPPORTED){
             /* ACS-3 7.45.5/table 219: unsupported transfer mode -> ABRT.
              * This is a received taskfile error, not an emulator failure. */

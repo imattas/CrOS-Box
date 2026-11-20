@@ -116,6 +116,34 @@ int main(void){
     uint8_t set_completion[20]={0x34,0x40,0x40};
     assert(!memcmp(m.data+0x840,set_completion,20));
     for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
+    /* Reset-default policy uses guest-issued EF commands and commits only
+     * after completion preflight. It must not reset current transfer state. */
+    for(unsigned enable=1;enable<=2;enable++){
+        MM(0x110,1);MM(8,1);
+        m.data[0x3003]=enable==1?0xcc:0x66;m.data[0x300c]=0;
+        MM(0x138,1);rx[0].fis_base=0x400;
+        struct ata_device before_policy=d[0];
+        struct ahci_receive before_receive=rx[0];memcpy(snapshot,m.data,sizeof snapshot);
+        assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_STOP);
+        assert(!memcmp(&d[0],&before_policy,sizeof before_policy));
+        assert(!memcmp(&rx[0],&before_receive,sizeof before_receive));
+        assert(!memcmp(m.data,snapshot,sizeof snapshot));
+        rx[0].fis_base=0x800;
+        assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+        assert(d[0].revert_defaults==(enable==1));
+        assert(!memcmp(&d[0].transfer,&before_policy.transfer,sizeof d[0].transfer));
+        assert(d[0].multiple_count==before_policy.multiple_count && !d[1].revert_defaults);
+        assert(!rx[0].ci && rx[0].interrupt_status==1);
+        assert(!memcmp(m.data+0x840,set_completion,20));
+        assert(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1);
+        for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
+        /* Exercise the actual reset implementation on the state selected by
+         * the guest command, without disturbing the ongoing PCI fixture. */
+        struct ata_device reset_device=d[0];
+        assert(ata_device_control(&reset_device,false,4)==ATA_DEVICE_CONTROL_ACCEPTED);
+        assert(reset_device.transfer.dma_kind==(enable==1?0:0x40));
+        assert(reset_device.transfer.dma_mode==(enable==1?0:5));
+    }
     MM(0x110,1);MM(8,1);m.data[0x3002]=0xc6;m.data[0x3003]=0;m.data[0x300c]=2;
     put32(m.data+0x404,0xdeadbeef);MM(0x138,1);
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE && d[0].multiple_count==2);

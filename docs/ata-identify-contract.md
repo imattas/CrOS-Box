@@ -1,5 +1,32 @@
 # ATA discovery capability contract — unfinished
 
+## AHCI reset-default policy selection
+
+The EFh command path now accepts the already-modeled 66h/CCh SET FEATURES
+subcommands with zero count and LBA. It passes the selected feature to the ATA
+device instead of hard-coding transfer-mode feature 03h. Other features and
+unimplemented field combinations still stop explicitly. The basis is pinned
+ACS-3 section 7.45.15: 66h preserves settings across SRST; CCh permits restoring
+defaults. The existing virtual-device policy chooses restoration when enabled.
+
+Selection uses the existing copied-device transaction: current modes are not
+reset by the command, and the new policy commits only after validated response
+publication. Completion has normal D2H status, zero PRDBC, retired CI and DHRS.
+COMRESET semantics remain separate and unchanged.
+
+The PCI regression issues both commands, checks completion and the unchanged
+current transfer mode, rejects an overlapping FIS buffer without modifying
+device/receiver/RAM, and applies actual SRST to a copy of the selected device
+state to distinguish restoration from preservation. It also checks that the
+other port's policy remains unchanged. The initial command-completion assertion
+failed before dispatch support and passed afterward. This is command-path
+coverage, not original Link driver discovery or complete ATA compliance.
+
+Independent review found no actionable correctness issues. The full native
+Windows suite passed with exit 0 in `logs/native-suite-ahci-reset-policy.log`
+and `.exit`, including original-image and installed-root regressions. No
+production code changed during that run.
+
 ## Multiple-sector PIO and mode state
 
 The virtual device now has a multiple-sector setting with an explicit maximum

@@ -124,6 +124,7 @@ def main():
              'logs/link-storage-boundary-recheck.json',
              'vmm/tools/inspect_link_root.py', 'vmm/tests/test_link_root_binding.py',
              'logs/link-root-binding.json', 'logs/link-root-binding-tests.log',
+             'logs/native-suite-ahci-reset-policy.log', 'logs/native-suite-ahci-reset-policy.exit',
              'docs/link-installer-source-inventory.json',
              'logs/link-original-chromeos-install', 'logs/link-original-write_gpt.sh',
              'logs/link-original-chromeos-common.sh', 'logs/link-original-postinst',

@@ -888,3 +888,12 @@ stale/invalid requests, resets, PCI configuration commands and all three data
 opcodes. Initial missing-API test failed; focused and full Windows suite passed
 (native-suite-ahci-multiple, exit 0). Review found no correctness issues.
 IDENTIFY and original Link driver integration are still pending.
+
+Connected EFh/66h and EFh/CCh to the existing ATA reset-default policy through
+the PCI-visible command path. Commands preserve current modes and commit only
+after response publication. PCI coverage checks both policies, completion,
+unchanged state after invalid receive-buffer preflight and actual SRST effects
+on a copied selected device state. The new completion assertion failed before
+implementation. Review found no correctness issues; the full Windows suite
+passed exit 0 in native-suite-ahci-reset-policy. This does not implement GHC.HR,
+IDENTIFY, production AHCI attachment or original Link discovery.
