@@ -1,0 +1,81 @@
+{
+  "scope": "Bounded source inspection of Link PCI enable and AHCI reset; not a complete call graph or guest trace",
+  "kernel_commit": "4e8877d9fb53d62ccb8f1be73f3d11452f6fb495",
+  "sources": [
+    {
+      "local_path": "downloads/link-kernel-pci-pci.c",
+      "repository_path": "drivers/pci/pci.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/pci/pci.c",
+      "bytes": 106167,
+      "sha256": "1e243678e7a4ba14da6a3f5863560ac2f24c5de43ebcbee9a5bf54941d5c1e36"
+    },
+    {
+      "local_path": "downloads/link-ahci.c",
+      "repository_path": "drivers/ata/ahci.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/ahci.c",
+      "bytes": 42782,
+      "sha256": "bd80d4ed50f14cca43c922500a35d4d1041cdcebf9cbdce6b04ca42b7cfa1b74"
+    },
+    {
+      "local_path": "downloads/link-libahci.c",
+      "repository_path": "drivers/ata/libahci.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/libahci.c",
+      "bytes": 61090,
+      "sha256": "ca321ecf158424510c39ec3e06ec7032e8f6893bc222d357b24af1426d35bf22"
+    }
+  ],
+  "findings": [
+    {
+      "function": "ahci_init_one",
+      "file": "drivers/ata/ahci.c",
+      "sequence": [
+        "pcim_enable_device",
+        "pcim_iomap_regions_request_all",
+        "pci_enable_msi or pci_intx",
+        "ahci_pci_save_initial_config",
+        "ahci_pci_reset_controller",
+        "ahci_pci_init_controller",
+        "pci_set_master",
+        "ata_host_activate"
+      ],
+      "note": "Selected relevant calls in source order, not an exhaustive list of intermediate calls or branches."
+    },
+    {
+      "function": "pcim_enable_device",
+      "file": "drivers/pci/pci.c",
+      "sequence": [
+        "pci_enable_device",
+        "__pci_enable_device_flags",
+        "do_pci_enable_device"
+      ],
+      "note": "Enable path reads PMCSR when a PM capability is known, enters D0, calls platform enable and enable fixups. No direct FLR call in these inspected functions; callbacks are not fully audited."
+    },
+    {
+      "function": "ahci_pci_reset_controller",
+      "file": "drivers/ata/ahci.c",
+      "sequence": [
+        "ahci_reset_controller",
+        "Intel PCS word read at 0x92",
+        "conditional PCS write enabling port_map"
+      ],
+      "note": "This routine invokes AHCI reset, not pci_reset_function."
+    },
+    {
+      "function": "pci_af_flr",
+      "file": "drivers/pci/pci.c",
+      "sequence": [
+        "find Advanced Features capability",
+        "require TP and FLR capability bits",
+        "poll Transaction Pending",
+        "write Initiate FLR",
+        "wait 100 ms"
+      ],
+      "note": "Separate generic reset API; existence does not show invocation during AHCI probe."
+    }
+  ],
+  "priority_decision": "Do not make full FLR implementation an assumed prerequisite for first AHCI driver discovery. Preserve unsupported FLR explicitly; finish coherent PCI discovery/PCS routing and resolve the observed pre-storage CPU stop. Do not remove or misreport board capabilities to evade FLR.",
+  "limits": [
+    "No claim that every platform callback, fixup, resume or error path avoids FLR.",
+    "No Link AHCI driver execution, disk discovery, or root mount demonstrated."
+  ]
+}

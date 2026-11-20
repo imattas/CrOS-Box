@@ -39,6 +39,7 @@ def main():
              'logs/native-suite-ahci-power.log', 'logs/native-suite-ahci-power.exit',
              'logs/ahci-power-validation.json',
              'logs/native-suite-ahci-pme.log', 'logs/native-suite-ahci-pme.exit',
+             'docs/link-ahci-probe-reset-audit.json', 'downloads/link-kernel-pci-pci.c',
              'docs/ahci-function-reset-contract.md',
              'docs/ahci-function-reset-source-inventory.json',
              'downloads/intel-sata-flr-contract.txt',

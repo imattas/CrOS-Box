@@ -60,3 +60,18 @@ The next implementation needs a distinct function-reset lifecycle with tests
 for inaccessible configuration while pending, reset-versus-retention domains,
 pending work, and coherent PHY/device recovery. The original Link kernel CPU
 blocker and storage-discovery gates remain unchanged.
+
+## Priority relative to first disk discovery
+
+`docs/link-ahci-probe-reset-audit.json` pins the original kernel source paths.
+Its `ahci_pci_reset_controller` calls AHCI reset and then reads/configures Intel
+PCS at PCI offset 92h. It does not call PCI function reset. The inspected PCI
+enable functions also have no direct FLR call, although their platform callbacks
+and fixups have not been exhaustively audited. Full FLR must therefore not be
+treated as a proven prerequisite for first storage discovery. Its separate
+lifecycle remains required when the guest actually invokes it; capability
+fields must not be hidden or falsified to bypass it.
+
+The immediate integration work remains coherent PCI discovery and PCS ownership,
+plus resolution of the independently observed pre-storage CPU stop. This audit
+does not establish that every boot, resume or error-recovery path avoids FLR.
