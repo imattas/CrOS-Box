@@ -1,0 +1,158 @@
+{
+  "acquisition": {
+    "manifest_url": "https://dl.google.com/dl/edgedl/chromeos/recovery/recovery.conf",
+    "manifest_sha256": "e44c76e956a9bef70e1dfdf3aa083c07757e0f7e733a36c7d7c5994fc704b22e",
+    "record": {
+      "name": "ASUS Chromebook Flip C436FA",
+      "version": "16836.33.0",
+      "desc": "",
+      "channel": "STABLE",
+      "hwidmatch": "^HELIOS-.*",
+      "hwid": "",
+      "md5": "0209f714afb223c53c00701b59529399",
+      "sha1": "12a939353adeae20a027b80065207f032b33e92c",
+      "zipfilesize": "1962618262",
+      "file": "chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "filesize": "4963260928",
+      "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin.zip"
+    },
+    "archive_sha256": "d64fa7a70a4aee6a6404b8d3292499a4fc977dab0dff822e8cb4bc1e2a1a46ee",
+    "archive_sha1": "12a939353adeae20a027b80065207f032b33e92c",
+    "image_sha256": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952",
+    "image_sha1": "454820d305fa518bc56102d422a69734c767c534",
+    "scope": "Candidate acquisition only; no guest execution"
+  },
+  "scope": "Candidate acquisition, packaging and bounded original-kernel execution only; not installed root boot, GPU initialization or a complete hardware profile",
+  "kernels": {
+    "KERN-A": {
+      "sha256": "443325cd49985b0eb7bff3b40f3b551dbdab923e19a6168b13247b5c48efeb66",
+      "partition_sha256": "fcc83580d1d4e1e4ca31aee4d939aa6be2403af48406bfcf9f323f280a3c9147",
+      "file": "images\\hatch-kern-a-vmlinuz",
+      "args": "console= loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=%U add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1"
+    },
+    "KERN-B": {
+      "sha256": "2269f8ccf08879b25515dbfe0483d6ec50f770a1530e42b5a245ae864678143d",
+      "partition_sha256": "f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854",
+      "file": "images\\hatch-kern-b-vmlinuz",
+      "args": "console= loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=%U/PARTNROFF=1 hashtree=PARTUUID=%U/PARTNROFF=1 hashstart=6144000 alg=blake2b-256 root_hexdigest=2115d41cb2b1e5485362d798bd9b62cb78e248f059cec56aa282e27511cfd69e salt=0a03fa6b0e7d490bbe2c58c426b25c705b0f740323f22bf183ec9d900ceb605e\" noinitrd vt.global_cursor_default=0 kern_guid=%U cros_lsb_release_hash=od7S0NK6K4muehdvtndBkDcyMF2RKl9sbH4tDbOTD7k= add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1"
+    }
+  },
+  "kernel_release": "5.15.213-24747-ga4b7ca125cbd",
+  "inventory": {
+    "modules.builtin": {
+      "sha256": "4aba117d4f55465489696d46d665eb5deaea93e9534b138400573a9d1332e384",
+      "graphics_lines": [
+        "kernel/drivers/gpu/drm/i915/i915.ko"
+      ]
+    },
+    "modules.dep": {
+      "sha256": "ad6587e9fe6c4f9ec7d269583924bac5e2f007186483c9f690ea24255c5667fa",
+      "graphics_lines": []
+    },
+    "modules.alias": {
+      "sha256": "268b021253a87a925a27b330cd9ed0a30c17db7a6bda24d020f764346a8b5c60",
+      "graphics_lines": []
+    }
+  },
+  "graphics_libs": [
+    "libEGL.so",
+    "libwayland-egl.so.1.22.0",
+    "libvulkan.so",
+    "libEGL.so.1.1.0",
+    "libminigbm.so.1.0.0",
+    "libvulkan_intel.so",
+    "libgallium_dri.so",
+    "libvulkan.so.1.4.313",
+    "libxcb-dri2.so.0.0.0",
+    "libxcb-dri3.so.0",
+    "libgbm.so.1.0.0",
+    "libEGL_mesa.so",
+    "libxcb-xf86dri.so",
+    "libxcb-dri2.so.0",
+    "libgbm.so",
+    "libGLESv2.so",
+    "libEGL_mesa.so.0.0.0",
+    "libwayland-egl.so.1",
+    "libxcb-dri3.so.0.1.0",
+    "libgbm.so.1",
+    "libxcb-xf86dri.so.0.0.0",
+    "libwayland-egl.so",
+    "libxcb-dri2.so",
+    "libxcb-xf86dri.so.0",
+    "libGLESv2.so.2",
+    "libGLESv2.so.2.1.0",
+    "libEGL.so.1",
+    "libxcb-dri3.so",
+    "libvulkan.so.1",
+    "libEGL_mesa.so.0"
+  ],
+  "/usr/lib64/gbm": {
+    "error": "File not found: /usr/lib64/gbm"
+  },
+  "/usr/lib64/dri": {
+    "error": "File not found: /usr/lib64/dri"
+  },
+  "/usr/share/vulkan/icd.d": [
+    "intel_icd.x86_64.json"
+  ],
+  "gallium": {
+    "path": "/usr/lib64/libgallium_dri.so",
+    "sha256": "b78c3c5e9311b9adda81d68b219ff17072bf3800b99c08a59a92e6e01879f000",
+    "defined_dynamic_exports": [
+      "__driDriverGetExtensions_iris"
+    ]
+  },
+  "cpu_probe": {
+    "timestamp_utc": "2026-11-20T22:08:48.826830+00:00",
+    "scope": "Original Hatch installed kernel CPU diagnostic on AMD WHP; no disk or GPU attached, not a Hatch platform or boot claim",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-b-vmlinuz",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=%U/PARTNROFF=1 hashtree=PARTUUID=%U/PARTNROFF=1 hashstart=6144000 alg=blake2b-256 root_hexdigest=2115d41cb2b1e5485362d798bd9b62cb78e248f059cec56aa282e27511cfd69e salt=0a03fa6b0e7d490bbe2c58c426b25c705b0f740323f22bf183ec9d900ceb605e\" noinitrd vt.global_cursor_default=0 kern_guid=%U cros_lsb_release_hash=od7S0NK6K4muehdvtndBkDcyMF2RKl9sbH4tDbOTD7k= add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr",
+      "--run-seconds",
+      "12",
+      "--trap-unhandled-msrs"
+    ],
+    "exit_code": 0,
+    "kernel_sha256": "2269f8ccf08879b25515dbfe0483d6ec50f770a1530e42b5a245ae864678143d",
+    "executable_sha256": "950f3126f2aa636d64ccccf468f88af75f56717044235e736c76e567a3209734",
+    "log_sha256": "eeb242151be6a1be0e46b8e224bfb597542a9be52f3f47680bb2f387dec4d872",
+    "attachments": []
+  },
+  "recovery_probe": {
+    "timestamp_utc": "2026-11-20T22:10:12.960417+00:00",
+    "scope": "Original Hatch recovery kernel on existing experimental AMD-WHP platform; not a Hatch hardware profile",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr",
+      "--run-seconds",
+      "20",
+      "--trap-unhandled-msrs"
+    ],
+    "exit_code": 0,
+    "kernel_sha256": "443325cd49985b0eb7bff3b40f3b551dbdab923e19a6168b13247b5c48efeb66",
+    "source_image_sha256_after": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952",
+    "executable_sha256": "950f3126f2aa636d64ccccf468f88af75f56717044235e736c76e567a3209734",
+    "log_sha256": "2b1aef02a39afdf689a523e71e6cbaceb9866a78b9d55706f540f42102c6c5d0",
+    "attachments": [
+      {
+        "image": "images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+        "mode": "read-only NVMe"
+      }
+    ],
+    "target": null
+  },
+  "observations": {
+    "cpu": "AuthenticAMD retained; kernel explicitly uses generic initialization and warns; reaches dm storage wait",
+    "recovery": "Original NVMe driver discovers 12 partitions; /init runs; frecon reports no DRM; busybox awk repeatedly segfaults at address 4; bounded deadline",
+    "gpu": "No GPU attached; only Iris driver entry point exported by this library",
+    "next": "Investigate recovery awk fault and select documented Iris-compatible GPU profile; do not reuse Ivy Bridge identity/registers as a newer GPU"
+  }
+}

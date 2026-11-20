@@ -10,6 +10,13 @@ Gumboz remains the demonstrated WHP serial-login baseline. Its experimental
 AMD GPU and firmware explicit-stop tests remain intact. Do not replace its
 PCI identity with an Intel ID while retaining AMD MMIO or ROM behavior.
 
+Subsequent [Hatch candidate evaluation](hatch-candidate.md) found an original
+newer Intel image whose kernel passes the Link-specific early CPU boundary on
+this host and whose recovery userspace starts. It remains a separate candidate:
+generic AMD CPU initialization warns, recovery `awk` faults, and its graphics
+library exposes Iris. No functioning GPU or installed boot is demonstrated,
+and the Ivy Bridge profile has not been relabeled as a newer Intel GPU.
+
 ## Original image evidence
 
 Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_i915_targets.py`.
