@@ -13,6 +13,8 @@ EXTRACT_SHA = '897a2417802cfb42fa018735a83ec6aa7c56fb98c1d182a0e9bdf4fa5e5c36ad'
 FINALIZE = 'downloads/link-published-sandybridge-finalize.c'
 FINALIZE_SHA = '250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219'
 DISPATCH_PINS = {
+    'downloads/link-published-cpu-finalize.c': '70643c71a7e33a82795a0b52a0d010cbb162b796a67331115ce3731383f79d31',
+    'downloads/link-published-cpu-model.h': 'd96fe5aa512ba7758f158cca44eef6ebe965f15e0d7b35472b8ee6127ade67c6',
     'downloads/link-published-pch-smihandler.c': 'a42350a9985a545c8995965a5b0733b2ddf34290ca9cb38d61253172b0ee904c',
     'downloads/link-published-mainboard-smi.c': 'd3aeea4da6515dd422ab76daa70e378006a8455a78bb1998556b49b298297376',
     'downloads/link-published-mainboard.c': 'a2c3d22285d60cb124ebc1c1b33ae50826f1f40a515c5f24cca368e76de7d479',
@@ -89,6 +91,60 @@ def main():
         raise ValueError('Initial finalization guard changed')
     if stage[0x1404e:0x14053] != bytes.fromhex('b0cbe6b2c3'):
         raise ValueError('Original APMC trigger bytes changed')
+    # Audit whole routines, including the tail call and both halves of the
+    # MSR helper. Addresses are expanded-image locations, not SMM runtime PCs.
+    cpu = list(Cs(CS_ARCH_X86, CS_MODE_32).disasm(stage[0x37688:0x3770c], 0x137688))
+    cpu_expected = '''push ebp
+mov ecx, eax
+mov ebp, eax
+push edi
+push esi
+mov esi, edx
+rdmsr
+cmp esi, 0x1f
+ja 0x1376a9
+mov ecx, esi
+mov edi, 1
+shl edi, cl
+test eax, edi
+jne 0x1376bd
+or eax, edi
+jmp 0x1376b9
+lea ecx, [esi - 0x20]
+mov edi, 1
+shl edi, cl
+test edx, edi
+jne 0x1376bd
+or edx, edi
+mov ecx, ebp
+wrmsr
+pop esi
+pop edi
+pop ebp
+ret
+push edi
+mov edx, 0xf
+mov eax, 0xe2
+call 0x137688
+mov eax, 1
+mov edi, ebx
+cpuid
+mov ebx, edi
+and ecx, 0x2000000
+je 0x1376f0
+xor edx, edx
+mov eax, 0x13c
+call 0x137688
+mov edx, 0x16
+mov eax, 0x1aa
+call 0x137688
+pop edi
+xor edx, edx
+mov eax, 0x2e7
+jmp 0x137688'''.splitlines()
+    if (sum(i.size for i in cpu) != 0x84 or
+            [(i.mnemonic + ' ' + i.op_str).strip() for i in cpu] != cpu_expected):
+        raise ValueError('Original CPU finalizer or MSR helper changed')
     mib = 1024 * 1024
     result = {
         'scope': 'Static original arithmetic versus Intel register contract; no emulation or observed board values',
@@ -99,7 +155,7 @@ def main():
             'behavior': 'Nonzero guard skips finalizers; zero guard calls four routines then stores 1',
             'call_targets_as_stage_addresses': ['0x13ac6c', '0x13aaf8', '0x13a97c', '0x1376c1'],
             'published_call_order': ['intel_me_finalize_smm', 'intel_pch_finalize_smm', 'intel_sandybridge_finalize_smm', 'intel_model_206ax_finalize_smm'],
-            'identity_limit': 'Order matches published source; only northbridge target independently matched to the audited lock sequence',
+            'identity_limit': 'Northbridge and CPU targets independently matched; ME/PCH roles remain source-order correspondence in this audit',
             'verified_instructions': [{'stage_image_address': hex(i.address), 'bytes': i.bytes.hex(),
                                        'instruction': i.mnemonic + ' ' + i.op_str}
                                       for i in dispatch if i.address in dispatch_required],
@@ -110,6 +166,26 @@ def main():
             'source_urls': ['https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/' + p for p in [
                 'src/southbridge/intel/bd82x6x/smihandler.c', 'src/mainboard/google/link/mainboard_smi.c', 'src/mainboard/google/link/mainboard.c']],
             'unproven': ['Original SMI delivery', 'SMM relocation and runtime address', 'Cold-boot invocation order', 'Successful finalizer execution and RSM'],
+        },
+        'cpu_finalization': {
+            'stage_image_offset': '0x376c1',
+            'helper_stage_image_offset': '0x37688',
+            'matching_published_function': 'intel_model_206ax_finalize_smm',
+            'published_source_url': 'https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/finalize.c',
+            'revision_limit': 'Published source differs from original firmware; instruction sequence independently checked',
+            'operations': [
+                {'msr': '0xe2', 'set_bit': 15, 'source_name': 'MSR_PMG_CST_CONFIG_CONTROL'},
+                {'msr': '0x13c', 'set_bit': 0, 'source_name': 'MSR_FEATURE_CONFIG',
+                 'condition': 'CPUID leaf 1 ECX bit 25 set'},
+                {'msr': '0x1aa', 'set_bit': 22, 'source_name': 'MSR_MISC_PWR_MGMT'},
+                {'msr': '0x2e7', 'set_bit': 0, 'source_name': 'MSR_LT_LOCK_MEMORY', 'tail_call': True},
+            ],
+            'helper_behavior': 'RDMSR, test selected bit, return without WRMSR if set; otherwise OR only that bit and WRMSR with original index',
+            'power_limit_block': 'Optional published LOCK_POWER_CONTROL_REGISTERS operations absent in this original routine',
+            'verified_instructions': [{'stage_image_address': hex(i.address), 'bytes': i.bytes.hex(),
+                                       'instruction': (i.mnemonic + ' ' + i.op_str).strip()} for i in cpu],
+            'not_established': ['MSR reset values and hardware side effects', 'Runtime CPUID AES value',
+                                'SMM entry and relocation', 'Original finalizer execution or RSM'],
         },
         'lock_sequence': {
             'stage_image_offset': '0x3a97c',
@@ -160,7 +236,7 @@ def main():
     }
     output = ROOT / 'docs/link-reserved-memory-audit.json'
     output.write_text(json.dumps(result, indent=2) + '\n')
-    print('Original GGC/TSEG arithmetic verified; hardware encoding and initiator distinctions recorded')
+    print('Original GGC/TSEG arithmetic, northbridge locks and CPU finalizer instructions verified')
     print(output)
 
 

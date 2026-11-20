@@ -19,7 +19,7 @@
       "intel_sandybridge_finalize_smm",
       "intel_model_206ax_finalize_smm"
     ],
-    "identity_limit": "Order matches published source; only northbridge target independently matched to the audited lock sequence",
+    "identity_limit": "Northbridge and CPU targets independently matched; ME/PCH roles remain source-order correspondence in this audit",
     "verified_instructions": [
       {
         "stage_image_address": "0x13a8c9",
@@ -108,6 +108,287 @@
       "SMM relocation and runtime address",
       "Cold-boot invocation order",
       "Successful finalizer execution and RSM"
+    ]
+  },
+  "cpu_finalization": {
+    "stage_image_offset": "0x376c1",
+    "helper_stage_image_offset": "0x37688",
+    "matching_published_function": "intel_model_206ax_finalize_smm",
+    "published_source_url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/finalize.c",
+    "revision_limit": "Published source differs from original firmware; instruction sequence independently checked",
+    "operations": [
+      {
+        "msr": "0xe2",
+        "set_bit": 15,
+        "source_name": "MSR_PMG_CST_CONFIG_CONTROL"
+      },
+      {
+        "msr": "0x13c",
+        "set_bit": 0,
+        "source_name": "MSR_FEATURE_CONFIG",
+        "condition": "CPUID leaf 1 ECX bit 25 set"
+      },
+      {
+        "msr": "0x1aa",
+        "set_bit": 22,
+        "source_name": "MSR_MISC_PWR_MGMT"
+      },
+      {
+        "msr": "0x2e7",
+        "set_bit": 0,
+        "source_name": "MSR_LT_LOCK_MEMORY",
+        "tail_call": true
+      }
+    ],
+    "helper_behavior": "RDMSR, test selected bit, return without WRMSR if set; otherwise OR only that bit and WRMSR with original index",
+    "power_limit_block": "Optional published LOCK_POWER_CONTROL_REGISTERS operations absent in this original routine",
+    "verified_instructions": [
+      {
+        "stage_image_address": "0x137688",
+        "bytes": "55",
+        "instruction": "push ebp"
+      },
+      {
+        "stage_image_address": "0x137689",
+        "bytes": "89c1",
+        "instruction": "mov ecx, eax"
+      },
+      {
+        "stage_image_address": "0x13768b",
+        "bytes": "89c5",
+        "instruction": "mov ebp, eax"
+      },
+      {
+        "stage_image_address": "0x13768d",
+        "bytes": "57",
+        "instruction": "push edi"
+      },
+      {
+        "stage_image_address": "0x13768e",
+        "bytes": "56",
+        "instruction": "push esi"
+      },
+      {
+        "stage_image_address": "0x13768f",
+        "bytes": "89d6",
+        "instruction": "mov esi, edx"
+      },
+      {
+        "stage_image_address": "0x137691",
+        "bytes": "0f32",
+        "instruction": "rdmsr"
+      },
+      {
+        "stage_image_address": "0x137693",
+        "bytes": "83fe1f",
+        "instruction": "cmp esi, 0x1f"
+      },
+      {
+        "stage_image_address": "0x137696",
+        "bytes": "7711",
+        "instruction": "ja 0x1376a9"
+      },
+      {
+        "stage_image_address": "0x137698",
+        "bytes": "89f1",
+        "instruction": "mov ecx, esi"
+      },
+      {
+        "stage_image_address": "0x13769a",
+        "bytes": "bf01000000",
+        "instruction": "mov edi, 1"
+      },
+      {
+        "stage_image_address": "0x13769f",
+        "bytes": "d3e7",
+        "instruction": "shl edi, cl"
+      },
+      {
+        "stage_image_address": "0x1376a1",
+        "bytes": "85f8",
+        "instruction": "test eax, edi"
+      },
+      {
+        "stage_image_address": "0x1376a3",
+        "bytes": "7518",
+        "instruction": "jne 0x1376bd"
+      },
+      {
+        "stage_image_address": "0x1376a5",
+        "bytes": "09f8",
+        "instruction": "or eax, edi"
+      },
+      {
+        "stage_image_address": "0x1376a7",
+        "bytes": "eb10",
+        "instruction": "jmp 0x1376b9"
+      },
+      {
+        "stage_image_address": "0x1376a9",
+        "bytes": "8d4ee0",
+        "instruction": "lea ecx, [esi - 0x20]"
+      },
+      {
+        "stage_image_address": "0x1376ac",
+        "bytes": "bf01000000",
+        "instruction": "mov edi, 1"
+      },
+      {
+        "stage_image_address": "0x1376b1",
+        "bytes": "d3e7",
+        "instruction": "shl edi, cl"
+      },
+      {
+        "stage_image_address": "0x1376b3",
+        "bytes": "85fa",
+        "instruction": "test edx, edi"
+      },
+      {
+        "stage_image_address": "0x1376b5",
+        "bytes": "7506",
+        "instruction": "jne 0x1376bd"
+      },
+      {
+        "stage_image_address": "0x1376b7",
+        "bytes": "09fa",
+        "instruction": "or edx, edi"
+      },
+      {
+        "stage_image_address": "0x1376b9",
+        "bytes": "89e9",
+        "instruction": "mov ecx, ebp"
+      },
+      {
+        "stage_image_address": "0x1376bb",
+        "bytes": "0f30",
+        "instruction": "wrmsr"
+      },
+      {
+        "stage_image_address": "0x1376bd",
+        "bytes": "5e",
+        "instruction": "pop esi"
+      },
+      {
+        "stage_image_address": "0x1376be",
+        "bytes": "5f",
+        "instruction": "pop edi"
+      },
+      {
+        "stage_image_address": "0x1376bf",
+        "bytes": "5d",
+        "instruction": "pop ebp"
+      },
+      {
+        "stage_image_address": "0x1376c0",
+        "bytes": "c3",
+        "instruction": "ret"
+      },
+      {
+        "stage_image_address": "0x1376c1",
+        "bytes": "57",
+        "instruction": "push edi"
+      },
+      {
+        "stage_image_address": "0x1376c2",
+        "bytes": "ba0f000000",
+        "instruction": "mov edx, 0xf"
+      },
+      {
+        "stage_image_address": "0x1376c7",
+        "bytes": "b8e2000000",
+        "instruction": "mov eax, 0xe2"
+      },
+      {
+        "stage_image_address": "0x1376cc",
+        "bytes": "e8b7ffffff",
+        "instruction": "call 0x137688"
+      },
+      {
+        "stage_image_address": "0x1376d1",
+        "bytes": "b801000000",
+        "instruction": "mov eax, 1"
+      },
+      {
+        "stage_image_address": "0x1376d6",
+        "bytes": "89df",
+        "instruction": "mov edi, ebx"
+      },
+      {
+        "stage_image_address": "0x1376d8",
+        "bytes": "0fa2",
+        "instruction": "cpuid"
+      },
+      {
+        "stage_image_address": "0x1376da",
+        "bytes": "89fb",
+        "instruction": "mov ebx, edi"
+      },
+      {
+        "stage_image_address": "0x1376dc",
+        "bytes": "81e100000002",
+        "instruction": "and ecx, 0x2000000"
+      },
+      {
+        "stage_image_address": "0x1376e2",
+        "bytes": "740c",
+        "instruction": "je 0x1376f0"
+      },
+      {
+        "stage_image_address": "0x1376e4",
+        "bytes": "31d2",
+        "instruction": "xor edx, edx"
+      },
+      {
+        "stage_image_address": "0x1376e6",
+        "bytes": "b83c010000",
+        "instruction": "mov eax, 0x13c"
+      },
+      {
+        "stage_image_address": "0x1376eb",
+        "bytes": "e898ffffff",
+        "instruction": "call 0x137688"
+      },
+      {
+        "stage_image_address": "0x1376f0",
+        "bytes": "ba16000000",
+        "instruction": "mov edx, 0x16"
+      },
+      {
+        "stage_image_address": "0x1376f5",
+        "bytes": "b8aa010000",
+        "instruction": "mov eax, 0x1aa"
+      },
+      {
+        "stage_image_address": "0x1376fa",
+        "bytes": "e889ffffff",
+        "instruction": "call 0x137688"
+      },
+      {
+        "stage_image_address": "0x1376ff",
+        "bytes": "5f",
+        "instruction": "pop edi"
+      },
+      {
+        "stage_image_address": "0x137700",
+        "bytes": "31d2",
+        "instruction": "xor edx, edx"
+      },
+      {
+        "stage_image_address": "0x137702",
+        "bytes": "b8e7020000",
+        "instruction": "mov eax, 0x2e7"
+      },
+      {
+        "stage_image_address": "0x137707",
+        "bytes": "e97cffffff",
+        "instruction": "jmp 0x137688"
+      }
+    ],
+    "not_established": [
+      "MSR reset values and hardware side effects",
+      "Runtime CPUID AES value",
+      "SMM entry and relocation",
+      "Original finalizer execution or RSM"
     ]
   },
   "lock_sequence": {
@@ -444,6 +725,8 @@
     "logs/link-original-coreboot_ram.bin": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
     "downloads/intel-326769-004-reservations.txt": "897a2417802cfb42fa018735a83ec6aa7c56fb98c1d182a0e9bdf4fa5e5c36ad",
     "downloads/link-published-sandybridge-finalize.c": "250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219",
+    "downloads/link-published-cpu-finalize.c": "70643c71a7e33a82795a0b52a0d010cbb162b796a67331115ce3731383f79d31",
+    "downloads/link-published-cpu-model.h": "d96fe5aa512ba7758f158cca44eef6ebe965f15e0d7b35472b8ee6127ade67c6",
     "downloads/link-published-pch-smihandler.c": "a42350a9985a545c8995965a5b0733b2ddf34290ca9cb38d61253172b0ee904c",
     "downloads/link-published-mainboard-smi.c": "d3aeea4da6515dd422ab76daa70e378006a8455a78bb1998556b49b298297376",
     "downloads/link-published-mainboard.c": "a2c3d22285d60cb124ebc1c1b33ae50826f1f40a515c5f24cca368e76de7d479"

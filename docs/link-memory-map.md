@@ -213,9 +213,9 @@ at stage offset 3E8BCh. These are image-relative observations, not asserted
 runtime SMM addresses.
 
 Published Link `mainboard_smi_apmc` corroborates the command and guard. Its
-call order is ME, PCH, northbridge, then CPU finalization. The other three
-original targets have not independently been identified beyond this ordering
-correspondence. Published PCH code reads APM_CNT, relocates the mainboard
+call order is ME, PCH, northbridge, then CPU finalization. The CPU target is
+now independently matched below; the ME and PCH identities in this audit
+remain ordering correspondence. Published PCH code reads APM_CNT, relocates the mainboard
 callback through `tseg_relocate`, and invokes it with the command byte.
 
 Original bytes at stage offset 1404Eh encode `mov al, 0xcb; out 0xb2, al; ret`.
@@ -271,3 +271,38 @@ APMC write, not reduce cleanup to a port-write acknowledgement.
 
 Validation: extraction, hashes, segment bounds and the focused instruction
 audit passed. No device behavior changed; the full suite was not rerun.
+
+## Original CPU finalization dependency
+
+The reserved-memory audit now checks every instruction in the CPU finalizer
+at stage offset 376C1h and its helper at 37688h, through the tail jump ending
+at 3770Ch. It independently matches the fourth callback target to published
+[`intel_model_206ax_finalize_smm`](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/finalize.c).
+The source and register-name header are pinned in the JSON evidence manifest.
+This source revision differs from the original firmware; the binary itself
+establishes the sequence:
+
+| MSR | Bit set | Condition |
+| --- | --- | --- |
+| E2h | 15 | Always on entry |
+| 13Ch | 0 | CPUID leaf 1 ECX bit 25 is set |
+| 1AAh | 22 | Always after the conditional branch |
+| 2E7h | 0 | Final tail call |
+
+The helper performs RDMSR, tests the selected bit, and skips WRMSR if it is
+already set. Otherwise it sets that bit, preserves the remaining EDX:EAX
+value, restores the original MSR index and writes it. Both its low-half and
+high-half branches are audited; these four callers use only low-half bits.
+CPUID's EBX result is discarded by restoring the saved PIC register.
+
+The optional power-limit-lock operations in published source are absent from
+this original routine. They must not be added to its expected execution trace
+just because the source contains them. Conversely, these observed writes do
+not establish reset values, writable masks, lock reset domains or physical
+side effects. Those need processor documentation before a device model can
+service the accesses.
+
+This is static firmware evidence, not an execution result. It narrows the CPU
+contract required by the original finalization path; SMM entry, relocation,
+execution and RSM remain unproven. The focused audit passed; no virtual device
+behavior changed and the full native suite was not rerun.

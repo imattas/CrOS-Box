@@ -27,6 +27,7 @@ def main():
              'downloads/intel-326769-004-reservations.txt',
              'downloads/link-published-sandybridge-finalize.c',
              'downloads/link-published-pch-smihandler.c',
+             'downloads/link-published-cpu-finalize.c', 'downloads/link-published-cpu-model.h',
              'downloads/link-published-mainboard-smi.c', 'downloads/link-published-mainboard.c',
              'vmm/include/intel_me_segment.h', 'vmm/tests/test_intel_me_segment.c',
              'vmm/build/test-intel-me-segment.exe', 'downloads/intel-326769-004-me.txt',
