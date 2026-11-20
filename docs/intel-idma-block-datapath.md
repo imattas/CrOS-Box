@@ -98,3 +98,7 @@ matching `.exit` file contains 0. Both new IDMA tests ran. Fresh
 `localhost login:`. Existing STRAP0/ASF01 stop, TPM persistence, firmware and
 original-kernel integration regressions passed. These guest runs validate the
 preserved baseline, not use of this unconnected datapath by Google's driver.
+
+Subsequent [descriptor-fetch and chaining work](intel-idma-chained-transfers.md)
+feeds this block primitive from memory-backed LLIs. Channel registers, lifecycle
+and event qualification are still separate prerequisites for guest integration.
