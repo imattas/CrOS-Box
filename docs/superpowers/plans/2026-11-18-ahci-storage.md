@@ -1301,3 +1301,19 @@ assertion case separately from receiver/PHY epoch advancement. Full native
 Windows suite completed with exit 0 and final success marker in
 `logs/native-suite-ahci-sctl.log` / `.exit`, with source/tests unchanged during
 the run. No original Link storage discovery or root mounting is established.
+
+
+## Audit the actual reset caller before expanding port controls
+
+Pinned libata source shows DET=4 is conditional on speed reconfiguration;
+unrestricted speed and reset SPD0 do not take that branch. More significantly,
+AHCI hardreset returns -EAGAIN for an online link, and the preserved error
+handler requests follow-up SRST even without PMP. The new host probe compiles
+the two original decision bodies with synthetic adapters, checks their pinned
+hashes and records nine cases. It passed; this is source-derived evidence,
+not original-kernel execution. Prioritize the composed COMRESET/response/SRST
+path while retaining the unresolved reset-response policy. Do not assume
+that adding offline mode alone gets this driver through reset.
+
+No production device changes or full-suite rerun in this audit. The previous
+full native suite at a19b8db remains the device-model validation baseline.

@@ -4,6 +4,58 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Original-driver reset decisions (2026-11-19)
+
+A source audit and a reproducible host probe narrow the next integration
+requirements. This does not execute the original Google kernel or observe an
+actual guest transaction. The probe compiles two original decision-function
+bodies with explicitly synthetic port/link predicates and flag values; it
+opens no guest images and performs no MMIO or reset signaling.
+
+Pinned source commit: `4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`.
+The newly preserved [libata-eh.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/libata-eh.c)
+has SHA-256 `51b65c365476f477cbddfbf2332209213a562e1b4939753b253ca08438578f26`.
+The existing libata-core hash is checked by the probe as well. The web reader
+could not open the source; the official Gitiles TEXT endpoint supplied the
+base64 source directly. No branch-tip source is substituted.
+
+| Condition supplied to original decision function | Observed host-probe result |
+| --- | --- |
+| Unrestricted speed mask, reset SPD=0 | No speed reconfiguration |
+| Gen1 ceiling, SPD=1 already selected | No speed reconfiguration |
+| Gen1 ceiling, SPD=0 or SPD=3 | Speed reconfiguration required |
+| Online, ordinary flags, hardreset returns -EAGAIN | Follow-up SRST required |
+| Same return with NO_SRST or offline link | No follow-up SRST |
+| Successful reset, no PMP | No follow-up SRST |
+| Successful reset, PMP host link | Follow-up SRST required |
+
+The original `sata_link_hardreset` writes DET=4 only when speed reconfiguration
+is needed, then writes DET=1 and waits at least one millisecond. Resume writes
+DET=0, verifies readback and debounces link status. With the unrestricted speed
+mask and SControl's reset value, this source path does not require offline
+mode. This is conditional reasoning, not proof of the eventual Link runtime
+configuration. Speed limits or recovery may still require the missing DET=4.
+
+The original `ahci_hardreset` returns -EAGAIN whenever its link is online.
+`ata_eh_followup_srst_needed` and its caller then select the registered softreset
+callback unless the exceptions above apply. Thus removing PMP support alone
+does not eliminate follow-up SRST on this driver. `ahci_do_softreset` sends
+the SRST assertion with RESET/CLEAR_BUSY header flags, waits one millisecond,
+sends deassertion, and waits for readiness before classification.
+
+Next integration focus: join COMRESET, diagnostic response publication,
+command-engine restart and that SRST sequence. Both reset-response transitions
+must retain the explicit unresolved I-bit policy. Do not use NO_SRST or alter
+the guest driver to avoid the dependency. Current tests exercise pieces of this
+sequence separately; no original-driver trace or L1/L2/L3 result is established.
+
+Reproduce: `python vmm/tools/probe_link_reset_decisions.py`. It checks pinned
+source hashes, compiles with warnings as errors, executes under a ten-second
+timeout and records source/generated hashes and nine observed cases in
+`logs/link-reset-decisions.json`. All nine cases matched on this run. No
+production device code changed; the last full Windows suite remains the
+passing `native-suite-ahci-sctl` run for `a19b8db`.
+
 ## Guest port-reset control (2026-11-19)
 
 The PHY-bound HBA now implements PxSCTL DET=1 assertion and DET=0 release
