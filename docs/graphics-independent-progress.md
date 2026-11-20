@@ -100,9 +100,28 @@ Unconditional/reserved polls, finite retries, HDP and suspended indirect-buffer
 polls remain unsupported. GPU interrupts, rendering, DCN1 scanout and interactive
 login remain unfinished.
 
-The next independent engineering candidate is resumable **memory-only** waits
-inside indirect buffers, with retained child execution state, no replay of
-prior writes, strict ring/IB memory protection and no inherited register
-privilege. Establish the child-state ownership and reset contract before adding
-it. The next guest-integration dependency remains evidence for the coherent
-Gumboz profile; adding more predicates cannot remove it.
+Follow-up inspection of the pinned `sdma_v4_0.c` changes the next priority:
+`sdma_v4_0_ring_emit_pipeline_sync` emits its memory wait into the root ring,
+and `sdma_v4_0_ring_emit_reg_wait` also uses the root-ring helper. These sites
+do not justify prioritizing suspended indirect-buffer waits. Such waits remain
+a possible future capability, requiring retained child state without replay,
+memory protection and no inherited register privilege.
+
+The stronger original-driver dependency is
+[`sdma_v4_0_ring_emit_fence`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/sdma_v4_0.c):
+it writes the fence (two packets for 64-bit fences) and unconditionally emits a
+TRAP packet with interrupt context zero. The current executor rejects TRAP.
+The same source gates traps with `SDMA0_CNTL.TRAP_ENABLE`; its interrupt handler
+uses the IH client ID to select the engine and ring ID to select the queue before
+calling `amdgpu_fence_process`. A successful fence-memory write alone cannot
+satisfy that path.
+
+Next engineering milestone: establish and implement the applicable interrupt
+handler ring format, DMA/write-pointer ordering, interrupt enable/routing and
+SDMA trap delivery as a connected component. Verify that the consumer sees the
+real fence and event, and that disabled/full/failing paths preserve correct
+state. Do not accept TRAP with a no-op callback or equate an arbitrary host
+notification with an original-driver interrupt. Board-specific IH configuration
+still needs evidence; this inspection establishes the driver dependency, not
+the full interrupt hardware contract. The first guest-integration dependency
+remains evidence for the coherent Gumboz profile.
