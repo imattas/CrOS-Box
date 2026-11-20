@@ -20,4 +20,19 @@ struct e1000_checksum_flags {uint8_t status,errors;};
  * about physical disposition/status for those cases. No IPv6/offload-disabled
  * status model here. Output must be disjoint from input. */
 bool e1000_ipv4_checksums(const uint8_t *,size_t,bool transport,struct e1000_checksum_flags *);
+/* IPV6OFL and TUOFL enabled. Direct TCP/UDP and <=64 aggregate extension
+ * bytes: Hop-by-Hop/Destination padding. Routing headers, other options,
+ * fragments, tunnels, jumbo payloads and omitted
+ * UDP checksum explicitly stop. No claim of physical failure disposition. */
+bool e1000_ipv6_checksums(const uint8_t *,size_t,struct e1000_checksum_flags *);
+struct e1000_checksum_control {
+    uint16_t vlan_ethertype;
+    bool ipv4,ipv6,transport;
+};
+/* IP checksum dispatch only, after address acceptance. Handles Ethernet II,
+ * one outer VET tag, and standard AA-AA-03/000000 SNAP. Caller supplies bytes
+ * before or after tag stripping consistently; framing lengths bound reads.
+ * Does not classify non-IP frames or provide whole-packet acceptance. */
+bool e1000_frame_checksums(const uint8_t *,size_t,const struct e1000_checksum_control *,
+                            struct e1000_checksum_flags *);
 #endif

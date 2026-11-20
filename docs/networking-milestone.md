@@ -926,3 +926,52 @@ success message (`logs/native-suite-e1000-ipv4-checksum.log` and `.exit`). Both
 preserved original ChromeOS installations reached `localhost login:`.
 STRAP0/ASF01 explicit-stop checks remain passing. No original guest exercised
 the NIC; no networking, DRM or graphical-login milestone is promoted.
+
+## IPv6 and Ethernet checksum dispatch
+
+`e1000_ipv6_checksums()` validates direct TCP/UDP using the IPv6 pseudo-header
+and reports TCPCS/TCPE without inventing an IPv6 header checksum. Payload
+Length bounds reads and excludes trailing link padding. Padded Hop-by-Hop and
+Destination headers can be traversed, excluding their bytes from the transport
+pseudo-header length. Each header and the aggregate supported extension span
+are limited to 64 bytes. The aggregate limit is a conservative implementation
+scope, not a claim about the physical controller's chain limit.
+
+Evidence: Intel 317453006EN sections 3.2.9.2/4/5 and Table 3-5;
+[RFC 8200 sections 3, 4 and 8.1](https://www.rfc-editor.org/rfc/rfc8200.txt).
+Routing headers remain unsupported: [RFC 6275 section 11.3.3](https://datatracker.ietf.org/doc/html/rfc6275#section-11.3.3)
+distinguishes type-2 wire state from post-processing state. Do not infer the
+controller's pseudo-header destination handling from an already-processed
+header. Fragments, tunnels, jumbo payloads, non-padding options and omitted
+UDP checksums also remain explicit stops. No physical error/drop status is
+assigned to those cases.
+
+`e1000_frame_checksums()` dispatches Ethernet II, one outer configured VET tag,
+or standard AA-AA-03/000000 SNAP to the existing IPv4 or new IPv6 validator.
+SNAP's declared length bounds the payload independently of the supplied buffer;
+padding cannot repair a truncated datagram. Required offload controls are
+explicit inputs. Unsupported control combinations, stacked tags, non-IP frames
+and other encapsulations reject without changing output. This is not a general
+receive-acceptance decision; address, CRC, errors and lifecycle gates still
+belong to the owner.
+
+Focused tests cover fixed IPv6 TCP/UDP vectors, corruption, every truncated
+prefix, supported extension sizes/chains, padding, malformed options and
+unsupported headers. Framing tests cover both IP versions, VLAN, SNAP,
+configured VET, length isolation and controls. The pinned original-consumer
+harness now includes Ethernet dispatch, computed packet checksum, actual RAM
+DMA and consumption of the published descriptor checksum flags. It verifies
+valid IPv6 UDP checksum trust and corruption fallback. Acceptance/gates remain
+synthetic fixture inputs; this is not guest NIC integration.
+
+Next: controller lifecycle/interrupt integration and unresolved ingress modes,
+with PHY/probe/reset evidence still required before WHP attachment. STRAP0 and
+ASF01 remain explicit unsupported interfaces.
+
+Validation on 2026-11-20: focused IPv6/framing tests and the extended original
+consumer harness passed. The complete native Windows suite process and
+`logs/native-suite-e1000-ipv6-framing.exit` returned 0; the matching log ends
+with the full-suite success message. Both preserved original ChromeOS
+installations reached `localhost login:`. STRAP0/ASF01 explicit-stop checks
+remain passing. No new original-guest NIC, DRM or graphical-login result is
+claimed.

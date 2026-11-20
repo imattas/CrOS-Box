@@ -316,6 +316,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv4 checksum build failed' }
     & ./build/test-e1000-ipv4-checksum.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv4 checksum tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_ipv6_checksum.c src/e1000_checksum.c -o build/test-e1000-ipv6-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv6 checksum build failed' }
+    & ./build/test-e1000-ipv6-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 IPv6 checksum tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_frame_checksum.c src/e1000_checksum.c -o build/test-e1000-frame-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 frame checksum build failed' }
+    & ./build/test-e1000-frame-checksum.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 frame checksum tests failed' }
     & python tests/test_e1000_original_rx_checksum.py
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 checksum consumer failed' }
     & python tests/test_e1000_original_rx_layout.py
