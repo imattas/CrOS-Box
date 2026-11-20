@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "../include/cpuid_osxsave.h"
 #define CHECK(call) do {HRESULT h=(call);if(FAILED(h)){fprintf(stderr,"%s: %08lx\n",#call,(unsigned long)h);goto done;}}while(0)
 int main(void){
     int status=1;BOOL created=FALSE;WHV_PARTITION_HANDLE p=NULL;
@@ -53,10 +54,14 @@ int main(void){
         if(!round)memcpy(baseline,guest,sizeof baseline);
         else if(guest[0]!=baseline[0] || guest[1]!=baseline[1] || guest[3]!=baseline[3] ||
                 (guest[2]&~(1u<<27))!=(baseline[2]&~(1u<<27))){fputs("Unexpected other CPUID changes\n",stderr);goto done;}
+        uint32_t modeled_ecx;
+        if(!cpuid_osxsave_ecx(baseline[2],values[4].Reg64,&modeled_ecx) || modeled_ecx!=guest[2]){
+            fputs("OSXSAVE policy differs from actual guest CPUID\n",stderr);goto done;
+        }
         WHV_CPUID_OUTPUT api;CHECK(WHvGetVirtualProcessorCpuidOutput(p,0,1,0x1b,&api));
         printf("%s{\"cr4\":\"%08x\",\"guest\":[\"%08x\",\"%08x\",\"%08x\",\"%08x\"],"
-               "\"api\":[\"%08x\",\"%08x\",\"%08x\",\"%08x\"],\"equal\":%s}",
-               round?",\n":"",cr4,guest[0],guest[1],guest[2],guest[3],api.Eax,api.Ebx,api.Ecx,api.Edx,
+               "\"api\":[\"%08x\",\"%08x\",\"%08x\",\"%08x\"],\"modeled_ecx\":\"%08x\",\"equal\":%s}",
+               round?",\n":"",cr4,guest[0],guest[1],guest[2],guest[3],api.Eax,api.Ebx,api.Ecx,api.Edx,modeled_ecx,
                guest[0]==api.Eax&&guest[1]==api.Ebx&&guest[2]==api.Ecx&&guest[3]==api.Edx?"true":"false");
     }
     puts("\n]}");status=0;

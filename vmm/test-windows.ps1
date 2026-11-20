@@ -87,6 +87,10 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-msr-actions.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSR capability test failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_cpuid_state_probe.c -lwinhvplatform -o vmm/build/whp-cpuid-state-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'CPUID state probe build failed' }
+    & python vmm/tests/test_cpuid_osxsave_native.py
+    if ($LASTEXITCODE -ne 0) { throw 'Native CPUID OSXSAVE policy comparison failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP XSAVE test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-xsave.exe'], check=True, timeout=10)"

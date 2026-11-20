@@ -118,3 +118,30 @@ This establishes a dynamic-state mechanism for a future WHP profile. It does
 not change the software firmware interpreter, solve Intel MSR state ownership,
 or advance the original Link bootblock. No production device code changed and
 the full Windows device suite was not rerun for this isolated diagnostic.
+
+## OSXSAVE output policy
+
+`cpuid_osxsave.h` separates leaf-1 ECX capability input from live CR4 state.
+It rejects a raw snapshot with OSXSAVE already set, rather than silently treating
+that state bit as a capability. It also rejects a state with CR4.OSXSAVE enabled
+but no XSAVE capability. Rejection leaves the caller's output unchanged.
+For valid input it derives bit 27 from CR4 bit 18 and preserves other ECX bits.
+
+The caller still owns other state-dependent fields, capability provenance,
+CR4 validation, exception behavior, and execution of advertised instructions.
+This helper does not implement XSAVE, XCR0, AVX, or Intel reset state, and is
+not attached to the original Link firmware fixture. Its purpose is to prevent
+stale OSXSAVE snapshot bits when a future profile composes CPUID output.
+
+The component test first failed because the helper was absent, then passed
+synthetic capability patterns, both OSXSAVE states, transitions back to disabled,
+and unchanged-output rejection. The native WHP probe now compares the helper
+against actual guest ECX after all three CR4 transitions. Its baseline comes
+from that probe's actual disabled-state guest result, not the Dell snapshot.
+`test_cpuid_osxsave_native.py` checks the three observations and preserves
+source, helper, executable and log hashes. Both tests are in the permanent
+Windows regression suite. Independent review found no actionable defects.
+The full suite finished with exit 0 and its final success marker in
+`logs/native-suite-cpuid-osxsave.log`; the adjacent `.exit` records the result.
+This is component and native-backend evidence, not original Link CPU-profile
+integration or a firmware handoff.

@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cpuid_osxsave.c -o build/test-cpuid-osxsave.exe
+    if ($LASTEXITCODE -ne 0) { throw 'CPUID OSXSAVE policy build failed' }
+    & ./build/test-cpuid-osxsave.exe
+    if ($LASTEXITCODE -ne 0) { throw 'CPUID OSXSAVE policy tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_rtc_ram.c -o build/test-intel-rtc-ram.exe
     if ($LASTEXITCODE -ne 0) { throw 'RTC RAM test build failed' }
     & ./build/test-intel-rtc-ram.exe
