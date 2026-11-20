@@ -14,7 +14,11 @@ def digest(path):
     return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
 
 def main():
-    paths = ['vmm/include/intel_reserved_layout.h', 'vmm/tests/test_intel_reserved_layout.c',
+    paths = ['vmm/tools/link_ggc_finalizer_probe.c', 'vmm/tests/test_link_ggc_finalizer.py',
+             'vmm/build/link-ggc-finalizer-probe.exe', 'logs/link-ggc-finalizer.log',
+             'logs/link-ggc-finalizer.json', 'logs/native-suite-link-ggc-execution.log',
+             'logs/native-suite-link-ggc-execution.exit',
+             'vmm/include/intel_reserved_layout.h', 'vmm/tests/test_intel_reserved_layout.c',
              'vmm/build/test-intel-reserved-layout.exe', 'logs/native-suite-intel-layout.log',
              'logs/native-suite-intel-layout.exit',
              'vmm/include/intel_ggc.h', 'vmm/tests/test_intel_ggc.c',

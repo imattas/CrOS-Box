@@ -372,3 +372,49 @@ Read-only review found no correctness defects within this scope. The full
 native Windows suite completed with exit 0 and its final success marker in
 `logs/native-suite-intel-layout.log` (status in the adjacent `.exit`). Link's
 storage and firmware-handoff acceptance gates remain unproven.
+
+## Original finalizer prefix execution
+
+`python vmm/tests/test_link_ggc_finalizer.py` now extracts the hash-pinned
+original stage from the Link AP image and runs its northbridge-finalizer
+prefix through the existing software CPU. The bounded probe begins at
+13A97Ch in a synthetic flat protected-mode context. It supplies no SMM entry,
+relocation, ECAM-enable setup or earlier initialization history.
+
+The original `mov ax, [F0000050h]`, `or eax, 1`, and
+`mov [F0000050h], ax` instructions access the actual GGC register owner.
+Starting from documented Uncore reset, the read returns 0028h and the write
+locks the register at 0029h. A second execution starts a fresh CPU context
+while retaining that locked owner, reading and writing 0029h. This tests
+retained lock state, not a hardware reboot or resume path.
+
+Each run stops at 13A98Bh on the following DWORD read from F000005Ch (DPR).
+The probe supplies no value for this unsupported register. Retrying that step
+must again fail without changing CPU state, GGC or the count of accepted
+GGC accesses. Stage memory is read-only to the probe's bus; writes are routed
+only to GGC. The callback does not return and the other locks do not execute.
+
+The wrapper pins the complete extracted stage and exact prefix bytes, checks
+the original temporary file remains unchanged, applies a ten-second execution
+timeout, and invalidates stale evidence before compiling the probe. It records
+the checked compile command and verifies source/executable hashes remain
+unchanged across build and execution. Trace, executable/source
+hashes and limitations are in `logs/link-ggc-finalizer.log` and `.json`.
+The build runs this regression automatically. Its first run failed because
+the new probe executable was absent; the implemented probe then passed.
+
+Review identified stale-evidence risks in the initial external-build design.
+Moving compilation into the wrapper resolved them; a controlled compiler
+failure replaced the prior passed report with failure and never executed the
+probe. A subsequent real compile/run passed. Review of the revised wrapper
+and exact GGC reset/read/write assertions found no further actionable issues.
+
+This is original-instruction integration evidence for GGC, beyond host-only
+register tests. It is not evidence of original firmware execution from reset,
+SMM delivery, complete finalization, RSM, Verified Boot or kernel handoff.
+
+Validation: the full native Windows suite completed with exit 0 and its final
+success marker in `logs/native-suite-link-ggc-execution.log`. Evidence-wrapper
+and assertion hardening occurred after the suite had run this new probe;
+the final probe was rebuilt and rerun successfully after suite completion.
+The interpreter and GGC model were unchanged throughout.

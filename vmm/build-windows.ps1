@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & python tests/test_link_ggc_finalizer.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Link GGC finalizer probe failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_reserved_layout.c -o build/test-intel-reserved-layout.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel reserved layout build failed' }
     & ./build/test-intel-reserved-layout.exe
