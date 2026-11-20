@@ -15,6 +15,9 @@ def digest(path):
 
 def main():
     paths = ['docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',
+             'vmm/include/intel_dram_view.h', 'vmm/tests/test_intel_dram_view.c',
+             'vmm/build/test-intel-dram-view.exe', 'downloads/intel-326769-004-memory-routing.txt',
+             'logs/native-suite-intel-dram-view.log', 'logs/native-suite-intel-dram-view.exit',
              'vmm/include/intel_dram_boundaries.h', 'vmm/tests/test_intel_dram_boundaries.c',
              'vmm/build/test-intel-dram-boundaries.exe',
              'logs/native-suite-intel-dram.log', 'logs/native-suite-intel-dram.exit',

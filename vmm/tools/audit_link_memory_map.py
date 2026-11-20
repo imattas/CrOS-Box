@@ -8,6 +8,7 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
 ROOT = Path(__file__).resolve().parents[2]
 PINS = {
+    'downloads/intel-326769-004-memory-routing.txt': 'd92762ea0961937e7f0066ec2436079a887f48c4017d2228072fbcf64e0e468d',
     'downloads/intel-326769-004.pdf': 'd44d50387302718a8b01ad6b2a2b6913b6351e9c8eebb093c644a247d023a00a',
     'downloads/intel-326769-004-memory.txt': '4e2c42e27d95de73b9dc44d50f7d33d1d961fffe07a3992e5a691c945712c445',
     'downloads/link-published-sandybridge-northbridge.c': 'a9e579833d22b583278cb1e55aed967c23c581502a55a8e3e16d10e37a5a6a2d',

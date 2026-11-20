@@ -85,3 +85,43 @@ code passed that suite with exit 0 and the terminal success marker in
 was confirmed terminal. A subsequent test-only strengthening programs nonzero
 high halves before testing all 64-bit locks; the focused test was rebuilt and
 passed again. No device code changed after the full suite.
+
+## Normal-DRAM backing view
+
+`intel_dram_view.h` uses the current boundary bank to resolve a normal-DRAM
+address to its physical backing bytes. Intel 326769-004 sections 2.3.4.4–5,
+pages 27–32, supply the reclaim algorithm. The additional extracted routing
+pages are pinned by the static audit. Reclaim subtracts REMAPBASE and adds
+TOLUD; it preserves the low twenty address bits. REMAPLIMIT includes the last
+MiB, whereas TOUUD is exclusive.
+
+The view takes an explicitly supplied ME stolen size and validates the
+supported memory layout against TOM and the backing allocation. A changed
+bank is re-evaluated on every access. The low MMIO hole, high gaps, ME storage,
+out-of-bounds backing and inconsistent reclaim window sizes cannot return a
+pointer. Transfers spanning discontinuous direct/reclaimed backing are
+unsupported rather than silently copied through one interval.
+
+A mandatory platform callback must approve the complete logical and physical
+range, including access direction. Translation does not replace board-specific
+PAM/SMRAM, graphics, ECAM, initiator/DPR, or other permission checks. No callback
+means no pointer. The platform must keep bank, backing and policy stable during
+resolution and throughout use of the returned pointer; callers must not cache
+it across configuration changes. A failed resolution must not fall back to flat
+RAM. MMIO dispatch, cache behavior and architectural faults remain outside this
+component.
+
+The tests modify actual backing bytes through the view, compare direct and
+reclaimed locations, reprogram the map, remove reclaim, exercise ME exclusion,
+deny reserved/read-only ranges, and reject crossing/overflow accesses. A small
+synthetic layout keeps most tests inexpensive. Intel's 5 GiB example is also
+checked with a test-only virtual reservation that commits just the touched
+pages. Neither test layout is claimed to be an observed Link configuration.
+
+This view is not yet attached to the original firmware runner or production
+WHP mappings. The complete platform permissions and lifecycle contract must
+be supplied before that integration. Focused tests pass. The full Windows suite
+also passed with exit 0 and its final success marker in
+`logs/native-suite-intel-dram-view.log`; the adjacent `.exit` records status,
+and the wrapper was confirmed terminal. This validates regressions, not Link
+firmware boot or kernel storage discovery.
