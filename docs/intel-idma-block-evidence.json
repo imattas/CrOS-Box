@@ -1,0 +1,27 @@
+{
+  "scope": "Bounded single-block byte movement with synthetic endpoints; not guest integration",
+  "sources": [
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-transfer-configuration-high-cfg-hi0-offset-844_2/",
+      "html_sha256": "b54e49296967dadbf5ad4a713adffeaa65e5f84a8ef51d6690c63d82cc6421f8"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-transfer-configuration-low-cfg-lo0-offset-840/",
+      "html_sha256": "fa94b58669110d537473fc58daff259de0a2f3a66b9854c2b344729d55ca24bb"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx-dma.c?format=TEXT",
+      "decoded_sha256": "ff166e80cf48f76e94219d3d8075cae5d084caa2085840e882f3b796aa16431d"
+    }
+  ],
+  "ctl_evidence": "intel-idma-transfer-evidence.json",
+  "test": "vmm/tests/test_intel_idma_block.c",
+  "unsupported": [
+    "linked descriptors",
+    "burst encodings other than zero",
+    "writeback",
+    "channel register mapping",
+    "platform handshake routing",
+    "hardware IRQ/error generation"
+  ]
+}

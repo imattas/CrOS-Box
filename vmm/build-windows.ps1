@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_idma_block.c src/intel_idma_block.c -o build/test-intel-idma-block.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA block datapath build failed' }
+    & ./build/test-intel-idma-block.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA block datapath tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_idma_irq.c src/intel_idma_irq.c -o build/test-intel-idma-irq.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA interrupt bank build failed' }
     & ./build/test-intel-idma-irq.exe

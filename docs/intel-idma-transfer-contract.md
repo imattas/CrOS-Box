@@ -83,3 +83,9 @@ The GSPI capability-field gap, controller/PCI/ACPI/IRQ integration and i915
 device model remain separate work. No new original-guest run or Windows device
 regression was performed for this source-analysis tool; runtime device behavior
 is unchanged from `6237f8c` and no new graphical functionality is claimed.
+
+Subsequent component implementation: [block byte movement](intel-idma-block-datapath.md)
+provides real single-beat memory/peripheral transfers and width conversion.
+Linked descriptors, bursts, channel registers and event generation remain future
+controller work; the block primitive does not claim to accept every descriptor
+produced by this probe.
