@@ -268,6 +268,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 interrupt build failed' }
     & ./build/test-e1000-interrupt.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 interrupt tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_microwire93.c src/microwire93.c -o build/test-microwire93.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Microwire read model build failed' }
+    & ./build/test-microwire93.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Microwire read model tests failed' }
+    & python tests/test_e1000_original_microwire.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original e1000 Microwire oracle failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_ih_controller.c src/amd_ih_controller.c src/amd_ih_transport.c -o build/test-amd-ih-controller.exe
     if ($LASTEXITCODE -ne 0) { throw 'IH controller build failed' }
     & ./build/test-amd-ih-controller.exe

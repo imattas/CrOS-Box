@@ -95,3 +95,38 @@ Both original ChromeOS serial-login paths passed, along with STRAP0/ASF01,
 GPU/SDMA/IH and TPM regressions. No original-guest network interface or packet
 traffic was demonstrated. Next: EEPROM ownership and Microwire transactions
 used by `e1000_init_eeprom_params`, `e1000_acquire_eeprom` and checksum/MAC reads.
+
+## Microwire EEPROM read device
+
+`microwire93.c` adds a separate 64-word x16 read device using
+[Microchip DS21749G](https://ww1.microchip.com/downloads/en/DeviceDoc/21749G.pdf),
+READ description and timing diagram. It samples commands on rising clocks,
+emits the dummy zero after the address, shifts data MSB-first, and wraps
+sequential reads. Dropping CS abandons the transaction and releases DO to
+high impedance. Unsupported opcodes latch an explicit host stop; they never
+modify EEPROM storage or pretend to complete programming.
+
+The caller supplies all 64 words. No MAC, signature, checksum or EEPROM
+identity is synthesized. Initialization copies bytes; it is not NIC reset.
+The model has no analog timing, voltage or programming-cycle behavior. Its
+`driven` flag separates a released DO pin from a fabricated logic value.
+
+`test_microwire93.c` covers every address, sequential wrap, dummy-bit timing,
+partial-command/data abort, repeated clock levels, invalid size and unsupported
+write rejection. `test_e1000_original_microwire.py` hash-checks the pinned
+`e1000_hw.c`, extracts its unchanged four clock/shift functions, and executes
+them against the device. All 64 supplied words must match. Inverting DO must
+fail. The harness uses explicit synthetic pin wiring and a pull-down; it stubs
+delays and flushes. It is not the NIC's EECD implementation, guest execution,
+or a module-loading test. Generated harness/binaries remain uncommitted.
+
+Next: EECD request/grant arbitration, pin wiring and EEPROM configuration
+loading. The original driver selects six address bits for a 64-word device,
+requests access before bit-banging, and releases it afterward. That controller
+must use this device's actual data and preserve hardware-owner exclusion.
+Full reset, PHY and packet DMA remain outstanding.
+
+Validation on 2026-11-20: `vmm/test-windows.ps1` completed with exit 0 and its
+final success message (`logs/native-suite-microwire.log` and `.exit`). Both
+original serial-login paths, STRAP0/ASF01 stops and existing device tests passed.
+This adds host component/source-consumer evidence, not guest NIC initialization.
