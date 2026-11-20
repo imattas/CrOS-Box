@@ -927,3 +927,38 @@ This is the next implementation dependency, not an implemented PHY, new
 capability advertisement or original-driver result. SATA 3.5 is a reference;
 cross-check the chosen virtual profile against the preserved SATA 3.0 contract
 before runtime attachment. No device behavior changed in this investigation.
+
+## Digital OOB signaling implementation
+
+`sata_oob` now separates a finite transmitter envelope from a receiver detector.
+The implementation is based on preserved SATA 3.0 7.5.1/Table 49 and 7.5.1.2/4,
+not an inferred property of a physical Link disk. Time uses one-third nanosecond
+ticks, so 160 nominal Gen1 UI burst and 480/160 UI quiet intervals are exact.
+Transmit trains contain at least six bursts in multiples of six. Final quiet
+exceeds the receiver's maximum off threshold by one tick; the COMWAKE interval
+also stays below the specified maximum device post-COMWAKE idle duration.
+
+Receiver instances independently qualify reset/init or wake spacing. Direction
+distinguishes COMRESET from COMINIT. Four completed bursts with valid spacing
+assert detection; invalid spacing or excessive quiet negates it. Burst-length
+checking is omitted as explicitly permitted by 7.5.1. Detection advances from
+observed activity edges, not polls or a ready flag. Monotonic absolute time and
+generation tokens reject backward/stale events without mutation. Reset clears
+qualifications and advances the generation; generation overflow rejects.
+
+Tests cover generated transmitter/receiver exchange, cross-signal rejection,
+exact receive bounds and adjacent invalid values, incomplete trains, zero-time
+edges, stale events, time/generation extremes and observation without edges.
+The initial test could not compile before the new API existed. Focused tests
+pass. This component models the digital activity envelope only: it does not
+generate encoded ALIGN words, simulate electrical characteristics, implement
+the host/device PHY state machines or advertise CAP/PxSSTS. A held-reset owner
+must generate continuous signaling, not concatenate finite trains with a quiet
+gap and call that uninterrupted reset. A device owner must also transition
+from COMWAKE to data within the specified deadline; completing this generator
+alone does not establish that later behavior. Production WHP remains unchanged.
+
+Review found no blocking correctness issue; the zero-initialization precondition
+was clarified in the public header. The full native Windows suite passed with
+exit 0 in `logs/native-suite-sata-oob.log` and `.exit`. Only that header comment
+and documentation changed during the run; executable source/tests were stable.

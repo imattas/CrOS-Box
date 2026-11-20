@@ -16,6 +16,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }
     & ./build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_sata_oob.c src/sata_oob.c -o build/test-sata-oob.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SATA OOB test build failed' }
+    & ./build/test-sata-oob.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SATA OOB tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_prdt.c src/ahci_prdt.c src/boot.c -o build/test-ahci-prdt.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI PRDT test build failed' }
     & ./build/test-ahci-prdt.exe
