@@ -67,7 +67,7 @@ else:
 print('SDMA TRAP / IH DMA / WHP ISR and missing-EOI control passed (synthetic guest)')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH transport delivery tests failed' }
-    & clang -DTEST_IH_TRANSPORT -DTEST_IH_CONTROLLER -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_ih_controller.c vmm/src/amd_sdma.c -lwinhvplatform -o vmm/build/whp-ih-controller-probe.exe
+    & clang -DTEST_IH_TRANSPORT -DTEST_IH_CONTROLLER -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_ih_controller.c vmm/src/amd_sdma.c vmm/src/amd_sdma_ring.c vmm/src/amd_sdma_queue.c -lwinhvplatform -o vmm/build/whp-ih-controller-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH controller probe build failed' }
     & python -c @'
 import subprocess
@@ -85,7 +85,10 @@ assert result.returncode == 1, result
 assert b'IH event not accepted' in result.stderr, result
 assert b'IH published=32 delivered=1' in result.stdout and b'IH published=64' not in result.stdout, result
 assert b'stage=3 ' not in result.stdout, result
-print('IH guest RPTR acknowledgement/rearm and independent missing-ack/missing-EOI controls passed (synthetic guest)')
+result = subprocess.run([exe, '--fail-fence'], capture_output=True, timeout=10)
+assert result.returncode == 1 and b'IH event not accepted' in result.stderr, result
+assert b'IH published=' not in result.stdout and b'stage=2 ' not in result.stdout, result
+print('Queued SDMA fence/TRAP, IH guest acknowledgement, missing-ack/missing-EOI and failed-fence controls passed (synthetic guest)')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH controller tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_ahci_msi_probe.c vmm/src/msi_message.c vmm/src/ahci_interrupt.c -lwinhvplatform -o vmm/build/whp-ahci-msi-probe.exe

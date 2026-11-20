@@ -84,3 +84,29 @@ The STRAP0 and ASF01 explicit-stop regressions passed. The original GPU probe
 still stopped on the four-byte read at `0xD10034BC`
 (`logs/gpu-probe-installed.log`). No original-guest IH integration, AMDGPU
 initialization, DRM availability or graphical login was demonstrated.
+
+## Queued fence-to-interrupt integration
+
+The controller WHP probe now fetches FENCE then TRAP from an explicitly
+configured SDMA queue in DMA memory. It programs the existing queue register
+interface, submits WPTR, services the queue, and checks executed RPTR and its
+memory writeback. The delivery callback checks the preceding fence value before
+requesting the interrupt; the synthetic guest ISR independently copies that
+value for verification. Two batches must produce fence values 1 and 2 and
+queue read pointers 24 and 48. The separate transport-only probe is unchanged.
+
+The added `--fail-fence` negative control rejects the actual fence DMA write.
+The queued TRAP must not execute: no IH publication or second guest stage is
+accepted. Missing IH acknowledgement and missing APIC EOI controls remain.
+This uses the existing packet, queue and controller contracts; no new physical
+register values or lifecycle semantics are introduced.
+
+The queue producer and scheduling remain host test code, memory is explicit
+identity-mapped test RAM, and the interrupt consumer is synthetic. This closes
+a test-coverage gap between queue execution and delivery; it does not establish
+original AMDGPU submission, GART integration of this path or GPU initialization.
+
+Validation: the complete native Windows suite passed with exit 0 on 2026-11-20
+(`logs/native-suite-ih-queue.log` and `.exit`), including queued delivery, all
+three negative controls, both original ChromeOS serial-login paths and the
+STRAP0/ASF01 stop checks. The original GPU probe still stops at `0xD10034BC`.

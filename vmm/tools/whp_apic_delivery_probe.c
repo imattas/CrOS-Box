@@ -14,16 +14,21 @@
 #include "amd_sdma.h"
 #ifdef TEST_IH_CONTROLLER
 #include "amd_ih_controller.h"
+#include "amd_sdma_queue.h"
 #endif
 struct ih_fixture {
     uint8_t *ram;WHV_PARTITION_HANDLE partition;WHV_INTERRUPT_CONTROL request;
     struct amd_ih_transport transport;uint8_t event[32];unsigned delivered;
 #ifdef TEST_IH_CONTROLLER
     struct amd_ih_controller controller;
+    bool fail_fence;
 #endif
 };
 static bool ih_write(void *ctx,uint64_t a,const void *p,size_t n) {
     struct ih_fixture *f=ctx;if(a>=0x10000 || n>0x10000-a)return false;
+#ifdef TEST_IH_CONTROLLER
+    if(f->fail_fence && a==0x7500)return false;
+#endif
     memcpy(f->ram+a,p,n);return true;
 }
 static bool ih_read(void *ctx,uint64_t a,void *p,size_t n) {
@@ -34,6 +39,10 @@ static bool ih_deliver(void *ctx) {
     struct ih_fixture *f=ctx;uint32_t published;memcpy(&published,f->ram+0x7400,4);
     if(published!=(f->delivered+1)*32 ||
        memcmp(f->ram+0x7200+f->delivered*32,f->event,32))return false;
+#ifdef TEST_IH_CONTROLLER
+    uint32_t fence;memcpy(&fence,f->ram+0x7500,4);
+    if(fence!=f->delivered+1)return false;
+#endif
     if(FAILED(WHvRequestInterrupt(f->partition,&f->request,sizeof f->request)))return false;
     f->delivered++;return true;
 }
@@ -64,7 +73,8 @@ int main(int argc,char **argv){
     bool no_eoi=argc==2 && !strcmp(argv[1],"--no-eoi");
 #ifdef TEST_IH_CONTROLLER
     bool no_ih_ack=argc==2 && !strcmp(argv[1],"--no-ih-ack");
-    if(argc!=1 && !no_eoi && !no_ih_ack)return 2;
+    bool fail_fence=argc==2 && !strcmp(argv[1],"--fail-fence");
+    if(argc!=1 && !no_eoi && !no_ih_ack && !fail_fence)return 2;
 #else
     if(argc!=1 && !no_eoi){fputs("Usage: whp-apic-delivery-probe [--no-eoi]\n",stderr);return 2;}
 #endif
@@ -85,6 +95,7 @@ int main(int argc,char **argv){
     copy(&handler,0x7400,0x7010); /* ISR observes published IH WPTR. */
 #ifdef TEST_IH_CONTROLLER
     byte(&handler,0xe7);byte(&handler,0x84); /* OUT imm8,EAX: guest RPTR acknowledgement. */
+    copy(&handler,0x7500,0x7014); /* Observe the real preceding SDMA fence. */
 #endif
 #endif
     byte(&handler,0xff);byte(&handler,5);dword(&handler,0x7000);
@@ -123,6 +134,15 @@ int main(int argc,char **argv){
        amd_ih_controller_configure(&ih.controller,true,true,true,true)!=AMD_IH_CONTROL_OK)goto done;
 #endif
     struct amd_sdma sdma={.context=&ih,.read=ih_read,.write=ih_write,.trap_context=&ih,.trap=ih_trap};
+#ifdef TEST_IH_CONTROLLER
+    ih.fail_fence=fail_fence;
+    struct amd_sdma_queue queue;
+    if(!amd_sdma_queue_init(&queue,&sdma) ||
+       !amd_sdma_queue_write(&queue,0x4b84,0x78) ||
+       !amd_sdma_queue_write(&queue,0x4ba4,0x7600) ||
+       !amd_sdma_queue_write(&queue,0x4b80,0x100d) ||
+       !amd_sdma_queue_write(&queue,0x4a28,0))goto done;
+#endif
 #endif
     for(unsigned stage=0;stage<3;stage++){
         WHV_RUN_VP_EXIT_CONTEXT out={0};
@@ -149,6 +169,9 @@ int main(int argc,char **argv){
             goto done;
 #ifdef TEST_IH_TRANSPORT
         if(read32(ram+0x7010)!=32*stage)goto done;
+#ifdef TEST_IH_CONTROLLER
+        if(read32(ram+0x7014)!=stage)goto done;
+#endif
 #ifndef TEST_IH_CONTROLLER
         if(!amd_ih_transport_consume(&ih.transport,32*stage))goto done;
 #endif
@@ -172,10 +195,23 @@ int main(int argc,char **argv){
         request.Destination=message.destination;request.Vector=message.vector;
 #ifdef TEST_IH_TRANSPORT
         ih.request=request;
+#ifdef TEST_IH_CONTROLLER
+        /* Fetch commands from DMA memory; queue RPTR/WB cover executed bytes. */
+        struct code commands={ram+0x7800+stage*24,0};
+        dword(&commands,5);dword(&commands,0x7500);dword(&commands,0);dword(&commands,stage+1);
+        dword(&commands,6);dword(&commands,0);
+        if(!amd_sdma_queue_write(&queue,0x4b94,(stage+1)*24))goto done;
+        if(amd_sdma_queue_service(&queue)!=AMD_SDMA_OK) {
+            fputs("IH event not accepted; no successful completion\n",stderr);goto done;
+        }
+        if(queue.ring.rptr!=(stage+1)*24 || read32(ram+0x7600)!=(stage+1)*24)goto done;
+        printf("SDMA queue completed=%llu fence=%u\n",(unsigned long long)queue.ring.rptr,read32(ram+0x7500));
+#else
         const uint8_t trap[8]={6,0,0,0,0,0,0,0};size_t completed=0;
         if(amd_sdma_execute(&sdma,trap,sizeof trap,&completed)!=AMD_SDMA_OK || completed!=8) {
             fputs("IH event not accepted; no successful completion\n",stderr);goto done;
         }
+#endif
 #ifdef TEST_IH_CONTROLLER
         printf("IH published=%u delivered=%u\n",ih.controller.transport.wptr,ih.delivered);
 #else
