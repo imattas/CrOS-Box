@@ -55,7 +55,7 @@ enum ahci_engine_status ahci_engine_control(struct ahci_engine *e,const struct a
     if(!valid(e) || !h)return AHCI_ENGINE_INVALID;
     struct ahci_receive *p=e->issue.receiver;
     if(!h->ahci_enabled || (start && !receive))return AHCI_ENGINE_UNSUPPORTED;
-    if(e->reset_pending && !start)return AHCI_ENGINE_UNSUPPORTED;
+    if(e->reset_pending && (e->reset_hardware?start:!start))return AHCI_ENGINE_UNSUPPORTED;
     if(receive!=e->receive && (e->start || e->command_running || p->pio_active || (p->pending && p->running)))
         return AHCI_ENGINE_UNSUPPORTED;
     if(receive && !e->receive && !base_valid(e,true,p->fis_base))return AHCI_ENGINE_UNSUPPORTED;
@@ -105,11 +105,18 @@ struct ahci_issue_result ahci_engine_step(struct ahci_engine *e,const struct ahc
     struct ahci_issue_gates g=gates(e,h);
     struct ahci_issue_result result=ahci_issue_step(&e->issue,&g,e->device,e->memory);
     if(result.status==AHCI_ISSUE_CONTROL_TRANSMITTED){
+        e->reset_hardware=false;
         e->reset_pending=e->device->phase==ATA_DEVICE_DIAGNOSTICS;
         e->reset_receiver_generation=e->issue.generation;
         e->reset_device_generation=e->device->generation;
     }
     return result;
+}
+bool ahci_engine_comreset_release(struct ahci_engine *e,uint64_t rg,uint64_t dg){
+    if(!valid(e) || !e->reset_pending || !e->reset_hardware || e->start ||
+       rg!=e->reset_receiver_generation || dg!=e->reset_device_generation ||
+       rg!=e->issue.receiver->generation || dg!=e->device->generation)return false;
+    return ata_device_comreset(e->device,dg,false);
 }
 enum ahci_reset_progress ahci_engine_reset_progress(struct ahci_engine *e,
     const struct ahci_engine_host *h,enum ahci_reset_interrupt interrupt){
@@ -119,7 +126,11 @@ enum ahci_reset_progress ahci_engine_reset_progress(struct ahci_engine *e,
     if(!valid(e) || interrupt<AHCI_RESET_INTERRUPT_UNKNOWN || interrupt>AHCI_RESET_INTERRUPT_ASSERTED)
         return AHCI_RESET_STOP;
     if(!e->reset_pending)return AHCI_RESET_IDLE;
-    if(!h->ahci_enabled || !h->link_active || !e->start)return AHCI_RESET_WAIT;
+    if(e->reset_hardware){
+        if(e->start)return AHCI_RESET_STOP;
+        if(e->device->phase==ATA_DEVICE_HARD_RESET_ASSERTED)return AHCI_RESET_WAIT;
+    }else if(!e->start)return AHCI_RESET_WAIT;
+    if(!h->ahci_enabled || !h->link_active)return AHCI_RESET_WAIT;
     if(e->device->phase==ATA_DEVICE_DIAGNOSTICS){
         if(!ata_device_run_diagnostics(e->device,e->reset_device_generation))return AHCI_RESET_STOP;
         return AHCI_RESET_DIAGNOSED;
@@ -131,5 +142,5 @@ enum ahci_reset_progress ahci_engine_reset_progress(struct ahci_engine *e,
         interrupt==AHCI_RESET_INTERRUPT_ASSERTED);
     if(result==AHCI_RECEIVE_BUSY)return AHCI_RESET_WAIT;
     if(result!=AHCI_RECEIVE_ACCEPTED && result!=AHCI_RECEIVE_IGNORED)return AHCI_RESET_STOP;
-    e->reset_pending=false;return AHCI_RESET_DELIVERED;
+    e->reset_pending=false;e->reset_hardware=false;return AHCI_RESET_DELIVERED;
 }

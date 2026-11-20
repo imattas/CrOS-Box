@@ -61,6 +61,8 @@ def main():
              'logs/ahci-reset-registers-reviewed.log', 'logs/ahci-reset-registers-reviewed.exit',
              'logs/native-suite-ata-comreset.log', 'logs/native-suite-ata-comreset.exit',
              'logs/native-suite-ata-comreset-final.log', 'logs/native-suite-ata-comreset-final.exit',
+             'logs/native-suite-ahci-comreset-owner.log', 'logs/native-suite-ahci-comreset-owner.exit',
+             'vmm/build/test-ahci-comreset-owner.exe',
              'vmm/build/test-ata-comreset-reviewed.exe',
              'logs/ata-comreset-focused.log', 'logs/ata-comreset-focused.exit',
              'vmm/tools/whp_msr_step_probe.c', 'vmm/build/whp-msr-step-probe.exe',

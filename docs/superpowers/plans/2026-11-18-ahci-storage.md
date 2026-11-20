@@ -829,3 +829,14 @@ tests failed before implementation/refinement. Independent review found no
 actionable issue; final full Windows suite passed exit 0 in
 native-suite-ata-comreset-final. PHY/OOB, negotiated link state, reset response
 interrupt policy and AHCI wiring remain unfinished.
+
+The internal HBA owner now atomically composes controller-register reset and
+ATA COMRESET assertion. Both device and receiver generations gate release;
+hardware reset diagnostics and status publication use the stopped-engine path.
+Tests cover late overflow in either domain, stale and duplicate releases,
+held/link gating, failed diagnostics remaining unavailable, deferred receive
+DMA and actual successful post-reset disk I/O. Initial missing-API compilation
+failed; focused test and full Windows suite passed (native-suite-ahci-comreset-owner,
+exit 0). Read-only review found no correctness issues. PHY timing/readiness and
+reset I policy remain external inputs. GHC.HR/PxSCTL and production attachment
+are not implemented by this helper; Link L1/L2/L3 remain unachieved.

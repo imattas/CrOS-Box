@@ -57,6 +57,24 @@ struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned 
 static struct ahci_engine_host gates(const struct ahci_hba_host *host,unsigned port){
     return (struct ahci_engine_host){true,(host->active_links&(UINT32_C(1)<<port))!=0,host->bus_master};
 }
+bool ahci_hba_comreset_begin(struct ahci_hba *h){
+    if(!valid(h))return false;
+    struct ata_device devices[32];
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        devices[i]=*h->ports[i]->engine->device;
+        if(!ata_device_comreset(&devices[i],devices[i].generation,true))return false;
+    }
+    /* The register phase already preflights every receiver. No live device
+     * changes precede it, and no fallible operation follows its commit. */
+    if(!ahci_hba_reset_registers(h))return false;
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        struct ahci_engine *e=h->ports[i]->engine;
+        *e->device=devices[i];e->reset_pending=true;e->reset_hardware=true;
+        e->reset_receiver_generation=e->issue.generation;
+        e->reset_device_generation=e->device->generation;
+    }
+    return true;
+}
 enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_host *host,
     uint32_t offset,unsigned width,uint32_t value){
     if(!valid(h) || !host)return AHCI_ENGINE_INVALID;

@@ -110,9 +110,58 @@ int main(void){
         assert(ahci_hba_step(&h,&host,i?31:0).status==AHCI_ISSUE_WAIT);
     }
     assert(!memcmp(ram_before,mem.data,sizeof ram_before) && !memcmp(dev_before,dev,sizeof dev));
-    assert(ahci_hba_write(&h,&host,4,4,1)==AHCI_ENGINE_UNSUPPORTED); /* COMRESET still absent. */
+    assert(ahci_hba_write(&h,&host,4,4,1)==AHCI_ENGINE_UNSUPPORTED); /* Public HR lifecycle still incomplete. */
     assert(ahci_hba_reset_registers(&h)); /* Another reset advances tokens again. */
     for(unsigned i=0;i<2;i++)assert(rx[i].generation==saved_rx[i].generation+2);
+    /* Coordinated reset: device and receiver epochs must commit together. */
+    memcpy(saved_rx,rx,sizeof rx);memcpy(saved_eng,eng,sizeof eng);
+    memcpy(dev_before,dev,sizeof dev);saved_irq=irq;
+    dev[1].generation=UINT64_MAX;
+    assert(!ahci_hba_comreset_begin(&h));
+    assert(!memcmp(saved_rx,rx,sizeof rx) && !memcmp(saved_eng,eng,sizeof eng));
+    assert(!memcmp(&dev[0],&dev_before[0],sizeof dev[0]) && dev[1].generation==UINT64_MAX);
+    assert(!memcmp(&saved_irq,&irq,sizeof irq));dev[1]=dev_before[1];
+    rx[1].generation=eng[1].issue.generation=UINT64_MAX;
+    assert(!ahci_hba_comreset_begin(&h));
+    assert(!memcmp(dev_before,dev,sizeof dev) && rx[0].generation==saved_rx[0].generation);
+    rx[1]=saved_rx[1];eng[1]=saved_eng[1];
+    assert(ahci_hba_comreset_begin(&h));
+    for(unsigned i=0;i<2;i++){
+        struct ahci_engine_host active={true,true,true};
+        uint64_t rg=rx[i].generation,dg=dev[i].generation;
+        assert(rg==saved_rx[i].generation+1 && dg==dev_before[i].generation+1);
+        assert(dev[i].phase==ATA_DEVICE_HARD_RESET_ASSERTED && !dev[i].available);
+        assert(eng[i].reset_pending && eng[i].reset_hardware && !eng[i].start);
+        assert(ahci_engine_reset_progress(&eng[i],&active,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+        assert(!ahci_engine_comreset_release(&eng[i],rg-1,dg));
+        assert(!ahci_engine_comreset_release(&eng[i],rg,dg-1));
+        assert(ahci_engine_comreset_release(&eng[i],rg,dg));
+        assert(!ahci_engine_comreset_release(&eng[i],rg,dg));
+        assert(ahci_engine_control(&eng[i],&active,false,true)==AHCI_ENGINE_OK);
+        assert(ahci_engine_control(&eng[i],&active,true,true)==AHCI_ENGINE_UNSUPPORTED);
+        active.link_active=false;
+        assert(ahci_engine_reset_progress(&eng[i],&active,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
+        assert(dev[i].phase==ATA_DEVICE_DIAGNOSTICS);active.link_active=true;
+        if(i)dev[i].disk.size=1024; /* One failed backend must not become ready. */
+        assert(ahci_engine_reset_progress(&eng[i],&active,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
+        assert(ahci_engine_reset_progress(&eng[i],&active,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_NEEDS_INTERRUPT);
+        assert(!rx[i].pending && !dev[i].available);
+        /* Explicit I inputs are transport fixtures, not a reset-I policy. */
+        enum ahci_reset_interrupt input=i?AHCI_RESET_INTERRUPT_ASSERTED:AHCI_RESET_INTERRUPT_CLEAR;
+        assert(ahci_engine_reset_progress(&eng[i],&active,input)==AHCI_RESET_DELIVERED);
+        assert(!eng[i].reset_pending && !eng[i].reset_hardware && rx[i].pending && !rx[i].running);
+        assert(rx[i].signature==0x101 && dev[i].available==!i);
+        active.bus_master=false;
+        assert(ahci_engine_receive(&eng[i],&active)==AHCI_RECEIVE_DEFERRED);
+        active.bus_master=true;
+        assert(ahci_engine_receive(&eng[i],&active)==AHCI_RECEIVE_PUBLISHED);
+        assert(mem.data[rx[i].fis_base+0x41]==(i?0x40:0));
+        assert(rx[i].tfd==(i?0u:0x140u) && !rx[i].ci);
+        assert(ahci_engine_control(&eng[i],&active,true,true)==(i?AHCI_ENGINE_UNSUPPORTED:AHCI_ENGINE_OK));
+    }
+    memset(mem.data+0x4000,0x91,512);WR(0x138,1);
+    assert(ahci_hba_step(&h,&host,0).status==AHCI_ISSUE_COMPLETE);
+    assert(!memcmp(mem.data+0x4000,media,512)); /* Actual I/O after coordinated reset. */
     free(mem.data);fclose(f);puts("AHCI global routing: two-port DMA, sticky interrupts, gates and explicit unsupported reset passed");
     return 0;
 }

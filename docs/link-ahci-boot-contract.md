@@ -611,3 +611,31 @@ exit 0. The suite had already compiled the earlier test, so the stronger
 assertions are supported by the focused run, not a second full-suite run.
 Production implementation did not change during verification. No implementation
 defects were reported within this internal-phase scope.
+
+### Coordinated internal controller/device reset
+
+`ahci_hba_comreset_begin` now composes the register phase with device COMRESET
+assertion. Device copies and all receiver generations are preflighted before
+live state changes. An overflow at a later port leaves earlier ports intact.
+This follows the non-staggered reset relationship described above; it is an
+internal owner operation, not a standalone port reset or a completed GHC.HR.
+
+The engine captures both device and receiver generations. Release requires
+both current tokens, and a duplicate release fails. Hardware diagnostics and
+the resulting status FIS progress while ST remains clear; SRST keeps its
+existing running-engine path. FRE and BME still govern receive-buffer DMA.
+Tests exercise ports 0 and 31, held-reset and link gating, stale releases,
+both overflow paths, failed backend diagnostics, deferred publication and a
+real disk read after successful reset. Failed diagnostics leave the device
+unavailable. The response I bit is an explicit test input, not an inferred
+hardware policy.
+
+PHY/OOB timing, COMINIT, negotiated link state and reset interrupt policy remain
+unfinished. GHC.HR and PxSCTL reset are still unsupported; this helper is not
+attached to production WHP execution. This does not establish Link L1/L2/L3.
+
+Validation: the missing-API test initially failed to compile; the implemented
+focused test passed. Independent read-only review found no correctness issues.
+The full native Windows suite then passed with exit 0, recorded in
+`logs/native-suite-ahci-comreset-owner.log` and `.exit`. A subsequent test-comment
+correction changes no executable behavior.
