@@ -64,6 +64,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AHCI global routing build failed' }
     & ./build/test-ahci-hba.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI global routing tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_pio28.c src/ahci_hba.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-pio28.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy PIO build failed' }
+    & ./build/test-ahci-pio28.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy PIO tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_pci.c src/ahci_pci.c src/pci_memory_bar.c src/ahci_hba.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI PCI bridge build failed' }
     & ./build/test-ahci-pci.exe

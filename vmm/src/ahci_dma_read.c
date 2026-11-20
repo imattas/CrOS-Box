@@ -6,9 +6,11 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 }
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
-    bool legacy=opcode==0xc8 || opcode==0xca;
-    bool multiple=opcode==0x29 || opcode==0x39 || opcode==0xce;
-    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca || opcode==0x3d || opcode==0x39 || opcode==0xce;
+    bool pio28=opcode==0x20 || opcode==0x30 || opcode==0xc4 || opcode==0xc5;
+    bool legacy=opcode==0xc8 || opcode==0xca || pio28;
+    bool multiple=opcode==0x29 || opcode==0x39 || opcode==0xce || opcode==0xc4 || opcode==0xc5;
+    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca || opcode==0x3d ||
+        opcode==0x39 || opcode==0xce || opcode==0x30 || opcode==0xc5;
     if(!p || !d || !m || !m->data)return AHCI_DMA_READ_REJECTED;
     if(pg!=p->generation || dg!=d->generation || !d->available || d->phase!=ATA_DEVICE_IDLE)
         return AHCI_DMA_READ_NOT_READY;
@@ -28,6 +30,9 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
          * rejects nonzero upper fields rather than silently truncating them. */
         if(c.lba>>24 || c.sector_count>255)goto done;
         c.lba|=(uint64_t)(c.device&15)<<24;
+        if(pio28 && (uint64_t)(c.sector_count?c.sector_count:256)>(UINT64_C(1)<<28)-c.lba){
+            result=AHCI_DMA_READ_BACKEND_ERROR;goto done;
+        }
     }
     /* SATA 3.0 10.3.4/10.3.5 and Appendix C: nIEN is ignored in received
      * H2D FISes; it does not suppress the device's pending interrupt state. */
@@ -57,10 +62,18 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     }
     if(multiple && (d->multiple_count>ATA_DEVICE_MULTIPLE_MAX ||
        (d->multiple_count&(d->multiple_count-1)))){result=AHCI_DMA_READ_UNSUPPORTED;goto done;}
-    if(opcode==0x24 || opcode==0x34 || multiple){
+    if(opcode==0x24 || opcode==0x34 || multiple || pio28){
+        /* The device PIO helper has EXT count semantics. Normalize legacy
+         * zero to 256 rather than accidentally requesting 65,536 sectors. */
+        uint16_t pio_count=pio28 && !c.sector_count?256:c.sector_count;
+        uint64_t sectors=pio_count?pio_count:65536,capacity=d->disk.size/512;
+        if(c.lba>= (UINT64_C(1)<<48) || sectors>(UINT64_C(1)<<48)-c.lba ||
+           c.lba>capacity || sectors>capacity-c.lba){
+            result=AHCI_DMA_READ_BACKEND_ERROR;goto done;
+        }
         uint8_t *data=malloc(bytes);if(!data)goto done;
         if(!write_data){
-            struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,c.sector_count,data,bytes);
+            struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,pio_count,data,bytes);
             if(read.status!=ATA_DISK_OK){free(data);result=AHCI_DMA_READ_BACKEND_ERROR;goto done;}
         }
         struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
@@ -85,7 +98,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
             offset+=chunk;
         }
         if(write_data){
-            struct ata_disk_result written=ata_device_pio_write(d,dg,c.lba,c.sector_count,data,bytes);
+            struct ata_disk_result written=ata_device_pio_write(d,dg,c.lba,pio_count,data,bytes);
             if(written.status!=ATA_DISK_OK){
                 free(data);*p=next;result=AHCI_DMA_READ_BACKEND_PROGRESS_ERROR;goto done;
             }
@@ -132,5 +145,10 @@ enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *p,struct ata_devic
 enum ahci_dma_read_status ahci_pio_multiple(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
     if(opcode!=0x29 && opcode!=0x39 && opcode!=0xce)return AHCI_DMA_READ_UNSUPPORTED;
+    return transfer(p,d,m,pg,dg,opcode);
+}
+enum ahci_dma_read_status ahci_pio_legacy(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
+    if(opcode!=0x20 && opcode!=0x30 && opcode!=0xc4 && opcode!=0xc5)return AHCI_DMA_READ_UNSUPPORTED;
     return transfer(p,d,m,pg,dg,opcode);
 }

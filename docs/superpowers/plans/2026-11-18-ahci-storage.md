@@ -1178,3 +1178,34 @@ forms; legacy PIO normalization must distinguish zero=256 from EXT zero=65536.
 Implement 20h/30h/C4h/C5h before claiming the corresponding complete disk
 profile, then connect state-derived IDENTIFY through real PIO reception.
 This audit changes documentation only and makes no new guest/test claim.
+
+## Implement legacy PIO forms required by the identity audit
+
+20h/30h/C4h/C5h now dispatch to the shared real PIO data path. The adapter
+decodes 28-bit LBA, rejects upper taskfile fields and wrap, and normalizes
+zero count to 256 before calling the EXT-semantic device helper. MULTIPLE
+uses negotiated blocks and the existing disabled-mode ABRT. No CHS or new
+general media-error mapping is claimed.
+
+The new permanent test initially failed at command dispatch. Its first
+post-implementation run exposed an incorrect single-block write interrupt
+expectation in the test; corrected it to the existing first-setup I=0 rule.
+The focused test now passes for actual file reads/writes, count boundaries,
+block completion/interrupts, unsupported inputs and side-effect rejection.
+It is registered in the Windows build; an initial full-suite run was started.
+
+Review found that actual backend capacity was checked after PIO publication
+for writes. A new assertion reproduced this for a 256-sector disk with
+LBA 254/count 3. Shared PIO preflight now rejects the known range error
+before allocation, setup FIS or data movement. New tests cover 30h, C5h
+and existing 34h with unchanged guest memory, receiver, device and media.
+The focused reviewed test passed, and read-only follow-up review found the
+issue resolved. The first suite run used pre-fix binaries; final validation
+required a separate full-suite run after that process completed.
+
+The first run ended with exit 0. The separate final full suite then rebuilt
+and tested the capacity fix and all new assertions, completing with exit 0
+and its final success marker in `logs/native-suite-ahci-pio28-final.log` /
+`.exit`. Production implementation and tests stayed unchanged during this
+final run. This is component evidence only; IDENTIFY and original Link
+disk discovery/root mounting remain unfinished.

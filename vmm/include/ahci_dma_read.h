@@ -43,4 +43,8 @@ enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *,struct ata_device
 /* MULTIPLE EXT opcodes 29h/39h/CEh use the device's negotiated DRQ block size. */
 enum ahci_dma_read_status ahci_pio_multiple(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation,uint8_t opcode);
+/* 28-bit PIO SECTORS (20h/30h) and MULTIPLE (C4h/C5h), with DEVICE nibble
+ * addressing and zero count=256. Same real I/O and completion semantics. */
+enum ahci_dma_read_status ahci_pio_legacy(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation,uint8_t opcode);
 #endif

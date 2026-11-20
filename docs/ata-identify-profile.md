@@ -3,6 +3,39 @@
 Audit at `c53da8d`. This is a source-backed implementation contract, not a
 new IDENTIFY response, original-driver trace or completed disk profile.
 
+## Legacy PIO implementation follow-up
+
+The AHCI command dispatcher now handles 20h/30h/C4h/C5h through the existing
+PIO setup/data/completion implementation. Legacy taskfiles combine DEVICE's
+low nibble with the low 24 LBA bits and interpret zero count as 256 sectors.
+Nonzero upper taskfile bytes stop explicitly; requests crossing the 28-bit
+limit stop before DMA/media effects. This does not implement CHS addressing.
+The EXT-semantic device helper receives a normalized count of 256 for a
+legacy zero count, preserving the distinct EXT zero=65,536 interpretation.
+
+MULTIPLE transfers use the device's negotiated block size and retain the
+existing disabled-mode ABRT behavior. Reads fetch actual backend bytes;
+writes gather the PIO payload, write and flush the backend, then publish
+completion. General media-error classification remains unfinished; failures
+retain the existing explicit stop/progress-error behavior, not a fabricated
+ATA success. These additions remove the missing opcodes identified below,
+but do not finish IDENTIFY, a disk identity profile or original-driver discovery.
+
+The permanent `test_ahci_pio28.c` covers all four commands at counts 1, 3
+and zero, including final partial MULTIPLE blocks, actual persisted bytes,
+PRDBC, PIO/D2H interrupt causes, upper-field and direction rejection,
+28-bit wrap, DEVICE-nibble interpretation, short PRDT and disabled MULTIPLE.
+Final full native Windows validation passed with exit 0 and the final success
+marker in `logs/native-suite-ahci-pio28-final.log` / `.exit`. That run includes
+the capacity fix described below and all new regressions. The earlier
+`native-suite-ahci-pio28` run used pre-fix binaries and is not final evidence.
+
+Review also exposed an inherited write-path capacity check occurring after
+PIO publication. The shared PIO path now checks capacity before publishing;
+regressions cover legacy SECTORS/MULTIPLE and EXT writes crossing the actual
+backend boundary. Actual I/O failures after a valid preflight remain distinct
+and may still report partial progress as documented above.
+
 ## Version reporting changes the original driver's path
 
 The pinned Link kernel's `ata_dev_read_id` checks the reported major ATA
@@ -42,9 +75,9 @@ normalize and range-check before DMA or media effects.
 
 ## Next implementation sequence
 
-1. Complete the legacy PIO forms (20h/30h/C4h/C5h) with the correct count,
-   LBA, direction, MULTIPLE block and reset behavior. Reuse the existing
-   actual backing I/O and PIO completion machinery.
+1. Legacy PIO forms (20h/30h/C4h/C5h) are implemented in the follow-up above,
+   using the existing actual backing I/O and PIO completion machinery.
+   Preserve their count, LBA, direction and MULTIPLE-block regressions.
 2. Define the complete virtual disk identity, including version and legacy
    geometry policy, and account for every advertised command/feature.
 3. Project the 512-byte IDENTIFY payload from that identity and current ATA
