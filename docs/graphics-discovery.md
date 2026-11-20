@@ -2,6 +2,26 @@
 
 ## Primary-track acceptance gates
 
+Current evidence boundary after the resumed ROM investigation: conditional RV2
+ROM pairing, complete decoding of the discovered ASIC-init command graph, and
+scratch-allocation ownership do not establish the raw Gumboz NBIO strap. This
+same integration barrier persisted through the pairing, ASIC-init, decoder,
+scratch-ownership and register-interface investigations. No source-backed
+executable board profile was established; `strap_known` remains false.
+
+The next identified transport gap is VRAM-mode MM_INDEX/MM_DATA/MM_INDEX_HI.
+The pinned `amdgpu_device_mm_access` writes INDEX with bit 31 set, writes HI
+from `pos >> 31`, then transfers a dword through DATA. This establishes a
+driver-used address encoding, not the complete hardware contract. The current
+model intentionally supports register-mode transport only. Initial state,
+memory-access gating and access side effects need applicable evidence before
+adding VRAM mode; a stored HI value alone would not implement it.
+
+The primary graphics integration effort is blocked on that missing board
+identity and hardware behavior evidence. This is not completion or proof of
+impossibility. Link software-CPU research remains a separate unimplemented
+OS-execution path; switching to it does not resolve the Gumboz desktop gate.
+
 Gumboz on WHP is the primary platform; Link software CPU work is independent.
 Keep the installed serial-login regressions in `vmm/test-windows.ps1` mandatory
 while graphics changes are developed. `test_installed_boot.py` checks original
