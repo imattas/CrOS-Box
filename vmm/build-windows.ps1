@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_reserved_layout.c -o build/test-intel-reserved-layout.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel reserved layout build failed' }
+    & ./build/test-intel-reserved-layout.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel reserved layout tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_ggc.c -o build/test-intel-ggc.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel GGC build failed' }
     & ./build/test-intel-ggc.exe

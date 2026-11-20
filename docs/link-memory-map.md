@@ -339,3 +339,36 @@ The full native Windows suite completed with exit 0 and its final success
 marker in `logs/native-suite-intel-ggc.log`; the adjacent `.exit` records the
 process result. This verifies the regression suite, not a complete Link
 platform attachment, guest storage discovery, root mount or firmware handoff.
+
+## Cross-register reservation geometry
+
+`vmm/include/intel_reserved_layout.h` composes the GGC size decoder with the
+boundary register bank. It checks BDSM = TOLUD - DSM size and BGSM = BDSM -
+GSM size, guards subtraction, and requires TSEGMB at or below BGSM with the
+documented 8 MiB base alignment. The returned half-open ranges cover DSM,
+GSM and TSEG. Register lock bits are excluded from every address calculation;
+rejection leaves the entire output unchanged.
+
+This is a layout consistency check, not an address-space router or security
+policy. It cannot establish that IGD or extended SMRAM is enabled, that a
+particular TSEG size is supported by Link, or that the backing memory exists.
+CPU SMRR/SMM/cache rules, DMA protection, DEVEN/IVD consistency and graphics
+translation permissions remain separate obligations. Empty ranges describe
+geometry only. The checker is not yet attached to the production WHP path.
+
+Evidence is Intel 326769-004 sections 2.3.2.2, 2.5.13 and 2.5.33–36, already
+hash-pinned in the memory-map and reserved-memory audits. The boundary-register
+prose contains older references to offset 52h; size decoding uses the dedicated
+GGC table at 50h–51h, including its 1 GiB encoding, rather than those references
+or the old firmware's arithmetic.
+
+The focused regression uses synthetic register states, including 506 MiB
+TOLUD with 32 MiB DSM, 2 MiB GSM and 8 MiB TSEG. It checks mismatches, lock
+invariance, underflow, reserved encodings, empty ranges and rejection of the
+old 17-times-32-MiB interpretation. The initial build failed without the new
+header; the implemented checker then passed with warnings as errors.
+
+Read-only review found no correctness defects within this scope. The full
+native Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-intel-layout.log` (status in the adjacent `.exit`). Link's
+storage and firmware-handoff acceptance gates remain unproven.
