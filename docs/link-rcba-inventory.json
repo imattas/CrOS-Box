@@ -1,0 +1,58 @@
+{
+  "scope": "RCBA config and address-decode subset; no chipset register values supplied",
+  "document": "Intel 326776-003",
+  "sources": [
+    {
+      "path": "downloads/intel-link-rcba-source.txt",
+      "section": "13.1.40",
+      "pdf_pages_one_based": [
+        493
+      ],
+      "sha256": "068c30ebe3aa8d7d31d01918394179c510cca08cda106120f85670e783c516e4"
+    },
+    {
+      "path": "downloads/intel-link-gcs-source.txt",
+      "section": "10.1.43",
+      "pdf_pages_one_based": [
+        420,
+        421,
+        422
+      ],
+      "sha256": "e65ad9104da735642bf08094a5f2d9194211468ed67ec4ea025a3ad1521a97d0"
+    }
+  ],
+  "register": {
+    "bdf": "00:1f.0",
+    "offset": "f0",
+    "implemented_width_bits": 32,
+    "reset": "00000000",
+    "base_bits": "31:14",
+    "enable_bit": 0,
+    "reserved_bits": "13:1; nonzero writes explicitly unsupported"
+  },
+  "decode": {
+    "size_bytes": 16384,
+    "behavior": "Enabled mapping routes accesses using the selected base; disabled/out-of-range/cross-boundary reads do not decode",
+    "fixture_collisions": "Enabled mappings overlapping fixed ROM or local APIC reject before commit; helper itself does not arbitrate bus ownership"
+  },
+  "original_firmware": {
+    "write": "fed1c001",
+    "read_address": "fed1f410",
+    "read_offset": "3410",
+    "read_size": 4,
+    "stop_ip": "fffffad3",
+    "stop_result": "X86_FW_MEMORY; host diagnostic stops, not a delivered guest exception",
+    "cpu_unchanged": true
+  },
+  "gcs_limit": {
+    "reset": "Board strap-dependent, not assumed zero",
+    "bit2": "Reserved Page Route: POST-related I/O forwarding and separate shadow behavior",
+    "unsupported": "GCS reads/writes, strap initialization, POST shadow routing, other root-complex registers"
+  },
+  "validation": {
+    "component": "test_intel_rcba.c",
+    "original_guest": "test_link_firmware_tsc.py",
+    "suite": "logs/native-suite-link-rcba.log; check adjacent exit file for terminal result",
+    "review": "No actionable defects. Fixture collision guard inspected, not unit-exercised. CPU atomicity does not mean instruction-fetch cache counters roll back."
+  }
+}

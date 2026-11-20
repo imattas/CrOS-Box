@@ -5,13 +5,14 @@
 #include "intel_apic_reset.h"
 #include "invariant_tsc.h"
 #include "intel_spi_rom.h"
+#include "intel_rcba.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
-    struct intel_spi_rom spi_rom;uint32_t pci_address;};
+    struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -29,6 +30,11 @@ static bool read_tsc(void *context,uint64_t *value){
 }
 static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     struct fixture *f=context;
+    uint32_t offset;
+    if(intel_rcba_decode(&f->rcba,address,size,&offset)){
+        printf("RCBA read address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
+        return false; /* No GCS strap value or other register invented. */
+    }
     if(address>=0xfee00000u && address<0xfee01000u)return intel_apic_reset_read(&f->apic,address,out,size);
     if(!size || address<0xff800000u || size>UINT64_C(0x100000000)-address)return false;
     if(!intel_spi_rom_read(&f->spi_rom,address-0xff800000u,out,size))return false;
@@ -39,11 +45,17 @@ static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
     printf("OUT port=%04x width=%u value=%08x\n",port,width,value);
     if(port==0x80 && width==1){f->posts++;printf("POST=%02x\n",value);return true;}
     if(port==0xcf8 && width==4){
-        if(value!=0x8000f8dc && !link_boot_scratch_io(&f->scratch,port,width,true,&value))return false;
+        if(value!=0x8000f8dc && value!=0x8000f8f0 && !link_boot_scratch_io(&f->scratch,port,width,true,&value))return false;
         f->pci_address=value;return true;
     }
     if(f->pci_address==0x8000f8dc)
         return port==0xcfc && intel_spi_rom_control(&f->spi_rom,width,true,&value);
+    if(f->pci_address==0x8000f8f0){
+        uint32_t base=value&0xffffc000u;
+        /* The fixture has no arbitration for ROM/APIC decode collisions. */
+        if((value&1) && (base>=0xff800000u || base==0xfee00000u))return false;
+        return port==0xcfc && intel_rcba_config(&f->rcba,width,true,&value);
+    }
     return link_boot_scratch_io(&f->scratch,port,width,true,&value);
 }
 static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
@@ -54,6 +66,7 @@ static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
         if(ok)printf("BIOS_CNTL read=%02x\n",*value);
         return ok;
     }
+    if(f->pci_address==0x8000f8f0)return port==0xcfc && intel_rcba_config(&f->rcba,width,false,value);
     return link_boot_scratch_io(&f->scratch,port,width,false,value);
 }
 static bool read_msr(void *context,uint32_t index,uint64_t *value){
@@ -97,6 +110,7 @@ int main(int argc,char **argv){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
+            printf("RCBA value=%08x\n",f.rcba.value);
             printf("ROM bios_control=%02x demand=%llu prefetch=%llu hits=%llu\n",f.spi_rom.bios_control,
                 (unsigned long long)f.spi_rom.demand_fills,(unsigned long long)f.spi_rom.prefetch_fills,
                 (unsigned long long)f.spi_rom.cache_hits);

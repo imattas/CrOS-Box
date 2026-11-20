@@ -34,7 +34,9 @@ class LinkFirmwareTsc(unittest.TestCase):
         address, low, high = (int(v, 16) for v in stored.groups())
         self.assertEqual(address, 0x8000fad0)
         self.assertEqual((high << 32) | low, ticks)
-        self.assertIn('physical=fffffac3', output)
+        self.assertIn('RCBA read address=fed1f410 offset=3410 size=4 unsupported', output)
+        self.assertIn('RCBA value=fed1c001', output)
+        self.assertIn('Stopped result=2 physical=fffffad3', output)
         self.assertIn('BIOS_CNTL read=20', output)
         rom = re.search(r'ROM bios_control=([0-9a-f]+) demand=(\d+) prefetch=(\d+) hits=(\d+)', output)
         self.assertIsNotNone(rom, output)
@@ -50,7 +52,8 @@ class LinkFirmwareTsc(unittest.TestCase):
             'image_sha256': SHA, 'executable_sha256': digest(Path(command[0])),
             'log_sha256': hashlib.sha256(result.stdout).hexdigest(),
             'nominal_ratio': ratio, 'elapsed_ns': ns, 'ticks': ticks,
-            'stopped_at': 'fffffac3',
+            'rcba': 'fed1c001', 'unsupported_mmio': 'fed1f410',
+            'stopped_at': 'fffffad3', 'stop_result': 2,
             'bios_control': rom[1], 'demand_fills': int(rom[2]),
             'prefetch_fills': int(rom[3]), 'cache_hits': int(rom[4]),
             'clock_choice': 'Nominal 1.8 GHz inferred from published Link calibration, not a physical MSR dump',

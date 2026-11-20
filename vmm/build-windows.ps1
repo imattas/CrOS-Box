@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_rcba.c -o build/test-intel-rcba.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel RCBA test build failed' }
+    & ./build/test-intel-rcba.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel RCBA tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_spi_rom.c -o build/test-intel-spi-rom.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel SPI ROM test build failed' }
     & ./build/test-intel-spi-rom.exe

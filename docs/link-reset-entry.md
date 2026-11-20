@@ -508,3 +508,42 @@ Independent review found no actionable correctness defects. The preserved guest
 report additionally verifies the exact unsupported result and RCBA selection.
 These checks establish the implemented read-policy contract, not full chipset
 compatibility or firmware-stage completion.
+
+### RCBA configuration and first root-complex access
+
+Intel 326776-003 section 13.1.40 defines RCBA at D31:F0 F0-F3: reset zero,
+base bits 31:14, enable bit 0, and a 16 KiB decoded range. The new shared
+helper implements DWORD configuration reads/writes and enabled range decoding.
+Reserved nonzero bits and unsupported widths reject without mutation. Relocating
+the base removes the old decode; disabling it removes the range while retaining
+the configured base. The fixture rejects enabled collisions with its ROM and
+APIC mappings instead of choosing an undocumented priority. Source hashes and
+limits are in `link-rcba-inventory.json`.
+
+The original bootblock selects the register and writes FED1C001h. Its subsequent
+read at FED1F410h resolves to offset 3410h, the GCS register. The fixture stops
+there explicitly, at instruction FFFFFAD3h, with X86_FW_MEMORY and unchanged CPU
+state. This is a host diagnostic stop, not an emulated guest exception. No GCS
+value is returned, no firmware check is bypassed, and no stage transition occurs.
+
+Sections 10.1.43 and its continuation establish that GCS reset contents include
+board straps. Bit 2 is Reserved Page Route, which routes POST-related I/O to LPC
+or PCI with separate shadowing. It is not a generic reset control. Supplying a
+whole GCS value requires a justified strap profile; implementing its later write
+also requires the affected routing/state behavior. Those interfaces remain
+unsupported, along with the other registers inside the new address range.
+
+The component test covers reset-disabled state, enable/disable, relocation,
+reserved-bit/width rejection, the last mapped byte, boundary crossing, oversized
+reads and the top of 32-bit physical space. The original-image test failed at the
+old RCBA-selection stop before fixture integration, then passed after integration.
+It now checks the decoded offset and exact stop result, in addition to the
+preserved original firmware hash, timestamp, scratchpads and ROM read modes.
+Independent review found no actionable defects. The collision guard is inspected
+but not directly unit-tested; CPU atomicity does not imply rollback of fetch-cache
+statistics. Preserved run evidence is in `logs/link-rcba-guest.json` and its log.
+
+The full native Windows suite completed with exit 0 and the final pass marker
+in `logs/native-suite-link-rcba.log`, with the exit code in the adjacent `.exit`
+file. This verifies the added decoding regression and preserved compatibility
+checks, not GCS semantics, a bootblock handoff, or a complete Link platform.
