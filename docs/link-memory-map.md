@@ -418,3 +418,37 @@ success marker in `logs/native-suite-link-ggc-execution.log`. Evidence-wrapper
 and assertion hardening occurred after the suite had run this new probe;
 the final probe was rebuilt and rerun successfully after suite completion.
 The interpreter and GGC model were unchanged throughout.
+
+## DPR evidence conflict
+
+`python vmm/tools/audit_link_dpr.py` pins a conflict relevant to the next
+finalizer instruction. The original sequence reads F000005Ch, sets bit 0,
+and writes the DWORD back. This establishes software intent, not that the
+physical register accepts that bit as a lock.
+
+Intel 326769-004 section 2.5.16, page 57, describes bit 0 as RO reserved,
+bits 31:3 as RO reserved, bit 2 as EPM and bit 1 as PRS. Its overall access
+summary nevertheless includes RW-KL. Rendering and visually checking the
+page confirmed this is not a text-extraction mix-up with the adjacent PAVPC
+table. The page does not supply a complete range-size/top/lock contract.
+
+Newer [Sandy/Ivy Bridge coreboot romstage](https://github.com/coreboot/coreboot/blob/5e26df13aa2d58d9ec9d3cd667e9d62c86fc3f37/src/northbridge/intel/sandybridge/romstage.c)
+programs DPR lock, EPM and size when TXT is configured. Its
+[memory-map code](https://github.com/coreboot/coreboot/blob/5e26df13aa2d58d9ec9d3cd667e9d62c86fc3f37/src/northbridge/intel/sandybridge/memmap.c)
+states that the top is a read-only hardware mirror of TSEG base and subtracts
+the enabled region from usable memory. The shared TXT union defines lock at
+bit 0, PRS at bit 1, EPM at bit 2, size at 11:4 and top at 31:20.
+This is chipset-specific corroboration, stronger than copying a newer CPU's
+datasheet, but still a different source revision from Google's original image.
+
+The JSON manifest records both sources without silently resolving their
+disagreement. Lock/reset applicability, PRS transitions and in-flight DMA
+behavior still need to be established before claiming the complete contract.
+Any implementation must apply protection to DMA/GMADR after translation,
+independently of other checks, rather than excluding all ordinary CPU traffic.
+The finalizer probe continues to stop at DPR. Ignoring the lock write or
+returning a convenient zero would not establish its intended protection.
+
+Validation: source hashes and original DPR instruction bytes passed the
+focused audit. No device behavior changed; the full suite was not rerun for
+this evidence update.

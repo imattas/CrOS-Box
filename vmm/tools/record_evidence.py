@@ -14,7 +14,12 @@ def digest(path):
     return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
 
 def main():
-    paths = ['vmm/tools/link_ggc_finalizer_probe.c', 'vmm/tests/test_link_ggc_finalizer.py',
+    paths = ['vmm/tools/audit_link_dpr.py', 'docs/link-dpr-evidence.json',
+             'downloads/coreboot-dpr-romstage.c', 'downloads/coreboot-dpr-memmap.c',
+             'downloads/coreboot-dpr-host-bridge.h', 'downloads/coreboot-dpr-txt-register.h',
+             'downloads/link-published-raminit.c', 'downloads/link-published-raminit.h',
+             'logs/intel-dpr-page57.png',
+             'vmm/tools/link_ggc_finalizer_probe.c', 'vmm/tests/test_link_ggc_finalizer.py',
              'vmm/build/link-ggc-finalizer-probe.exe', 'logs/link-ggc-finalizer.log',
              'logs/link-ggc-finalizer.json', 'logs/native-suite-link-ggc-execution.log',
              'logs/native-suite-link-ggc-execution.exit',
