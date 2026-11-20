@@ -263,3 +263,38 @@ success message (`logs/native-suite-e1000-header.log` and `.exit`). Both
 `cros-box-installed-tpm.log` and `fresh-20261117-regression-boot.log` contain
 `localhost login:` from this run. Existing GPU/firmware stop regressions passed.
 These are baseline compatibility results, not original-driver NIC integration.
+
+## Retained receive-filter state
+
+`e1000_filter` implements the 16 RAL/RAH pairs and 128-word MTA/VFTA arrays,
+with shared MMIO/indexed-I/O access through the bus adapter. Exact-address
+comparison supports destination and source selection and the address-valid gate.
+This predicate is not complete packet acceptance: RCTL policy, multicast/VLAN
+lookup, PHY, receive DMA, counters and packet delivery remain outstanding.
+
+Evidence: Intel 317453006EN sections 13.5.1-4 and 14.7. RAR address fields and
+filter arrays have unspecified power-on values; software programs them. Powered
+PCI/global reset preserves their contents but clears RAH.AV. The model tracks
+unknown words and rejects their reads instead of returning invented zeros.
+Enabling a partially programmed exact filter makes comparison explicitly fail.
+Reserved RAH bits/selectors and unsupported widths reject without state changes.
+Power-on invalidates knowledge; the separate filter-reset operation retains it.
+Neither operation implements the NIC's whole-device CTRL.RST contract.
+
+Tests exercise all array slots, each address byte, source/destination selection,
+invalid accesses, unknown state, powered reset, and reprogramming. The pinned
+`f1167629f209` source's unchanged `e1000_rar_set` and `e1000_init_rx_addrs`
+also execute against the model in a host oracle. Source/header SHA-256 checks
+guard extraction; an incorrect-byte-order negative control must fail. The
+original initializer programs entries 0-14 and leaves entry 15 untouched.
+Its write-flush shim represents synchronous host completion, not PCI timing.
+
+This advances initialization storage and reset semantics, not network traffic.
+The next integration dependencies remain PCI identity/capabilities and a complete
+MAC/PHY reset path. No original guest driver exercises this model yet.
+
+Validation on 2026-11-20: `logs/native-suite-e1000-filter.log` ended with the
+native Windows suite's success message and `.exit` records 0. The new component,
+bus and original-source oracle tests passed, including the negative control.
+Both original installed ChromeOS serial-login tests passed with fresh login
+prompts. STRAP0 and ASF01 explicit-stop regressions remained passing.

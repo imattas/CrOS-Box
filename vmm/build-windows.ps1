@@ -284,7 +284,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan build failed' }
     & ./build/test-e1000-identity.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_filter.c src/e1000_filter.c -o build/test-e1000-filter.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 filter build failed' }
+    & ./build/test-e1000-filter.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 filter tests failed' }
+    & python tests/test_e1000_original_filters.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original e1000 filter oracle failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter build failed' }
     & ./build/test-e1000-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter tests failed' }

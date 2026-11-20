@@ -54,6 +54,13 @@ int main(void) {
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_OK && v==0x118);
     assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_config_write(&b,4,2,7) && e1000_bus_master(&b));
+    assert(e1000_bus_mmio_write(&b,0xd2005400,4,0x12345678)==E1000_BUS_OK);
+    assert(e1000_bus_io_write(&b,0xc000,4,0x5400)==E1000_BUS_OK);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x12345678);
+    assert(e1000_bus_io_write(&b,0xc000,4,0x5404)==E1000_BUS_OK);
+    assert(e1000_bus_io_write(&b,0xc004,4,0x8000abcd)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2005404,4,&v)==E1000_BUS_OK && v==0x8000abcd);
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2005200,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
     assert(e1000_bus_io_write(&b,0xc000,4,0xfff00010)==E1000_BUS_OK);
     assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_OK && v==0x10);
     assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x118);

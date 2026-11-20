@@ -13,6 +13,7 @@ bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interr
        e1000_identity_scan(e,defaults,&next.identity)!=E1000_IDENTITY_OK ||
        !(next.identity.init1&0x2000) || next.identity.ids.vendor!=0x8086 ||
        next.identity.ids.device!=0x100e)return false;
+    e1000_filter_power_on(&next.filters);
     next.eeprom=e;next.interrupt=irq;next.io_base=io;*b=next;return true;
 }
 bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v) {
@@ -64,11 +65,13 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
 bool e1000_bus_master(const struct e1000_bus *b) {return valid(b) && (b->command&4)!=0;}
 static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t *v) {
     if(n!=4 || (a&3) || !v)return E1000_BUS_UNSUPPORTED;
+    if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
 }
 static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t v) {
     if(n!=4 || (a&3))return E1000_BUS_UNSUPPORTED;
+    if(a>=0x5200 && a<0x5800)return e1000_filter_write(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_write(b->eeprom,a,n,v):e1000_interrupt_write(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
 }

@@ -2,6 +2,7 @@
 #define CROS_E1000_BUS_H
 #include "e1000_identity.h"
 #include "e1000_interrupt.h"
+#include "e1000_filter.h"
 #include "pci_memory_bar.h"
 /* Partial bus adapter, not a complete enumeratable PCI function. Owner supplies
  * device lifecycle, PCI status/capabilities/flash, address collision policy and
@@ -12,6 +13,7 @@ struct e1000_bus {
     struct e1000_eecd *eeprom;
     struct e1000_interrupt *interrupt;
     struct pci_memory_bar registers;
+    struct e1000_filter filters;
     uint32_t io_base,io_address;
     uint16_t command;
     /* Initial software configuration is zero; this is not a PCI reset model.
