@@ -153,3 +153,94 @@ ten-second timeout. The two cases compiled cleanly and classified successfully
 `logs/whp-msr-step.exit`. Production device/backend code is unchanged. The
 existing full-suite result remains `native-suite-ahci-pci` at `730c03d`; this
 standalone probe was run separately and is not part of that suite.
+
+## Address-specific execute breakpoint (2026-11-20)
+
+`vmm/tools/whp_msr_breakpoint_probe.c` independently tests DR0/DR7 rather
+than TF. Two fresh partitions run the same synthetic MOV/MOV/MOV/POPFD/WRMSR/HLT
+stream. TF is clear initially and after POPFD. DR0 points to WRMSR at offset
+10h; DR7 is 400h in the disabled control and 401h in the enabled case.
+The [WHP register API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvvirtualprocessordatatypes)
+exposes these debug registers; actual execution, not identifier availability,
+establishes this observation.
+
+| Case | Exit | RIP | DR6 |
+| --- | --- | --- | --- |
+| Disabled | HLT | 13h (after HLT) | FFFF0FF0h |
+| Enabled | Debug exception, vector 1 | 10h (before WRMSR) | FFFF0FF1h |
+
+The probe checks consumed stack flags, clear TF, ECX=8Bh, EDX:EAX equal to
+the synthetic operand 12345678_00000000h, and unchanged instruction bytes.
+It never resumes the intercepted write, supplies a register result, or loads
+microcode. Both cases passed with process exit 0. This establishes a bounded
+diagnostic mechanism that survives this POPFD sequence. It does not establish
+transparent interception: guest debug-register ownership, resume-flag behavior,
+other execution modes, and guest debug exceptions are not virtualized by this
+probe. There are only address-specific breakpoints, not a general MSR filter.
+
+Reproduce from the repository root:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_breakpoint_probe.c -lwinhvplatform -o vmm/build/whp-msr-breakpoint-probe.exe
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+python -c "import subprocess; raise SystemExit(subprocess.run(['vmm/build/whp-msr-breakpoint-probe.exe'], timeout=10).returncode)"
+```
+
+Output is retained in `logs/whp-msr-breakpoint.log` and `.exit`. The next
+potential use is observing a known original callback instruction, with its
+surrounding CPU and memory dependencies established separately. No original
+Intel callback or Link kernel boot was executed here. This standalone probe
+changes no production device model; the full Windows suite was not rerun.
+
+## Original kernel signature-write boundary (2026-11-20)
+
+`python vmm/tools/probe_link_signature.py` compiles and runs the standalone
+`whp_link_signature_probe.c` with a ten-second execution timeout. It verifies
+the original KERN-B and decompressed ELF hashes, resolves exactly one PT_LOAD
+mapping for page FFFFFFFF8154D000h, and checks the original instruction bytes.
+The entire original page is mapped read/execute at its original virtual address
+through synthetic four-level page tables. No guest bytes are changed.
+
+The deliberately isolated entry is FFFFFFFF8154D23Bh, inside the Intel early
+callback, not its entry point. Four original instructions load EDI=8Bh, clear
+EAX, copy EDI to ECX, and copy EAX to EDX. The execute breakpoint stops at
+FFFFFFFF8154D246h before WRMSR. The observed vector is 1, DR6 is FFFF0FF1h,
+ECX is 8Bh, and EDX:EAX is zero. TF remains clear. The probe checks those
+conditions and the unchanged mapped page before reporting success.
+
+Compilation with warnings as errors and execution both succeeded (exit 0).
+`logs/link-signature-breakpoint.json` records source, executable, kernel, ELF
+and page hashes, compile command, scope and output; the wrapper invalidates
+that report before work and checks inputs again after execution. The adjacent
+`.log` contains the execution output.
+
+This demonstrates observation of the actual original instruction boundary in
+long mode. It does not demonstrate the preceding MISC_ENABLE operations, vendor
+dispatch, full Intel callback, or a boot. The host CPU identity is unchanged;
+no register return value or MSR completion is supplied. Debug-register ownership
+still needs resolution for any general runtime interception mechanism. No
+production device behavior changed and the full Windows suite was not rerun.
+
+## Original Intel callback entry and first native fault (2026-11-20)
+
+The same wrapper now also starts the original callback at
+FFFFFFFF8154D1B0h with synthetic data/stack pages. CPU-info byte 0 is 6 and
+byte 2 is 3Ah, exactly the fields tested by the checked original prefix;
+this is a diagnostic input, not CPUID-derived guest initialization or a complete
+cpuinfo structure. The first instructions save three registers on the stack,
+test those fields, and select the IA32_MISC_ENABLE read at FFFFFFFF8154D1CCh.
+
+With the execute breakpoint disabled, WHP exits with vector 13, valid error
+code zero, ECX=1A0h, and RIP at that RDMSR. The probe verifies that RSP moved
+by 24 bytes and the original code page remains unchanged. No exception is
+resumed, MSR serviced, or vendor identity overridden. This run establishes the
+first native failure from the actual callback entry, independently of the
+earlier isolated signature-write slice.
+
+Both cases compiled and passed their expected-boundary checks. Their results
+are recorded together in `logs/link-signature-breakpoint.json`, with the entry
+case's output also in `logs/link-intel-callback-entry.log`. A passing diagnostic
+means the native fault was reproduced, not that Intel initialization succeeded.
+Resolving it still requires an evidence-backed MISC_ENABLE state and behavior;
+injecting a convenient snapshot would not establish a coherent Intel profile.
+The probe changes no production behavior, and no full-suite rerun was needed.

@@ -113,3 +113,26 @@ hashes. The focused audit passed. This update changes no runtime behavior and
 does not execute the Intel callback; the full suite was not rerun. The next
 profile implementation must account for these operations and its advertised
 features together, before attempting original-kernel AHCI discovery.
+
+## BIOS-signature contract and remaining backend requirement
+
+Intel SDM volume 4, revision 335592-072US, table 2-2 labels 8Bh read-only,
+but also recommends clearing its upper field before CPUID. Its lower 32 bits
+are reserved; the upper 32 bits report the update signature. Intel's
+[SDM documentation changes](https://cdrdv2-public.intel.com/671294/252046-sdm-change-document.pdf)
+describe the register as R/W and retain the zero-preload sequence. Thus the
+older RO label alone is not evidence that the original kernel's zero write
+should fault.
+
+The [Intel initialization description, section 9.11.7](https://www.intel.com/content/dam/support/us/en/documents/processors/pentium4/sb/25366821.pdf)
+explains that CPUID deposits the loaded update's signature; without an update,
+the register remains unchanged. Clearing this reporting register does not
+unload microcode. This older description corroborates the sequence, but does
+not establish Link-specific reset state or all supported writes.
+
+A future implementation must distinguish the reporting latch from the
+backend's update state. A synthetic revision, borrowed hardware revision, or
+zero interpreted as an established no-update state would not characterize the
+current AMD WHP backend. No revision or reset value is selected here, and no
+microcode-update operation is acknowledged. The original Intel instruction
+sequence remains a requirement, not an executed integration result.
