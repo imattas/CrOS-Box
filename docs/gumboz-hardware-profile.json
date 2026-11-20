@@ -2,27 +2,59 @@
   "purpose": "Published hardware reference; not an executable VM profile",
   "observed_date": "2026-11-18",
   "board_family": {
-    "code_name": "Gumboz", "board": "zork", "baseboard": "dalboz",
-    "platform": "Pollock", "product_family": "HP Chromebook x360 14a",
+    "code_name": "Gumboz",
+    "board": "zork",
+    "baseboard": "dalboz",
+    "platform": "Pollock",
+    "product_family": "HP Chromebook x360 14a",
     "source": "chromium_device_reference"
   },
   "product_family_hardware": {
-    "model_family": "14a-cb0xxx / 14az-cb000", "processor": "AMD 3015Ce",
-    "graphics": "Integrated AMD Radeon, UMA", "ram_gib_options": [4, 8],
-    "storage": "eMMC 5.0", "storage_gb_options": [32, 64, 128],
-    "panel_interface": "eDP", "panel_resolution_options": [[1366, 768], [1920, 1080]],
+    "model_family": "14a-cb0xxx / 14az-cb000",
+    "processor": "AMD 3015Ce",
+    "graphics": "Integrated AMD Radeon, UMA",
+    "ram_gib_options": [
+      4,
+      8
+    ],
+    "storage": "eMMC 5.0",
+    "storage_gb_options": [
+      32,
+      64,
+      128
+    ],
+    "panel_interface": "eDP",
+    "panel_resolution_options": [
+      [
+        1366,
+        768
+      ],
+      [
+        1920,
+        1080
+      ]
+    ],
     "source": "hp_service_guide",
     "scope": "Product family; exact configuration for ChromeOS SKU 1518796801 is not established"
   },
   "unresolved_exact_profile": {
-    "cpu_cpuid_eax": null, "fsp_silicon_id": null, "gpu_pci_device_id": null,
-    "gpu_pci_revision": null, "gpu_subsystem_ids": null, "gpu_nbio_strap0": null,
-    "gpu_bar_sizes": null, "gpu_uma_reservation": null, "selected_board_gpu": null,
-    "selected_rom": null, "panel_edid": null
+    "cpu_cpuid_eax": null,
+    "fsp_silicon_id": null,
+    "gpu_pci_device_id": null,
+    "gpu_pci_revision": null,
+    "gpu_subsystem_ids": null,
+    "gpu_nbio_strap0": null,
+    "gpu_bar_sizes": null,
+    "gpu_uma_reservation": null,
+    "selected_board_gpu": null,
+    "selected_rom": null,
+    "panel_edid": null
   },
   "published_family_gpu": {
-    "family": "17h", "model_class": "2Xh",
-    "vendor_id": "1002", "device_id": "15D8",
+    "family": "17h",
+    "model_class": "2Xh",
+    "vendor_id": "1002",
+    "device_id": "15D8",
     "source": "amd_55772_a1",
     "scope": "Family-level PCI assignment; does not establish the selected Gumboz SKU's revision, raw NBIO strap or ROM pairing"
   },
@@ -48,6 +80,37 @@
       "sha256": "5a7ab0b87b2c1a66d06301d86765bd7156bbf240f4313a2ecad2d7207910709c",
       "document": "M73770-001, first edition June 2021",
       "locator": "Product description, table 1-1; system-board parts listing"
+    },
+    "coreboot_soc_util": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/soc_util.c",
+      "local_file": "downloads/pinned-picasso-soc_util.c",
+      "sha256": "d446ba9fcdf781442931def946341c0690fbb796d297517049e2027173716468"
+    },
+    "coreboot_graphics": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e6103af7ae/src/soc/amd/picasso/graphics.c",
+      "local_file": "downloads/pinned-picasso-graphics.c",
+      "sha256": "904e9d677fa85b9e8e3ccc1df5e758be52e442bb61be19cd7765c1a3ad70590f"
     }
+  },
+  "conditional_rom_inference": {
+    "status": "inference, not executed selection",
+    "premises": [
+      "Published board-family identity identifies Gumboz as Pollock",
+      "Pinned coreboot source identifies Pollock as RV2 silicon",
+      "For physical 1002:15d8, the RV2 branch remaps the ROM lookup to 1002:15dd/c4"
+    ],
+    "candidate": "gumboz-pci1002-15dd-c4.rom",
+    "sources": [
+      "chromium_device_reference",
+      "coreboot_soc_util",
+      "coreboot_graphics"
+    ],
+    "limits": [
+      "No exact SKU CPUID or FSP HOB observed",
+      "No raw NBIO strap or PCI revision established",
+      "No original firmware path execution demonstrated",
+      "ROM lookup ID is not a physical GPU PCI identity",
+      "Executable profile and selected_rom remain unset"
+    ]
   }
 }

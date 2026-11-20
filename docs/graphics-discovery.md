@@ -24,6 +24,17 @@ its expected-stop tests cannot replace the working serial-login baseline.
 
 ## Published board-family identity
 
+Follow-up inference: the pinned `soc_util.c` explicitly identifies Pollock as
+RV2 silicon. Together with the published Gumboz/Pollock identity and the
+`graphics.c` RV2 remapping rule for physical 1002:15d8, this supports
+`gumboz-pci1002-15dd-c4.rom` as the conditional expected ROM candidate.
+`gumboz-hardware-profile.json` records the premises and source hashes separately
+from its unresolved executable-profile fields. This is not an observation of
+the firmware's actual CPUID/HOB inputs or execution. The candidate does not
+establish the raw NBIO strap, PCI revision, or ROM lookup execution; the runtime
+selector continues to require those inputs rather than accepting a board name
+as CPU evidence. No runtime profile value is changed.
+
 The [Chromium device reference](https://www.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)
 identifies Gumboz as an HP Chromebook x360 14a on zork/dalboz with the **Pollock**
 platform. The `soc/amd/picasso` coreboot directory name covers multiple related
@@ -101,6 +112,23 @@ inventory, it gives no established stock primary-rendering fallback through thes
 USB drivers. Their presence alone is not proof of a usable desktop GPU path.
 
 ## Original AMD option ROMs
+
+ASIC-init follow-up (2026-11-20): a read-only traversal using the existing
+`parse_atom` and `decode` helpers found 16 potential command tables from
+`asic_init` in each hash-pinned original ROM. The root table contains 21 decoded
+instruction locations and calls power gating plus internal commands 21, 22,
+24, 25, 26 and 61. Recursive dependencies include AUX and I2C transactions.
+Both traversals stop decoding those two tables at opcode 3Bh, at offsets 88h
+and 189h respectively. The pinned kernel interpreter identifies this as
+SET_FB_BASE; the current static decoder does not implement it.
+
+`logs/stock-atom-asic-init-research.json` preserves the partial graphs and each
+unsupported decode explicitly. This is not a complete dependency inventory,
+executed initialization or proof that no strap-related code exists elsewhere.
+The master data table's `asic_profiling_info` entry is absent in both ROMs.
+The available GFX-info v2.2 layout describes IP versions, topology maxima and
+register addresses, not a raw NBIO strap field. These inspected tables cannot
+justify choosing the unknown STRAP0 value. No runtime model was changed.
 
 `python vmm/tools/extract_gpu_roms.py` verifies the preserved Gumboz AP SHA-256,
 finds the original uncompressed CBFS option-ROM entries, and validates their PCI
