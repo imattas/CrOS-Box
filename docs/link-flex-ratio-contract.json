@@ -36,6 +36,14 @@
     {
       "path": "logs/link-flex-static-disassembly.json",
       "sha256": "05b400e187a061bb3d1bf9c0d0977225537b0a36f485519a2ece8c667078236e"
+    },
+    {
+      "path": "downloads/link-flex-upstream-history.json",
+      "sha256": "f90d1609928af9df05e868522a200611e53a097234a6dbb8f5cc48900588f088"
+    },
+    {
+      "path": "downloads/link-flex-introduction-commit.json",
+      "sha256": "9860b88769f8d3c9be625709f437e36664abd989012cb19e771ba6d62fd72705"
     }
   ],
   "coreboot_commit": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
@@ -93,5 +101,14 @@
     "Do not copy Dell runtime194 or guess zero to bypass ratio setup",
     "No CPU restart, lock lifecycle or clock-change semantics implemented"
   ],
-  "runtime_checkpoint": "logs/link-target-cpuid-guest.json"
+  "runtime_checkpoint": "logs/link-target-cpuid-guest.json",
+  "introduction_history": {
+    "commit": "22935e1f43c2b0873dfa9b5f176df5616ce7a041",
+    "url": "https://github.com/coreboot/coreboot/commit/22935e1f43c2b0873dfa9b5f176df5616ce7a041",
+    "author_date": "2012-07-09T16:58:35Z",
+    "function_match": "Added set_flex_ratio_to_tdp_nominal body matches pinned Link body after whitespace normalization",
+    "author_report": "TSC begins at maximum-TDP max non-turbo ratio; flex setup and reset select nominal-TDP TSC rate; example approximately2300MHz to1800MHz",
+    "limits": "Example system unnamed; no Link cold-reset194/CE/648 dump; no complete reset-domain definition",
+    "impact": "Do not infer pre-initialization TSC ratio from a post-firmware kernel calibration"
+  }
 }

@@ -23,6 +23,7 @@ def main():
              'docs/link-rtc-contract-inventory.json',
              'vmm/include/link_target_cpuid.h', 'vmm/tests/test_link_target_cpuid.c',
              'docs/link-flex-ratio.md', 'docs/link-flex-ratio-contract.json',
+             'downloads/link-flex-upstream-history.json', 'downloads/link-flex-introduction-commit.json',
              'downloads/link-flex-model_206ax.h', 'downloads/link-flex-pch.h',
              'downloads/intel-link-soft-reset-source.txt', 'downloads/intel-link-cf9-source.txt',
              'logs/link-flex-static-disassembly.json',

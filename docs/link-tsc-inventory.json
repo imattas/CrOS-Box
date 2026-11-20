@@ -28,7 +28,8 @@
     "nominal_ratio": 18,
     "nominal_hz": 1800000000,
     "basis": "Published physical Link TSC calibration 1795.892/1795.920 MHz, see link-pci-evidence.json. Nominal integer ratio is a modeling inference, not a readout of MSR CE or exact physical oscillator frequency.",
-    "not_used": "Dell ratio23 snapshot is not Link state"
+    "not_used": "Dell ratio23 snapshot is not Link state",
+    "phase_limit": "Ratio18 is a nominal diagnostic setting derived from a post-firmware calibration, NOT evidence of cold-entry TSC rate. Introduction commit22935e1 describes a reset-dependent change from maximum-TDP to nominal-TDP rate; see link-flex-ratio-contract.json."
   },
   "backend": {
     "time_source": "Windows QueryPerformanceCounter elapsed since fixture reset, converted to virtual nanoseconds",
@@ -49,6 +50,7 @@
     "CPUID clock-feature enumeration",
     "LAPIC timer binding",
     "pause/resume, migration, multi-vCPU synchronization",
-    "cycle-accurate timing and firmware-stage handoff"
+    "cycle-accurate timing and firmware-stage handoff",
+    "Cold-entry to post-flex-reset TSC ratio lifecycle"
   ]
 }

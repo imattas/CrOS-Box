@@ -51,3 +51,28 @@ and the ratio-to-reset interaction, with distinct cold, CF9, and resume-well
 reset behavior. The explicit unsupported read remains in place. This audit
 changed no runtime devices; the full Windows suite was not rerun. Firmware
 handoff, original Link storage discovery and graphical login remain unproven.
+
+## Introduction history changes the clock interpretation
+
+The [2012 introduction commit](https://github.com/coreboot/coreboot/commit/22935e1f43c2b0873dfa9b5f176df5616ce7a041)
+explains that configurable-TDP CPUs initially use the maximum-TDP non-turbo
+ratio for the TSC. This firmware sequence programs the nominal ratio and
+resets so the TSC subsequently uses the nominal-TDP rate. Its author reports
+an example changing approximately 2.3 GHz to 1.8 GHz on a 1.8 GHz system.
+The added function matches the pinned Link function after whitespace
+normalization. The original commit JSON and history query are hash-pinned in
+the contract inventory.
+
+This is direct evidence of why the reset sequence exists, but its example
+does not name the machine or supply Link's cold-entry MSR values. It does
+not resolve every CPU/chipset reset domain. In particular, a later kernel's
+1.8 GHz calibration cannot establish the earlier cold-entry TSC rate.
+
+The fixture's current ratio 18 remains a nominal diagnostic setting, not a
+validated cold-boot clock profile. Its arithmetic/scratchpad tests still prove
+the configured counter's behavior, not that the selected rate matches that
+firmware phase. `link-tsc-inventory.json` and the target-profile limitations
+now record this distinction explicitly. Implementing flex-ratio reset must
+couple the clock phase, MSR state and chipset reset state; independently
+hardcoding the post-reset rate before initialization would lose that contract.
+No cold-entry ratio, MSR value, or CPU-only reset behavior was selected here.

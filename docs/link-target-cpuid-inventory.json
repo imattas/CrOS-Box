@@ -55,7 +55,8 @@
     "Original Link cold-reset CPUID dump",
     "All capability equivalence across different microcode/firmware contexts",
     "Complete Intel CPU or WHP backend compatibility",
-    "Firmware-stage handoff"
+    "Firmware-stage handoff",
+    "Cold-entry TSC ratio: current nominal18 diagnostic setting is not a validated cold-reset clock profile"
   ],
   "guest_report": "logs/link-target-cpuid-guest.json",
   "next_stop": {
