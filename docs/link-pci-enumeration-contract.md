@@ -349,3 +349,29 @@ This establishes a source-supported static identity candidate in the original
 binary, not execution of the write or physical PCI readback. Silicon revision
 and full controller identity/semantics remain unresolved. No emulator identity
 was changed, and no full device suite was rerun for this read-only inspection.
+
+## Original-binary subsystem write path
+
+`inspect_link_subsystem_code.py` now reproduces static disassembly from the
+same hash-pinned original AP image. The original driver's descriptor at
+117C6Ch associates Intel 8086h and a device list containing 1E03h with operations
+at 11F5B0h. Those operations point to resource enable at 10D7C0h and PCI
+operations at 11F5E0h; the latter selects subsystem callback 105239h.
+
+The original resource-enable instructions load the subsystem fields at device
+offsets 24h and 26h and call that callback. On its nonzero-ID path, the callback
+shifts the device ID by 16, combines the vendor ID, sets configuration offset
+2Ch, and tail-calls the DWORD config-write helper at 10ED08h. That helper
+passes the devfn and upstream bus number to its PCI bus write operation.
+Together with the original SATA static record, this corroborates intended
+programming of C0001AE0h at 2Ch under normal enumeration/resource enabling.
+This is an inference from original data and instructions, not a claim that
+firmware execution has reached the write or that physical readback was observed.
+
+Reproduce with `python vmm/tools/inspect_link_subsystem_code.py` (uses the
+already-installed Capstone decoder). The report
+`logs/link-subsystem-write-path.json` records decoder version, raw instruction
+bytes, block hashes, pointers and decoded instructions. The script verifies
+both full image/stage hashes and the key instruction sequence before reporting.
+No guest binary or device behavior changed, so no full device suite was rerun.
+Silicon revision and complete PCI/controller integration remain open.
