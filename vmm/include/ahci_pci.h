@@ -1,6 +1,7 @@
 #ifndef CROS_BOX_AHCI_PCI_H
 #define CROS_BOX_AHCI_PCI_H
 #include "ahci_hba.h"
+#include "pch_sata_ports.h"
 #include "pci_memory_bar.h"
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
  * Supports command MSE/BME/ID, optional IOSE, and 32-bit non-prefetchable BAR5.
@@ -17,10 +18,22 @@ struct ahci_pci {
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
     bool power_bound,d3hot;
     bool wake_bound,pme_enable,pme_status;
+    struct pch_sata_ports pcs;
     bool io_bound;uint16_t io_base,io_index;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
+/* Optional non-IDE PCS handoff at 92h. Intel 326776-003 14.1.35 requires
+ * firmware to enable supported ports before AHCI OS handoff. Bind before PCI
+ * programming, with all PHYs bound and engines quiescent; allowed must match
+ * implemented ports (at most six). No detection or ATA readiness is fabricated.
+ * Enable changes/ORM=1 remain explicit stops pending transport lifecycle support.
+ * Owner calls observe after an actual PHY event with its current generation;
+ * pure config reads never detect devices. COMINIT/ready observations latch
+ * presence, absence does not clear it. HR preserves PCS. Full board reset,
+ * mutable port topology and independently bypassing this owner are unsupported. */
+bool ahci_pci_bind_pcs_handoff(struct ahci_pci *,uint8_t allowed);
+bool ahci_pci_pcs_observe(struct ahci_pci *,unsigned port,uint64_t phy_generation);
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
 /* Optional non-IDE LBAR (PCI 20h, 32 bytes, 16-bit I/O space) and AIR/AIDR
  * at +10h/+14h, Intel 326776-003 14.1.15/14.2.4-5. Bind before command

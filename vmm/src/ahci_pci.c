@@ -23,6 +23,44 @@ bool ahci_pci_bind_io_window(struct ahci_pci *p,uint16_t base){
     if(!valid(p) || p->io_bound || p->command || p->d3hot || p->msi_failed || (base&31))return false;
     p->io_bound=true;p->io_base=base;p->io_index=0;return true;
 }
+static bool pcs_access(unsigned offset,unsigned width){
+    return (width==1 || width==2) && !(offset&(width-1)) && offset>=0x92 && offset<=0x94-width;
+}
+bool ahci_pci_bind_pcs_handoff(struct ahci_pci *p,uint8_t allowed){
+    if(!valid(p) || p->pcs.initialized || !p->hba->phy_bound || p->command ||
+       p->msi_enable || p->msi_failed || p->d3hot || p->hba->reset_requested ||
+       p->hba->interrupt_enable || p->hba->irq->status ||
+       allowed!=p->hba->irq->implemented || (allowed&~0x3f))return false;
+    for(unsigned i=0;i<6;i++)if(p->hba->ports[i]){
+        const struct ahci_engine *e=p->hba->ports[i]->engine;
+        const struct ahci_receive *r=e->issue.receiver;
+        if(e->start || e->receive || e->command_running || e->reset_pending ||
+           r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile)return false;
+    }
+    struct pch_sata_ports next={0};
+    if(!pch_sata_ports_init(&next,allowed) ||
+       pch_sata_ports_write(&next,allowed)!=PCH_SATA_PORTS_OK)return false;
+    p->pcs=next;return true;
+}
+bool ahci_pci_pcs_observe(struct ahci_pci *p,unsigned port,uint64_t generation){
+    if(!valid(p) || !p->pcs.initialized || p->d3hot || p->msi_failed || port>=6 ||
+       !p->hba->ports[port] || generation!=p->hba->phy_generation[port])return false;
+    uint32_t value;
+    if(!sata_phy_status(p->hba->phys[port],&value))return false;
+    unsigned det=value&15;
+    return pch_sata_ports_observe(&p->pcs,port,p->pcs.generation[port],det==1 || det==3);
+}
+static enum ahci_pci_status pcs_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
+    uint32_t mask=width==1?255u:65535u,shift=(offset-0x92)*8;uint16_t old;
+    if((value&~mask) || !pch_sata_ports_read(&p->pcs,&old))return AHCI_PCI_UNSUPPORTED;
+    uint16_t word=(uint16_t)((old&~(mask<<shift))|(value<<shift));
+    struct pch_sata_ports next=p->pcs;
+    enum pch_sata_ports_result result=pch_sata_ports_write(&next,word);
+    /* An enable change needs PHY/device cancellation and restart ownership.
+     * Do not mutate PCS alone and leave a running transport behind it. */
+    if(result!=PCH_SATA_PORTS_OK || next.enabled!=p->pcs.enabled)return AHCI_PCI_UNSUPPORTED;
+    p->pcs=next;return AHCI_PCI_OK;
+}
 static bool io_bar_access(unsigned offset,unsigned width){
     return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
         offset>=0x20 && offset<0x24 && width<=0x24-offset;
@@ -122,6 +160,10 @@ static bool command_access(unsigned offset,unsigned width){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->pcs.initialized && pcs_access(offset,width)){
+        uint16_t word;if(!pch_sata_ports_read(&p->pcs,&word))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+        return (struct ahci_pci_read){AHCI_PCI_OK,(word>>((offset-0x92)*8))&(width==1?255u:65535u)};
+    }
     if(p->io_bound && io_bar_access(offset,width))return (struct ahci_pci_read){AHCI_PCI_OK,
         (((uint32_t)p->io_base|1u)>>((offset-0x20)*8))&
         (width==4?UINT32_MAX:(UINT32_C(1)<<(width*8))-1)};
@@ -158,6 +200,7 @@ static bool stop_all(struct ahci_hba *h){
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->pcs.initialized && pcs_access(offset,width))return pcs_write(p,offset,width,value);
     if(p->io_bound && io_bar_access(offset,width)){
         uint32_t mask=width==4?UINT32_MAX:(UINT32_C(1)<<(width*8))-1;
         if(value&~mask)return AHCI_PCI_UNSUPPORTED;
