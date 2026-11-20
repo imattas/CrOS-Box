@@ -134,3 +134,8 @@ The [subsequent transport implementation](ih-transport.md) connects an optional
 SDMA TRAP backend to real vector/WPTR DMA and WHP interrupt delivery. It is a
 tested transport substrate; it does not resolve physical IH masking/rearm or
 attach the original Gumboz driver to a working interrupt controller.
+
+The [restricted IH controller](ih-controller.md) now implements explicit enable
+gates and serialized full-consumer acknowledgement/rearm, including synthetic
+WHP guest acknowledgements. Masked arrivals and arrivals with unread work
+remain explicit unsupported results; full physical IH lifecycle is unresolved.

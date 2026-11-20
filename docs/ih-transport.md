@@ -182,3 +182,8 @@ state for the supported GPU revision, then implement masking, acknowledgement,
 rearming and overflow using applicable evidence. A generic callback that always
 authorizes delivery cannot replace that controller. The unknown STRAP0 and
 VRAM contracts, original firmware ASF01 stop, rendering and scanout remain open.
+
+The [restricted controller](ih-controller.md) adds enable gates and an explicit
+one-event/full-acknowledgement cycle. Its WHP test obtains acknowledgement from
+the synthetic guest rather than directly advancing RPTR in the host harness.
+Unsupported lifecycle transitions still reject; this is not production IH MMIO.

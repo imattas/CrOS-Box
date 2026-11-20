@@ -67,6 +67,27 @@ else:
 print('SDMA TRAP / IH DMA / WHP ISR and missing-EOI control passed (synthetic guest)')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH transport delivery tests failed' }
+    & clang -DTEST_IH_TRANSPORT -DTEST_IH_CONTROLLER -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_ih_controller.c vmm/src/amd_sdma.c -lwinhvplatform -o vmm/build/whp-ih-controller-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP IH controller probe build failed' }
+    & python -c @'
+import subprocess
+exe = 'vmm/build/whp-ih-controller-probe.exe'
+subprocess.run([exe], check=True, timeout=10)
+try:
+    result = subprocess.run([exe, '--no-eoi'], capture_output=True, timeout=3)
+except subprocess.TimeoutExpired as error:
+    output = error.stdout or b''
+    assert b'IH published=64 delivered=2' in output and b'stage=3 ' not in output, output
+else:
+    raise AssertionError(('Missing-EOI controller unexpectedly terminated', result.returncode, result.stdout))
+result = subprocess.run([exe, '--no-ih-ack'], capture_output=True, timeout=10)
+assert result.returncode == 1, result
+assert b'IH event not accepted' in result.stderr, result
+assert b'IH published=32 delivered=1' in result.stdout and b'IH published=64' not in result.stdout, result
+assert b'stage=3 ' not in result.stdout, result
+print('IH guest RPTR acknowledgement/rearm and independent missing-ack/missing-EOI controls passed (synthetic guest)')
+'@
+    if ($LASTEXITCODE -ne 0) { throw 'WHP IH controller tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_ahci_msi_probe.c vmm/src/msi_message.c vmm/src/ahci_interrupt.c -lwinhvplatform -o vmm/build/whp-ahci-msi-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI MSI probe build failed' }
     & python -c @'

@@ -122,3 +122,7 @@ No runtime state or guest behavior changed in this inspection. The next binding
 must distinguish explicit diagnostic configuration from physical reset and
 firmware handoff state, and implement the effects of every accepted control
 field. Unsupported timer/cache/rearm behavior must remain explicit.
+
+Subsequent work implements a [restricted serialized controller](ih-controller.md)
+for enabled publication followed by full consumer acknowledgement and rearm.
+It does not resolve masked retention, pending arrivals, overflow or reset.

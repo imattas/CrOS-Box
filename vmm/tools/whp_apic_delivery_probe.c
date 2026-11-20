@@ -12,9 +12,15 @@
 #ifdef TEST_IH_TRANSPORT
 #include "amd_ih_transport.h"
 #include "amd_sdma.h"
+#ifdef TEST_IH_CONTROLLER
+#include "amd_ih_controller.h"
+#endif
 struct ih_fixture {
     uint8_t *ram;WHV_PARTITION_HANDLE partition;WHV_INTERRUPT_CONTROL request;
     struct amd_ih_transport transport;uint8_t event[32];unsigned delivered;
+#ifdef TEST_IH_CONTROLLER
+    struct amd_ih_controller controller;
+#endif
 };
 static bool ih_write(void *ctx,uint64_t a,const void *p,size_t n) {
     struct ih_fixture *f=ctx;if(a>=0x10000 || n>0x10000-a)return false;
@@ -33,7 +39,11 @@ static bool ih_deliver(void *ctx) {
 }
 static bool ih_trap(void *ctx,uint32_t context) {
     struct ih_fixture *f=ctx;
+#ifdef TEST_IH_CONTROLLER
+    return !context && amd_ih_controller_event(&f->controller,f->event)==AMD_IH_CONTROL_OK;
+#else
     return !context && amd_ih_transport_publish(&f->transport,f->event,true)==AMD_IH_OK;
+#endif
 }
 #endif
 
@@ -52,7 +62,12 @@ static uint32_t read32(const uint8_t *p){uint32_t x;memcpy(&x,p,4);return x;}
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);
     bool no_eoi=argc==2 && !strcmp(argv[1],"--no-eoi");
+#ifdef TEST_IH_CONTROLLER
+    bool no_ih_ack=argc==2 && !strcmp(argv[1],"--no-ih-ack");
+    if(argc!=1 && !no_eoi && !no_ih_ack)return 2;
+#else
     if(argc!=1 && !no_eoi){fputs("Usage: whp-apic-delivery-probe [--no-eoi]\n",stderr);return 2;}
+#endif
     int result=1;WHV_PARTITION_HANDLE partition=NULL;bool vp=false;
     uint8_t *ram=VirtualAlloc(NULL,0x10000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     if(!ram)return 1;
@@ -68,6 +83,9 @@ int main(int argc,char **argv){
     struct code handler={ram+0x1800,0};byte(&handler,0x60);
 #ifdef TEST_IH_TRANSPORT
     copy(&handler,0x7400,0x7010); /* ISR observes published IH WPTR. */
+#ifdef TEST_IH_CONTROLLER
+    byte(&handler,0xe7);byte(&handler,0x84); /* OUT imm8,EAX: guest RPTR acknowledgement. */
+#endif
 #endif
     byte(&handler,0xff);byte(&handler,5);dword(&handler,0x7000);
     if(!no_eoi)store(&handler,0xfee000b0,0); /* Negative control leaves ISR active. */
@@ -100,10 +118,27 @@ int main(int argc,char **argv){
         .timestamp=UINT64_C(0x123456789abc),.pasid=42,.source_data={0,1,2,3}};
     if(!amd_ih_sdma41_gfx_route(&event,0) || !amd_ih_event_encode(&event,ih.event))goto done;
     if(!amd_ih_transport_init(&ih.transport,0x7200,256,0x7400,0,0,&ih,ih_write,ih_deliver))goto done;
+#ifdef TEST_IH_CONTROLLER
+    if(!amd_ih_controller_init(&ih.controller,&ih.transport) ||
+       amd_ih_controller_configure(&ih.controller,true,true,true,true)!=AMD_IH_CONTROL_OK)goto done;
+#endif
     struct amd_sdma sdma={.context=&ih,.read=ih_read,.write=ih_write,.trap_context=&ih,.trap=ih_trap};
 #endif
     for(unsigned stage=0;stage<3;stage++){
-        WHV_RUN_VP_EXIT_CONTEXT out={0};CHECK(WHvRunVirtualProcessor(partition,0,&out,sizeof out));
+        WHV_RUN_VP_EXIT_CONTEXT out={0};
+        for(;;) {
+            CHECK(WHvRunVirtualProcessor(partition,0,&out,sizeof out));
+#ifdef TEST_IH_CONTROLLER
+            if(out.ExitReason==WHvRunVpExitReasonX64IoPortAccess && out.IoPortAccess.PortNumber==0x84) {
+                if(!out.IoPortAccess.AccessInfo.IsWrite || out.IoPortAccess.AccessInfo.AccessSize!=4 ||
+                   out.VpContext.InstructionLength!=2)goto done;
+                if(!no_ih_ack && amd_ih_controller_ack(&ih.controller,(uint32_t)out.IoPortAccess.Rax)!=AMD_IH_CONTROL_OK)goto done;
+                WHV_REGISTER_NAME nr=WHvX64RegisterRip;WHV_REGISTER_VALUE nv={0};nv.Reg64=out.VpContext.Rip+2;
+                CHECK(WHvSetVirtualProcessorRegisters(partition,0,&nr,1,&nv));continue;
+            }
+#endif
+            break;
+        }
         printf("stage=%u exit=%x rip=%llx count=%u if_clear_count=%u apic_id=%08x\n",
             stage+1,out.ExitReason,(unsigned long long)out.VpContext.Rip,
             read32(ram+0x7000),read32(ram+0x7004),read32(ram+0x7008));
@@ -114,7 +149,9 @@ int main(int argc,char **argv){
             goto done;
 #ifdef TEST_IH_TRANSPORT
         if(read32(ram+0x7010)!=32*stage)goto done;
+#ifndef TEST_IH_CONTROLLER
         if(!amd_ih_transport_consume(&ih.transport,32*stage))goto done;
+#endif
 #endif
         if(stage==2){
             WHV_REGISTER_NAME sp=WHvX64RegisterRsp;WHV_REGISTER_VALUE value={0};
@@ -136,8 +173,14 @@ int main(int argc,char **argv){
 #ifdef TEST_IH_TRANSPORT
         ih.request=request;
         const uint8_t trap[8]={6,0,0,0,0,0,0,0};size_t completed=0;
-        if(amd_sdma_execute(&sdma,trap,sizeof trap,&completed)!=AMD_SDMA_OK || completed!=8)goto done;
+        if(amd_sdma_execute(&sdma,trap,sizeof trap,&completed)!=AMD_SDMA_OK || completed!=8) {
+            fputs("IH event not accepted; no successful completion\n",stderr);goto done;
+        }
+#ifdef TEST_IH_CONTROLLER
+        printf("IH published=%u delivered=%u\n",ih.controller.transport.wptr,ih.delivered);
+#else
         printf("IH published=%u delivered=%u\n",ih.transport.wptr,ih.delivered);
+#endif
 #else
         CHECK(WHvRequestInterrupt(partition,&request,sizeof request));
 #endif
