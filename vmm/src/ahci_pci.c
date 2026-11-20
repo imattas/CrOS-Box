@@ -44,7 +44,7 @@ static enum ahci_pci_status msi_write(struct ahci_pci *p,unsigned offset,unsigne
     p->msi_address=address;p->msi_data=data;p->msi_enable=enable;return AHCI_PCI_OK;
 }
 bool ahci_pci_init(struct ahci_pci *p,struct ahci_hba *h,uint64_t size,uint64_t base){
-    if(!p || p->hba || ahci_hba_read(h,12,4).status!=AHCI_ENGINE_OK)return false;
+    if(!p || p->hba || ahci_hba_read(h,4,4).status!=AHCI_ENGINE_OK)return false;
     for(unsigned i=0;i<32;i++)if(h->ports[i] && size<0x100+(i+1)*0x80)return false;
     struct ahci_pci next={.hba=h};
     if(!pci_memory_bar_init(&next.abar,size,base,false,false))return false;

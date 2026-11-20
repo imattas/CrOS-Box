@@ -759,3 +759,9 @@ no-fake-success requirement, so the direct stop remains. Exact retrieved source
 hashes and this decision are in `whp-hwcr-implementation-audit.json`. The source
 audit changed no device behavior and required no new full-suite run. It does not
 advance Link boot or establish any storage gate.
+
+The subsequent [AHCI mode-control implementation](ahci-mode-control.md) adds
+an explicit switchable subset, so the earlier fixed-AE-only attachment audit
+is historical on that point. Default construction remains AHCI-only. Legacy
+IDE execution, the complete PCI personality and Windows AHCI attachment remain
+unfinished; the original-kernel HWCR boundary is unchanged.

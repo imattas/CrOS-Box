@@ -2,11 +2,12 @@
 #define CROS_BOX_AHCI_HBA_H
 #include "ahci_port.h"
 #include "sata_phy.h"
-/* Internal AHCI-only global/register router, not a complete hardware profile.
+/* Internal global/register router, not a complete hardware profile.
  * CAP/PxSSTS/HR/VS/CAP2 require explicit PHY binding. VS selects the 1.3.1
  * layout; CAP2 advertises no optional extensions. Production PCI attachment
- * remains unsupported. GHC.AE is RO one
- * for this explicit subset; do not attach it as a legacy-capable HM75 profile.
+ * remains unsupported. Default GHC.AE is RO one. The switchable subset starts
+ * with AE=0 and resets it on HR; legacy IDE execution remains unsupported.
+ * Neither subset is a complete HM75 profile.
  * Borrowed bindings are immutable and serialized. Sources synchronize IRQ
  * state after events; reads never advance devices or complete commands. */
 struct ahci_hba {
@@ -15,13 +16,20 @@ struct ahci_hba {
     uint32_t serr[32]; /* Bound PHY events: DIAG.X and DIAG.N, W1C. */
     uint32_t sctl[32]; /* DET 0/1; quiescent offline 4 -> 1; speed/IPM limits. */
     bool reset_requested;
+    bool ahci_only,ahci_enabled;
 };
 struct ahci_hba_host { uint32_t active_links;bool bus_master,pci_interrupt_disabled; };
 bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32]);
+/* ahci_only=false: Intel 326776-003 14.4.1.2 / AHCI 1.3.1 10.4.3.
+ * Only GHC is accessible with AE=0. No AHCI DMA/command publication in that
+ * state; PHY reset may advance autonomously. Disabling with live work, IRQs,
+ * or enabled receive/command engines stops unsupported, without mutation.
+ * This supplies mode control, not the advertised legacy IDE command engine. */
+bool ahci_hba_init_mode(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32],bool ahci_only);
 /* Bind all implemented ports once, while engines and receive paths are stopped
  * with no pending work. HBA then exclusively owns PHY advancement/restart.
  * Bound gates ignore host.active_links and derive readiness from each PHY.
- * Virtual CAP: Gen1, AHCI-only, PIO multiple-DRQ; optional features absent.
+ * Virtual CAP: Gen1, selected mode support, PIO multiple-DRQ; optional features absent.
  * NP covers the highest implemented port; NCS/S64A derive from engine bindings.
  * Not an observed HM75 capability value or a complete compliance claim. */
 bool ahci_hba_bind_phys(struct ahci_hba *,struct sata_phy *const phys[32]);

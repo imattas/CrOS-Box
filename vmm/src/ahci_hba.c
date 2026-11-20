@@ -1,4 +1,5 @@
 #include "ahci_hba.h"
+static bool mode_quiescent(const struct ahci_hba *h);
 static bool valid(const struct ahci_hba *h){
     if(!h || !h->irq || !h->irq->initialized || !h->irq->implemented)return false;
     for(unsigned i=0;i<32;i++){
@@ -19,10 +20,13 @@ static bool valid(const struct ahci_hba *h){
     return true;
 }
 bool ahci_hba_init(struct ahci_hba *h,struct ahci_interrupt *irq,struct ahci_port *const ports[32]){
+    return ahci_hba_init_mode(h,irq,ports,true);
+}
+bool ahci_hba_init_mode(struct ahci_hba *h,struct ahci_interrupt *irq,struct ahci_port *const ports[32],bool ahci_only){
     if(!h || h->irq || !ports)return false;
-    struct ahci_hba next={.irq=irq};
+    struct ahci_hba next={.irq=irq,.ahci_only=ahci_only,.ahci_enabled=ahci_only};
     for(unsigned i=0;i<32;i++)next.ports[i]=ports[i];
-    if(!valid(&next))return false;
+    if(!valid(&next) || (!ahci_only && !mode_quiescent(&next)))return false;
     *h=next;return true;
 }
 bool ahci_hba_bind_phys(struct ahci_hba *h,struct sata_phy *const phys[32]){
@@ -61,22 +65,25 @@ bool ahci_hba_reset_registers(struct ahci_hba *h){
         h->irq->ports[i].enable=0;
         h->serr[i]=0;h->sctl[i]=0;
     }
-    ahci_interrupt_reset_global(h->irq);h->interrupt_enable=false;return true;
+    ahci_interrupt_reset_global(h->irq);h->interrupt_enable=false;
+    h->ahci_enabled=h->ahci_only;return true;
 }
 struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned width){
     if(!valid(h))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};
     if(width!=4 || (offset&3))return (struct ahci_port_read){AHCI_ENGINE_UNSUPPORTED,0};
+    if(!h->ahci_enabled && offset!=4)return (struct ahci_port_read){AHCI_ENGINE_UNSUPPORTED,0};
     switch(offset){
     case 0:
         if(h->phy_bound){
             unsigned highest=0;struct ahci_engine *e=NULL;
             for(unsigned i=0;i<32;i++)if(h->ports[i]){highest=i;e=h->ports[i]->engine;}
             uint32_t cap=0x148000u|highest|((e->issue.slots-1)<<8);
+            if(!h->ahci_only)cap&=~UINT32_C(0x40000);
             if(e->issue.receiver->address64)cap|=UINT32_C(0x80000000);
             return (struct ahci_port_read){AHCI_ENGINE_OK,cap};
         }
         return (struct ahci_port_read){AHCI_ENGINE_UNSUPPORTED,0};
-    case 4:return (struct ahci_port_read){AHCI_ENGINE_OK,UINT32_C(0x80000000)|
+    case 4:return (struct ahci_port_read){AHCI_ENGINE_OK,(h->ahci_enabled?UINT32_C(0x80000000):0)|
         (h->interrupt_enable?2u:0)|(h->reset_requested?1u:0)};
     case 8:return (struct ahci_port_read){AHCI_ENGINE_OK,h->irq->status};
     case 12:return (struct ahci_port_read){AHCI_ENGINE_OK,h->irq->implemented};
@@ -190,27 +197,44 @@ static enum ahci_engine_status scontrol(struct ahci_hba *h,unsigned port,uint32_
     h->sctl[port]=value;ahci_interrupt_sync(h->irq);return AHCI_ENGINE_OK;
 }
 
+static bool mode_quiescent(const struct ahci_hba *h){
+    if(h->irq->status)return false;
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        const struct ahci_engine *e=h->ports[i]->engine;
+        const struct ahci_receive *r=e->issue.receiver;
+        if(e->start || e->receive || e->command_running || e->reset_pending ||
+           r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile ||
+           r->interrupt_status)return false;
+    }
+    return true;
+}
 enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_host *host,
     uint32_t offset,unsigned width,uint32_t value){
     if(!valid(h) || !host)return AHCI_ENGINE_INVALID;
     if(width!=4 || (offset&3))return AHCI_ENGINE_UNSUPPORTED;
+    if(!h->ahci_enabled && offset!=4)return AHCI_ENGINE_UNSUPPORTED;
     if(h->reset_requested && offset!=4)return AHCI_ENGINE_UNSUPPORTED;
     switch(offset){
     case 0:case 0x10:case 0x24: /* Bound CAP/VS/CAP2 are read-only. */
         return h->phy_bound?AHCI_ENGINE_OK:AHCI_ENGINE_UNSUPPORTED;
     case 4:
-        /* MRSM is RO zero in this pin-only subset; AE is RO one. */
+        /* MRSM is RO zero; the default AHCI-only subset fixes AE at one. */
         if(value&~UINT32_C(0x80000007))return AHCI_ENGINE_UNSUPPORTED;
         if(h->reset_requested){
             /* HR is RW1: zero cannot cancel it, repeated one is not a new
              * transition. Programming IE during reset is not modeled. */
-            return (value&2)?AHCI_ENGINE_UNSUPPORTED:AHCI_ENGINE_OK;
+            return ((value&2) || (!h->ahci_only && (value&UINT32_C(0x80000000))))?
+                AHCI_ENGINE_UNSUPPORTED:AHCI_ENGINE_OK;
         }
         if(value&1){
             if(!h->phy_bound)return AHCI_ENGINE_UNSUPPORTED;
             if(!ahci_hba_comreset_begin(h))return AHCI_ENGINE_INVALID;
             h->reset_requested=true;return AHCI_ENGINE_OK;
         }
+        if(!h->ahci_only && !(value&UINT32_C(0x80000000))){
+            if((value&2) || (h->ahci_enabled && !mode_quiescent(h)))return AHCI_ENGINE_UNSUPPORTED;
+        }
+        h->ahci_enabled=h->ahci_only || (value&UINT32_C(0x80000000))!=0;
         ahci_interrupt_sync(h->irq);h->interrupt_enable=(value&2)!=0;return AHCI_ENGINE_OK;
     case 8:ahci_interrupt_ack_global(h->irq,value);return AHCI_ENGINE_OK;
     case 12:return AHCI_ENGINE_OK; /* PI is read only. */
@@ -244,7 +268,7 @@ enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_
 struct ahci_issue_result ahci_hba_step(struct ahci_hba *h,const struct ahci_hba_host *host,unsigned port){
     if(!valid(h) || !host || port>=32 || !h->ports[port])
         return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
-    if(h->reset_requested)return (struct ahci_issue_result){AHCI_ISSUE_WAIT,32,AHCI_DMA_READ_REJECTED};
+    if(h->reset_requested || !h->ahci_enabled)return (struct ahci_issue_result){AHCI_ISSUE_WAIT,32,AHCI_DMA_READ_REJECTED};
     struct ahci_engine_host g=gates(h,host,port);return ahci_port_step(h->ports[port],&g);
 }
 enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *h,unsigned port,unsigned delivered){
@@ -285,17 +309,17 @@ enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *h,unsigned port,unsigned
 enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *h,const struct ahci_hba_host *host,
     unsigned port,enum ahci_reset_interrupt interrupt){
     if(!valid(h) || !host || port>=32 || !h->ports[port])return AHCI_RESET_STOP;
-    if(h->reset_requested)return AHCI_RESET_WAIT;
+    if(h->reset_requested || !h->ahci_enabled)return AHCI_RESET_WAIT;
     struct ahci_engine_host g=gates(h,host,port);
     enum ahci_reset_progress result=ahci_engine_reset_progress(h->ports[port]->engine,&g,interrupt);
     ahci_interrupt_sync(h->irq);return result;
 }
 enum ahci_receive_result ahci_hba_receive(struct ahci_hba *h,const struct ahci_hba_host *host,unsigned port){
     if(!valid(h) || !host || port>=32 || !h->ports[port])return AHCI_RECEIVE_REJECTED;
-    if(h->reset_requested)return AHCI_RECEIVE_DEFERRED;
+    if(h->reset_requested || !h->ahci_enabled)return AHCI_RECEIVE_DEFERRED;
     struct ahci_engine_host g=gates(h,host,port);
     return ahci_port_receive(h->ports[port],&g);
 }
 bool ahci_hba_interrupt(const struct ahci_hba *h,const struct ahci_hba_host *host){
-    return valid(h) && host && ahci_interrupt_line(h->irq,h->interrupt_enable,host->pci_interrupt_disabled);
+    return valid(h) && host && h->ahci_enabled && ahci_interrupt_line(h->irq,h->interrupt_enable,host->pci_interrupt_disabled);
 }
