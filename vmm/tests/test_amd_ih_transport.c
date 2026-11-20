@@ -31,6 +31,16 @@ static bool trap(void *ctx,uint32_t context) {
     return amd_ih_transport_publish(s->transport,s->event,s->authorized)==AMD_IH_OK;
 }
 int main(void) {
+    struct amd_ih_event routed={.timestamp=1234,.pasid=42,.source_data={0,7,8,9}};
+    assert(amd_ih_sdma41_gfx_route(&routed,0x0fffffff));
+    assert(routed.client_id==8 && routed.source_id==224 && routed.ring_id==0 &&
+        routed.source_data[0]==0x0fffffff && routed.timestamp==1234 && routed.pasid==42 &&
+        routed.source_data[1]==7 && routed.source_data[2]==8 && routed.source_data[3]==9);
+    struct amd_ih_event saved=routed;
+    assert(!amd_ih_sdma41_gfx_route(&routed,0x10000000) && !memcmp(&saved,&routed,sizeof saved));
+    routed.vmid=1;saved=routed;
+    assert(!amd_ih_sdma41_gfx_route(&routed,0) && !memcmp(&saved,&routed,sizeof saved));
+    assert(!amd_ih_sdma41_gfx_route(NULL,0));
     struct fixture f;struct amd_ih_transport t=init(&f,0,0);
     const struct amd_ih_event metadata={.client_id=8,.source_id=224,.timestamp=1234,
         .source_data={0x11223344,0x55667788,0x99aabbcc,0xddeeff00}};

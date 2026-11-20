@@ -1,5 +1,14 @@
 #include "amd_ih_transport.h"
 #include <string.h>
+bool amd_ih_sdma41_gfx_route(struct amd_ih_event *event,uint32_t context) {
+    if(!event || event->vmid || context>0x0fffffffu)return false;
+    struct amd_ih_event next=*event;
+    /* Pinned soc15_ih_clientid/irqsrcs_sdma0_4_0 and sdma_v4_0 IRQ handler.
+     * AMD's published IH cookie puts TRAP context in source-data dword one. */
+    next.client_id=8;next.source_id=224;next.ring_id=0;next.source_data[0]=context;
+    uint8_t encoded[32];if(!amd_ih_event_encode(&next,encoded))return false;
+    *event=next;return true;
+}
 bool amd_ih_event_encode(const struct amd_ih_event *e,uint8_t out[32]) {
     if(!e || !out || e->client_id>255 || e->source_id>255 || e->ring_id>255 ||
        e->vmid>15 || e->vmid_source>1 || e->timestamp>UINT64_C(0xffffffffffff) ||

@@ -14,6 +14,10 @@ struct amd_ih_event {
 /* Encode exactly eight little-endian dwords; preserve output on rejection.
  * Unused encoding bits are zero, not claims about hardware register values. */
 bool amd_ih_event_encode(const struct amd_ih_event *,uint8_t out[32]);
+/* SDMA 4.1.x instance-zero GFX root-queue route, VMID zero only. Set the
+ * source/client/ring and packet context; preserve explicitly supplied other
+ * metadata. This is not a controller gate or a physical board selection. */
+bool amd_ih_sdma41_gfx_route(struct amd_ih_event *,uint32_t context);
 /* Bus-address IH publication primitive, not an MMIO controller. The owner
  * supplies validated event bytes and authorizes each interrupt from its real
  * controller state. This API defines no reset values, mask/rearm policy,
