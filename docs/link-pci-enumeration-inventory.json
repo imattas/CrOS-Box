@@ -1,0 +1,48 @@
+{
+  "scope": "Published PCI enumeration prerequisites; no guest execution or physical register observation",
+  "timestamp_utc": "2026-11-20T04:19:37.786887+00:00",
+  "kernel_commit": "4e8877d9fb53d62ccb8f1be73f3d11452f6fb495",
+  "kernel_sources": [
+    {
+      "repository_path": "drivers/pci/probe.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/pci/probe.c?format=TEXT",
+      "local_path": "downloads/link-pci-probe.c",
+      "bytes": 50968,
+      "sha256": "d32e6006b836ce48305c94fe58b504fe2bf66e7b8d3eb1b208bf00df506d6f3c"
+    },
+    {
+      "repository_path": "drivers/pci/msi.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/pci/msi.c?format=TEXT",
+      "local_path": "downloads/link-pci-msi.c",
+      "bytes": 26334,
+      "sha256": "dce492b9d706b1ed6e1ab77505dcf860edd9c3d6edc40c2d64d55f56568f3a89"
+    }
+  ],
+  "intel_datasheet": {
+    "number": "326776-003",
+    "date": "2012-06",
+    "url": "https://www.intel.com/content/dam/www/public/us/en/documents/datasheets/7-series-chipset-pch-datasheet.pdf",
+    "pdf_pages": 988,
+    "retrieval": "curl_cffi Chrome TLS profile, certificate verification enabled, HTTP200",
+    "parsed_with": "pypdf 7.1.1",
+    "extracted_pdf_pages": {
+      "first": 571,
+      "last": 594,
+      "numbering": "one-based inclusive"
+    }
+  },
+  "artifacts": {
+    "downloads/intel-326776-003.pdf": {
+      "bytes": 8288335,
+      "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded"
+    },
+    "downloads/intel-326776-003-sata-config.txt": {
+      "bytes": 43741,
+      "sha256": "21e71ff73346b17c24017f07d4160a622d5fe94eccc2ef0540e55396c68055f1"
+    },
+    "downloads/link-ahci.c": {
+      "bytes": 42782,
+      "sha256": "bd80d4ed50f14cca43c922500a35d4d1041cdcebf9cbdce6b04ca42b7cfa1b74"
+    }
+  }
+}
