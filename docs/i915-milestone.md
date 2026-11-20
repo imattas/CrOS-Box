@@ -229,3 +229,20 @@ native Windows success message; the process exited 0 and its `.exit` file is
 0. Both preserved original ChromeOS installations reached `localhost login:`
 in fresh logs. STRAP0 and ASF01 stop checks remain passing. Guest software and
 firmware were not modified.
+
+### Exact Gumboz configuration cross-check
+
+The read-only [original image inventory](gumboz-graphics-config-inventory.json)
+verifies the full recovery image SHA-256 and both GPT copies, then reads the
+installed kernel's `configs.ko.gz`, `modules.builtin`, `modules.dep`, and
+`modules.alias` from ROOT-A. It records hashes and the extracted DRM/framebuffer
+settings for `6.6.143-09594-gf1167629f209`.
+
+This exact Gumboz build disables i915, VirtIO GPU, SimpleDRM, Bochs, QXL, Radeon,
+and Nouveau. AMDGPU and UDL are built in; EVDI is a module. UDL/EVDI presence
+does not demonstrate a usable ChromeOS rendering/display path. No drivers were
+added or changed. Thus switching this image's PCI device to Intel cannot enable
+i915. The separate original Hatch image remains the newer i915 candidate;
+its [platform diagnostics](hatch-candidate.md) now establish verified-root and
+original init execution, with TPM discovery still incomplete. Neither image
+has demonstrated an Intel DRM device or graphical login.

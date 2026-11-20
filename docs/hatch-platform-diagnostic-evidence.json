@@ -1,0 +1,154 @@
+{
+  "scope": "Diagnostic original-guest evidence; no successful installation, firmware boot, Intel GPU initialization or desktop claim",
+  "probes": {
+    "hatch-postinst-target-state": {
+      "scope": "Original post-install-only retry with target STATE writable, source ROOT-A read-only and updater unmodified; no installer-success assertion",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; echo on > /proc/sys/kernel/printk_devkmsg; mount -t sysfs sysfs /sys; mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt; mount --bind /sys /mnt/sys; mount --bind /proc /mnt/proc; mount --bind /dev /mnt/dev; mount -t tmpfs tmpfs /mnt/tmp; mount -t tmpfs tmpfs /mnt/run; mkdir -p /mnt/run/lock; mount -t tmpfs tmpfs /mnt/var; mount -t ext4 -o rw /dev/nvme1n1p1 /mnt/mnt/stateful_partition; IS_INSTALL=1 chroot /mnt /postinst /dev/nvme1n1p3 --bios secure > /dev/kmsg 2>&1; status=$?; sync; echo HATCH_POSTINST_RESULT=$status > /dev/kmsg; sleep 60\"",
+        "--run-seconds",
+        "25",
+        "--trap-unhandled-msrs",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.nvram"
+      ],
+      "process_exit": 0,
+      "log_sha256": "5dc3372569d3790be65a617cbdfda02b4633810dd3786cdf18545335ad0f550a"
+    },
+    "hatch-installed-diagnostic": {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-installed-kern-a-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.nvram",
+        "--tpm-create",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=ef4b245f-6b8e-6444-b363-3c98dc228a95/PARTNROFF=1 hashtree=PARTUUID=ef4b245f-6b8e-6444-b363-3c98dc228a95/PARTNROFF=1 hashstart=6144000 alg=blake2b-256 root_hexdigest=2115d41cb2b1e5485362d798bd9b62cb78e248f059cec56aa282e27511cfd69e salt=0a03fa6b0e7d490bbe2c58c426b25c705b0f740323f22bf183ec9d900ceb605e\" noinitrd vt.global_cursor_default=0 kern_guid=ef4b245f-6b8e-6444-b363-3c98dc228a95 cros_lsb_release_hash=od7S0NK6K4muehdvtndBkDcyMF2RKl9sbH4tDbOTD7k= add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr",
+        "--trap-unhandled-msrs",
+        "--run-seconds",
+        "30"
+      ],
+      "scope": "Explicit direct-kernel diagnostic from disabled KERN-A; no GPT selection, signature enforcement or successful installation claim",
+      "kernel_sha256": "2269f8ccf08879b25515dbfe0483d6ec50f770a1530e42b5a245ae864678143d",
+      "selected_partition": {
+        "index": 2,
+        "name": "KERN-A",
+        "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+        "start": 69,
+        "sectors": 65536,
+        "attributes": 0,
+        "guid": "ef4b245f-6b8e-6444-b363-3c98dc228a95"
+      },
+      "process_exit": 0,
+      "log_sha256": "39f780ee0d45035c473b584669db8ad555e839ce53f18256409eb17784bcda16",
+      "executable_sha256": "950f3126f2aa636d64ccccf468f88af75f56717044235e736c76e567a3209734"
+    },
+    "hatch-tpm-discovery": {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; mount -t sysfs sysfs /sys; echo on > /proc/sys/kernel/printk_devkmsg; mount -t debugfs debugfs /sys/kernel/debug; sleep 3; echo TPM_DIAGNOSTIC_START > /dev/kmsg; ls -l /sys/bus/platform/devices/AMDI0010:00 /sys/bus/platform/devices/AMD0030:00 /sys/class/tpm /sys/bus/i2c/devices > /dev/kmsg 2>&1; cat /sys/kernel/debug/devices_deferred > /dev/kmsg 2>&1; echo TPM_DIAGNOSTIC_END > /dev/kmsg; sleep 60\"",
+        "--run-seconds",
+        "15",
+        "--trap-unhandled-msrs",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.tpm-v2",
+        "--tpm-os-handoff"
+      ],
+      "scope": "Development recovery shell; original kernel; sysfs and deferred-probe inspection only",
+      "process_exit": 0,
+      "log_sha256": "c3b9cdd37acf397b1930a3ef6be2f8e184540e601aea3a9db28d619ecb970ddc"
+    }
+  },
+  "helios_configuration": {
+    "config_sha256": "17173314de225d7a46045089a6eed0c262b5fc44abf144fd6abfc7e2007f331b",
+    "source_image": "chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+    "entries": [
+      {
+        "index": 14,
+        "name": "helios",
+        "identity": {
+          "frid": "Google_Helios",
+          "platform-name": "Hatch",
+          "sku-id": 1
+        },
+        "firmware": {
+          "bcs-overlay": "overlay-hatch-private",
+          "build-targets": {
+            "bmpblk": "hatch",
+            "coreboot": "helios",
+            "depthcharge": "hatch",
+            "ec": "helios",
+            "ec-extras": [
+              "dartmonkey",
+              "bloonchipper"
+            ],
+            "libpayload": "hatch"
+          },
+          "ec-ro-image": "bcs://Helios_EC.12672.28.0.tbz2",
+          "image-name": "helios",
+          "main-ro-image": "bcs://Helios.12672.28.0.tbz2",
+          "no-firmware": false
+        },
+        "firmware-signing": {
+          "key-id": "HATCHB",
+          "signature-id": "helios"
+        }
+      }
+    ],
+    "scope": "Original configuration identity requirements; not observed hardware register/reset state"
+  },
+  "helios_firmware": {
+    "shellball_sha256": "aa801f78100ca44422021d6903ed5cc0948f4f6c35042e3c9b5af07444a463b7",
+    "scope": "Original Helios firmware archive identity, not hardware observation or execution",
+    "entries": [
+      {
+        "path": "images/ec-helios.ro-12672-28-0.rw-12672-28-0.bin",
+        "size": 524288,
+        "sha256": "8781f75900e3fee493e4b077e2abcaa298f0d1887ba5fce5a021a05c8c1e41a2"
+      },
+      {
+        "path": "images/ap-helios.ro-12672-28-0.rw-12672-28-0.bin",
+        "size": 16777216,
+        "sha256": "c33b25634358fa6bc1b3f52c67b1b80606ec33c3b8d63a3df2668d3ed574cecc"
+      },
+      {
+        "path": "keyset/rootkey.helios",
+        "size": 1064,
+        "sha256": "51271f5593e0a9718fcc293e38971faf2596725740647a4a98a957b5519fba29"
+      },
+      {
+        "path": "keyset/vblock_B.helios",
+        "size": 65536,
+        "sha256": "b9557c0b87767d1295ce427003442be3bf37557cbb674cb9a2c28c97dc28588c"
+      },
+      {
+        "path": "keyset/vblock_A.helios",
+        "size": 65536,
+        "sha256": "cfcecb6701fcc5117472a033d36e0e20f4d4ba15a22516440a9932964f7360c6"
+      }
+    ]
+  },
+  "results": {
+    "postinstall": "Target STATE mounted writable; original updater still rejects platform and postinstall rolls back, status 1",
+    "direct_kernel": "Explicitly loaded disabled KERN-A; original BLAKE2b dm-verity root mounted readonly; /sbin/init ran; TPM not available followed by reboots",
+    "tpm_discovery": "Original recovery kernel enumerates AMDI0010 I2C bus and GOOG0005 child; child remains deferred; TPM class empty",
+    "configuration": "Original installed Hatch configuration disables PINCTRL_AMD and enables PINCTRL_INTEL and PINCTRL_CANNONLAKE; this supports a missing GPIO-provider hypothesis, not proof of all downstream TPM semantics"
+  }
+}

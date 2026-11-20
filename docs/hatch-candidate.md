@@ -185,3 +185,43 @@ suite was not repeated; the last full passing suite is
 `logs/native-suite-ivb-gtt-bus.log`, including both preserved Gumboz serial-login
 paths and STRAP0/ASF01 stop checks. This new evidence is bounded original-guest
 execution, not functioning Intel graphics, DRM availability or graphical login.
+
+### Follow-up: original root/init and TPM discovery
+
+[Platform diagnostic evidence](hatch-platform-diagnostic-evidence.json) records
+three subsequent probes, exact host commands, executable/log hashes where
+captured, and the original Helios configuration and firmware archive inventory.
+
+The postinstall-only retry mounted the new target's STATE writable at the
+chroot stateful path. The read-only marker error disappeared, but the original
+firmware updater still rejected the platform and postinstall rolled back with
+status 1. Correcting that harness mount does not solve firmware compatibility.
+
+An explicitly requested direct-loader diagnostic loaded the copied original
+KERN-A despite its disabled GPT attributes (zero). Its kernel hash matches
+source KERN-B. The original verity arguments resolved the kernel GUID to the
+target partition, retaining PARTNROFF=1. The original kernel mounted its
+BLAKE2b-256 verified root read-only and ran `/sbin/init`, without `rdinit` or a
+custom initramfs. Startup reported `TPM not available` and rebooted repeatedly.
+This demonstrates root/init execution, not successful installation, GPT kernel
+selection, signature enforcement, serial login, or authentic firmware boot.
+
+A separate 15-second development recovery-shell probe, with the persistent
+software TPM attached, inspected sysfs and debugfs. The original kernel created
+the AMDI0010 I2C bus and GOOG0005 child, but the child remained on
+`devices_deferred` and `/sys/class/tpm` was empty. The installed Hatch config
+disables `CONFIG_PINCTRL_AMD` while enabling Intel/Cannon Lake pinctrl. Current
+ACPI wires Cr50's interrupt to the AMD0030 GPIO provider. This supports a missing
+GPIO-provider dependency; it does not prove that later TPM operations would
+succeed. Do not rename AMD0030 to an Intel HID without implementing the matching
+hardware contract.
+
+The original configuration selects Helios entry 14, `Google_Helios`, Hatch,
+SKU 1, firmware 12672.28.0 and signing identity HATCHB/helios. Original AP/EC
+archive hashes are recorded. These are identity/provenance evidence, not observed
+register values or proof that this firmware executes on CrOS-Box.
+
+Next platform work must establish the matching Intel TPM transport and interrupt
+provider from original board sources, then implement and test that contract.
+No Intel GPU was attached in these probes. No new device-model changes or full
+Windows regression run accompany this diagnostic-only update.
