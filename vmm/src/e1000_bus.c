@@ -121,6 +121,57 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     return false;
 }
 bool e1000_bus_master(const struct e1000_bus *b) {return valid(b) && (b->command&4)!=0;}
+bool e1000_bus_bind_rx_ring(struct e1000_bus *b,struct e1000_rx_ring *r,
+                           const bool *enabled,const bool *programming) {
+    if(!valid(b) || b->rx_ring || !r || !enabled || !programming ||
+       *enabled || !*programming || (r->bytes&~0xfff80u))return false;
+    b->rx_ring=r;b->rx_enabled=enabled;b->rx_programming=programming;
+    b->rx_base_known=0;return true;
+}
+bool e1000_bus_rx_ready(const struct e1000_bus *b) {
+    if(!e1000_bus_master(b) || !b->rx_ring || !b->rx_enabled || !b->rx_programming ||
+       !*b->rx_enabled || *b->rx_programming || b->rx_base_known!=3)return false;
+    const struct e1000_rx_ring *r=b->rx_ring;
+    unsigned size=r->buffer_size;
+    return !(r->base&15) && r->bytes && !(r->bytes&~0xfff80u) &&
+        r->head<r->bytes/16 && r->tail<r->bytes/16 &&
+        (size==256 || size==512 || size==1024 || size==2048 ||
+         size==4096 || size==8192 || size==16384);
+}
+/* Intel 317453006EN 13.4.25-29. This slice shares the actual DMA ring;
+ * undefined initial base halves are never exposed as invented zeroes. */
+static bool rx_reg(unsigned a) {
+    return a==0x2800 || a==0x2804 || a==0x2808 || a==0x2810 || a==0x2818;
+}
+static bool rx_read(struct e1000_bus *b,unsigned a,uint32_t *v) {
+    if(!b->rx_ring)return false;
+    const struct e1000_rx_ring *r=b->rx_ring;
+    switch(a) {
+    case 0x2800:if(!(b->rx_base_known&1))return false;*v=(uint32_t)r->base;break;
+    case 0x2804:if(!(b->rx_base_known&2))return false;*v=(uint32_t)(r->base>>32);break;
+    case 0x2808:*v=r->bytes;break;
+    case 0x2810:*v=r->head;break;
+    case 0x2818:*v=r->tail;break;
+    default:return false;
+    }
+    return true;
+}
+static bool rx_write(struct e1000_bus *b,unsigned a,uint32_t v) {
+    if(!b->rx_ring || !b->rx_enabled || !b->rx_programming)return false;
+    struct e1000_rx_ring *r=b->rx_ring;
+    /* Live tail posting is supported; other live reconfiguration is an
+     * explicit stop. Disable alone does not recreate a valid setup window. */
+    if(a!=0x2818 && (*b->rx_enabled || !*b->rx_programming))return false;
+    switch(a) {
+    case 0x2800:r->base=(r->base&0xffffffff00000000ULL)|(v&~15u);b->rx_base_known|=1;break;
+    case 0x2804:r->base=(r->base&0xffffffffu)|((uint64_t)v<<32);b->rx_base_known|=2;break;
+    case 0x2808:if(v&0xfff00000u)return false;r->bytes=v&0xfff80;break;
+    case 0x2810:if(v&0xffff0000u)return false;r->head=(uint16_t)v;break;
+    case 0x2818:if(v&0xffff0000u)return false;r->tail=(uint16_t)v;break;
+    default:return false;
+    }
+    return true;
+}
 bool e1000_bus_bind_mdic(struct e1000_bus *b,struct e1000_mdic *m) {
     if(!valid(b) || b->mdic || (b->identity.init3&3) || !m ||
        m->interrupt!=b->interrupt || !m->transfer || m->pending || m->stopped)return false;
@@ -143,6 +194,7 @@ bool e1000_bus_record_pci_errors(struct e1000_bus *b,uint16_t observed) {
 }
 static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t *v) {
     if(n!=4 || (a&3) || !v)return E1000_BUS_UNSUPPORTED;
+    if(rx_reg(a))return rx_read(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x20)return b->mdic && e1000_mdic_read(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8) {
         if(!b->status_known)return E1000_BUS_UNSUPPORTED;
@@ -154,6 +206,7 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
 }
 static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t v) {
     if(n!=4 || (a&3))return E1000_BUS_UNSUPPORTED;
+    if(rx_reg(a))return rx_write(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x20)return b->mdic && e1000_mdic_write(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8)return b->status_known?E1000_BUS_OK:E1000_BUS_UNSUPPORTED; /* Read-only STATUS. */
     if(a>=0x5200 && a<0x5800)return e1000_filter_write(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;

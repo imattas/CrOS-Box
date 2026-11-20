@@ -316,6 +316,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 FCS build failed' }
     & ./build/test-e1000-fcs.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 FCS tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_rx_bus.c src/e1000_bus.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/boot.c -o build/test-e1000-rx-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus build failed' }
+    & ./build/test-e1000-rx-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_checksum.c src/e1000_checksum.c src/e1000_receive.c src/e1000_filter.c src/e1000_rx_dma.c src/boot.c -o build/test-e1000-checksum.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 packet checksum build failed' }
     & ./build/test-e1000-checksum.exe

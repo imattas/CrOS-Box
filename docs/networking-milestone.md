@@ -1071,3 +1071,54 @@ complete native Windows suite returned process exit 0 and recorded 0 in
 success message. Both preserved ChromeOS installations reached serial login
 in this run. GPU and firmware explicit-stop regressions remain passing. No
 new original-guest NIC traffic, DRM availability or graphical login is claimed.
+
+## Receive ring connected to the bus adapter (2026-11-20)
+
+The optional `e1000_bus_bind_rx_ring()` binding exposes RDBAL, RDBAH, RDLEN,
+RDH and RDT through both register BAR MMIO and IOADDR/IODATA. These registers
+reference the same stationary `e1000_rx_ring` used by DMA; there is no shadow
+head or fake completion state. Existing unbound adapters still reject these
+accesses.
+
+Evidence: [Intel 317453006EN revision 4.0](https://www.intel.com/content/dam/doc/manual/pci-pci-x-family-gbe-controllers-software-dev-manual.pdf),
+sections 13.4.25-29. RDBAL ignores low four write bits; RDLEN ignores low seven.
+Reserved high length/head/tail bits are rejected rather than assigned behavior.
+Both base halves have unspecified initial values, so reads remain unsupported
+until the corresponding half is programmed. RDH writes require a safe
+post-reset setup window before receiver enable. Live tail posting is supported;
+live base/length/head reconfiguration remains an explicit stop.
+
+The owner supplies known initial length/head/tail values and stationary,
+serialized lifecycle inputs: receiver enabled and safe post-reset programming
+window. These inputs are not a substitute for implementing RCTL or reset.
+`e1000_bus_rx_ready()` requires both base halves, valid ring geometry and
+buffer size, receiver enable, closed setup window and PCI BME. It is a necessary
+DMA gate, not full packet admission or RAM validation. MSE/IOSE gate register
+access independently of BME. Full reset must also invalidate/reestablish the
+binding's base-known state; no reset operation is exposed by this slice.
+
+`test_e1000_rx_bus.c` programs the ring through both transports, runs real
+receive DMA, reads the advanced head, acknowledges through ICR, replenishes the
+tail and receives another packet. It also checks unknown/unbound reads,
+alignment masks, unsupported/reserved writes, lifecycle restrictions, BME,
+MSE, invalid geometry, invalid buffer size and preserved values on rejection.
+The fixture supplies lifecycle and admitted-packet inputs. This is host-side
+bus/device integration, not a synthetic WHP guest or original ChromeOS driver
+probe. The Windows build runs it as a mandatory regression.
+
+Next dependencies: actual RCTL/reset lifecycle and remaining receive admission,
+followed by PCI/PHY probe completion and WHP attachment. No guest binary or
+GPU profile is changed; STRAP0/ASF01 evidence stops remain required.
+
+The pinned original [`e1000_configure_rx()`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/net/ethernet/intel/e1000/e1000_main.c)
+programs RDLEN, RDBAH, RDBAL, RDT and RDH in that order. Its surrounding RCTL
+and delay-timer setup remains unsupported by this bus slice. Source inspection
+establishes a driver dependency, not successful execution of that function.
+
+Validation: focused compilation/tests passed with warnings treated as errors.
+The complete Windows suite returned process exit 0, recorded 0 in
+`logs/native-suite-e1000-rx-bus.exit`, and emitted the final full-suite success
+message. Both preserved original ChromeOS installations reached serial login
+during this run. The mandatory test includes the new controller binding;
+existing firmware/GPU explicit-stop tests remain passing. No fresh installation
+or original-guest NIC/graphics integration is claimed.

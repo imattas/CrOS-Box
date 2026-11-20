@@ -4,6 +4,7 @@
 #include "e1000_interrupt.h"
 #include "e1000_filter.h"
 #include "e1000_mdic.h"
+#include "e1000_rx_dma.h"
 #include "pci_memory_bar.h"
 /* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
  * Advertises a 64-byte I/O BAR; only offsets 0/4 have implemented semantics.
@@ -20,6 +21,9 @@ struct e1000_bus {
     struct e1000_eecd *eeprom;
     struct e1000_interrupt *interrupt;
     struct e1000_mdic *mdic; /* Optional stationary transport; same interrupt owner. */
+    struct e1000_rx_ring *rx_ring;
+    const bool *rx_enabled,*rx_programming;
+    unsigned rx_base_known;
     struct pci_memory_bar registers;
     struct pci_memory_bar flash;
     uint32_t rom_base;
@@ -49,6 +53,17 @@ bool e1000_bus_config_write(struct e1000_bus *,unsigned,unsigned,uint32_t);
 bool e1000_bus_record_pci_errors(struct e1000_bus *,uint16_t observed);
 bool e1000_bus_master(const struct e1000_bus *);
 bool e1000_bus_bind_mdic(struct e1000_bus *,struct e1000_mdic *);
+/* Optional stationary receive ring and actual lifecycle signals. The owner
+ * supplies known length/head/tail values; base halves remain unknown until
+ * programmed. programming means a genuine safe post-reset setup window, not
+ * merely !enabled. No RCTL/reset implementation or transition is implied.
+ * Both signals and the ring remain frozen during each bus/DMA operation. */
+bool e1000_bus_bind_rx_ring(struct e1000_bus *,struct e1000_rx_ring *,
+                           const bool *enabled,const bool *programming);
+/* Necessary gate for owner-initiated RX DMA: both base halves programmed,
+ * receiver enabled, setup window closed, PCI BME set, coherent ring geometry.
+ * Ingress, RAM validation and interrupt controls remain additional gates. */
+bool e1000_bus_rx_ready(const struct e1000_bus *);
 /* Supply actual modeled MAC/PHY signals. First call establishes a baseline,
  * later LU transitions publish LSC. M66EN is fixed until fresh initialization.
  * This is not a PHY, autonegotiation, timer, reset or link-success shortcut. */
