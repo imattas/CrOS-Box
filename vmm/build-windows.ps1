@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_dram_boundaries.c -o build/test-intel-dram-boundaries.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel DRAM boundary build failed' }
+    & ./build/test-intel-dram-boundaries.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel DRAM boundary tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_soft_reset.c -o build/test-intel-soft-reset.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel soft-reset register build failed' }
     & ./build/test-intel-soft-reset.exe

@@ -49,6 +49,39 @@ memory decode, reservations and lifecycle behavior before invoking the original
 allocation/programming sequence. Host-writing child bases or ASSIGNED flags
 would bypass that sequence. Broad domain constraints alone remain insufficient.
 
-Validation: the focused static audit passed. No device behavior changed and the
-full Windows suite was not rerun for this evidence-only change. Original
-firmware handoff and Link storage integration remain unproven.
+The initial evidence-only change passed the focused static audit without a
+full-suite rerun. Original firmware handoff and Link storage integration remain
+unproven.
+
+## Boundary-register component
+
+`vmm/include/intel_dram_boundaries.h` implements the eight documented registers
+as an Intel-specific bank. Aligned byte, word and DWORD accesses preserve
+unwritten lanes. Reserved bits read zero; writes cannot change them. A write
+setting bit 0 commits its address bits and locks the whole register, including
+the other DWORD of a 64-bit register. Later writes complete without changing
+locked state. Unknown offsets and unsupported access shapes remain rejected.
+
+`intel_dram_uncore_reset` explicitly models the documented Uncore reset event;
+it is not wired to guest reboot, AHCI reset or S3. TXT lock state must come from
+its owner. The excerpt explicitly establishes TXT locking for five registers.
+Writes to BDSM/BGSM/TSEGMB with asserted TXT locking remain unsupported because
+their TXT behavior is not established here. This component does not invent a
+TXT lifecycle or a cold Link memory configuration.
+
+The boundary predicate reads current TOLUD/TOUUD fields and checks the complete
+range against their exclusive upper limits, including overflow and crossing
+the low-memory hole. It is only a necessary condition for DRAM decoding. It
+does not authorize memory access, translate reclaimed memory, provide backing
+storage, or override PAM/SMRAM, ME, graphics, ECAM or other reserved regions.
+It deliberately remains separate from the AMD firmware-memory model and is
+not attached to the production WHP backend or Link firmware runner yet.
+
+The focused C regression covers boundary changes, split-register programming,
+locks, reserved bits, partial writes, explicit reset and rejected accesses.
+The build script runs it as part of the full Windows suite. The final device
+code passed that suite with exit 0 and the terminal success marker in
+`logs/native-suite-intel-dram-reviewed.log` (adjacent `.exit` file). Its wrapper
+was confirmed terminal. A subsequent test-only strengthening programs nonzero
+high halves before testing all 64-bit locks; the focused test was rebuilt and
+passed again. No device code changed after the full suite.

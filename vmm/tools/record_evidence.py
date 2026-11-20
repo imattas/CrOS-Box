@@ -15,6 +15,10 @@ def digest(path):
 
 def main():
     paths = ['docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',
+             'vmm/include/intel_dram_boundaries.h', 'vmm/tests/test_intel_dram_boundaries.c',
+             'vmm/build/test-intel-dram-boundaries.exe',
+             'logs/native-suite-intel-dram.log', 'logs/native-suite-intel-dram.exit',
+             'logs/native-suite-intel-dram-reviewed.log', 'logs/native-suite-intel-dram-reviewed.exit',
              'vmm/tools/audit_link_memory_map.py',
              'downloads/intel-326769-004.pdf', 'downloads/intel-326769-004-memory.txt',
              'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
