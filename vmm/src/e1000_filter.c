@@ -53,3 +53,20 @@ bool e1000_filter_exact(const struct e1000_filter *f,const uint8_t dst[6],
     }
     *match=found;return true;
 }
+static bool lookup(const uint32_t *words,const bool *known,unsigned index,bool *match) {
+    if(!match || !known[index/32])return false;
+    *match=(words[index/32]&(1u<<(index%32)))!=0;return true;
+}
+bool e1000_filter_multicast_lookup(const struct e1000_filter *f,const uint8_t address[6],
+                                  unsigned mode,bool *match) {
+    static const unsigned first_bit[4]={36,35,34,32};
+    if(!f || !address || mode>=4 || !match)return false;
+    uint64_t mac=0;
+    for(unsigned i=0;i<6;i++)mac|=(uint64_t)address[i]<<(8*i);
+    unsigned index=(unsigned)((mac>>first_bit[mode])&0xfff);
+    return lookup(f->mta,f->mta_known,index,match);
+}
+bool e1000_filter_vlan_lookup(const struct e1000_filter *f,unsigned vid,bool *match) {
+    if(!f || vid>=4096)return false;
+    return lookup(f->vfta,f->vfta_known,vid,match);
+}

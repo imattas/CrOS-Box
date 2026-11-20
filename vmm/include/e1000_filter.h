@@ -17,4 +17,11 @@ bool e1000_filter_write(struct e1000_filter *,uint32_t,unsigned,uint32_t);
  * unchanged on false. A true match is only the exact-filter predicate. */
 bool e1000_filter_exact(const struct e1000_filter *,const uint8_t dst[6],
                         const uint8_t src[6],bool *match);
+/* Raw table predicates, not full receive decisions. Caller supplies RCTL.MO
+ * (0..3) and a parsed 12-bit VID, and handles multicast eligibility, VFE,
+ * EtherType, CFI, broadcast/promiscuous policy and receive enable separately.
+ * Unknown selected words or invalid inputs return false, preserving output. */
+bool e1000_filter_multicast_lookup(const struct e1000_filter *,const uint8_t[6],
+                                  unsigned mode,bool *match);
+bool e1000_filter_vlan_lookup(const struct e1000_filter *,unsigned vid,bool *match);
 #endif

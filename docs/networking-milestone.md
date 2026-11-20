@@ -298,3 +298,34 @@ native Windows suite's success message and `.exit` records 0. The new component,
 bus and original-source oracle tests passed, including the negative control.
 Both original installed ChromeOS serial-login tests passed with fresh login
 prompts. STRAP0 and ASF01 explicit-stop regressions remained passing.
+
+## Multicast and VLAN table predicates
+
+The filter model now evaluates the MTA for each of the four RCTL.MO hash modes
+and the VFTA for a supplied 12-bit VLAN identifier. Unknown selected words and
+invalid inputs fail without modifying output or device state. Unselected unknown
+words do not prevent a lookup. These predicates consume the same retained tables
+that software programs through MMIO/indexed I/O; they do not produce interrupts.
+
+Evidence: Intel 317453006EN sections 13.4.22, 13.5.1 and 9.3 specify address bit
+selection and the table's word/bit indexing. The API deliberately takes a parsed
+VID rather than silently masking a VLAN tag's priority/CFI bits. The receive
+engine must separately apply EtherType, VFE, CFI, multicast eligibility,
+broadcast/promiscuous policy and receive-enable behavior. Full packet acceptance,
+DMA and network traffic remain unimplemented.
+
+The host oracle now executes the pinned original `e1000_hash_mc_addr` against
+all 65,536 address-tail values in each mode: 262,144 combinations. Each lookup
+is checked with its selected bit set and cleared. Original `e1000_clear_vfta`
+and the 82540 branch of `e1000_write_vfta` also program all 4,096 VID indices.
+The driver comment's mode-2 example says `0x5D8`, but its actual expression
+returns `0x58D` for `01:AA:00:12:34:56`; the executable expression agrees with
+the documented bit slice and the model. The original source remains untouched.
+Component tests additionally cover unknown state, boundaries, invalid modes/VIDs,
+neighbor-bit isolation and powered-reset retention.
+
+This is host-side filter correctness, not original-guest NIC integration.
+
+Validation on 2026-11-20: full Windows suite exit 0 and final success message
+in `logs/native-suite-e1000-lookups.log`/`.exit`. Both original ChromeOS
+serial-login paths passed with fresh prompts; existing STRAP0/ASF01 stops passed.

@@ -54,5 +54,35 @@ int main(void) {
     e1000_filter_reset(&f);
     assert(e1000_filter_exact(&f,dst,src,&match) && !match);
     assert(!e1000_filter_read(&f,0x5400,4,&v));
+    /* Published 01:AA:00:12:34:56 example, modes 0..3. */
+    const uint8_t multicast[6]={1,0xaa,0,0x12,0x34,0x56};
+    const unsigned index[4]={0x563,0xac6,0x58d,0x634};
+    for(unsigned mode=0;mode<4;mode++) {
+        e1000_filter_power_on(&f);
+        match=true;
+        assert(!e1000_filter_multicast_lookup(&f,multicast,mode,&match) && match);
+        assert(e1000_filter_write(&f,0x5200+4*(index[mode]/32),4,1u<<(index[mode]%32)));
+        assert(e1000_filter_multicast_lookup(&f,multicast,mode,&match) && match);
+        assert(e1000_filter_write(&f,0x5200+4*(index[mode]/32),4,~(1u<<(index[mode]%32))));
+        assert(e1000_filter_multicast_lookup(&f,multicast,mode,&match) && !match);
+    }
+    e1000_filter_power_on(&f);
+    for(unsigned id=0;id<4096;id++) {
+        uint32_t a=0x5600+4*(id/32),bit=1u<<(id%32);
+        assert(e1000_filter_write(&f,a,4,bit));
+        assert(e1000_filter_vlan_lookup(&f,id,&match) && match);
+        assert(e1000_filter_vlan_lookup(&f,id^1,&match) && !match);
+        e1000_filter_reset(&f);
+        assert(e1000_filter_vlan_lookup(&f,id,&match) && match);
+    }
+    before=f;match=true;
+    assert(!e1000_filter_vlan_lookup(&f,4096,&match) && match);
+    assert(!e1000_filter_vlan_lookup(&f,0xffff,&match) && match);
+    assert(!e1000_filter_multicast_lookup(&f,multicast,4,&match) && match);
+    assert(!e1000_filter_multicast_lookup(&f,NULL,0,&match));
+    assert(!e1000_filter_vlan_lookup(&f,0,NULL));
+    assert(!memcmp(&f,&before,sizeof f));
+    e1000_filter_power_on(&f);match=true;
+    assert(!e1000_filter_vlan_lookup(&f,0,&match) && match);
     puts("E1000 receive-filter programming, exact match, retained reset and unknown-state tests passed");
 }
