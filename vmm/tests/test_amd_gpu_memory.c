@@ -34,6 +34,24 @@ int main(void) {
     struct amd_sdma d={.context=&m,.read=amd_gpu_memory_read,.write=amd_gpu_memory_write};size_t done;
     assert(amd_sdma_execute(&d,commands,sizeof commands,&done)==AMD_SDMA_OK && done==44);
     assert(!memcmp(vram+0x1000,ram+0x1000,4) && vram[0x2000]==0x10);
+    /* SDMA waits on CPU-visible system RAM through MMHUB/GART, then writes a
+     * fence into a distinct VRAM mapping. CPU changes must be observed. */
+    uint8_t poll[40];
+    const uint32_t wait_words[]={0xd0000008,0x80001000,0,0x80000000,UINT32_MAX,
+        0x0fff000a,5,0x80002004,0,0x12345678};
+    for(unsigned i=0;i<10;i++)put32(poll+4*i,wait_words[i]);
+    put32(ram+0x1000,0x7fffffff);
+    assert(amd_sdma_execute(&d,poll,sizeof poll,&done)==AMD_SDMA_WAIT && done==0);
+    assert(vram[0x2004]==0);
+    put32(ram+0x1000,0x80000000);
+    assert(amd_sdma_advance_poll_ticks(&d,10));
+    assert(amd_sdma_execute(&d,poll,sizeof poll,&done)==AMD_SDMA_OK && done==40);
+    assert(vram[0x2004]==0x78 && ram[0x2004]==0);
+    /* A translation permission failure cannot be interpreted as comparison
+     * success, even after a previously successful mapped-memory poll. */
+    put32(vram+8,0x11047);put32(vram+0x2004,0);
+    assert(amd_sdma_execute(&d,poll,sizeof poll,&done)==AMD_SDMA_MEMORY && d.stopped);
+    assert(vram[0x2004]==0);put32(vram+8,0x11067);
     /* Unsupported caching, permissions, holes, page crossings preserve output. */
     result=99;put32(vram+4,0x02000000);
     assert(!amd_gpu_memory_read(&m,0x80000000,&result,4) && result==99);

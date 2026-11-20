@@ -1080,7 +1080,7 @@ callbacks and lack of inherited privilege inside an IB. This remains component
 execution; complete VM flush, polling, interrupts and guest initialization are
 not established.
 
-## Pending SDMA equality polls
+## Pending SDMA comparison polls
 
 The original `sdma_v4_0_wait_reg_mem` emits equality POLL_REGMEM packets with
 retry count `0xfff`. Memory addresses are 64-bit byte addresses; register
@@ -1091,10 +1091,10 @@ dword register index. The matching generated header defines a 16-bit interval,
 AMD's published OSS4
 [WriteWaitEventSet](https://github.com/GPUOpen-Drivers/pal/blob/40af910391fb8c287cb37bf520c41310bf88d405/src/core/hw/ossip/oss4/oss4DmaCmdBuffer.cpp)
 documents `0xfff` as infinite retry and interval `0xa` as 160 clocks. The executor
-now supports ordinary root-stream equality polls with infinite retry and a
+supports ordinary root-stream comparison polls with infinite retry and a
 nonzero interval. It compares masked observed data with the reference; references
-with bits outside the mask are explicitly unsupported. HDP operations, other
-comparisons, finite-retry timeout behavior and indirect-buffer polls remain
+with bits outside the mask are explicitly unsupported. HDP operations,
+unconditional/reserved comparisons, finite-retry timeout behavior and indirect-buffer polls remain
 unsupported. In particular the older/newer gem5 paths that skip register polling
 are not used as successful implementations.
 
@@ -1106,6 +1106,28 @@ or assumed WHP/GPU frequency mapping. Calls before the interval expires do not
 read the polled target again. Once eligible, another real read determines whether
 execution may continue. Infinite retry does not fabricate timeout completion.
 Clock overflow is rejected rather than wrapped.
+
+The resumed graphics implementation adds unsigned less-than, less-or-equal,
+not-equal, greater-or-equal and greater-than predicates alongside equality.
+The matching kernel's `vega10_sdma_pkt_open.h` defines the three-bit function
+field at bits 30:28 and memory selector at bit 31.
+AMD's published [SDMA model, pollRegMemFunc](https://github.com/gem5/gem5/blob/795b456636e6cc2f13a858a87e9928ae90ec27b9/src/dev/amdgpu/sdma_engine.cc#L1031)
+defines functions 1 through 6 in that order (equality is 3). This is published
+model evidence, not a matching Gumboz hardware observation. Only its predicate
+definitions are used; its skipped register-poll path and finite-timeout behavior
+are not adopted. The existing masked-read contract, infinite retry, explicit
+interval clock and error handling remain in force. Function 0 remains unsupported
+because unconditional completion and target-read side effects are outside this
+scope; function 7 is reserved. No GPU reset behavior or interrupt is added.
+
+`test_amd_sdma_poll.c` covers all six predicates on memory and register targets,
+an independent less/equal/greater truth table across the unsigned sign boundary,
+zero masks, deferred reads, real fence writes, persistent errors and ring RPTR
+writeback without prefix replay. `test_amd_gpu_memory.c` additionally waits on
+GART-mapped system RAM, observes a CPU-side change, and writes a fence into a
+different VRAM mapping. Removing read permission stops that stream without a
+fence. Reinitializing a host executor clears its pending state; that test does
+not assert physical GPU reset semantics.
 
 Ring service preserves this pending state and advances RPTR only over completed
 prefix packets, including actual pointer writeback. It resumes at the poll rather

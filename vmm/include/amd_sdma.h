@@ -35,7 +35,8 @@ struct amd_sdma {
 /* COPY_LINEAR, WRITE_LINEAR, PTEPDE_GEN and FENCE with zero option fields; counted NOP;
  * CONST_FILL byte/dword modes without swapping;
  * full-width SRBM_WRITE when explicitly granted a root-stream backend;
- * root-stream equality POLL_REGMEM with infinite retry and explicit timing;
+ * root-stream unsigned comparison POLL_REGMEM (functions 1-6), infinite retry
+ * and explicit timing; unconditional/reserved functions remain unsupported;
  * non-nested INDIRECT with VMID 0 and no context-save address.
  * No interrupts, microcode or cache model; full scope and pinned
  * source evidence: docs/graphics-discovery.md, SDMA execution section.

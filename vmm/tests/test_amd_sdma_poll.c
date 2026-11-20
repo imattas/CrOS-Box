@@ -57,7 +57,7 @@ int main(void) {
     words(packet,regpoll,10);
     d=init(&m);d.read_register=NULL;
     assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_UNSUPPORTED);
-    const uint32_t bad_headers[]={0x34000008,0x20000008,0x30000108,0x30010008};
+    const uint32_t bad_headers[]={0x34000008,0x70000008,0x30000108,0x30010008};
     for(unsigned i=0;i<4;i++) {
         d=init(&m);words(packet,regpoll,10);put(packet,bad_headers[i]);
         assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_UNSUPPORTED && !m.register_reads);
@@ -80,5 +80,68 @@ int main(void) {
     d=init(&m);words(m.data+0x100,regpoll,10);
     const uint32_t ib[]={0,0,4,0x100,0,10,0,0};uint8_t indirect[32];words(indirect,ib,8);
     assert(amd_sdma_execute(&d,indirect,32,&done)==AMD_SDMA_UNSUPPORTED && done==8 && !m.register_reads);
+    /* Independent truth table: columns are less, equal, greater. Exercise
+     * unsigned ordering across the sign boundary, on memory and registers. */
+    const bool truth[6][3]={{true,false,false},{true,true,false},
+        {false,true,false},{true,false,true},{false,true,true},{false,false,true}};
+    const uint32_t observed[]={0x7fffffff,0x80000000,0xffffffff};
+    for(unsigned memory=0;memory<2;memory++)for(unsigned func=1;func<=6;func++)
+        for(unsigned relation=0;relation<3;relation++) {
+            d=init(&m);words(packet,regpoll,10);
+            put(packet,(memory?0x80000000u:0)|(func<<28)|8);
+            put(packet+4,memory?0x220:0x69b00);
+            put(packet+12,0x80000000);put(packet+16,UINT32_MAX);
+            m.reg=observed[relation];put(m.data+0x220,m.reg);
+            bool pass=truth[func-1][relation];
+            assert(amd_sdma_execute(&d,packet,40,&done)==(pass?AMD_SDMA_OK:AMD_SDMA_WAIT));
+            assert(done==(pass?40u:0u) && !d.stopped && d.poll.active==!pass);
+            assert(m.data[0x230]==(pass?7:0));
+            if(!pass) {
+                /* No observation before the retry interval; a real changed
+                 * value releases the fence, without changing the packet. */
+                unsigned passing=0;while(!truth[func-1][passing])passing++;
+                m.reg=observed[passing];put(m.data+0x220,m.reg);
+                assert(amd_sdma_advance_poll_ticks(&d,9));
+                assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_WAIT);
+                assert(m.polls+m.register_reads==1 && !m.data[0x230]);
+                assert(amd_sdma_advance_poll_ticks(&d,1));
+                assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_OK && done==40);
+                assert(m.polls+m.register_reads==2 && m.data[0x230]==7 && !d.poll.active);
+            }
+        }
+    /* Mask before comparison: high garbage must not release a greater poll. */
+    d=init(&m);words(packet,regpoll,10);put(packet,0x60000008);
+    put(packet+12,7);put(packet+16,0xff);m.reg=0xffffff06;
+    assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_WAIT && !m.data[0x230]);
+    m.reg=8;assert(amd_sdma_advance_poll_ticks(&d,10));
+    assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_OK && m.data[0x230]==7);
+    /* New predicates retain read failures and the stop latch. Reinitializing
+     * the host executor clears pending state; this is not a GPU reset model. */
+    for(unsigned func=1;func<=6;func++) {
+        d=init(&m);words(packet,regpoll,10);put(packet,(func<<28)|8);m.fail=true;
+        assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_REGISTER && d.stopped);
+        m.fail=false;m.reg=1;
+        assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_STOPPED && !m.data[0x230]);
+    }
+    d=init(&m);assert(!d.poll.active && !d.stopped && !d.poll_ticks);
+    /* Ring-level not-equal wait retains prefix progress and pointer writeback. */
+    words(m.data,stream,15);put(m.data+20,0xc0000008);put(m.data+0x220,7);
+    ring.rptr=0;ring.wptr=60;
+    assert(amd_sdma_ring_run(&d,&ring)==AMD_SDMA_WAIT && ring.rptr==20);
+    assert(m.prefix_writes==1 && m.data[0x300]==20 && !m.data[0x230]);
+    put(m.data+0x220,0);assert(amd_sdma_advance_poll_ticks(&d,10));
+    assert(amd_sdma_ring_run(&d,&ring)==AMD_SDMA_OK && ring.rptr==60);
+    assert(m.prefix_writes==1 && m.data[0x300]==60 && m.data[0x230]==1);
+    /* Zero mask and endpoint comparisons are well-defined; no signed wrap. */
+    for(unsigned func=1;func<=6;func++) {
+        d=init(&m);words(packet,regpoll,10);put(packet,(func<<28)|8);
+        put(packet+12,0);put(packet+16,0);m.reg=UINT32_MAX;
+        assert(amd_sdma_execute(&d,packet,40,&done)==(truth[func-1][1]?AMD_SDMA_OK:AMD_SDMA_WAIT));
+    }
+    const uint32_t unsupported[]={0x00000008,0x80000008,0x70000008,0xf0000008};
+    for(unsigned i=0;i<4;i++) {
+        d=init(&m);words(packet,regpoll,10);put(packet,unsupported[i]);
+        assert(amd_sdma_execute(&d,packet,40,&done)==AMD_SDMA_UNSUPPORTED && !m.register_reads && !m.polls);
+    }
     puts("AMD SDMA pending poll tests passed");return 0;
 }

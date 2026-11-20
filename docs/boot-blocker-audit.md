@@ -102,3 +102,15 @@ This audit changed no runtime behavior. The focused checks above ran fresh;
 the full native suite was not rerun for this documentation update. Its latest
 completed result remains `logs/native-suite-link-ggc-execution.log`, with the
 final hardened GGC probe separately rebuilt and verified afterward.
+
+## Subsequent independent graphics validation (2026-11-20)
+
+The historical boot blockers above were not relaxed by the
+[SDMA comparison-wait work](graphics-independent-progress.md). Its full native
+Windows suite completed with exit 0; local results are
+`logs/native-suite-sdma-comparisons.log` and `.exit`. Both preserved original
+ChromeOS installed-system paths reached serial login. The original AMDGPU probe
+still stops at the four-byte STRAP0 read at `0xD10034BC`, before root mount and
+DRM registration. New ordered/not-equal polling has component evidence only;
+there is no new original-driver integration or graphical-login claim. The
+ASF01 firmware stop is preserved.

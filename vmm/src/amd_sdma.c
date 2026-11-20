@@ -8,6 +8,19 @@ static uint32_t word(const uint8_t *p) {
 }
 static uint64_t address(const uint8_t *p) { return word(p)|((uint64_t)word(p+4)<<32); }
 static bool valid_range(uint64_t a,size_t n) { return n && n-1<=UINT64_MAX-a; }
+/* AMD's published SDMA model, pollRegMemFunc (pinned in graphics-discovery).
+ * Unsigned 32-bit comparisons; unconditional and reserved functions reject. */
+static bool poll_matches(unsigned function,uint32_t value,uint32_t reference) {
+    switch(function) {
+    case 1:return value<reference;
+    case 2:return value<=reference;
+    case 3:return value==reference;
+    case 4:return value!=reference;
+    case 5:return value>=reference;
+    case 6:return value>reference;
+    default:return false;
+    }
+}
 static bool transfer(struct amd_sdma *d,uint64_t a,uint8_t *data,size_t n,bool write) {
     size_t offset=0;
     while(offset<n) {
@@ -41,7 +54,9 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
     }
     if(n<4)return AMD_SDMA_TRUNCATED;
     uint32_t header=word(p);
-    if(header==0x30000008u || header==0xb0000008u) {
+    if((header&0x0fffffffu)==8) {
+        unsigned function=(header>>28)&7;
+        if(function<1 || function>6)return AMD_SDMA_UNSUPPORTED;
         if(!allow_poll)return AMD_SDMA_UNSUPPORTED;
         if(n<24)return AMD_SDMA_TRUNCATED;
         uint32_t ref=word(p+12),mask=word(p+16),timing=word(p+20);
@@ -66,7 +81,7 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
                 d->read_register(d->register_context,(uint32_t)a,&value);
             if(!ok)return AMD_SDMA_REGISTER;
         }
-        if((value&mask)==ref) {
+        if(poll_matches(function,value&mask,ref)) {
             memset(&d->poll,0,sizeof d->poll);*used=24;return AMD_SDMA_OK;
         }
         d->poll.active=true;d->poll.position=position;d->poll.last_tick=d->poll_ticks;

@@ -133,3 +133,12 @@ and phase-update behavior unresolved. The next timing milestone requires an
 observable consumer driven by the actual applied reference clock and original
 guest programming; stored clock rates or successful mailbox tests alone do not
 meet it. The original probe still cannot pass the unknown revision strap.
+
+## Independent synchronization progress
+
+The [SDMA comparison-wait implementation](graphics-independent-progress.md)
+adds documented ordered and not-equal predicates, including tests that observe
+CPU changes through GART-mapped system RAM and release a real VRAM fence.
+This is component evidence only. The pinned driver already used supported
+equality waits; these additions do not move the original probe past STRAP0 or
+establish DRM registration, display output or graphical login.
