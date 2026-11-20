@@ -1,0 +1,55 @@
+#include "e1000_bus.h"
+#include <assert.h>
+#include <stdio.h>
+static void irq(void *ctx,bool level) {*(bool *)ctx=level;}
+int main(void) {
+    uint16_t words[64]={0};words[10]=0x6000;words[15]=0x80;
+    struct e1000_eecd e;assert(e1000_eecd_init(&e,words,64,true));
+    bool level=false;struct e1000_interrupt intr;assert(e1000_interrupt_init(&intr,0,irq,&level));
+    struct e1000_bus b;const struct e1000_ids ids={0x8086,0x100e,0,0};
+    assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+    uint32_t v=99;
+    assert(e1000_bus_config_read(&b,0,4,&v) && v==0x100e8086);
+    assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE && v==0x100e8086);
+    assert(e1000_bus_config_write(&b,0x10,4,0xffffffff));
+    assert(e1000_bus_config_read(&b,0x10,4,&v) && v==0xfffe0000);
+    assert(e1000_bus_config_write(&b,0x10,4,0xd2000000));
+    assert(e1000_bus_config_write(&b,0x18,4,0xffffffff));
+    assert(e1000_bus_config_read(&b,0x18,4,&v) && v==0xfffffff9);
+    assert(e1000_bus_config_write(&b,0x18,4,0xc001));
+    assert(e1000_bus_config_write(&b,4,2,2));
+    assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_OK && v==0x118);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_config_write(&b,4,2,7) && e1000_bus_master(&b));
+    assert(e1000_bus_io_write(&b,0xc000,4,0xfff00010)==E1000_BUS_OK);
+    assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_OK && v==0x10);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x118);
+    assert(e1000_bus_io_write(&b,0xc004,4,0x150)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_OK && (v&192)==192);
+    assert(e1000_bus_mmio_write(&b,0xd20000d0,4,1)==E1000_BUS_OK);
+    assert(e1000_bus_io_write(&b,0xc000,4,0xc8)==E1000_BUS_OK);
+    assert(e1000_bus_io_write(&b,0xc004,4,1)==E1000_BUS_OK && level);
+    assert(e1000_bus_mmio_read(&b,0xd20000c0,4,&v)==E1000_BUS_OK && v==1 && !level);
+    assert(e1000_bus_config_write(&b,4,1,1) && !e1000_bus_master(&b));
+    assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_io_write(&b,0xc000,4,0xc0)==E1000_BUS_OK);
+    assert(e1000_interrupt_event(&intr,1) && level);
+    v=99;assert(e1000_bus_io_read(&b,0xc004,2,&v)==E1000_BUS_UNSUPPORTED && v==99 && level);
+    assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==1 && !level);
+    assert(e1000_bus_io_read(&b,0xc008,4,&v)==E1000_BUS_NO_DECODE);
+    assert(!e1000_bus_config_write(&b,4,2,0x400));
+    assert(!e1000_bus_config_read(&b,4,4,&v)); /* Status not fabricated. */
+    assert(e1000_bus_config_write(&b,4,2,2));
+    assert(e1000_bus_mmio_read(&b,0xd201fffc,8,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_mmio_read(&b,0xd2000000,4,&v)==E1000_BUS_UNSUPPORTED);
+    assert(e1000_bus_config_write(&b,0x12,2,0xd300));
+    assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_mmio_read(&b,0xd3000010,4,&v)==E1000_BUS_OK && (v&192)==192);
+    assert(e1000_bus_config_write(&b,4,2,1));
+    assert(e1000_bus_config_write(&b,0x18,2,0xd001));
+    assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_io_read(&b,0xd000,4,&v)==E1000_BUS_OK && v==0xc0);
+    assert(e1000_bus_config_write(&b,0x18,4,1));
+    assert(e1000_bus_io_read(&b,0,4,&v)==E1000_BUS_NO_DECODE);
+    puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
+}

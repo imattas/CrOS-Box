@@ -1,0 +1,28 @@
+#ifndef CROS_E1000_BUS_H
+#define CROS_E1000_BUS_H
+#include "e1000_identity.h"
+#include "e1000_interrupt.h"
+#include "pci_memory_bar.h"
+/* Partial bus adapter, not a complete enumeratable PCI function. Owner supplies
+ * device lifecycle, PCI status/capabilities/flash, address collision policy and
+ * actual interrupt routing. Objects remain stationary and calls serialized.
+ * Unhandled accesses must stop in the owner; they are not reads of zero. */
+struct e1000_bus {
+    struct e1000_identity identity;
+    struct e1000_eecd *eeprom;
+    struct e1000_interrupt *interrupt;
+    struct pci_memory_bar registers;
+    uint32_t io_base,io_address;
+    uint16_t command;
+};
+enum e1000_bus_result {E1000_BUS_OK,E1000_BUS_NO_DECODE,E1000_BUS_UNSUPPORTED};
+bool e1000_bus_init(struct e1000_bus *,struct e1000_eecd *,struct e1000_interrupt *,
+                   const struct e1000_ids *,uint64_t memory_base,uint32_t io_base);
+bool e1000_bus_config_read(struct e1000_bus *,unsigned,unsigned,uint32_t *);
+bool e1000_bus_config_write(struct e1000_bus *,unsigned,unsigned,uint32_t);
+bool e1000_bus_master(const struct e1000_bus *);
+enum e1000_bus_result e1000_bus_mmio_read(struct e1000_bus *,uint64_t,unsigned,uint32_t *);
+enum e1000_bus_result e1000_bus_mmio_write(struct e1000_bus *,uint64_t,unsigned,uint32_t);
+enum e1000_bus_result e1000_bus_io_read(struct e1000_bus *,uint32_t,unsigned,uint32_t *);
+enum e1000_bus_result e1000_bus_io_write(struct e1000_bus *,uint32_t,unsigned,uint32_t);
+#endif

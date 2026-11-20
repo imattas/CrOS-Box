@@ -199,3 +199,37 @@ Validation on 2026-11-20: the complete Windows suite exited 0 and printed its
 final success message (`logs/native-suite-e1000-identity.log` and `.exit`).
 Both original serial-login paths and STRAP0/ASF01 regressions passed. Guest
 NIC initialization and networking remain undemonstrated.
+
+## PCI address decoding and shared register access
+
+`e1000_bus.c` connects the EEPROM identity scan, EECD and interrupt blocks.
+It supports the 82540 32-bit 128 KiB non-prefetchable register BAR, the
+eight-byte I/O BAR, and IOADDR/IODATA. IOADDR retains its low 20 bits. PCI
+memory/I/O enables gate decoding independently; bus-master enable is exposed
+for a future DMA engine. Both paths operate on the same device state.
+
+Evidence: Intel manual section 4.1 BAR layouts and section 13.2.2 indexed I/O.
+The latter calls the window 32 bytes, while the BAR section specifies eight
+bytes and only offsets 0/4 are defined. This adapter implements the BAR-sized
+range; it does not invent additional aliases. Command bit 10's Interrupt
+Disable description is footnoted for 82541/82547; it is not copied into 82540.
+
+The adapter accepts only a scanned `8086:100E` identity with BAR32 selected.
+It implements ID/subsystem reads, BAR byte/word/dword programming and command
+bits 0-2. Other PCI fields, flash/ROM, MSI, power and reset remain unsupported.
+It is deliberately not yet an enumeratable guest function. Unknown accesses
+return explicit unsupported results, distinct from disabled/out-of-range
+no-decode. Partial internal-register accesses reject before side effects.
+The bus owner must stop on unsupported results and manage address collisions.
+
+Tests cover sizing masks, relocation, zero I/O base, independent decode gates,
+shared EECD request state, cross-path cause setting/acknowledgement, read-clear
+protection on rejected accesses, range crossings and unsupported registers.
+No DMA engine, original-driver bind, network interface or packet traffic is
+established by these tests. Next: complete PCI header/capabilities and coherent
+reset/register loading, then attach the device for original-driver probing.
+
+Validation on 2026-11-20: full native Windows suite exited 0 and printed its
+final success message (`logs/native-suite-e1000-bus.log` and `.exit`). Both
+original serial-login paths, GPU/firmware explicit stops and existing regressions
+passed. The new bus adapter remains unattached to the production WHP machine.

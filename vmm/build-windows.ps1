@@ -284,6 +284,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan build failed' }
     & ./build/test-e1000-identity.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter build failed' }
+    & ./build/test-e1000-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_ih_controller.c src/amd_ih_controller.c src/amd_ih_transport.c -o build/test-amd-ih-controller.exe
     if ($LASTEXITCODE -ne 0) { throw 'IH controller build failed' }
     & ./build/test-amd-ih-controller.exe
