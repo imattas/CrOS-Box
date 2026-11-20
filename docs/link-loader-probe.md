@@ -683,3 +683,60 @@ L3 remain unproven. No runtime device code changed for this audit, and no full
 suite was rerun. The separate original-firmware path still stops at MSR 194h;
 the chipset functional-text scan and original change-review messages supplied
 no additional cold-entry MSR or CPU-reset-state evidence.
+
+### Original-kernel check before further ATA expansion
+
+The focused diagnostic at `6a4570d` was rerun on 2026-11-20. Exact arguments,
+kernel/executable/output hashes and observations are preserved in
+`logs/link-storage-integration-check.json`, with raw output in the adjacent log.
+The original kernel hash matched before and after execution. Decompression and
+kernel entry completed; the 12-second deadline snapshot again contained HWCR
+index `c0010015` and fault address `ffffffff8154d8ab` at the previously diagnosed
+stack offsets. This corroborates the early CPU fault, not a directly intercepted
+MSR transaction. Exit zero indicates the diagnostic deadline, not boot success.
+
+No AHCI transactions were captured. This run attaches no disk, retains the
+unresolved `%U` placeholder, and uses the runtime whose storage attachment is
+NVMe-only. L1 controller binding, L2 disk/GPT discovery, and L3 verified root
+mount therefore remain unproven. CPU initialization and a coherent PCI-visible
+AHCI runtime attachment are prerequisites to the requested original-driver
+transaction trace; adding isolated ATA commands cannot resolve either one.
+No guest/device code changed, and the full Windows suite was not rerun.
+
+### Direct original-kernel unhandled-MSR diagnostic
+
+`--trap-unhandled-msrs` is an opt-in kernel diagnostic. It enables WHP's
+`X64MsrExit` with `UnhandledMsrs` in the MSR exit bitmap, records the first
+unhandled access and stops with exit 1. It does not service that access,
+advance RIP, or resume execution. Handled MSRs remain native; this is not a
+trace of every MSR. Kernel exception interception remains disabled as before.
+Picasso firmware's separate MSR/exception handling and normal kernel runs
+without this flag retain their existing behavior. Non-kernel modes reject
+the flag with exit 2 before opening guest artifacts.
+
+The API structures are documented in Microsoft's
+[partition property types](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvpartitionpropertydatatypes)
+and [MSR access exit](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/msraccess).
+
+`python vmm/tests/test_link_msr_stop.py` runs the pinned original Link kernel
+with its original boot arguments plus serial diagnostics and `nokaslr`, without
+disks. It captured a read of `c0010015` at `ffffffff8154d8ab`, with RAX `150041`
+and RDX `ffffffff`. The final VP snapshot retained that RIP, and the process
+exited 1 before the deadline. This is direct evidence of the unhandled access,
+superseding the earlier stack-only inference. It neither supplies an HWCR
+value nor establishes the correct emulation semantics.
+
+The test also checks invalid boot-mode rejection and the original kernel hash
+before/after the run. It failed against the old executable because the flag
+was unknown, then passed after implementation. It is included in the Windows
+suite. Exact arguments and artifact hashes are in `logs/link-msr-stop.json`,
+and the adjacent log preserves the direct exit. These host-backend-specific
+expectations diagnose the current CPU boundary; they are not a portable Link
+CPU specification. L1/L2/L3 storage gates remain unproven.
+
+The full Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-link-msr-stop.log` (exit recorded in the adjacent `.exit`).
+Both the existing default Link loader regression and the new diagnostic passed.
+Read-only code review found no actionable defects. The suite confirms existing
+regressions remain passing; it does not establish a Link root mount, desktop,
+or original firmware handoff.

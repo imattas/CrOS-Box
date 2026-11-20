@@ -338,13 +338,14 @@ int main(int argc,char **argv) {
     const char *bootblock=NULL;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
-    bool tpm_create=false,tpm_active=false,tpm_os_handoff=false;
+    bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
+        else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
         else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
@@ -363,7 +364,10 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--trap-unhandled-msrs] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if(trap_unhandled_msrs && (!kernel || bootblock || smoke || probe)) {
+        fprintf(stderr,"MSR diagnostic requires a kernel boot\n");return 2;
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
@@ -509,13 +513,13 @@ boot_again:
     TRY(WHvCreatePartition(&m.partition));
     UINT32 cpus=1;
     TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeProcessorCount,&cpus,sizeof cpus));
-    if(bootblock) {
-        WHV_EXTENDED_VM_EXITS exits={0};exits.X64MsrExit=1;exits.ExceptionExit=1;
+    if(bootblock || trap_unhandled_msrs) {
+        WHV_EXTENDED_VM_EXITS exits={0};exits.X64MsrExit=1;exits.ExceptionExit=bootblock!=NULL;
         WHV_X64_MSR_EXIT_BITMAP bitmap={0};bitmap.UnhandledMsrs=1;
         UINT64 exceptions=1ULL<<13; /* Expose #GP before an absent IDT turns it into a triple fault. */
         TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeExtendedVmExits,&exits,sizeof exits));
         TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeX64MsrExitBitmap,&bitmap,sizeof bitmap));
-        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeExceptionExitBitmap,&exceptions,sizeof exceptions));
+        if(bootblock)TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeExceptionExitBitmap,&exceptions,sizeof exceptions));
     }
     if(!smoke) {
         WHV_X64_LOCAL_APIC_EMULATION_MODE apic=WHvX64LocalApicEmulationModeXApic;
@@ -607,6 +611,16 @@ boot_again:
         TRY(WHvRunVirtualProcessor(m.partition,0,&exit_context,sizeof exit_context));
         if(exit_context.ExitReason==WHvRunVpExitReasonX64MsrAccess) {
             const WHV_X64_MSR_ACCESS_CONTEXT *msr=&exit_context.MsrAccess;
+            if(trap_unhandled_msrs) {
+                /* Observation only: do not change registers, advance RIP, or
+                 * resume the guest. Normal kernel execution is unaffected
+                 * unless this opt-in diagnostic was requested. */
+                fprintf(stderr,"Diagnostic unhandled MSR %s 0x%08x at RIP 0x%llx RAX=0x%llx RDX=0x%llx\n",
+                        msr->AccessInfo.IsWrite?"write":"read",msr->MsrNumber,
+                        (unsigned long long)exit_context.VpContext.Rip,
+                        (unsigned long long)msr->Rax,(unsigned long long)msr->Rdx);
+                goto cleanup;
+            }
             /* Read side of the PSP-initialized low DRAM boundary. A remapping
              * WRMSR needs actual memory-routing support and remains unsupported.
              * Unknown AMD MSRs never get a synthetic successful zero response. */
