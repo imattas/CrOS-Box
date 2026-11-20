@@ -55,6 +55,53 @@
       "fifo_bytes": "01801a2800",
       "write_cursor": 5,
       "tx_buffer_after_release": "01801a2800"
+    },
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01801a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01801a2800"
+    },
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01801a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01801a2800"
+    },
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01801a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01801a2800"
+    }
+  ],
+  "write_samples": [
+    {
+      "register": "0x8",
+      "payload": "00000000",
+      "ram_0x10000_0x17fff_unchanged": true,
+      "tx_buffer_65_bytes_unchanged": true,
+      "register_write_stack_stores": 11,
+      "register_write_nonstack_stores": 0
+    },
+    {
+      "register": "0x8",
+      "payload": "0f000000",
+      "ram_0x10000_0x17fff_unchanged": true,
+      "tx_buffer_65_bytes_unchanged": true,
+      "register_write_stack_stores": 11,
+      "register_write_nonstack_stores": 0
+    },
+    {
+      "register": "0x8",
+      "payload": "ffffffff",
+      "ram_0x10000_0x17fff_unchanged": true,
+      "tx_buffer_65_bytes_unchanged": true,
+      "register_write_stack_stores": 11,
+      "register_write_nonstack_stores": 0
     }
   ]
 }

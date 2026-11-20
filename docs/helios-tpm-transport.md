@@ -200,3 +200,29 @@ INT_ENABLE write behavior, and distinguish the ready pulse from TPM command
 completion. No native device behavior changed in this investigation, so the
 full Windows suite was not rerun; its last complete pass remains
 `logs/native-suite-cr50-spi.log`.
+
+### INT_ENABLE write-path evidence
+
+The same harness now sends four-byte writes of `00000000`, `0f000000` and
+`ffffffff` through the original SPI receive handler, with an explicit poll byte
+and chip-select release. It reaches the original register-write routine at
+0x6f22c and its default logging tail at 0x6f2a2. An instruction-memory hook
+asserts that every store in that routine's executed path targets the test stack:
+11 stack stores and zero non-stack stores per invocation. Logging and sleep
+accounting remain intercepted as documented above.
+
+For each write, the harness also compares RAM 0x10000–0x17fff and all 65 bytes
+of the seeded SPI transmit buffer before and after the transaction. Both remain
+unchanged. A following INT_ENABLE read still publishes `01 80 1a 28 00`, the
+retained snapshot from the preceding ACCESS/DID_VID reads. The execution JSON
+now records eight reads and three writes.
+
+This establishes a specific register operation that completes without storing
+interrupt-enable state in this controlled production-firmware path. It is not
+a generic permission to accept unknown registers. The next implementation can
+support four-byte offset-0x08 writes explicitly and preserve the SPI read
+snapshot independently of write payload buffering. The broader TIS register
+adapter, firmware-version identity, controller and IRQ integration remain work.
+
+Two complete harness runs reproduced the updated record. No VMM device code
+changed, no new ChromeOS boot was run, and the native suite was not repeated.

@@ -11,7 +11,7 @@ from pathlib import Path
 import struct
 
 import unicorn
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
                               UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC)
 
@@ -44,9 +44,15 @@ def run():
     uc.mem_map(SPP, 0x2000)
     hooks_seen = []
     returned = False
+    in_register_write = False
+    register_write_stores = []
 
     def hook(machine, address, size, context):
-        nonlocal returned
+        nonlocal returned, in_register_write
+        if address == 0x6f22c:
+            in_register_write = True
+        elif address == 0x6f2a2:
+            in_register_write = False  # default-path tail call to logging
         if address == STOP:
             returned = True
             machine.emu_stop()
@@ -55,6 +61,14 @@ def run():
             machine.reg_write(UC_ARM_REG_PC, machine.reg_read(UC_ARM_REG_LR))
 
     uc.hook_add(UC_HOOK_CODE, hook)
+
+    def memory_write(machine, access, address, size, value, context):
+        if in_register_write:
+            register_write_stores.append((address, size))
+            if not 0x2d000 <= address <= 0x2e000 - size:
+                raise AssertionError('Register write touched non-stack memory')
+
+    uc.hook_add(UC_HOOK_MEM_WRITE, memory_write)
 
     def call(address, args=()):
         nonlocal returned
@@ -73,6 +87,7 @@ def run():
     call(0x618f0)  # original init_new_cycle
     assert bytes(uc.mem_read(TXBUF, 5)) == b'\x99\xa1\xb2\xc3\xd4'
     samples = []
+    writes = []
 
     def read(address, length, expected):
         uc.mem_write(SPP + 0x30, struct.pack('<I', 0))  # TX read cursor
@@ -97,12 +112,38 @@ def run():
     read(0x08, 4, bytes.fromhex('e01a2800'))
     read(0x00, 1, bytes.fromhex('80'))
     read(0x08, 4, bytes.fromhex('801a2800'))
+
+    def write_interrupt_enable(payload):
+        # The original SPI handler collects the header separately, and takes
+        # the final N received bytes as payload on CS release. Include one
+        # explicit poll-clock byte before the actual write data.
+        before_tpm = bytes(uc.mem_read(0x10000, 0x8000))
+        before_tx = bytes(uc.mem_read(TXBUF, 65))
+        store_count = len(register_write_stores)
+        header = bytes([len(payload) - 1, 0xd4, 0, 8])
+        uc.mem_write(0x1f000, header)
+        call(0x61920, (0x1f000, 4, 0))
+        uc.mem_write(0x1f000, b'\x00' + payload)
+        call(0x61920, (0x1f000, len(payload) + 1, 1))
+        assert bytes(uc.mem_read(0x10000, 0x8000)) == before_tpm
+        assert bytes(uc.mem_read(TXBUF, 65)) == before_tx
+        assert not in_register_write and len(register_write_stores) > store_count
+        writes.append({'register': '0x8', 'payload': payload.hex(),
+                       'ram_0x10000_0x17fff_unchanged': True,
+                       'tx_buffer_65_bytes_unchanged': True,
+                       'register_write_stack_stores': len(register_write_stores) - store_count,
+                       'register_write_nonstack_stores': 0})
+        read(0x08, 4, bytes.fromhex('801a2800'))
+
+    for payload in (bytes(4), bytes.fromhex('0f000000'), bytes.fromhex('ffffffff')):
+        write_interrupt_enable(payload)
     return {'scope': __doc__, 'payload_sha256': SHA256,
             'unicorn_version': unicorn.__version__, 'flash_base': hex(FLASH),
             'fixture': {'initial_tx_buffer': '99a1b2c3d4',
                         'access_register': '80', 'spp_registers': 'zero except cursors written by original code'},
             'intercepted_calls': {hex(k): v for k, v in HOOKS.items()},
-            'observed_hook_names': sorted(set(hooks_seen)), 'samples': samples}
+            'observed_hook_names': sorted(set(hooks_seen)), 'samples': samples,
+            'write_samples': writes}
 
 
 if __name__ == '__main__':
