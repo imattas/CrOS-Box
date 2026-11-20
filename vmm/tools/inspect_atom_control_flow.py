@@ -67,6 +67,13 @@ def decode(data):
             node.update(operation={55: 'setport_ati', 56: 'setport_pci',
                                    57: 'setport_sysio', 58: 'setregblock'}[op],
                         value=take(2 if op in (55, 58) else 1))
+        elif op == 59:
+            # atom_op_setfbbase: attribute byte, then atom_get_src. This is
+            # an unresolved operand, not a framebuffer address or memory access.
+            attr = take(1)
+            node.update(operation='setfbbase', attributes=attr,
+                        source=operand(attr & 7, (attr >> 3) & 7))
+            node['source']['alignment'] = (attr >> 3) & 7
         elif op == 66:
             attr = take(1)
             node.update(operation='switch', attributes=attr,
@@ -106,7 +113,7 @@ def decode(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--command', choices=('setdceclock', 'setpixelclock'), default='setdceclock')
+    parser.add_argument('--command', choices=('setdceclock', 'setpixelclock', 'asic_init'), default='setdceclock')
     root_command = parser.parse_args().command
     result = {'interpretation': 'Static potential control flow; no hardware execution or resolved MMIO addresses',
               'root_command': root_command, 'roms': {}}
@@ -132,8 +139,9 @@ def main():
             commands[command] = {'table': table, 'instructions': nodes, 'calls': names}
             pending.extend(names)
         result['roms'][name] = {'rom_sha256': expected, 'commands': commands}
-    output = ROOT/'logs'/('stock-atom-pixel-clock-control-flow.json' if root_command == 'setpixelclock'
-                         else 'stock-atom-clock-control-flow.json')
+    output = ROOT/'logs'/({'setpixelclock': 'stock-atom-pixel-clock-control-flow.json',
+                          'setdceclock': 'stock-atom-clock-control-flow.json',
+                          'asic_init': 'stock-atom-asic-init-control-flow.json'}[root_command])
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(result, indent=2)+'\n')
     print(output)

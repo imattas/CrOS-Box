@@ -12,6 +12,41 @@ def command(code):
     return struct.pack('<HBBBB', 6+len(code), 2, 1, 0, 0)+bytes(code)
 
 class AtomControlFlow(unittest.TestCase):
+    def test_setfbbase_source_widths(self):
+        for kind in range(8):
+            for alignment in range(8):
+                size = ((4 if alignment == 0 else 2 if alignment < 4 else 1)
+                        if kind == 5 else 2 if kind in (0, 4) else 1)
+                raw = bytes(range(1, size+1))
+                code = bytes([59, kind | alignment << 3])+raw
+                nodes = decode(command(code+b'\x5b'))
+                self.assertEqual(nodes[0]['operation'], 'setfbbase')
+                self.assertEqual(nodes[0]['bytes'], 2+size)
+                self.assertNotIn('destination', nodes[0])
+                src = nodes[0]['source']
+                self.assertEqual(src['alignment'], alignment)
+                self.assertEqual(src['value' if kind == 5 else 'index'], int.from_bytes(raw,'little'))
+                for length in range(1,len(code)):
+                    with self.assertRaises(ValueError): decode(command(code[:length]))
+
+    def test_original_aux_i2c_framebuffer_operands(self):
+        for name, digest in ROMS.items():
+            rom = (ROOT/'images'/name).read_bytes()
+            self.assertEqual(hashlib.sha256(rom).hexdigest(), digest)
+            tables = parse_atom(rom)['commands']
+            for key, offset in [('processauxchanneltransaction',0x88),
+                                ('processi2cchanneltransaction',0x189)]:
+                table = tables[key]
+                nodes = decode(rom[table['offset']:table['offset']+table['bytes']])
+                node = next(n for n in nodes if n['offset']==offset)
+                self.assertEqual(node['operation'],'setfbbase')
+                self.assertEqual(node['successors'],[offset+node['bytes']])
+                self.assertEqual(node['source'], {'kind':'WS','index':0x41,'alignment':0})
+                if key == 'processauxchanneltransaction':
+                    restore = next(n for n in nodes if n['offset']==0x19a)
+                    self.assertEqual(restore['operation'],'setfbbase')
+                    self.assertEqual(restore['source'], {'kind':'WS','index':0x40,'alignment':0})
+
     def test_branches_returns_and_embedded_data(self):
         # Conditional jump to second return; garbage after returns is not code.
         result = decode(command([68, 10, 0, 91, 91, 255]))

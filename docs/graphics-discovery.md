@@ -113,6 +113,24 @@ USB drivers. Their presence alone is not proof of a usable desktop GPU path.
 
 ## Original AMD option ROMs
 
+The subsequent decoder update resolves the SET_FB_BASE analysis limit described
+below. `python vmm/tools/inspect_atom_control_flow.py --command asic_init` now
+decodes all 16 statically discovered command tables in each ROM with no missing
+table or unsupported opcode: 1022 instruction locations for 15d8/c1 and 1024
+for 15dd/c4. These counts are static coverage, not execution progress.
+
+SET_FB_BASE consumes an attribute and standard source operand, matching
+`atom_op_setfbbase` in the pinned kernel interpreter. In both original AUX
+tables, offsets 88h and 19Ah select workspace sources 41h and 40h; I2C offset
+189h selects workspace 41h. The decoder records these unresolved operands and
+does not invent their runtime values or framebuffer accesses.
+
+The ten control-flow tests pass, including operand widths/alignment encodings,
+truncated input, the original AUX/I2C operations, and existing clock graphs.
+The two new tests failed on unsupported opcode 3Bh before the decoder change.
+Output is `logs/stock-atom-asic-init-control-flow.json`. No device model changed;
+the full Windows suite was not rerun for this host inspection-tool update.
+
 ASIC-init follow-up (2026-11-20): a read-only traversal using the existing
 `parse_atom` and `decode` helpers found 16 potential command tables from
 `asic_init` in each hash-pinned original ROM. The root table contains 21 decoded
