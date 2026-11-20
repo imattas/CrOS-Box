@@ -34,7 +34,14 @@ class LinkFirmwareTsc(unittest.TestCase):
         address, low, high = (int(v, 16) for v in stored.groups())
         self.assertEqual(address, 0x8000fad0)
         self.assertEqual((high << 32) | low, ticks)
-        self.assertIn('physical=fffffa94', output)
+        self.assertIn('physical=fffffac3', output)
+        self.assertIn('BIOS_CNTL read=20', output)
+        rom = re.search(r'ROM bios_control=([0-9a-f]+) demand=(\d+) prefetch=(\d+) hits=(\d+)', output)
+        self.assertIsNotNone(rom, output)
+        self.assertEqual(int(rom[1], 16), 0x28)
+        self.assertGreater(int(rom[2]), 0)
+        self.assertGreater(int(rom[3]), 0)
+        self.assertGreater(int(rom[4]), 0)
         self.assertIn('CPU_unchanged=1', output)
         self.assertEqual(re.findall(r'POST=([0-9a-f]+)', output), ['01', '10'])
         report.write_text(json.dumps({
@@ -43,7 +50,9 @@ class LinkFirmwareTsc(unittest.TestCase):
             'image_sha256': SHA, 'executable_sha256': digest(Path(command[0])),
             'log_sha256': hashlib.sha256(result.stdout).hexdigest(),
             'nominal_ratio': ratio, 'elapsed_ns': ns, 'ticks': ticks,
-            'stopped_at': 'fffffa94',
+            'stopped_at': 'fffffac3',
+            'bios_control': rom[1], 'demand_fills': int(rom[2]),
+            'prefetch_fills': int(rom[3]), 'cache_hits': int(rom[4]),
             'clock_choice': 'Nominal 1.8 GHz inferred from published Link calibration, not a physical MSR dump',
         }, indent=2) + '\n')
 

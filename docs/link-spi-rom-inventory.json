@@ -1,0 +1,41 @@
+{
+  "scope": "Intel BIOS_CNTL SPI read-configuration subset in original Link software bootblock fixture",
+  "source": {
+    "document": "Intel 326776-003, June 2012",
+    "section": "13.1.33",
+    "printed_page": 489,
+    "pdf_sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded",
+    "extract": "downloads/intel-326776-003-lpc-bios-control.txt",
+    "extract_sha256": "12072df70a0b9c2866240a1eb558c0f76f4dd6c846fadce4d92f81ba9630f1e8"
+  },
+  "register": {
+    "bdf": "00:1f.0",
+    "offset": "dc",
+    "width_bits": 8,
+    "reset": "20",
+    "implemented": "SRC bits3:2, read-only TSS zero; unchanged protection bits retained",
+    "unsupported": "SMM_BWP/BLE/BIOSWE changes; nonzero reserved bits; reserved SRC11; other access widths"
+  },
+  "rom": {
+    "backing": "Original immutable 8MiB Link AP image",
+    "demand_line_bytes": 64,
+    "software_policy": "Two retained lines, adjacent-line synchronous prefetch; no physical cache-capacity, replacement, speculative scheduling or timing claim",
+    "mode00": "Demand caching without new prefetch",
+    "mode01": "Invalidate both buffers and bypass cache",
+    "mode10": "Demand caching and next-line prefetch within ROM bounds"
+  },
+  "integration": {
+    "original_read": "20",
+    "original_write": "28",
+    "next_unsupported_selection": "8000f8f0",
+    "stop_ip": "fffffac3",
+    "limits": "No RCBA/GCS/SPI descriptor registers, flash writes, reset lifecycle, or firmware stage transition implemented",
+    "report": "logs/link-spi-rom-guest.json"
+  },
+  "validation": {
+    "component": "vmm/tests/test_intel_spi_rom.c",
+    "guest": "vmm/tests/test_link_firmware_tsc.py",
+    "suite": "logs/native-suite-link-spi-rom.log",
+    "review": "No actionable correctness defects; optional stop-reason assertion tightening noted"
+  }
+}

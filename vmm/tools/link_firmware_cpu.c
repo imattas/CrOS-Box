@@ -4,12 +4,14 @@
 #include "link_boot_scratch.h"
 #include "intel_apic_reset.h"
 #include "invariant_tsc.h"
+#include "intel_spi_rom.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
-    struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;};
+    struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
+    struct intel_spi_rom spi_rom;uint32_t pci_address;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -29,16 +31,29 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     struct fixture *f=context;
     if(address>=0xfee00000u && address<0xfee01000u)return intel_apic_reset_read(&f->apic,address,out,size);
     if(!size || address<0xff800000u || size>UINT64_C(0x100000000)-address)return false;
-    memcpy(out,f->rom+(address-0xff800000u),size);f->reads++;return true;
+    if(!intel_spi_rom_read(&f->spi_rom,address-0xff800000u,out,size))return false;
+    f->reads++;return true;
 }
 static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
     struct fixture *f=context;
     printf("OUT port=%04x width=%u value=%08x\n",port,width,value);
     if(port==0x80 && width==1){f->posts++;printf("POST=%02x\n",value);return true;}
+    if(port==0xcf8 && width==4){
+        if(value!=0x8000f8dc && !link_boot_scratch_io(&f->scratch,port,width,true,&value))return false;
+        f->pci_address=value;return true;
+    }
+    if(f->pci_address==0x8000f8dc)
+        return port==0xcfc && intel_spi_rom_control(&f->spi_rom,width,true,&value);
     return link_boot_scratch_io(&f->scratch,port,width,true,&value);
 }
 static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
     struct fixture *f=context;printf("IN port=%04x width=%u\n",port,width);
+    if(port==0xcf8 && width==4){*value=f->pci_address;return true;}
+    if(f->pci_address==0x8000f8dc){
+        bool ok=port==0xcfc && intel_spi_rom_control(&f->spi_rom,width,false,value);
+        if(ok)printf("BIOS_CNTL read=%02x\n",*value);
+        return ok;
+    }
     return link_boot_scratch_io(&f->scratch,port,width,false,value);
 }
 static bool read_msr(void *context,uint32_t index,uint64_t *value){
@@ -50,8 +65,8 @@ static bool read_msr(void *context,uint32_t index,uint64_t *value){
 static bool memory_fence(void *context){
     (void)context;
     /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
-     * speculative loads or deferred transactions. ROM/APIC reads and accepted
-     * PIO complete synchronously. No cache writeback/invalidation is performed.
+     * deferred transactions. ROM demand/prefetch reads, APIC reads and accepted
+     * PIO complete synchronously. No CPU cache writeback/invalidation is performed.
      * Revisit this contract when adding mutable memory or asynchronous devices. */
     return true;
 }
@@ -61,6 +76,7 @@ int main(int argc,char **argv){
     FILE *file=fopen(argv[1],"rb");if(!file){free(f.rom);return 1;}
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
+    if(!intel_spi_rom_init(&f.spi_rom,f.rom,0x800000)){free(f.rom);return 1;}
     /* Nominal 1.8 GHz diagnostic profile, inferred from published Link TSC
      * calibration near 1.796 GHz. Not a physical MSR_PLATFORM_INFO dump.
      * No other MSR is inferred from this choice. No pause/resume is offered. */
@@ -81,6 +97,9 @@ int main(int argc,char **argv){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
+            printf("ROM bios_control=%02x demand=%llu prefetch=%llu hits=%llu\n",f.spi_rom.bios_control,
+                (unsigned long long)f.spi_rom.demand_fills,(unsigned long long)f.spi_rom.prefetch_fills,
+                (unsigned long long)f.spi_rom.cache_hits);
             if(memcmp(&cpu,&before,sizeof cpu)){free(f.rom);return 1;}
             result=3;break;
         }

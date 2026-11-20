@@ -462,3 +462,49 @@ marker in `logs/native-suite-link-tsc.log` (exit recorded in the adjacent
 `.exit` file). Independent code review found no actionable correctness defects.
 Existing CPU tests separately exercise nonzero RDTSC high bits; the original
 image run establishes the narrower transport result described above.
+
+### LPC BIOS_CNTL and functional SPI ROM reads
+
+The next implementation connects the original byte-wide BIOS_CNTL access at
+00:1f.0 DC to a separate Intel immutable-ROM read model. Intel 326776-003,
+section 13.1.33 (printed page 489), supplies reset value 20h and SRC bits 3:2:
+demand caching, uncached reads with invalidation, or caching with prefetch.
+Reserved mode 11 is rejected. The documented 64-byte demand line is modeled;
+two retained buffers and next-line prefetch are explicit software policies,
+not claims about physical chipset capacity, replacement or cycle timing.
+Source hashes and scope are in `link-spi-rom-inventory.json`.
+
+Both instruction fetches and data reads from the fixture's top ROM mapping
+now traverse this model. Entering uncached mode invalidates both buffers and
+bypasses them. Cached modes retain fetched bytes; prefetch performs a real,
+synchronous backing-ROM read only when the next complete line exists. Demand
+and prefetch counters make those effects inspectable. The backing image stays
+immutable. The existing AMD ROM behavior is unchanged.
+
+The supported register access is one byte. TSS writes are ignored because it
+is read-only, and its state remains zero without a top-swap backend. Attempts
+to change SMM_BWP, BLE or BIOSWE, or write nonzero reserved bits, stop without
+mutation. No protection, flash-writing, SMI, reset or top-swap operation is
+silently accepted. Unsupported PCI selections still fail explicitly.
+
+The unit test covers all valid modes, invalidation, crossing/final-line reads,
+repeated cache hits, invalid widths, rejected state changes and source-data
+preservation. The original-guest test was first run expecting the new stop
+and failed against the previous fixture. After implementation it verifies
+the original read of 20h, final value 28h, and nonzero demand, prefetch and hit
+counts alongside the existing timestamp/scratchpad and image-hash checks.
+
+The unmodified bootblock proceeds through the BIOS_CNTL write and stops on
+CF8 selection `8000f8f0`, at `fffffac3`, before accessing RCBA. This is still
+within bootblock; no stage transition or firmware-to-kernel handoff is claimed.
+The next step requires RCBA decoding and the documented GCS/SPI interfaces,
+with the descriptor derived from the original image rather than fixed return
+values. A preserved copy of the current guest evidence is recorded in
+`logs/link-spi-rom-guest.json` and its adjacent log.
+
+The full native Windows suite completed with exit 0 and the final pass marker
+in `logs/native-suite-link-spi-rom.log`; the adjacent `.exit` records the code.
+Independent review found no actionable correctness defects. The preserved guest
+report additionally verifies the exact unsupported result and RCBA selection.
+These checks establish the implemented read-policy contract, not full chipset
+compatibility or firmware-stage completion.
