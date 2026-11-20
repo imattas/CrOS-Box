@@ -159,13 +159,31 @@ def run():
         fifo_samples.append({'length': length, 'state': state, 'write_index': write_index,
                              'payload_sha256': hashlib.sha256(payload).hexdigest(),
                              'expect_more_data': True})
+    # Deliberately synthetic identity fixture: tests stream mechanics only.
+    version = b'fixture-version\0'
+    uc.mem_write(0x14fd8, version + bytes(80 - len(version)))
+    uc.mem_write(0x14fd0, struct.pack('<I', 0))
+    read(0xf90, 4, b'fixt')
+    read(0xf90, 4, b'ure-')
+    header = bytes([0, 0xd4, 0x0f, 0x90])
+    uc.mem_write(0x1f000, header)
+    call(0x61920, (0x1f000, 4, 0))
+    uc.mem_write(0x1f000, b'\x00\xa5')  # poll byte and arbitrary reset value
+    call(0x61920, (0x1f000, 2, 1))
+    assert struct.unpack('<I', uc.mem_read(0x14fd0, 4))[0] == 0
+    read(0xf90, 4, b'fixt')
+    read(0xf90, 16, b'ure-version\0' + bytes(4))
+    assert struct.unpack('<I', uc.mem_read(0x14fd0, 4))[0] == 15
+    read(0xf90, 4, bytes(4))
     return {'scope': __doc__, 'payload_sha256': SHA256,
             'unicorn_version': unicorn.__version__, 'flash_base': hex(FLASH),
             'fixture': {'initial_tx_buffer': '99a1b2c3d4',
                         'access_register': '80', 'spp_registers': 'zero except cursors written by original code'},
             'intercepted_calls': {hex(k): v for k, v in HOOKS.items()},
             'observed_hook_names': sorted(set(hooks_seen)), 'samples': samples,
-            'write_samples': writes, 'fifo_write_samples': fifo_samples}
+            'write_samples': writes, 'fifo_write_samples': fifo_samples,
+            'version_fixture': {'value': 'fixture-version', 'actual_identity': False,
+                                'reset_value': 'a5', 'terminal_cursor': 15}}
 
 
 if __name__ == '__main__':

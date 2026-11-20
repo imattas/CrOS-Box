@@ -90,5 +90,37 @@ int main(void) {
     memset(b,0,64);memcpy(b,"\x80\1\0\0\x08\0",6);
     for(unsigned i=0;i<62;i++)assert(cr50_i2c_put(&i2c,b[i]));
     assert(!cr50_i2c_put(&i2c,0));assert(cr50_i2c_end(&i2c));assert(d.command_size==62);
+    cr50_spi_regs_init(&r,&d);
+    const uint8_t version[]="fixture-version";
+    saved=r;
+    assert(!cr50_spi_regs_set_version(&r,NULL,1));
+    assert(!cr50_spi_regs_set_version(&r,version,0));
+    assert(!cr50_spi_regs_set_version(&r,version,sizeof version-1));
+    assert(!memcmp(&r,&saved,sizeof r));
+    assert(cr50_spi_regs_set_version(&r,version,sizeof version));
+    assert(!cr50_spi_regs_set_version(&r,version,sizeof version));
+    transfer(&s,true,0xf90,b,4);assert(!memcmp(b,"fixt",4));
+    transfer(&s,true,0xf90,b,4);assert(!memcmp(b,"ure-",4));
+    b[0]=0xa5;transfer(&s,false,0xf90,b,1);
+    transfer(&s,true,8,b,4);assert(!memcmp(b,"ure-",4));
+    transfer(&s,true,0xf90,b,4);assert(!memcmp(b,"fixt",4));
+    transfer(&s,true,0xf90,b,16);assert(!memcmp(b,"ure-version\0\0\0\0\0",16));
+    transfer(&s,true,0xf90,b,4);assert(!memcmp(b,"\0\0\0\0",4));assert(r.version_cursor==15);
+    /* Header fetch consumes stream data even if the master aborts payload. */
+    b[0]=0;transfer(&s,false,0xf90,b,1);assert(cr50_spi_select(&s));
+    uint8_t h[]={0x83,0xd4,0x0f,0x90},rx;
+    for(unsigned i=0;i<4;i++)assert(cr50_spi_clock(&s,h[i],&rx));
+    assert(!cr50_spi_release(&s));assert(r.version_cursor==4);
+    transfer(&s,true,0xf90,b,4);assert(!memcmp(b,"ure-",4));
+    old=d;cr50_spi_regs_init(&r,&d);assert(!memcmp(&d,&old,sizeof d));
+    assert(!cr50_spi_regs_read(&r,0xf90,b,4));
+    uint8_t longest[81];memset(longest,'v',sizeof longest);longest[79]=0;longest[80]=0;
+    assert(!cr50_spi_regs_set_version(&r,longest,81));
+    assert(cr50_spi_regs_set_version(&r,longest,80));
+    transfer(&s,true,0xf90,b,64);for(unsigned i=0;i<64;i++)assert(b[i]=='v');
+    transfer(&s,true,0xf90,b,16);for(unsigned i=0;i<15;i++)assert(b[i]=='v');assert(b[15]==0);
+    saved=r;assert(!cr50_spi_regs_read(&r,0xf90,b,65));
+    assert(!cr50_spi_regs_write(&r,0xf90,b,4));assert(!memcmp(&r,&saved,sizeof r));
+    assert(!cr50_spi_regs_set_version(NULL,version,sizeof version));
     puts("Cr50 SPI register snapshot, TIS FIFO effects and explicit bounds passed");
 }

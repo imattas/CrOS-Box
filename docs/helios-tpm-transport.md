@@ -355,3 +355,45 @@ The full native Windows suite also passed: process exit 0,
 the matching `.log`. Both original preserved ChromeOS installations reached
 `localhost login:` in fresh logs. The new SPI create/clear/verify checks ran
 inside that suite, along with STRAP0/ASF01 stop checks and existing TPM tests.
+
+## Explicitly provisioned firmware-version stream
+
+The register adapter now supports the mechanics of 0xf90 without inventing its
+identity string. The platform must call `cr50_spi_regs_set_version` once per
+adapter initialization with a nonempty, NUL-terminated value of at most 80 bytes,
+including the terminator. No production board currently supplies that value.
+Absent configuration still produces an explicit unsupported read/write result.
+
+Successful reads of 1–64 bytes advance the cursor until the terminator, then
+return zeros without advancing farther. A one-byte write of any value resets
+the cursor without replacing the read snapshot. Reads fetch data when the SPI
+header completes, so aborting the later payload phase does not roll the cursor
+back. Framing reset leaves version configuration and cursor intact; adapter
+initialization discards both, without resetting the separate TPM engine. This
+is an explicit object lifecycle, not a claim about every physical GSC reset.
+
+The production-instruction harness uses a clearly synthetic `fixture-version`
+RAM string to verify these mechanics. It observes `fixt`, `ure-`, resets with
+0xa5, observes `fixt` again, and then reaches persistent zero padding with
+cursor 15. It neither runs the production version-string constructor nor
+establishes the real Helios chip revision, board version or active RO/RW slots.
+The public `set_version_string` implementation requires all those inputs.
+
+The new API test initially failed to link before implementation. Passing tests
+cover the original-instruction sequence through SPI, snapshot preservation on
+writes, aborted reads, configuration rejection without mutation, duplicate
+configuration, unterminated/oversized strings, a 79-character string plus NUL,
+64-byte reads, zero padding, unsupported widths and reinitialization. The
+64-byte snapshot mask is handled explicitly to avoid a shift by 64. The original
+instruction trace reproduced on a second run and is recorded in the execution
+JSON; its test string is explicitly marked as not an actual identity.
+
+This removes the stream-mechanics implementation gap. It does not remove the
+board-identity evidence requirement or the Intel GSPI/ACPI/IRQ integration work,
+and it does not establish original ChromeOS TPM discovery or graphics.
+
+Validation: full native Windows suite passed in
+`logs/native-suite-cr50-version.log`, process exit 0 and `.exit` value 0. Both
+preserved installations reached `localhost login:` in fresh logs. The suite
+also ran the persistent SPI TPM lifecycle checks and STRAP0/ASF01 explicit-stop
+regressions. No original guest used a configured firmware-version stream.

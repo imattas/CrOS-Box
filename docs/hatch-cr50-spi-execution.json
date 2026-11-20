@@ -97,6 +97,41 @@
       "fifo_bytes": "01803f0004",
       "write_cursor": 5,
       "tx_buffer_after_release": "01803f0004"
+    },
+    {
+      "register": "0xf90",
+      "length": 4,
+      "fifo_bytes": "0166697874",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "0166697874"
+    },
+    {
+      "register": "0xf90",
+      "length": 4,
+      "fifo_bytes": "017572652d",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "017572652d"
+    },
+    {
+      "register": "0xf90",
+      "length": 4,
+      "fifo_bytes": "0166697874",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "0166697874"
+    },
+    {
+      "register": "0xf90",
+      "length": 16,
+      "fifo_bytes": "017572652d76657273696f6e0000000000",
+      "write_cursor": 17,
+      "tx_buffer_after_release": "017572652d"
+    },
+    {
+      "register": "0xf90",
+      "length": 4,
+      "fifo_bytes": "0100000000",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "0100000000"
     }
   ],
   "write_samples": [
@@ -147,5 +182,11 @@
       "payload_sha256": "0b67dde9c4b7b79d4531a95b7b7dca00e52b5a1dcc81c0f4617e3f706ec99bc1",
       "expect_more_data": true
     }
-  ]
+  ],
+  "version_fixture": {
+    "value": "fixture-version",
+    "actual_identity": false,
+    "reset_value": "a5",
+    "terminal_cursor": 15
+  }
 }
