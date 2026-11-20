@@ -197,6 +197,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR test build failed' }
     & ./build/test-amd-mtrr.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD fixed-MTRR tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_apic_reset.c -o build/test-intel-apic-reset.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel APIC reset test build failed' }
+    & ./build/test-intel-apic-reset.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel APIC reset tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_x86_firmware.c src/x86_firmware.c -o build/test-x86-firmware.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware CPU test build failed' }
     & ./build/test-x86-firmware.exe

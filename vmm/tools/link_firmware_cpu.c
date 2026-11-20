@@ -2,12 +2,14 @@
  * No WHP fallback, invented CPU identity, or chipset responses. Caller pins AP. */
 #include "x86_firmware.h"
 #include "link_boot_scratch.h"
+#include "intel_apic_reset.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-struct fixture {uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;};
+struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;};
 static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     struct fixture *f=context;
+    if(address>=0xfee00000u && address<0xfee01000u)return intel_apic_reset_read(&f->apic,address,out,size);
     if(!size || address<0xff800000u || size>UINT64_C(0x100000000)-address)return false;
     memcpy(out,f->rom+(address-0xff800000u),size);f->reads++;return true;
 }
@@ -21,15 +23,21 @@ static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
     struct fixture *f=context;printf("IN port=%04x width=%u\n",port,width);
     return link_boot_scratch_io(&f->scratch,port,width,false,value);
 }
+static bool read_msr(void *context,uint32_t index,uint64_t *value){
+    struct fixture *f=context;
+    bool ok=intel_apic_reset_msr(&f->apic,index,value);
+    printf("RDMSR index=%08x accepted=%u\n",index,ok);
+    return ok;
+}
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);if(argc!=2)return 2;
-    struct fixture f={0};f.rom=malloc(0x800000);if(!f.rom)return 1;
+    struct fixture f={0};intel_apic_reset_init(&f.apic,0,true);f.rom=malloc(0x800000);if(!f.rom)return 1;
     FILE *file=fopen(argv[1],"rb");if(!file){free(f.rom);return 1;}
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
     struct x86_fw_cpu cpu;x86_fw_reset(&cpu,0xffff0000);
-    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input};
-    puts("Original Link software CPU fixture; no board CPUID/MSR/clock model");
+    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr};
+    puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; no board CPUID/clock model");
     int result=1;
     for(unsigned step=0;step<256;step++){
         struct x86_fw_cpu before=cpu;

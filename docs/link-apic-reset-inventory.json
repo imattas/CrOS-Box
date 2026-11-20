@@ -1,0 +1,44 @@
+{
+  "scope": "Intel APIC reset subset; not complete interrupt controller",
+  "source": {
+    "document": "Intel SDM253668-060US, September2016",
+    "url": "https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-3a-part-1-manual.pdf",
+    "path": "downloads/intel-sdm-vol3a.pdf",
+    "sha256": "135cfa8dcbbfe957e6fe1045b52423c14d3542920b62f9b0f397ee7113c55257",
+    "sections": [
+      "10.4.4",
+      "10.4.7.1",
+      "10.12.5.1"
+    ],
+    "pdf_pages_one_based": [
+      370,
+      372,
+      403
+    ],
+    "extract_hashes": {
+      "downloads/intel-apic-reset-source.txt": "90a231847a98582a0e40453f28dce7a424c531d93cbbc6855d96e46b5bfc96b8",
+      "downloads/intel-x2apic-reset-source.txt": "d6618985c314290e5385202ecb38308695fd72f120fdd09919d08d106dd53150"
+    }
+  },
+  "contract": {
+    "base": "0xfee00000",
+    "bsp_bit": "topology supplied",
+    "hardware_enable": true,
+    "x2apic_mode": false,
+    "svr": "0x000000ff",
+    "tpr": "0x00000000",
+    "id": "topology supplied"
+  },
+  "difference_from_amd": "Existing AMD initializer has hardware enable clear and a fixed 48-bit address mask; neither is imported into this Intel subset.",
+  "unsupported": [
+    "all writes",
+    "APIC version",
+    "interrupt delivery",
+    "timers",
+    "EOI",
+    "INIT/SIPI",
+    "relocation",
+    "x2APIC transitions"
+  ],
+  "original_guest_report": "logs/link-firmware-apic-reset.json"
+}

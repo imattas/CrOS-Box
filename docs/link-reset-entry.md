@@ -305,3 +305,40 @@ after this change (`logs/native-suite-firmware-sse-movd.log` and `.exit`).
 Independent review found no actionable correctness issues. This validation
 covers the added instruction subset and preserved regressions, not complete
 SSE2 support, firmware handoff, or a Link desktop.
+
+## Intel APIC reset-state subset
+
+The Link software fixture now has its own `intel_apic_reset.h` initial state.
+Intel SDM 253668-060US sections 10.4.4, 10.4.7.1 and 10.12.5.1 document the
+reset base FEE00000h, BSP selection, hardware-enabled xAPIC mode, zero TPR
+and SVR=FFh. Hardware enable and SVR software enable are separate: the latter
+is clear at reset. The existing AMD initializer starts hardware-disabled and
+uses a fixed 48-bit address mask, so it is not reused as an Intel reset profile.
+Sources and extraction hashes are in `link-apic-reset-inventory.json`.
+
+The new subset accepts only MSR 1Bh reads and aligned DWORD reads of APIC
+ID, TPR and SVR at their reset addresses. It exposes initial state, not a fully
+functional interrupt controller. Every write and all other register accesses
+remain unsupported. There is no fabricated version value, EOI completion,
+mode transition, timer, interrupt, INIT or SIPI success. ID and BSP role are
+explicit topology inputs; the running fixture chooses BSP ID0 and does not
+claim to reproduce the physical machine's full topology.
+
+The original image now reads IA32_APIC_BASE=FEE00900h and takes its BSP branch.
+The next stop is fffffa58, bytes 0faef0 (MFENCE), still unsupported by the
+software interpreter. The failed step leaves CPU state unchanged. The exact
+command, source/executable/image/log hashes and timeout are recorded in
+`logs/link-firmware-apic-reset.json`. The image hash was unchanged afterward.
+This advances the separate software path; the native-mapped WHP path is
+unchanged and neither demonstrates a firmware stage handoff.
+
+The permanent reset-state tests cover BSP/AP identity, hardware/software
+enable distinction, initial register values, rejected widths and addresses,
+unknown MSRs, and preservation of outputs/state on rejection. Review found
+no actionable correctness issues.
+
+The full `vmm/test-windows.ps1` run completed with exit 0 and the final
+all-regressions-passed marker (`logs/native-suite-intel-apic-reset.log` and
+`.exit`). This includes the new Intel reset-state tests and preserves the
+existing AMD/device/guest regressions. It does not certify interrupt delivery,
+Link storage discovery, a firmware stage transition or Verified Boot.
