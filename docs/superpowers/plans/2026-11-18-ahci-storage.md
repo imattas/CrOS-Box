@@ -962,3 +962,40 @@ Review found no blocking correctness issue; the zero-initialization precondition
 was clarified in the public header. The full native Windows suite passed with
 exit 0 in `logs/native-suite-sata-oob.log` and `.exit`. Only that header comment
 and documentation changed during the run; executable source/tests were stable.
+
+## Serialized OOB reset exchange
+
+`sata_handshake` now owns a digital reset exchange between two powered endpoints:
+host COMRESET, device COMINIT, host COMWAKE and device COMWAKE. The basis is
+SATA 3.0 Tables 51/52, with optional calibration bypassed. Each operation advances
+one transmitter span in modeled time, feeding both its starting activity and
+ending-time observation through the existing receiver. Transmitted bursts
+alone are insufficient: the receiver must actually qualify and then negate
+the signal before the next peer response begins. A dropped wire span is modeled
+as idle. This is a serialized initialization path, not independent asynchronous
+endpoint state machines.
+
+The successful exchange consumes 24,684 one-third-nanosecond ticks (8,228 ns)
+and ends at NEEDS_ALIGN. It neither declares readiness nor runs ATA diagnostics,
+publishes reset status or exposes CAP/PxSSTS. Failure to qualify any stage leaves
+that stage waiting without a fabricated peer response. Restart invalidates the
+previous generation and discards partial receiver work; time/generation overflow
+and backward time reject without mutation. The future owner must continue with
+data signaling within the device's post-COMWAKE deadline; this owner stops
+virtual time at that boundary rather than pretending ALIGN has occurred.
+
+Focused tests cover all four stages, signal assertion/negation, exact virtual
+duration, absent and interrupted signals at every stage, explicit ALIGN stop,
+restart/stale events and time/generation exhaustion. Initial missing-API
+compilation failed, then the implementation passed. This does not implement
+power-on ordering, held reset, concurrent signaling, unsolicited COMINIT,
+speed selection, ALIGN/SYNC, power management, symbols or electrical behavior.
+The production WHP backend and original Link boot result remain unchanged.
+
+Review found no implementation blocker. The full native Windows suite passed
+exit 0 in `logs/native-suite-sata-handshake.log` and `.exit`. A subsequent
+test-only refinement verifies restart after two and four completed bursts,
+including latched qualification, and permits missing first/last bursts when
+enough consecutive bursts remain. It passed in `logs/sata-handshake-reviewed.log`.
+The full suite covers the earlier test; the focused run covers these stronger
+assertions. Production implementation was unchanged throughout validation.

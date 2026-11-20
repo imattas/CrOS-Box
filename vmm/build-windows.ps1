@@ -20,6 +20,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'SATA OOB test build failed' }
     & ./build/test-sata-oob.exe
     if ($LASTEXITCODE -ne 0) { throw 'SATA OOB tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_sata_handshake.c src/sata_handshake.c src/sata_oob.c -o build/test-sata-handshake.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SATA handshake test build failed' }
+    & ./build/test-sata-handshake.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SATA handshake tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_prdt.c src/ahci_prdt.c src/boot.c -o build/test-ahci-prdt.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI PRDT test build failed' }
     & ./build/test-ahci-prdt.exe
