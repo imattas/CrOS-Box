@@ -1,0 +1,220 @@
+{
+  "scope": "Static original update-payload analysis only; not execution, physical TPM observation, installed firmware identity or signature verification",
+  "image": "chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+  "image_sha256": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952",
+  "payload_inventory": [
+    {
+      "path": "/opt/google/cr50/firmware/cr50.bin.prod",
+      "bytes": 524288,
+      "sha256": "5eba08822d3afcfa8920a61ec4d5d06dddcc1f1637e8781ed96d8755f358d5ec",
+      "version_candidates": [
+        "cr50_v6.60_mp.92-e8f3bcfb2f",
+        "board/cr50/tpm2/NVMem.c",
+        "board/cr50/usb_spi.c",
+        "cr50_v6.60_mp.92-e8f3bcfb2f tpm2:v0.0.406-acd6472 pinweaver:v0.0.167-48fcd73 gsc-utils:v0.0.13840-de390f7e7b 2026-09-14 07:55:48 chrome-bot@chromeos-firmware-mpa-us-central1-c-x32-0-ihdx   ",
+        "board/cr50/tpm2/aes.c",
+        "cr50_v6.60_mp.92-e8f3bcfb2f",
+        "board/cr50/tpm2/NVMem.c",
+        "board/cr50/usb_spi.c",
+        "cr50_v6.60_mp.92-e8f3bcfb2f tpm2:v0.0.406-acd6472 pinweaver:v0.0.167-48fcd73 gsc-utils:v0.0.13840-de390f7e7b 2026-09-14 07:55:48 chrome-bot@chromeos-firmware-mpa-us-central1-c-x32-0-ihdx   ",
+        "board/cr50/tpm2/aes.c"
+      ]
+    },
+    {
+      "path": "/opt/google/cr50/firmware/cr50.bin.prepvt",
+      "bytes": 524288,
+      "sha256": "496bd8ed2710c9b3bc3e92c89d7d7a9f0421f859ce6df10565fc9f99e272f3ca",
+      "version_candidates": [
+        "cr50_v6.55_pp.90-13c11f718d",
+        "board/cr50/tpm2/NVMem.c",
+        "board/cr50/usb_spi.c",
+        "cr50_v6.55_pp.90-13c11f718d tpm2:v0.0.403-09ee8c7 pinweaver:v0.0.169-625f4bc gsc-utils:v0.0.13841-96c19a9be1 2026-08-12 07:49:38 chrome-bot@chromeos-firmware-mpa-us-central1-c-x32-0-lvc0   ",
+        "board/cr50/tpm2/aes.c",
+        "cr50_v6.55_pp.90-13c11f718d",
+        "board/cr50/tpm2/NVMem.c",
+        "board/cr50/usb_spi.c",
+        "cr50_v6.55_pp.90-13c11f718d tpm2:v0.0.403-09ee8c7 pinweaver:v0.0.169-625f4bc gsc-utils:v0.0.13841-96c19a9be1 2026-08-12 07:49:38 chrome-bot@chromeos-firmware-mpa-us-central1-c-x32-0-lvc0   ",
+        "board/cr50/tpm2/aes.c"
+      ]
+    }
+  ],
+  "public_revision_lookup": {
+    "revision": "e8f3bcfb2f",
+    "results": {
+      "chromiumos/platform/ec": "HTTP 404",
+      "chromiumos/platform/cr50": "HTTP 404"
+    },
+    "limit": "These lookups do not prove source is unpublished or inaccessible everywhere"
+  },
+  "analysis": {
+    "decoder": "capstone 5.0.9 ARM Thumb little-endian",
+    "mapping": "inferred file offset + 0x40000 for first copy from internal literal pointer to diagnostic string; second copy uses +0x80000",
+    "function_candidate": "0x6dd90, inferred tpm_register_get from string reference and register dispatch",
+    "string_file_offset": "0x3c004",
+    "pointer_file_offset": "0x2df0c",
+    "pointer_value": "0x7c004",
+    "offset_0x08_path": [
+      "0x6dd98 != 0x18",
+      "0x6ddb6 < 0xf00",
+      "0x6ddc2 < 0x14",
+      "0x6ddc8 != 0",
+      "0x6ddcc default diagnostic",
+      "0x6ddda -> 0x6dec4 return"
+    ],
+    "limitation": "Logging callee and SPI caller buffer lifecycle have not been executed or traced; no wire value established",
+    "segments": [
+      {
+        "file_offset": "0x2dd90",
+        "mapped_address": "0x6dd90",
+        "size": 76,
+        "sha256": "c17a716fe0c02f1370e372e0a2d98f2411e8050ab1541c2b71255e4cfc21bfa2",
+        "instructions": [
+          {
+            "address": "0x6dd90",
+            "instruction": "push.w {r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}"
+          },
+          {
+            "address": "0x6dd94",
+            "instruction": "movs r5, #0"
+          },
+          {
+            "address": "0x6dd96",
+            "instruction": "ldr r3, [pc, #0x16c]"
+          },
+          {
+            "address": "0x6dd98",
+            "instruction": "cmp r0, #0x18"
+          },
+          {
+            "address": "0x6dd9a",
+            "instruction": "mov r7, r0"
+          },
+          {
+            "address": "0x6dd9c",
+            "instruction": "mov r6, r1"
+          },
+          {
+            "address": "0x6dd9e",
+            "instruction": "mov r4, r2"
+          },
+          {
+            "address": "0x6dda0",
+            "instruction": "ldr.w r8, [pc, #0x164]"
+          },
+          {
+            "address": "0x6dda4",
+            "instruction": "strb r5, [r3]"
+          },
+          {
+            "address": "0x6dda6",
+            "instruction": "beq #0x6de48"
+          },
+          {
+            "address": "0x6dda8",
+            "instruction": "mov r3, r0"
+          },
+          {
+            "address": "0x6ddaa",
+            "instruction": "str r2, [sp]"
+          },
+          {
+            "address": "0x6ddac",
+            "instruction": "movs r0, #0x17"
+          },
+          {
+            "address": "0x6ddae",
+            "instruction": "ldr r2, [pc, #0x15c]"
+          },
+          {
+            "address": "0x6ddb0",
+            "instruction": "ldr r1, [pc, #0x15c]"
+          },
+          {
+            "address": "0x6ddb2",
+            "instruction": "bl #0x641a4"
+          },
+          {
+            "address": "0x6ddb6",
+            "instruction": "cmp.w r7, #0xf00"
+          },
+          {
+            "address": "0x6ddba",
+            "instruction": "str.w r5, [r8]"
+          },
+          {
+            "address": "0x6ddbe",
+            "instruction": "beq #0x6de2e"
+          },
+          {
+            "address": "0x6ddc0",
+            "instruction": "bhi #0x6de02"
+          },
+          {
+            "address": "0x6ddc2",
+            "instruction": "cmp r7, #0x14"
+          },
+          {
+            "address": "0x6ddc4",
+            "instruction": "beq #0x6de3e"
+          },
+          {
+            "address": "0x6ddc6",
+            "instruction": "bhi #0x6dddc"
+          },
+          {
+            "address": "0x6ddc8",
+            "instruction": "cmp r7, #0"
+          },
+          {
+            "address": "0x6ddca",
+            "instruction": "beq #0x6de42"
+          },
+          {
+            "address": "0x6ddcc",
+            "instruction": "mov r3, r7"
+          },
+          {
+            "address": "0x6ddce",
+            "instruction": "ldr r2, [pc, #0x13c]"
+          },
+          {
+            "address": "0x6ddd0",
+            "instruction": "ldr r1, [pc, #0x140]"
+          },
+          {
+            "address": "0x6ddd2",
+            "instruction": "str r4, [sp]"
+          },
+          {
+            "address": "0x6ddd4",
+            "instruction": "movs r0, #0x17"
+          },
+          {
+            "address": "0x6ddd6",
+            "instruction": "bl #0x641a4"
+          },
+          {
+            "address": "0x6ddda",
+            "instruction": "b #0x6dec4"
+          }
+        ]
+      },
+      {
+        "file_offset": "0x2dec4",
+        "mapped_address": "0x6dec4",
+        "size": 6,
+        "sha256": "966c57c306827d226042bb9eedf752bd3e4769d807d6da2cb114700976eb3ec1",
+        "instructions": [
+          {
+            "address": "0x6dec4",
+            "instruction": "add sp, #0x10"
+          },
+          {
+            "address": "0x6dec6",
+            "instruction": "pop.w {r4, r5, r6, r7, r8, pc}"
+          }
+        ]
+      }
+    ]
+  }
+}

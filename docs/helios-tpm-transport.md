@@ -121,3 +121,38 @@ compatibility success message. Both preserved original installations reached
 `fresh-20261117-regression-boot.log` outputs. Existing STRAP0 and ASF01 explicit-stop
 regressions passed. These guest runs protect the Gumboz baseline; they do not
 exercise the new SPI transport or establish Hatch TPM/graphics integration.
+
+## Bundled production payload cross-check
+
+[Original payload evidence](hatch-cr50-register-evidence.json) inventories both
+Cr50 update files in the original Hatch ROOT-A. Production is 524288 bytes,
+SHA-256 `5eba08822d3afcfa8920a61ec4d5d06dddcc1f1637e8781ed96d8755f358d5ec`,
+and embeds `cr50_v6.60_mp.92-e8f3bcfb2f`. Prepvt is a separate payload with
+`cr50_v6.55_pp.90-13c11f718d`. These packaged updates do not establish what
+firmware a physical Helios currently runs. Neither was flashed or executed.
+
+Looking up production revision `e8f3bcfb2f` in the public EC and Cr50 repository
+locations returned HTTP 404. This is a limited lookup result, not proof that
+matching source is unavailable everywhere. The existing public Cr50 branch tip
+is dated November 2026; it must not be described as simply older than the
+production binary. Source-to-binary equivalence remains unestablished.
+
+Static Thumb decoding of the hash-pinned production payload identifies a
+candidate `tpm_register_get` at mapped address 0x6dd90 through its diagnostic
+string literal and register dispatch. The evidence records exact file offsets,
+range hashes and decoded instructions. Offset 0x08 takes the default diagnostic
+branch and returns without an explicit destination-buffer write in that path.
+The routine preserves the destination pointer in r6; the default path never
+uses it as a store destination. The logging callee and SPI transmit-buffer
+lifecycle have not been traced, so this is **not proof of a wire readback value**.
+
+This agrees with the public register switch's absence of an INT_ENABLE case,
+but does not justify inventing a zero or persistent register value. The next
+specific investigation is to identify the SPI caller in this same production
+payload and establish how it prepares, reuses and publishes its transmit buffer.
+That can determine whether the observed compatibility depends on retained
+buffer data. Keep the SPI endpoint unsupported at this register until then.
+
+This follow-up changes no device model. Payload hashes, literal-reference
+arithmetic and full decoding of the recorded instruction ranges were checked;
+no new guest run or full Windows suite was performed.
