@@ -1,0 +1,53 @@
+# Link configurable-TDP and reset contract
+
+The original bootblock currently stops at FFFFFB38h, reading MSR 194h.
+`link-flex-ratio-contract.json` pins the image, source files, extracted Intel
+sections and static instruction trace. A fresh original-firmware regression
+reproduced this stop without modifying the guest or runtime device model.
+
+The [published Link CPU header](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/model_206ax.h)
+identifies 194h as MSR_FLEX_RATIO, enable bit 16 and lock bit 20.
+The pinned bootblock source extracts the ratio from bits 15:8. It checks
+configurable-TDP support in MSR CEh bits 34:33, reads the nominal ratio from
+MSR 648h, and compares it to the flex ratio. If they differ, it writes the
+nominal ratio and lock, updates the chipset soft-reset data, selects that data,
+then writes CF9h with 0 followed by 6 and halts. These statements establish
+the firmware's access contract, not the initial value or complete hardware
+semantics of every MSR field.
+
+Intel 326776-003 sections 22.1.29–31 establish the chipset registers:
+
+| Register | RCBA offset | Fields used | Documented reset condition |
+| --- | --- | --- | --- |
+| SRDL | 38F0h | Lock bit 0 | CF9 resets clear the lock |
+| SRDC | 38F4h | Select bit 0 | RSMRST or resume-well power loss |
+| SRD | 38F8h | Data bits 13:0 | RSMRST or resume-well power loss |
+
+All three register defaults are zero. SRDL locks itself, SRDC and SRD.
+The SRDL prose repeats F4h for the SRD address; section 22.1.31 explicitly
+places SRD at SPIBAR+F8h, matching the pinned firmware header. Keep the source
+discrepancy visible rather than treating the repeated address as another alias.
+
+The firmware updates SRD bits 11:6 with the nominal ratio's low six bits.
+The manual's register description calls the full field strap-message data;
+that description alone does not establish how the processor applies every
+bit, when a new ratio becomes effective, or which CPU state survives reset.
+
+Section 13.7.5 describes CF9=6 after zero as RST_CPU rising with SYS_RST=1
+and FULL_RST=0: a hard reset asserting PLTRST and SUS_STAT, rather than the
+INIT-only path used when SYS_RST=0. The bootblock's comment calls its reset
+CPU-only because of the soft-reset data. That interaction remains unresolved.
+Do not implement it by restarting the interpreter while retaining arbitrary
+chipset/CPU state, or by clearing all soft-reset registers together.
+
+The same-CPU Dell runtime report contains 194h=0000000000110000h. This is
+post-firmware state on another machine, not a Link cold-reset value. The
+available Intel LGA-2011 documentation is for a different processor family;
+its reset table is not evidence for mobile 06_3A. Neither source justifies
+returning zero to take the firmware's early-return branch.
+
+The next implementation needs applicable MSR reset/read/write/lock semantics
+and the ratio-to-reset interaction, with distinct cold, CF9, and resume-well
+reset behavior. The explicit unsupported read remains in place. This audit
+changed no runtime devices; the full Windows suite was not rerun. Firmware
+handoff, original Link storage discovery and graphical login remain unproven.

@@ -1,0 +1,97 @@
+{
+  "scope": "Original Link configurable-TDP initialization contract audit; not an MSR/reset implementation",
+  "sources": [
+    {
+      "path": "images/link-stock-ap.bin",
+      "sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90"
+    },
+    {
+      "path": "downloads/link-clock-src-cpu-intel-model_206ax-bootblock.c",
+      "sha256": "2f74a8f1263f7a498cfb427ff2a1285a1ceb91985c498a92d284f8b03e14afde"
+    },
+    {
+      "path": "downloads/link-flex-model_206ax.h",
+      "sha256": "d96fe5aa512ba7758f158cca44eef6ebe965f15e0d7b35472b8ee6127ade67c6"
+    },
+    {
+      "path": "downloads/link-flex-pch.h",
+      "sha256": "73b94c81dafa417bdc3de60ac23f3b4b4c2c374a7e66c7a98b01080caafd3540"
+    },
+    {
+      "path": "downloads/intel-link-soft-reset-source.txt",
+      "sha256": "0acce8d06ee3859275d9086cc4d0808edcd9e91891db4472edfd7b919eafd2fa"
+    },
+    {
+      "path": "downloads/intel-link-cf9-source.txt",
+      "sha256": "0e447fe964c1e2317da3d4ed415649b5f5d9e5c1e0b321f343c90408fe6d648c"
+    },
+    {
+      "path": "downloads/intel-326776-003.pdf",
+      "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded"
+    },
+    {
+      "path": "downloads/link-cpu-reference-dell-xps-report.html",
+      "sha256": "11601d27206c088235a1b3424cc8132a3b29726759ec06fe010d0446f9ca760c"
+    },
+    {
+      "path": "logs/link-flex-static-disassembly.json",
+      "sha256": "05b400e187a061bb3d1bf9c0d0977225537b0a36f485519a2ece8c667078236e"
+    }
+  ],
+  "coreboot_commit": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "msr": {
+    "index": "194",
+    "enable_bit": 16,
+    "ratio_bits": "15:8",
+    "lock_bit": 20,
+    "cold_reset_value": "not established for Link",
+    "dell_runtime_observation": "0000000000110000",
+    "dell_observation_applies_to_link_reset": false
+  },
+  "source_control_flow": [
+    "Return if CPU signature <306a2",
+    "Read194; return if bit16 clear",
+    "ReadCE; return if configurableTDP bits34:33 zero",
+    "Read648 lowbyte as nominal ratio",
+    "Return if194 bits15:8 equal nominal",
+    "Write new194 ratio and lockbit20",
+    "Update RCBA38f8 bits11:6 from low6 nominal bits",
+    "Set RCBA38f4 bit0",
+    "OutputCF9=0 then6, HLT"
+  ],
+  "chipset_registers": {
+    "SRDL": {
+      "address": "SPIBAR+f0 / RCBA+38f0",
+      "reset": 0,
+      "lock_bit": 0,
+      "reset_domain": "CF9 resets clear lock"
+    },
+    "SRDC": {
+      "address": "SPIBAR+f4 / RCBA+38f4",
+      "reset": 0,
+      "select_bit": 0,
+      "reset_domain": "RSMRST or resume-well power loss"
+    },
+    "SRD": {
+      "address": "SPIBAR+f8 / RCBA+38f8",
+      "reset": 0,
+      "data_bits": "13:0",
+      "reset_domain": "RSMRST or resume-well power loss"
+    }
+  },
+  "cf9": {
+    "source_sequence": [
+      0,
+      6
+    ],
+    "manual_interpretation": "RST_CPU rising with SYS_RST=1 and FULL_RST=0: hard reset, not INIT-only reset",
+    "unresolved": "coreboot comment claims CPU-only due soft-reset data; effect must be established before implementation"
+  },
+  "limits": [
+    "Source defines firmware use, not every hardware MSR bit or cold-reset state",
+    "Do not transfer desktop LGA2011 reset table to mobile06_3A",
+    "Do not copy Dell runtime194 or guess zero to bypass ratio setup",
+    "No CPU restart, lock lifecycle or clock-change semantics implemented"
+  ],
+  "runtime_checkpoint": "logs/link-target-cpuid-guest.json"
+}
