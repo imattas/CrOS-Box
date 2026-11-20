@@ -1,0 +1,101 @@
+{
+  "scope": "Published RTC contract and original-image static control flow; no RTC implementation or execution beyond current stop",
+  "timestamp_utc": "2026-11-20T07:04:19.205535+00:00",
+  "image_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+  "sources": [
+    {
+      "path": "downloads/intel-326776-003.pdf",
+      "bytes": 8288335,
+      "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded"
+    },
+    {
+      "path": "downloads/intel-link-rc-source.txt",
+      "bytes": 1796,
+      "sha256": "5d6437ed688a5f7b095962386f153795cb39a725aef5f85d2f222bfc8826701c"
+    },
+    {
+      "path": "downloads/intel-link-rtc-io-source.txt",
+      "bytes": 4314,
+      "sha256": "8ccd63fb8ffd8eb16fc90eb5dcf1d928489bbee2db460794d2e339dc21f51a96"
+    },
+    {
+      "path": "downloads/intel-link-rtc-lifecycle-source.txt",
+      "bytes": 8334,
+      "sha256": "08969f5c2c7622ead7365171fd908012c28d74112eb386acd413b4c76b7d109e"
+    },
+    {
+      "path": "downloads/link-published-src-southbridge-intel-bd82x6x-bootblock.c",
+      "bytes": 2386,
+      "sha256": "21b3a5b1c6eb633fc870328940a88efe818d9ad9bc98c3a69927c05759915222"
+    },
+    {
+      "path": "downloads/link-clock-src-cpu-intel-model_206ax-bootblock.c",
+      "bytes": 3461,
+      "sha256": "2f74a8f1263f7a498cfb427ff2a1285a1ceb91985c498a92d284f8b03e14afde"
+    }
+  ],
+  "public_coreboot_commit": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "instructions": [
+    {
+      "address": "fffffb0f",
+      "bytes": "bc00f4d1fe",
+      "mnemonic": "mov",
+      "operands": "esp, 0xfed1f400"
+    },
+    {
+      "address": "fffffb14",
+      "bytes": "bd04000000",
+      "mnemonic": "mov",
+      "operands": "ebp, 4"
+    },
+    {
+      "address": "fffffb19",
+      "bytes": "892c24",
+      "mnemonic": "mov",
+      "operands": "dword ptr [esp], ebp"
+    },
+    {
+      "address": "fffffb1c",
+      "bytes": "b801000000",
+      "mnemonic": "mov",
+      "operands": "eax, 1"
+    },
+    {
+      "address": "fffffb21",
+      "bytes": "89df",
+      "mnemonic": "mov",
+      "operands": "edi, ebx"
+    },
+    {
+      "address": "fffffb23",
+      "bytes": "0fa2",
+      "mnemonic": "cpuid",
+      "operands": ""
+    }
+  ],
+  "runtime_checkpoint": {
+    "ip": "fffffb19",
+    "address": "fed1f400",
+    "value": 4,
+    "width": 4,
+    "result": "unsupported; reproduced by test_link_firmware_tsc.py"
+  },
+  "next_static_instruction_boundary": {
+    "ip": "fffffb23",
+    "instruction": "cpuid",
+    "input_eax": 1,
+    "executed": false
+  },
+  "required_semantics": [
+    "UE controls upper-bank access; disabled upper ports alias standard bank",
+    "LL/UL lock each bank offsets 38..3f; writes dropped, reads undefined",
+    "Lock bits cannot be cleared by ordinary writes; hard reset unlocks",
+    "Preserve battery-backed RAM independently from controller reset",
+    "Do not equate RTCRST assertion with automatic zeroing of the RAM array"
+  ],
+  "open_scope": [
+    "RTC time/date, interrupts and update cycles require a separate clock model",
+    "Alternate-access mode and ambiguous port74 bit7 documentation need explicit handling before support",
+    "Full coherent CPU profile remains required at subsequent CPUID; no borrowed Dell MSR values"
+  ]
+}

@@ -715,3 +715,48 @@ The full native Windows regression suite completed with exit 0 and its final
 success marker in `logs/native-suite-link-spi-clock.log`; the adjacent `.exit`
 file records the result. This validates the covered regressions, not a Link
 firmware handoff, AHCI driver binding, verified root mount or desktop.
+
+### Next access: RTC bank configuration
+
+The unchanged image's DWORD write of 4 at FFFFFB19h targets RCBA+3400h.
+Intel 326776-003 section 10.1.41 identifies this as the RTC Configuration
+register, reset zero, with upper-bank enable in bit 2. The published Link
+southbridge bootblock at commit 4bef46f6aa2be4e5ede97541673685ff6e1c3795
+ends with the matching `RCBA32(RC) = (1 << 2)` operation. This is not a
+generic root-complex control or reset request.
+
+`link-rtc-contract-inventory.json` pins the original instruction bytes and
+source hashes. A fresh `test_link_firmware_tsc.py` run reproduced the explicit
+stop. Static decoding shows CPUID leaf 1 at FFFFFB23h after this write;
+that instruction has not executed in this fixture. The published CPU bootblock
+uses the result to select its configurable-TDP initialization path. Neither a
+successful RTC write nor a CPU profile may be inferred from this static trace.
+
+Sections 13.6.1 and 5.11.3 define the effects that an implementation must expose:
+
+- Two 128-byte banks, with time/control registers occupying the lower bank's
+  first 14 bytes. Upper-bank bytes are SRAM, not duplicated time registers.
+- Ports 72/73 and 76/77 address the upper bank when enabled; when disabled,
+  they alias the standard bank's index/data ports. Ports 74/75 also alias
+  the standard bank, subject to the documented index-read rules.
+- RC bits 3 and 4 lock offsets 38h through 3Fh in the respective banks.
+  Locked writes have no effect; locked reads have undefined data, so the
+  emulator must not expose the protected bytes or assert a hardware value.
+  Ordinary writes cannot clear a lock; a hard reset unlocks it.
+- Battery-backed RAM contents must have their own lifecycle. Section 5.11.5
+  says BIOS observes RTC power status and manually clears the array after
+  RTCRST; resetting controller state must not silently zero persistent RAM.
+
+The current Windows harness has only a 128-byte CMOS array and the firmware
+fixture has no RTC port handlers. A configuration-only success response would
+not supply the bank-access contract. The next implementation should couple RC
+state to a reusable bank/address/lock model, test aliasing before and after UE,
+independent contents, irreversible locks, reset retention, and rejected access
+atomicity, then bind it into the firmware fixture. Clock/calendar operations
+must remain explicit dependencies until modeled. Port 74 bit 7 is described
+inconsistently between sections 13.6.1 and 13.7.2; do not infer support for that
+read from nearby index definitions. Alternate-access mode is also separate.
+
+This is a source and control-flow audit only. Device code did not change and
+the full Windows suite was not rerun for this audit. Original firmware handoff
+and Link storage gates remain unproven.
