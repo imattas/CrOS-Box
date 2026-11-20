@@ -32,7 +32,40 @@ int main(void){
         saved=bad;
         assert(sata_handshake_step(&bad,1,true)==SATA_HANDSHAKE_WAIT);
         assert(!memcmp(&saved,&bad,sizeof bad));
+        assert(sata_handshake_idle(&bad,1,bad.time+1000));
+        assert(bad.phase==saved.phase && bad.generation==saved.generation && !bad.qualified);
     }
+    /* Quiet time after each failed exchange is explicit scheduler work.
+     * Waiting does not qualify an OOB signal or manufacture a peer response. */
+    for(unsigned phase=0;phase<4;phase++){
+        struct sata_handshake wait={0};assert(sata_handshake_init(&wait,100));
+        for(unsigned i=0;i<phase*12;i++)assert(sata_handshake_step(&wait,1,true)==SATA_HANDSHAKE_ADVANCED);
+        saved=wait;assert(!sata_handshake_idle(&wait,1,wait.time+1));
+        assert(!memcmp(&wait,&saved,sizeof wait));
+        for(unsigned i=0;i<12;i++)assert(sata_handshake_step(&wait,1,false)==SATA_HANDSHAKE_ADVANCED);
+        saved=wait;
+        assert(!sata_handshake_idle(&wait,2,wait.time+30000000));
+        assert(!sata_handshake_idle(&wait,1,wait.time-1));
+        assert(!memcmp(&wait,&saved,sizeof wait));
+        assert(sata_handshake_idle(&wait,1,wait.time+30000000));
+        assert(wait.time==saved.time+30000000 && wait.receiver.last_time==wait.time);
+        assert(wait.phase==saved.phase && wait.span==12 && wait.generation==1);
+        assert(!wait.qualified && !wait.receiver.active && !wait.receiver.detected);
+        saved=wait;assert(sata_handshake_idle(&wait,1,wait.time));
+        assert(!memcmp(&wait,&saved,sizeof wait));
+        assert(sata_handshake_step(&wait,1,true)==SATA_HANDSHAKE_WAIT);
+        assert(!memcmp(&wait,&saved,sizeof wait));
+        assert(sata_handshake_restart(&wait,wait.time));
+        assert(wait.generation==2 && wait.phase==SATA_HANDSHAKE_RESET);
+        for(unsigned i=0;i<48;i++)assert(sata_handshake_step(&wait,2,true)==SATA_HANDSHAKE_ADVANCED);
+        saved=wait;assert(!sata_handshake_idle(&wait,2,wait.time+1));
+        assert(!memcmp(&wait,&saved,sizeof wait));
+    }
+    struct sata_handshake active={0};assert(sata_handshake_init(&active,0));
+    assert(sata_handshake_step(&active,1,true)==SATA_HANDSHAKE_ADVANCED);
+    assert(active.receiver.active);saved=active;
+    assert(!sata_handshake_idle(&active,1,active.time+100));
+    assert(!memcmp(&saved,&active,sizeof active));
     /* Losing an end burst can legitimately leave enough consecutive bursts. */
     for(unsigned lost=0;lost<=10;lost+=10){
         struct sata_handshake good={0};assert(sata_handshake_init(&good,0));
@@ -59,6 +92,9 @@ int main(void){
         for(unsigned i=0;i<release;i++){
             assert(sata_handshake_step(&held,1,true)==SATA_HANDSHAKE_ADVANCED);
             assert(held.phase==SATA_HANDSHAKE_RESET);
+            struct sata_handshake quiet_before=held;
+            assert(!sata_handshake_idle(&held,1,held.time+1));
+            assert(!memcmp(&quiet_before,&held,sizeof held));
             if(i>=7)assert(held.receiver.detected);
             assert(held.time==(uint64_t)((i+1)/2)*1280+((i+1)%2)*320);
         }

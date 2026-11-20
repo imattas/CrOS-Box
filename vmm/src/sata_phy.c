@@ -97,3 +97,10 @@ enum sata_phy_result sata_phy_step(struct sata_phy *p,uint64_t generation,unsign
     }
     *p=next;return sata_phy_ready(p)?SATA_PHY_READY:SATA_PHY_PROGRESS;
 }
+
+bool sata_phy_idle(struct sata_phy *p,uint64_t generation,uint64_t now){
+    if(!valid(p) || p->offline || generation!=p->handshake.generation || now<p->time)return false;
+    struct sata_phy next=*p;
+    if(!sata_handshake_idle(&next.handshake,generation,now))return false;
+    next.time=now;*p=next;return true;
+}

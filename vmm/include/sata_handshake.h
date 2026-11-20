@@ -19,6 +19,12 @@ struct sata_handshake {
 };
 /* Storage must be zero-initialized; restart invalidates earlier work. */
 bool sata_handshake_init(struct sata_handshake *,uint64_t now);
+/* Advance a known electrically idle interval after an unqualified finite
+ * OOB train. Scheduler operation, never a register-read side effect. Does not
+ * emit a peer response, choose a retry deadline, or advance the exchange phase.
+ * Active/held transmission, completed negotiation, stale epochs and backwards
+ * time are rejected atomically. Absolute time uses the same one-third-ns ticks. */
+bool sata_handshake_idle(struct sata_handshake *,uint64_t generation,uint64_t now);
 bool sata_handshake_restart(struct sata_handshake *,uint64_t now);
 /* Serialized reset-level control at a span boundary, only while RESET is
  * still transmitting. Assert before stepping a new/restarted exchange to hold

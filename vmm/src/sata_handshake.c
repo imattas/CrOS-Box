@@ -57,3 +57,12 @@ enum sata_handshake_result sata_handshake_step(struct sata_handshake *h,uint64_t
     }
     *h=next;return SATA_HANDSHAKE_ADVANCED;
 }
+
+bool sata_handshake_idle(struct sata_handshake *h,uint64_t generation,uint64_t now){
+    if(!valid(h) || generation!=h->generation || now<h->time || h->span!=12 ||
+       h->phase==SATA_HANDSHAKE_NEEDS_ALIGN || h->reset_held || h->qualified ||
+       h->receiver.active || h->receiver.detected)return false;
+    struct sata_handshake next=*h;
+    if(!sata_oob_rx_sample(&next.receiver,next.receiver.generation,now,false))return false;
+    next.time=now;*h=next;return true;
+}

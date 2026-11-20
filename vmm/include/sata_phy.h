@@ -23,6 +23,11 @@ enum sata_phy_result { SATA_PHY_REJECTED,SATA_PHY_UNSUPPORTED,SATA_PHY_WAIT,
 /* Zero-initialize storage. Restart clears partial negotiation and advances
  * the handshake epoch; stale work cannot affect the new exchange. */
 bool sata_phy_init(struct sata_phy *,uint64_t now);
+/* Clock a known quiet failed OOB exchange through its handshake owner.
+ * This is not retry enable, timeout policy, asynchronous reception, or ATA
+ * reset. It preserves the generation and readiness; an explicit coordinated
+ * restart is still required after a future retry owner decides to retry. */
+bool sata_phy_idle(struct sata_phy *,uint64_t generation,uint64_t now);
 bool sata_phy_restart(struct sata_phy *,uint64_t now);
 /* SATA 3.0 4.1.84/14.1.3: disable host transmission and detection.
  * Invalidates scheduled events once on entry; repeat at the same time is

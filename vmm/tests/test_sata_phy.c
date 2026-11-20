@@ -61,6 +61,8 @@ int main(void){
     assert(sata_phy_hold_reset(&held,held.handshake.generation,true));
     assert(sata_phy_restart(&held,held.time));assert(!held.handshake.reset_held);
     struct sata_phy p={0};oob(&p);
+    struct sata_phy aligning=p;
+    assert(!sata_phy_idle(&p,1,p.time+1));assert(!memcmp(&aligning,&p,sizeof p));
     for(unsigned i=0;i<7;i++){
         assert(sata_phy_step(&p,1,3)==(i==6?SATA_PHY_READY:SATA_PHY_PROGRESS));
         assert(sata_phy_ready(&p)==(i==6));
@@ -114,5 +116,41 @@ int main(void){
     for(unsigned i=0;i<12;i++)assert(sata_phy_step(&absent,1,0)==SATA_PHY_PROGRESS);
     saved=absent;assert(sata_phy_step(&absent,1,3)==SATA_PHY_WAIT);
     assert(!memcmp(&saved,&absent,sizeof saved) && !sata_phy_ready(&absent));
+    for(unsigned phase=1;phase<4;phase++){
+        struct sata_phy stalled={0};assert(sata_phy_init(&stalled,0));
+        for(unsigned i=0;i<phase*12;i++)assert(sata_phy_step(&stalled,1,3)==SATA_PHY_PROGRESS);
+        for(unsigned i=0;i<12;i++)assert(sata_phy_step(&stalled,1,0)==SATA_PHY_PROGRESS);
+        uint32_t before_status,after_status;assert(sata_phy_status(&stalled,&before_status));
+        assert(sata_phy_idle(&stalled,1,stalled.time+30000000));
+        assert(sata_phy_status(&stalled,&after_status) && before_status==after_status);
+        assert(!sata_phy_ready(&stalled) && stalled.handshake.generation==1);
+        if(phase>=2)assert(after_status==1);
+    }
+    /* Propagate explicit idle clocks through PHY and handshake together. */
+    assert(sata_phy_idle(&absent,1,absent.time+30000000));
+    assert(absent.time==saved.time+30000000 && absent.handshake.time==absent.time);
+    assert(!sata_phy_ready(&absent));
+    uint32_t det;assert(sata_phy_status(&absent,&det) && det==0);
+    saved=absent;
+    assert(!sata_phy_idle(&absent,2,absent.time+1));
+    assert(!sata_phy_idle(&absent,1,absent.time-1));
+    assert(!memcmp(&saved,&absent,sizeof absent));
+    assert(sata_phy_idle(&absent,1,UINT64_MAX));
+    assert(absent.time==UINT64_MAX && absent.handshake.receiver.last_time==UINT64_MAX);
+    saved=absent;assert(sata_phy_idle(&absent,1,UINT64_MAX));
+    assert(!memcmp(&saved,&absent,sizeof absent));
+    struct sata_phy recover={0};assert(sata_phy_init(&recover,0));
+    saved=recover;assert(!sata_phy_idle(&recover,1,1));
+    assert(!memcmp(&saved,&recover,sizeof recover));
+    for(unsigned i=0;i<12;i++)assert(sata_phy_step(&recover,1,0)==SATA_PHY_PROGRESS);
+    assert(sata_phy_idle(&recover,1,recover.time+30000000));
+    assert(sata_phy_restart(&recover,recover.time));
+    for(unsigned i=0;i<55;i++)assert(sata_phy_step(&recover,2,3)==
+        (i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+    saved=recover;assert(!sata_phy_idle(&recover,2,recover.time+1));
+    assert(!memcmp(&saved,&recover,sizeof recover));
+    assert(sata_phy_offline(&recover,2,recover.time));saved=recover;
+    assert(!sata_phy_idle(&recover,3,recover.time+1));
+    assert(!memcmp(&saved,&recover,sizeof recover));
     puts("Gen1 decoded ALIGN/SYNC negotiation, paired idle ALIGN, loss and timeout tests passed");
 }
