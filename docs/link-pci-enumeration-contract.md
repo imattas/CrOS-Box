@@ -321,3 +321,31 @@ Windows suite completed with exit 0 and its final success marker in
 submissions in the successful case, zero in the invalid-PRDT case, and the
 passing bounded missing-EOI control. Test/suite sources stayed unchanged
 during the run. This is not original Link driver discovery.
+
+## Subsystem identity: published policy and original static data
+
+The pinned published Link device tree at coreboot
+`4bef46f6aa2be4e5ede97541673685ff6e1c3795` assigns `1ae0:c000` at the PCI domain
+with inheritance. Its sconfig implementation applies inherited IDs to child
+devices; `pci_dev_enable_resources` passes their fields to `set_subsystem`;
+the SATA implementation writes the supplied nonzero pair at offset 2Ch.
+This is a complete source path for that revision, not the selected firmware's
+unavailable embedded revision `277622db171f0cec82dc7beec437111896730d41`.
+
+Read-only inspection of the original AP image provides corroborating data.
+Its CBFS entry `fallback/coreboot_ram` at image offset 727680h decompresses to
+260232 bytes (load address 100000h). Interpreting its static data with the
+published 32-bit device layout identifies the enabled SATA record at 13EFECh,
+path type PCI and devfn FAh, containing subsystem fields `1ae0:c000`. Checks
+validate its domain/bus backlinks, sibling topology, path fields, flags and
+pointer bounds across the PCI siblings. This is stronger than an isolated
+byte-pattern hit, but the layout source revision remains different.
+
+Reproduce with `python vmm/tools/inspect_link_static_pci.py`. It pins the input
+and expanded-stage hashes and rejects changed or truncated images. Output is
+`logs/link-static-pci-identity.json`; source hashes and extraction details are
+in `link-subsystem-source-inventory.json`. The tool does not modify firmware.
+This establishes a source-supported static identity candidate in the original
+binary, not execution of the write or physical PCI readback. Silicon revision
+and full controller identity/semantics remain unresolved. No emulator identity
+was changed, and no full device suite was rerun for this read-only inspection.

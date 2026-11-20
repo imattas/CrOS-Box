@@ -1,0 +1,71 @@
+{
+  "scope": "Published subsystem inheritance and corroborated original static-device data; not runtime PCI reads",
+  "revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "sources": [
+    {
+      "repository_path": "src/mainboard/google/link/devicetree.cb",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/mainboard/google/link/devicetree.cb",
+      "local_path": "downloads\\link-published-src-mainboard-google-link-devicetree.cb",
+      "bytes": 3702,
+      "sha256": "38deb1056d8a4af25ebc1dc02c3a8bcd88f7f3fac0422227008b309ed810e6f4"
+    },
+    {
+      "repository_path": "util/sconfig/main.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/util/sconfig/main.c",
+      "local_path": "downloads\\link-published-util-sconfig-main.c",
+      "bytes": 17706,
+      "sha256": "98d67f590150c25393593f8ef95deebd07cc70c89ea006339a66c2d9ca9a742f"
+    },
+    {
+      "repository_path": "src/southbridge/intel/bd82x6x/sata.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/sata.c",
+      "local_path": "downloads\\link-published-src-southbridge-intel-bd82x6x-sata.c",
+      "bytes": 8598,
+      "sha256": "da873b84cce178eb5593711891214e3996a152bb0cc9baa9dd7c2251d089e425"
+    },
+    {
+      "repository_path": "src/devices/pci_device.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/devices/pci_device.c",
+      "local_path": "downloads\\link-published-src-devices-pci_device.c",
+      "bytes": 38100,
+      "sha256": "0e2cf56afbec60d51291842c3461f13d9aabe491928892f04615c383f9af6f5d"
+    },
+    {
+      "repository_path": "src/include/device/device.h",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/include/device/device.h",
+      "local_path": "downloads\\link-published-src-include-device-device.h",
+      "bytes": 5914,
+      "sha256": "421b2b4c8324647027e42881fd34779a3cee7731961c9a6bdc91c5324e6dd7fa"
+    },
+    {
+      "repository_path": "src/include/device/path.h",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/include/device/path.h",
+      "local_path": "downloads\\link-published-src-include-device-path.h",
+      "bytes": 1186,
+      "sha256": "b0550e08ab1de8b3062e0cde2daaf5fd60d4271fbfe09edc8dacdeccfddb2f2b"
+    }
+  ],
+  "original_ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+  "expanded_ram_sha256": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
+  "inspection_tool": "vmm\\tools\\inspect_link_static_pci.py",
+  "reproduce": "python vmm/tools/inspect_link_static_pci.py",
+  "source_derived_subsystem": "1ae0:c000",
+  "binary_sata_record": {
+    "record_address": 1306604,
+    "record_offset": 258028,
+    "device_function": "1f.2",
+    "enabled": true,
+    "subsystem_vendor": "1ae0",
+    "subsystem_device": "c000"
+  },
+  "validation": {
+    "pci_sibling_records": 24,
+    "truncated_image_rejected": true,
+    "modified_image_rejected": true
+  },
+  "limits": [
+    "No firmware execution or proof of PCI configuration writes.",
+    "Published layout is a different revision; topology checks corroborate the interpretation.",
+    "Does not establish PCI revision, full identity or complete controller behavior."
+  ]
+}
