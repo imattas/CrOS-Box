@@ -1165,3 +1165,16 @@ Read-only review found no correctness defects. A subsequent test-only
 assertion confirms an unsupported ICC request cannot set ST; the rebuilt PCI
 test passed in `logs/ahci-power-up-reviewed.log`. Production implementation
 remained unchanged during and after the full run.
+
+## IDENTIFY dependency audit
+
+`docs/ata-identify-profile.md` records the next concrete dependencies rather
+than selecting capability/version bits to bypass original-driver paths.
+Rechecked pinned standards and original libata hashes. New findings:
+unreported ATA version invokes the original driver's legacy initialization
+path, which validates geometry before tolerating a clean device ABRT; the
+MULTIPLE identity fields cover missing C4h/C5h as well as implemented EXT
+forms; legacy PIO normalization must distinguish zero=256 from EXT zero=65536.
+Implement 20h/30h/C4h/C5h before claiming the corresponding complete disk
+profile, then connect state-derived IDENTIFY through real PIO reception.
+This audit changes documentation only and makes no new guest/test claim.
