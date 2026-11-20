@@ -438,3 +438,40 @@ explicit-stop regressions remain passing. No original guest exercised this NIC;
 these changes establish component behavior only. The next dependency is the
 remaining PCI status/power-management contract before MAC/PHY reset and guest
 driver discovery can be supported coherently.
+
+## Conventional PCI status and error acknowledgement
+
+Status at offset 6 now exposes the 82540EM baseline `0x0230`, with latched
+bus-error observations. Byte/word accesses and combined command/status DWORD
+accesses share state. Status writes selectively clear errors; they cannot set
+errors or alter read-only fields. Invalid command bits reject a combined write
+before either register changes. PCI status does not mirror the NIC interrupt
+line: the status-bit-3 feature is absent on EM.
+
+`e1000_bus_record_pci_errors` records observed signaled target abort, received
+target/master abort, and detected parity error. It does not execute transactions
+or generate bus signals. The owner must provide actual observations, excluding
+Special Cycle master aborts. Unsupported emulator accesses are never converted
+to bus errors. PERR/SERR generation remains unsupported. Completion reporting
+does not require current BME: disabling initiation need not erase an earlier
+transaction's outcome. This is component infrastructure, not a DMA engine.
+
+Evidence: Intel 317453006EN Table 4-4 supplies device-specific fields;
+[PCI Local Bus 2.3](https://fricas.org/~p-wyk4/so/pci23.pdf), section 6.2.3,
+supplies error-event and acknowledgement semantics. This is a mirrored primary
+specification, identified by the [PCI-SIG catalog](https://pcisig.com/PCIConventional/Specs/Base/LocalBus_2.3).
+Archived locally as `downloads/pci-local-bus-2.3.pdf`, SHA-256
+`db2e7dc54effb89aeb452c24064355827a7e93bd7438d35bde4efdaa252ab5ee`.
+
+Tests exercise latching, repeated events, selective acknowledgement, byte lanes,
+read-only fields, invalid accesses, atomic rejection, initialization and
+independence from ICR/interrupt state. Full reset, remaining capabilities,
+MAC/PHY initialization, DMA and original-driver attachment remain incomplete.
+
+Validation on 2026-11-20: the focused bus test passed, and the complete native
+Windows suite exited 0 with its final success message
+(`logs/native-suite-e1000-pci-status.log` and `.exit`). Both original ChromeOS
+serial-login paths reached `localhost login:`. STRAP0/ASF01 stop regressions
+remain passing. No guest exercised the NIC, and no networking or graphics
+functionality is claimed. Next: resolve remaining PCI power/capability state,
+then integrate documented MAC/PHY initialization and DMA before driver probing.

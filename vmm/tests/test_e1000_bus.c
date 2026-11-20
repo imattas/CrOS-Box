@@ -10,6 +10,43 @@ int main(void) {
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     uint32_t v=99;
     assert(e1000_bus_config_read(&b,0,4,&v) && v==0x100e8086);
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
+    assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300000);
+    /* Bus observations latch independently; config writes can only clear them. */
+    assert(!e1000_bus_record_pci_errors(&b,0x100)); /* PERR response unsupported. */
+    assert(!e1000_bus_record_pci_errors(&b,0x4000)); /* SERR generation unsupported. */
+    assert(!e1000_bus_record_pci_errors(&b,0x8001));
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
+    assert(e1000_bus_record_pci_errors(&b,0xb800));
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0xba30);
+    assert(e1000_bus_config_read(&b,6,1,&v) && v==0x30);
+    assert(e1000_bus_config_read(&b,7,1,&v) && v==0xba);
+    assert(e1000_bus_config_write(&b,6,2,0));
+    assert(e1000_bus_config_write(&b,6,1,0xff)); /* Read-only lower fields. */
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0xba30);
+    assert(!e1000_bus_config_write(&b,4,4,0xffff0400));
+    assert(e1000_bus_config_read(&b,4,4,&v) && v==0xba300000); /* Atomic rejection. */
+    assert(e1000_bus_config_write(&b,7,1,0x20));
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0x9a30);
+    assert(e1000_bus_config_write(&b,4,4,0x10000004));
+    assert(e1000_bus_master(&b));
+    assert(e1000_bus_config_read(&b,4,4,&v) && v==0x8a300004);
+    assert(e1000_bus_config_write(&b,4,2,0)); /* Disabling mastering does not ack. */
+    assert(e1000_bus_record_pci_errors(&b,0x2000)); /* Completed earlier transaction. */
+    assert(e1000_bus_config_write(&b,6,2,0xffff));
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
+    for(unsigned bit=0;bit<16;bit++) {
+        if(!(0xb800u&(1u<<bit)))continue;
+        assert(e1000_bus_record_pci_errors(&b,(uint16_t)(1u<<bit)));
+        assert(e1000_bus_config_read(&b,6,2,&v) && v==(0x230u|(1u<<bit)));
+        assert(e1000_bus_config_write(&b,6,2,1u<<bit));
+        assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
+    }
+    v=99;assert(!e1000_bus_config_read(&b,5,2,&v) && v==99);
+    assert(!e1000_bus_config_write(&b,5,2,0xffff));
+    assert(!e1000_bus_config_write(&b,7,1,0x100));
+    assert(!level);
+    assert(e1000_bus_config_read(&b,0,4,&v) && v==0x100e8086);
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE && v==0x100e8086);
     assert(e1000_bus_config_read(&b,9,1,&v) && v==0);
     assert(e1000_bus_config_read(&b,10,2,&v) && v==0x0200);
@@ -90,6 +127,9 @@ int main(void) {
     assert(e1000_bus_mmio_write(&b,0xd20000d0,4,1)==E1000_BUS_OK);
     assert(e1000_bus_io_write(&b,0xc000,4,0xc8)==E1000_BUS_OK);
     assert(e1000_bus_io_write(&b,0xc004,4,1)==E1000_BUS_OK && level);
+    assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230 && level); /* EM has no status bit 3. */
+    assert(e1000_bus_record_pci_errors(&b,0x2000) && level);
+    assert(e1000_bus_config_write(&b,6,2,0x2000) && level); /* PCI ack is not ICR ack. */
     assert(e1000_bus_mmio_read(&b,0xd20000c0,4,&v)==E1000_BUS_OK && v==1 && !level);
     assert(e1000_bus_config_write(&b,4,1,1) && !e1000_bus_master(&b));
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE);
@@ -105,7 +145,7 @@ int main(void) {
     assert(e1000_bus_io_read(&b,0xc03e,4,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_OK && v==0xc0);
     assert(!e1000_bus_config_write(&b,4,2,0x400));
-    assert(!e1000_bus_config_read(&b,4,4,&v)); /* Status not fabricated. */
+    assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300001);
     assert(e1000_bus_config_write(&b,4,2,2));
     assert(e1000_bus_mmio_read(&b,0xd201fffc,8,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_mmio_read(&b,0xd2000000,4,&v)==E1000_BUS_UNSUPPORTED);
@@ -128,6 +168,7 @@ int main(void) {
         assert(e1000_eecd_init(&e,words,64,true));
         assert(e1000_interrupt_init(&intr,0,irq,&level));
         assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+        assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
         uint32_t bytes=0x10000u<<size,mask=~(bytes-1);
         assert(e1000_bus_config_write(&b,0x14,4,0xffffffff));
         assert(e1000_bus_config_read(&b,0x14,4,&v) && v==(disabled?0:mask));

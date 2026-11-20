@@ -26,7 +26,7 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     if(!valid(b) || !v)return false;
     uint32_t value;unsigned base;
     if(field(a,n,0,4)) {base=0;value=b->identity.ids.vendor|((uint32_t)b->identity.ids.device<<16);}
-    else if(field(a,n,4,2)) {base=4;value=b->command;}
+    else if(field(a,n,4,4)) {base=4;value=b->command|((uint32_t)(0x230|b->pci_errors)<<16);}
     else if(field(a,n,8,4)) {base=8;value=0x02000002;}
     else if(field(a,n,12,4)) {base=12;value=b->cache_line|((uint32_t)b->latency<<8);}
     else if(field(a,n,0x10,4))return pci_memory_bar_read(&b->registers,a-0x10,n,v);
@@ -54,10 +54,14 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
 }
 bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v) {
     if(!valid(b) || (n!=1 && n!=2 && n!=4) || (v&~mask(n)))return false;
-    if(field(a,n,4,2)) {
-        unsigned shift=8*(a-4);uint32_t next=(b->command&~(mask(n)<<shift))|(v<<shift);
-        if(next&~7u)return false; /* Extra command/error policies unimplemented. */
-        b->command=(uint16_t)next;return true;
+    if(field(a,n,4,4)) {
+        unsigned shift=8*(a-4);
+        uint32_t written=v<<shift, lanes=mask(n)<<shift;
+        uint16_t next=(uint16_t)((b->command&~lanes)|(written&0xffffu));
+        if(next&~7u)return false; /* Validate command before acknowledging status. */
+        b->command=next;
+        b->pci_errors&=(uint16_t)~(written>>16); /* PCI 2.3 section 6.2.3: W1C. */
+        return true;
     }
     if(field(a,n,0x10,4))return pci_memory_bar_write(&b->registers,a-0x10,n,v);
     if(field(a,n,0x14,4))return (b->identity.init3&8)?true:pci_memory_bar_write(&b->flash,a-0x14,n,v);
@@ -102,6 +106,11 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     return false;
 }
 bool e1000_bus_master(const struct e1000_bus *b) {return valid(b) && (b->command&4)!=0;}
+bool e1000_bus_record_pci_errors(struct e1000_bus *b,uint16_t observed) {
+    if(!valid(b) || (observed&~0xb800u))return false;
+    b->pci_errors|=observed;
+    return true;
+}
 static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t *v) {
     if(n!=4 || (a&3) || !v)return E1000_BUS_UNSUPPORTED;
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;

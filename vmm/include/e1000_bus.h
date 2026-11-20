@@ -7,7 +7,7 @@
 /* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
  * Advertises a 64-byte I/O BAR; only offsets 0/4 have implemented semantics.
  * Owner supplies
- * device lifecycle, PCI status/capabilities, flash backing, address collision policy and
+ * device lifecycle, remaining PCI capabilities, flash backing, address collision policy and
  * actual interrupt routing. Objects remain stationary and calls serialized.
  * Unhandled accesses must stop in the owner; they are not reads of zero. */
 struct e1000_bus {
@@ -21,6 +21,7 @@ struct e1000_bus {
     struct e1000_filter filters;
     uint32_t io_base,io_address;
     uint16_t command;
+    uint16_t pci_errors;
     uint16_t pcix_command; /* Conventional PCI: visible storage, no PCI-X engine. */
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
@@ -31,6 +32,13 @@ bool e1000_bus_init(struct e1000_bus *,struct e1000_eecd *,struct e1000_interrup
                    const struct e1000_ids *,uint64_t memory_base,uint32_t io_base);
 bool e1000_bus_config_read(struct e1000_bus *,unsigned,unsigned,uint32_t *);
 bool e1000_bus_config_write(struct e1000_bus *,unsigned,unsigned,uint32_t);
+/* Record completed conventional-PCI bus observations, not requests to generate
+ * bus signals: bits 11 target-abort signaled, 12 target-abort received,
+ * 13 master-abort received (non-Special-Cycle), 15 parity error detected.
+ * Owner must supply actual transaction evidence. Emulator unsupported accesses
+ * are NOT bus errors. PERR/SERR generation is unsupported and rejects atomically.
+ * BME gates transaction initiation, not receipt of an already-issued completion. */
+bool e1000_bus_record_pci_errors(struct e1000_bus *,uint16_t observed);
 bool e1000_bus_master(const struct e1000_bus *);
 enum e1000_bus_result e1000_bus_mmio_read(struct e1000_bus *,uint64_t,unsigned,uint32_t *);
 enum e1000_bus_result e1000_bus_mmio_write(struct e1000_bus *,uint64_t,unsigned,uint32_t);
