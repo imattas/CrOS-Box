@@ -8,6 +8,7 @@ int main(void) {
         uint16_t words[64]={0};words[0]=0x3412;words[1]=0x7856;words[2]=0xab90;
         words[3]=0x0404;words[10]=(uint16_t)((signature<<14)|0x2000|select);words[15]=0x0080;
         words[11]=0x4567;words[12]=0x1234;words[13]=0x9876;words[14]=0x4321;
+        words[0x24]=0x08c8;
         struct e1000_eecd e;assert(e1000_eecd_init(&e,words,64,true));
         struct e1000_identity out;memset(&out,0xa5,sizeof out);struct e1000_identity before=out;
         enum e1000_identity_result r=e1000_identity_scan(&e,&defaults,&out);
@@ -22,7 +23,8 @@ int main(void) {
         const uint8_t mac[6]={0x12,0x34,0x56,0x78,0x90,0xab};
         assert(!memcmp(out.mac,mac,6));
         assert(out.init1==words[10] && out.init2==words[15] && out.compatibility==words[3]);
-        assert(out.words_read==6+((select&1)?2:0)+((select&2)?2:0));
+        assert(out.init3==0x08);
+        assert(out.words_read==7+((select&1)?2:0)+((select&2)?2:0));
         /* A software-owned EEPROM cannot be stolen by startup work. */
         assert(e1000_eecd_write(&e,0x10,4,0x150));before=out;
         assert(e1000_identity_scan(&e,&defaults,&out)==E1000_IDENTITY_UNAVAILABLE);

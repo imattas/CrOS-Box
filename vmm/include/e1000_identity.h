@@ -5,6 +5,7 @@ struct e1000_ids {uint16_t vendor,device,subvendor,subsystem;};
 struct e1000_identity {
     struct e1000_ids ids;
     uint8_t mac[6];
+    uint8_t init3; /* Word 24h high byte, single-port/LAN A layout. */
     uint16_t init1,init2,compatibility;
     unsigned words_read; /* Host diagnostic count, not a device register. */
 };

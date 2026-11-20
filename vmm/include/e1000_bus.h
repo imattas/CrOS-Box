@@ -5,7 +5,7 @@
 #include "e1000_filter.h"
 #include "pci_memory_bar.h"
 /* Partial bus adapter, not a complete enumeratable PCI function. Owner supplies
- * device lifecycle, PCI status/capabilities/flash, address collision policy and
+ * device lifecycle, PCI status/capabilities, flash backing, address collision policy and
  * actual interrupt routing. Objects remain stationary and calls serialized.
  * Unhandled accesses must stop in the owner; they are not reads of zero. */
 struct e1000_bus {
@@ -13,6 +13,9 @@ struct e1000_bus {
     struct e1000_eecd *eeprom;
     struct e1000_interrupt *interrupt;
     struct pci_memory_bar registers;
+    struct pci_memory_bar flash;
+    uint32_t rom_base;
+    bool rom_enabled;
     struct e1000_filter filters;
     uint32_t io_base,io_address;
     uint16_t command;

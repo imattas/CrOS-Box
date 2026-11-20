@@ -329,3 +329,33 @@ This is host-side filter correctness, not original-guest NIC integration.
 Validation on 2026-11-20: full Windows suite exit 0 and final success message
 in `logs/native-suite-e1000-lookups.log`/`.exit`. Both original ChromeOS
 serial-login paths passed with fresh prompts; existing STRAP0/ASF01 stops passed.
+
+## EEPROM-controlled flash apertures
+
+The identity scan now reads word `0x24` through the hardware-owned Microwire
+interface and retains its high byte as Initialization Control 3. A successful
+scan reads seven base words plus any selected ID words; this remains a partial
+configuration scan, not full autoload. Invalid signatures still terminate it.
+
+The bus adapter exposes the flash BAR and expansion-ROM BAR sizing and address
+fields. Size follows word `0x0F` bits 10:9 (64/128/256/512 KiB). Word `0x24`
+bit 11 disables both BARs; disabled fields read zero and ignore writes. The ROM
+enable bit, PCI memory enable and nonzero bases gate memory decoding. Reserved
+ROM address bits do not acquire state. The source is Intel 317453006EN sections
+4.1, 5.6.12, 5.6.26 and 13.2.1; the former flash-disable location in word `0x0F`
+must not be substituted for Initialization Control 3.
+
+No flash backing or command engine is supplied. Decoded accesses explicitly
+return unsupported instead of invented data or successful writes. The owner
+still manages address collisions. Indexed flash access also remains unsupported.
+Revision ID and PCI power/capability behavior remain unresolved implementation
+dependencies; this change does not make the NIC guest-enumerable.
+
+Tests cover all size/disable combinations, actual serial control-word reading,
+BAR sizing masks, partial relocation, ROM enable, zero bases, memory gating,
+boundaries, invalid accesses and unsupported backing operations.
+
+Validation on 2026-11-20: `logs/native-suite-e1000-flash-bars.log` ends with
+the complete native Windows suite success message and `.exit` records 0.
+Both original ChromeOS serial-login tests passed with fresh prompts. Existing
+STRAP0/ASF01 stops remained passing. No original-driver NIC probe was performed.

@@ -13,6 +13,7 @@ bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interr
        e1000_identity_scan(e,defaults,&next.identity)!=E1000_IDENTITY_OK ||
        !(next.identity.init1&0x2000) || next.identity.ids.vendor!=0x8086 ||
        next.identity.ids.device!=0x100e)return false;
+    if(!pci_memory_bar_init(&next.flash,0x10000ULL<<((next.identity.init2>>9)&3),0,false,false))return false;
     e1000_filter_power_on(&next.filters);
     next.eeprom=e;next.interrupt=irq;next.io_base=io;*b=next;return true;
 }
@@ -24,9 +25,14 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     else if(field(a,n,9,3)) {base=9;value=0x020000;}
     else if(field(a,n,12,4)) {base=12;value=b->cache_line|((uint32_t)b->latency<<8);}
     else if(field(a,n,0x10,4))return pci_memory_bar_read(&b->registers,a-0x10,n,v);
+    else if(field(a,n,0x14,4)) {
+        if(!(b->identity.init3&8))return pci_memory_bar_read(&b->flash,a-0x14,n,v);
+        base=a;value=0;
+    }
     else if(field(a,n,0x18,4)) {base=0x18;value=b->io_base|1;}
     else if(field(a,n,0x1c,16)) {base=a;value=0;} /* Unused BARs and 82540EM CIS. */
     else if(field(a,n,0x2c,4)) {base=0x2c;value=b->identity.ids.subvendor|((uint32_t)b->identity.ids.subsystem<<16);}
+    else if(field(a,n,0x30,4)) {base=0x30;value=(b->identity.init3&8)?0:(b->rom_base|b->rom_enabled);}
     else if(field(a,n,0x3c,4)) {base=0x3c;value=0x00ff0100|b->interrupt_line;}
     else return false;
     *v=(value>>(8*(a-base)))&mask(n);return true;
@@ -39,6 +45,15 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
         b->command=(uint16_t)next;return true;
     }
     if(field(a,n,0x10,4))return pci_memory_bar_write(&b->registers,a-0x10,n,v);
+    if(field(a,n,0x14,4))return (b->identity.init3&8)?true:pci_memory_bar_write(&b->flash,a-0x14,n,v);
+    if(field(a,n,0x30,4)) {
+        if(b->identity.init3&8)return true;
+        unsigned shift=8*(a-0x30);
+        uint32_t old=b->rom_base|b->rom_enabled;
+        uint32_t next=(old&~(mask(n)<<shift))|(v<<shift);
+        b->rom_base=next&~((uint32_t)b->flash.size-1);
+        b->rom_enabled=(next&1)!=0;return true;
+    }
     if(field(a,n,0x18,4)) {
         unsigned shift=8*(a-0x18);
         b->io_base=((b->io_base&~(mask(n)<<shift))|(v<<shift))&~7u;return true;
@@ -75,15 +90,24 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
     bool ok=a==0x10?e1000_eecd_write(b->eeprom,a,n,v):e1000_interrupt_write(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
 }
+static bool flash_decode(const struct e1000_bus *b,uint64_t a,unsigned n) {
+    if(!(b->command&2) || (b->identity.init3&8))return false;
+    uint64_t offset;
+    if(b->flash.base && pci_memory_bar_translate(&b->flash,true,a,n,&offset))return true;
+    struct pci_memory_bar rom=b->flash;rom.base=b->rom_base;
+    return b->rom_enabled && b->rom_base && pci_memory_bar_translate(&rom,true,a,n,&offset);
+}
 enum e1000_bus_result e1000_bus_mmio_read(struct e1000_bus *b,uint64_t a,unsigned n,uint32_t *v) {
     uint64_t offset;
     if(!valid(b))return E1000_BUS_UNSUPPORTED;
+    if(flash_decode(b,a,n))return E1000_BUS_UNSUPPORTED;
     if(!pci_memory_bar_translate(&b->registers,(b->command&2)!=0,a,n,&offset))return E1000_BUS_NO_DECODE;
     return read_reg(b,(uint32_t)offset,n,v);
 }
 enum e1000_bus_result e1000_bus_mmio_write(struct e1000_bus *b,uint64_t a,unsigned n,uint32_t v) {
     uint64_t offset;
     if(!valid(b))return E1000_BUS_UNSUPPORTED;
+    if(flash_decode(b,a,n))return E1000_BUS_UNSUPPORTED;
     if(!pci_memory_bar_translate(&b->registers,(b->command&2)!=0,a,n,&offset))return E1000_BUS_NO_DECODE;
     return write_reg(b,(uint32_t)offset,n,v);
 }
