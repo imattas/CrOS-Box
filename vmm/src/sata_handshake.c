@@ -3,6 +3,8 @@ static bool valid(const struct sata_handshake *h){
     return h && h->initialized && h->generation && h->phase>=SATA_HANDSHAKE_RESET &&
         h->phase<=SATA_HANDSHAKE_NEEDS_ALIGN && h->span<=12 && h->receiver.initialized &&
         h->receiver.last_time==h->time &&
+        h->retry_wait>=SATA_RETRY_NONE && h->retry_wait<=SATA_RETRY_COMWAKE &&
+        (h->retry_wait==SATA_RETRY_NONE?h->retry_since==0:h->retry_since<=h->time) &&
         (!h->reset_held || (h->phase==SATA_HANDSHAKE_RESET && h->span<12));
 }
 bool sata_handshake_init(struct sata_handshake *h,uint64_t now){
@@ -19,7 +21,9 @@ bool sata_handshake_restart(struct sata_handshake *h,uint64_t now){
 }
 bool sata_handshake_hold_reset(struct sata_handshake *h,uint64_t generation,bool asserted){
     if(!valid(h) || generation!=h->generation || h->phase!=SATA_HANDSHAKE_RESET || h->span==12)return false;
-    h->reset_held=asserted;return true;
+    h->reset_held=asserted;
+    if(asserted){h->retry_wait=SATA_RETRY_NONE;h->retry_since=0;}
+    return true;
 }
 
 enum sata_handshake_result sata_handshake_step(struct sata_handshake *h,uint64_t generation,bool delivered){
@@ -44,6 +48,9 @@ enum sata_handshake_result sata_handshake_step(struct sata_handshake *h,uint64_t
         return SATA_HANDSHAKE_REJECTED;
     next.qualified|=next.receiver.detected;
     next.span++;
+    if(next.qualified && (h->phase==SATA_HANDSHAKE_INIT || h->phase==SATA_HANDSHAKE_DEVICE_WAKE)){
+        next.retry_wait=SATA_RETRY_NONE;next.retry_since=0;
+    }
     /* SATA 3.0 Tables 51/52: peer response follows detected OOB negation;
      * all six transmitted bursts and final quiet are consumed here. */
     if(next.span==12 && next.reset_held)next.span=0;
@@ -65,4 +72,21 @@ bool sata_handshake_idle(struct sata_handshake *h,uint64_t generation,uint64_t n
     struct sata_handshake next=*h;
     if(!sata_oob_rx_sample(&next.receiver,next.receiver.generation,now,false))return false;
     next.time=now;*h=next;return true;
+}
+
+enum sata_retry_status sata_handshake_retry_status(const struct sata_handshake *h,uint64_t generation,uint64_t interval){
+    if(!valid(h) || generation!=h->generation || interval<SATA_RETRY_MIN_TICKS)return SATA_RETRY_INVALID;
+    if(h->retry_wait==SATA_RETRY_NONE)return SATA_RETRY_INACTIVE;
+    return h->time-h->retry_since>=interval?SATA_RETRY_DUE:SATA_RETRY_WAIT;
+}
+
+bool sata_handshake_retry_begin(struct sata_handshake *h,uint64_t generation,enum sata_retry_wait wait){
+    if(!valid(h) || generation!=h->generation || h->reset_held)return false;
+    bool host=wait==SATA_RETRY_COMINIT?h->phase==SATA_HANDSHAKE_RESET:
+        wait==SATA_RETRY_COMWAKE && h->phase==SATA_HANDSHAKE_HOST_WAKE;
+    bool response=wait==SATA_RETRY_COMINIT?h->phase==SATA_HANDSHAKE_INIT:
+        wait==SATA_RETRY_COMWAKE && h->phase==SATA_HANDSHAKE_DEVICE_WAKE;
+    if(!host && !(response && !h->qualified))return false;
+    if(h->retry_wait!=SATA_RETRY_NONE)return h->retry_wait==wait;
+    h->retry_wait=wait;h->retry_since=h->time;return true;
 }

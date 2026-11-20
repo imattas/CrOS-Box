@@ -2,7 +2,94 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+static void retry_clock(void){
+    for(unsigned failed_phase=0;failed_phase<4;failed_phase++){
+        struct sata_handshake h={0};assert(sata_handshake_init(&h,100));
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+        uint64_t origin=0;
+        for(unsigned i=0;i<failed_phase*12;i++){
+            assert(sata_handshake_step(&h,1,true)==SATA_HANDSHAKE_ADVANCED);
+            if(i==11 || i==35){
+                origin=h.time;
+                assert(sata_handshake_retry_begin(&h,1,i==11?SATA_RETRY_COMINIT:SATA_RETRY_COMWAKE));
+            }
+        }
+        for(unsigned i=0;i<12;i++)assert(sata_handshake_step(&h,1,false)==SATA_HANDSHAKE_ADVANCED);
+        if(!(failed_phase&1)){
+            origin=h.time;
+            assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+            assert(sata_handshake_retry_begin(&h,1,failed_phase==0?SATA_RETRY_COMINIT:SATA_RETRY_COMWAKE));
+        }
+        assert(h.retry_since==origin);
+        assert(sata_handshake_retry_begin(&h,1,failed_phase<2?SATA_RETRY_COMINIT:SATA_RETRY_COMWAKE));
+        assert(h.retry_since==origin);
+        assert(h.retry_wait==(failed_phase<2?SATA_RETRY_COMINIT:SATA_RETRY_COMWAKE));
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_WAIT);
+        struct sata_handshake before=h;
+        assert(sata_handshake_retry_status(&h,2,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INVALID);
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS-1)==SATA_RETRY_INVALID);
+        assert(!memcmp(&before,&h,sizeof h));
+        assert(sata_handshake_idle(&h,1,origin+SATA_RETRY_MIN_TICKS-1));
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_WAIT);
+        assert(sata_handshake_idle(&h,1,h.time+1));before=h;
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_DUE);
+        assert(sata_handshake_retry_status(&h,1,2*SATA_RETRY_MIN_TICKS)==SATA_RETRY_WAIT);
+        assert(!memcmp(&before,&h,sizeof h));
+        assert(sata_handshake_idle(&h,1,UINT64_MAX));
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_DUE);
+        assert(sata_handshake_restart(&h,h.time));
+        assert(sata_handshake_retry_status(&h,2,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+    }
+    /* HP2 entry can precede completion of COMRESET transmission (Table51
+     * note3). A missing peer must time out from release, not final quiet. */
+    struct sata_handshake delayed={0};assert(sata_handshake_init(&delayed,0));
+    assert(sata_handshake_hold_reset(&delayed,1,true));
+    for(unsigned i=0;i<24;i++)assert(sata_handshake_step(&delayed,1,false)==SATA_HANDSHAKE_ADVANCED);
+    assert(sata_handshake_hold_reset(&delayed,1,false));
+    uint64_t entry=delayed.time;
+    assert(sata_handshake_retry_begin(&delayed,1,SATA_RETRY_COMINIT));
+    for(unsigned i=0;i<12;i++)assert(sata_handshake_step(&delayed,1,false)==SATA_HANDSHAKE_ADVANCED);
+    assert(delayed.time>entry && delayed.retry_since==entry);
+    assert(sata_handshake_retry_begin(&delayed,1,SATA_RETRY_COMINIT));
+    assert(delayed.retry_since==entry);
+    assert(sata_handshake_idle(&delayed,1,entry+SATA_RETRY_MIN_TICKS));
+    assert(sata_handshake_retry_status(&delayed,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_DUE);
+    /* Qualification cancels the missing-signal timer before negation. */
+    struct sata_handshake h={0};assert(sata_handshake_init(&h,0));
+    assert(sata_handshake_hold_reset(&h,1,true));
+    for(unsigned i=0;i<24;i++){
+        assert(sata_handshake_step(&h,1,true)==SATA_HANDSHAKE_ADVANCED);
+        assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+    }
+    assert(!sata_handshake_retry_begin(&h,1,SATA_RETRY_COMINIT));
+    assert(sata_handshake_hold_reset(&h,1,false));
+    uint64_t released=h.time;
+    assert(sata_handshake_retry_begin(&h,1,SATA_RETRY_COMINIT));
+    for(unsigned phase=0;phase<4;phase++)for(unsigned i=0;i<12;i++){
+        assert(sata_handshake_step(&h,1,true)==SATA_HANDSHAKE_ADVANCED);
+        if(phase==0)assert(h.retry_since==released); /* Entry precedes remaining train. */
+        if(phase==2 && i==11)assert(sata_handshake_retry_begin(&h,1,SATA_RETRY_COMWAKE));
+        if((phase==1 || phase==3) && h.qualified){
+            assert(h.retry_wait==SATA_RETRY_NONE);
+            assert(sata_handshake_retry_status(&h,1,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+        }
+    }
+    assert(h.phase==SATA_HANDSHAKE_NEEDS_ALIGN && h.retry_wait==SATA_RETRY_NONE);
+    struct sata_handshake before=h;
+    assert(!sata_handshake_retry_begin(&h,1,SATA_RETRY_COMINIT));
+    assert(!memcmp(&before,&h,sizeof h));
+    assert(sata_handshake_restart(&h,h.time));
+    before=h;
+    assert(!sata_handshake_retry_begin(&h,1,SATA_RETRY_COMINIT));
+    assert(!sata_handshake_retry_begin(&h,2,SATA_RETRY_COMWAKE));
+    assert(!sata_handshake_retry_begin(&h,2,SATA_RETRY_NONE));
+    assert(!memcmp(&before,&h,sizeof h));
+    assert(sata_handshake_retry_begin(&h,2,SATA_RETRY_COMINIT));
+    assert(sata_handshake_hold_reset(&h,2,true));
+    assert(sata_handshake_retry_status(&h,2,SATA_RETRY_MIN_TICKS)==SATA_RETRY_INACTIVE);
+}
 int main(void){
+    retry_clock();
     struct sata_handshake h={0};assert(sata_handshake_init(&h,0));
     unsigned phases=0,assertions=0;uint64_t last=0;
     for(unsigned i=0;i<48;i++){

@@ -253,6 +253,8 @@ def main():
              'vmm/include/sata_oob.h', 'vmm/src/sata_oob.c', 'vmm/tests/test_sata_oob.c',
              'vmm/build/test-sata-oob.exe', 'logs/native-suite-sata-oob.log',
              'logs/native-suite-sata-oob.exit',
+             'docs/sata-retry-clock.md', 'downloads/sata-retry-clock-source.txt',
+             'logs/native-suite-sata-retry-clock.log', 'logs/native-suite-sata-retry-clock.exit',
              'docs/sata-idle-clock.md', 'logs/sata-idle-expanded.log',
              'logs/sata-idle-validation.json',
              'logs/native-suite-sata-idle.log', 'logs/native-suite-sata-idle.exit',
