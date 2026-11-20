@@ -304,6 +304,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 receive preparation build failed' }
     & ./build/test-e1000-receive.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 receive preparation tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_rx_dma.c src/e1000_rx_dma.c src/boot.c -o build/test-e1000-rx-dma.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 receive DMA build failed' }
+    & ./build/test-e1000-rx-dma.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 receive DMA tests failed' }
+    & python tests/test_e1000_original_rx_layout.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original e1000 receive layout check failed' }
     & python tests/test_e1000_original_filters.py
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 filter oracle failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe

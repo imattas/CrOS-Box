@@ -790,3 +790,57 @@ full compatibility-suite success message. Both preserved original ChromeOS
 installations reached `localhost login:`. STRAP0/ASF01 stop checks remain
 passing. No original guest exercised the NIC, and no new networking or
 graphics integration is demonstrated.
+
+## Serialized receive descriptor DMA
+
+`e1000_rx_dma()` writes a supplied, already-accepted packet into actual guest
+RAM through an owned legacy descriptor ring. Tail is exclusive; head advances
+only after descriptor write-back. Ring wrapping and packets spanning buffers
+are supported. Buffer addresses need not be aligned. All descriptor/data ranges
+are preflighted before mutation, including the last buffer, and data is copied
+before any DD status is written. Length is per buffer, checksum is supplied in
+the first descriptor, and final status/errors/VLAN information accompany EOP.
+The buffer-address fields are preserved. Non-final invalid metadata fields
+are retained rather than assigned a hardware meaning.
+
+Evidence: Intel 317453006EN sections 3.2.2-3.2.6, Tables 3-1 through 3-4,
+sections 13.4.25-29, and section 14.4 (exclusive tail). The pinned original
+`e1000_rx_desc` declaration and status constants decode DMA output in a host
+harness, including a wrong-length-endian negative control. The original driver
+tests DD then uses `dma_rmb()` before consuming the fields; no original receive
+routine or guest NIC driver has been executed by this harness.
+
+Execution requires serialized ownership with vCPUs stopped and stable RAM and
+configuration. This is not an asynchronous DMA engine or a claim about PCI
+transaction atomicity. Controller enable and PCI bus-master gates must be true.
+Actual checksum, filter, VLAN and error outcomes must come from the owner;
+synthetic test metadata is explicitly fixture input, not a working ingress
+engine. The existing address/VLAN helpers do not yet supply all those outcomes.
+No timer, IRQ, counters, register decoder, descriptor packing or global reset
+is implemented here.
+
+Supported host scope is 1..65535 packet bytes and all seven documented decoded
+buffer sizes. Oversize packets, invalid geometry, unavailable descriptors,
+null buffers, RAM faults, aliasing, reserved metadata and already-done owned
+descriptors stop without changes. These conservative stops do not emulate
+physical overflow, bus errors, null-descriptor processing or recovery. The
+preflight checks bytes actually transferred; unused buffer capacity need not
+be mapped. Software must not mistake failure for successful reception/drop.
+
+Mandatory component tests cover scatter writes, wrap, exclusive tail, final
+metadata, checksum placement, all buffer sizes, unaligned buffers, RAM's final
+byte, stale DD, gates, malformed geometry and failure atomicity. Empty-ring and
+reposting tests exercise ownership without claiming a whole-device reset.
+
+Next: supply evidence-backed ingress checksum/error/filter metadata and connect
+the controller lifecycle and interrupt conditions. A coherent PHY/probe/reset
+contract remains necessary before WHP attachment. STRAP0/ASF01 are unchanged.
+
+Validation on 2026-11-20: focused DMA tests, pinned original descriptor layout
+and negative control passed. The complete native Windows regression process
+exited 0, as recorded in `logs/native-suite-e1000-rx-dma.exit`; the matching log
+ends with the full-suite success message. Both preserved original ChromeOS
+installations reached `localhost login:`. STRAP0 and ASF01 explicit-stop
+regressions remain passing. No original guest has exercised the NIC or this
+DMA operation; networking, DRM availability and graphical login remain
+undemonstrated.
