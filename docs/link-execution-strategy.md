@@ -1,9 +1,32 @@
-# Link execution strategy: qualify Intel-hosted WHP first
+# Link execution strategy: independent software-CPU research
+
+## Current decision
+
+The user confirmed no Intel Windows machine is available and selected Gumboz /
+WHP as the primary CrOS-Box platform. Link now targets an independent software
+CPU research track. Intel-host qualification below is retained as a reproducible
+alternative, not a prerequisite or active plan. No Intel report was obtained.
+
+The existing software interpreter is not yet an OS-capable Link CPU. Start from
+the documented Intel 06_3Ah target and test architectural state transitions,
+instruction behavior, exceptions and paging independently before full guest
+boot. Keep cold-reset state distinct from explicitly configured direct-kernel
+entry state. Do not copy the AMD WHP identity or supply an invented microcode
+revision to make the original Intel initialization continue.
+
+Share virtual hardware where its contract is actually common: memory and DMA,
+PCI/interrupt transport, storage backends and lifecycle. Retain board-specific
+chipset, firmware and device owners. Original Link FLEX_RATIO and DPR research
+remains unresolved; the unsupported stops are preserved. The eventual Link
+integration milestone remains original-kernel AHCI discovery and verified-root
+boot, separate from the primary Gumboz graphics milestone.
+
+## Earlier Intel-host qualification assessment
 
 The 2026-11-20 inventory identifies the available PC as an AMD Ryzen 7 7800X3D,
 Windows build 26200. The fresh WHP query reports AuthenticAMD. No Intel-host
-measurement is available in this workspace. Intel-hosted WHP is the next
-candidate to evaluate, not an established solution or a hardware purchase
+measurement was available in this workspace. Intel-hosted WHP was proposed as
+the next candidate to evaluate, not an established solution or a hardware purchase
 recommendation. The AMD-hosted Link run remains a diagnostic, not the default
 Intel compatibility path. Gumboz remains the demonstrated guest baseline.
 

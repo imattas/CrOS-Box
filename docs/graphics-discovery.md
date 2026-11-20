@@ -1,5 +1,27 @@
 # Original ChromeOS graphics failure and available drivers
 
+## Primary-track acceptance gates
+
+Gumboz on WHP is the primary platform; Link software CPU work is independent.
+Keep the installed serial-login regressions in `vmm/test-windows.ps1` mandatory
+while graphics changes are developed. `test_installed_boot.py` checks original
+init, dm-verity and persistent TPM-backed state; `test_fresh_installed.py` also
+checks preserved original partitions and the separate verified-GPT loader path.
+Neither test establishes original firmware execution or a working desktop.
+
+The next GPU research result must close an actual profile or behavior gap. The
+current `gumboz-hardware-profile.json` still lacks the exact GPU revision, raw
+NBIO strap, subsystem IDs, BAR sizes, UMA configuration, ROM pairing and panel
+EDID. A generated register default or a revision borrowed from a related board
+does not close those gaps. Preserve the explicit unknown-strap stop until a
+coherent source-backed profile is available. The manifest is a research
+inventory, not a configuration to instantiate by replacing null fields with zero.
+
+Evidence levels remain separate: host component tests; original AMDGPU driver
+integration; then functional DRM/KMS, rendering, scanout, input and original
+graphical login. The existing probe stops before root mount and DRM registration;
+its expected-stop tests cannot replace the working serial-login baseline.
+
 ## Published board-family identity
 
 The [Chromium device reference](https://www.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)

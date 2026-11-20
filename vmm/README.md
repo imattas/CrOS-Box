@@ -8,12 +8,24 @@ a usable ChromeOS desktop**.
 
 Hardware targets have separate evidence and acceptance gates:
 
+Development priority: **Gumboz on Windows WHP is the primary platform**. Preserve
+its original installed-system serial login while investigating original-driver
+DRM/KMS initialization. **Link is an independent software-CPU research track**;
+Intel-hosted WHP is not an available dependency, and changing the AMD host's
+reported vendor is not the Link execution strategy. Establish a coherent Intel
+06_3Ah CPU through architectural tests before another Link guest-boot attempt.
+
+Shared memory/DMA, PCI/interrupt, storage and lifecycle components should remain
+independent of CPU execution backends. Board profiles own CPU/chipset/device
+consistency. This is the architectural direction, not a claim that a complete
+shared interface or selectable Link machine already exists.
+
 | Target | Storage and platform work | Guest evidence |
 | --- | --- | --- |
 | Gumboz / AMD | Attached NVMe, AMD chipset and Cr50 development models | Original installed kernel, dm-verity and serial login; graphics and original firmware remain blocked |
 | Link / Intel | Unattached AHCI/SATA components, including command decoding, DMA, reset control, D2H reception, interrupt tiers and PCH port state | No original Link kernel boot or disk discovery yet |
 
-Link's next gate is its original kernel discovering the virtual SATA disk, then
+Link's eventual integration gate is its original kernel discovering the virtual SATA disk, then
 mounting the original verified root and starting userspace. See the
 [AHCI integration contract](../docs/link-ahci-boot-contract.md) and
 [Link evidence](../docs/link-profile-feasibility.md). Shared memory and storage
@@ -27,6 +39,11 @@ The [live CPU identity audit](../docs/link-cpu-identity.md) confirms that this
 diagnostic exposes `AuthenticAMD` to the original Link kernel, which selects
 its AMD initialization path and reads HWCR. It is not an attached Intel Link
 profile; implementing AMD HWCR is not the prescribed fix for Intel Link.
+
+The permanent Windows suite includes `test_installed_boot.py` and
+`test_fresh_installed.py`. Their serial-login checks require original init,
+dm-verity, TPM readiness and reuse of persistent encrypted-stateful state.
+GPU-probe stop checks are separate and cannot stand in for that working boot.
 
 Active development milestone: boot the original installed ChromeOS kernel under
 WHP, initialize a supported DRM/KMS device, and reach Google's original graphical
