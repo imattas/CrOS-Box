@@ -1,0 +1,216 @@
+{
+  "board": "eve",
+  "image": "chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "root_partition": {
+    "index": 3,
+    "name": "ROOT-A",
+    "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+    "start": 352256,
+    "sectors": 8388608,
+    "attributes": 0,
+    "guid": "d7d5aa06-0632-4c4f-a5fb-78706a8c0840"
+  },
+  "kernel_release": "5.4.275-22664-gca5ac6161115",
+  "inventories": {
+    "modules.builtin": {
+      "sha256": "4a7e56722cd604904a2a33a83a2dbc6cf52a4cbef24135b81ba462ca3cb2b74f",
+      "i915_lines": [
+        "kernel/drivers/gpu/drm/i915/i915.ko"
+      ]
+    },
+    "modules.dep": {
+      "sha256": "802389df272ab05bb6423ba91ec6f7c8406bff5949a0e8969ae941cd858fa044",
+      "i915_lines": []
+    },
+    "modules.alias": {
+      "sha256": "51c4be3a4538fde1544d0cd59949be65d70eb571a389c9fcfc20669b1092e185",
+      "i915_lines": []
+    }
+  },
+  "mesa_drivers": [
+    "iris_dri.so"
+  ],
+  "scope": "Negative original-recovery CPU probe only; no storage, userspace or GPU initialization",
+  "acquisition": {
+    "manifest_url": "https://dl.google.com/dl/edgedl/chromeos/recovery/recovery.conf",
+    "manifest_sha256": "e44c76e956a9bef70e1dfdf3aa083c07757e0f7e733a36c7d7c5994fc704b22e",
+    "record": {
+      "name": "Google Pixelbook",
+      "version": "15886.44.0",
+      "desc": "",
+      "channel": "STABLE",
+      "hwidmatch": "^EVE .*",
+      "hwid": "",
+      "md5": "e867890dc04cb00e4b020f9e155c52f4",
+      "sha1": "7be0c0c299a579669c53386fa38608d2ef4d61f7",
+      "zipfilesize": "1838294098",
+      "file": "chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "filesize": "4478808576",
+      "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin.zip"
+    },
+    "archive_sha256": "5ee90aa54692bb4dafb1886bb182d42885dafd8af2f95617dd560afd530e36ac",
+    "archive_sha1": "7be0c0c299a579669c53386fa38608d2ef4d61f7",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "image_sha1": "d9b83acc9e4d81d1ce541ec5e4fc309f0fb5d7cc",
+    "scope": "Candidate acquisition only; no guest execution"
+  },
+  "partitions": [
+    {
+      "index": 1,
+      "name": "STATE",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 8740864,
+      "sectors": 6761,
+      "attributes": 0,
+      "guid": "c0790ab8-6429-a142-bb5c-c4fe31ba89d4"
+    },
+    {
+      "index": 2,
+      "name": "KERN-A",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 20480,
+      "sectors": 65536,
+      "attributes": 143833713099145216,
+      "guid": "9277966e-9bf8-f341-ba66-ff4165b18e37"
+    },
+    {
+      "index": 3,
+      "name": "ROOT-A",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 352256,
+      "sectors": 8388608,
+      "attributes": 0,
+      "guid": "d7d5aa06-0632-4c4f-a5fb-78706a8c0840"
+    },
+    {
+      "index": 4,
+      "name": "KERN-B",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 86016,
+      "sectors": 32768,
+      "attributes": 0,
+      "guid": "091defb9-b804-0840-a9cd-a47b0f5ef6f1"
+    },
+    {
+      "index": 5,
+      "name": "ROOT-B",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 348160,
+      "sectors": 4096,
+      "attributes": 0,
+      "guid": "a3a6f5c0-40f9-2f44-8e40-876c0ed3647d"
+    },
+    {
+      "index": 6,
+      "name": "KERN-C",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 16448,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "d094b8e4-28fa-d447-afeb-c1f852173d19"
+    },
+    {
+      "index": 7,
+      "name": "ROOT-C",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 16449,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "b9dddb56-b0f7-a146-a67f-ac8cdffcc440"
+    },
+    {
+      "index": 8,
+      "name": "OEM",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 118784,
+      "sectors": 32768,
+      "attributes": 0,
+      "guid": "9f9b10bb-5f2a-154e-b79b-4014ccecf291"
+    },
+    {
+      "index": 9,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 16450,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "a38b3831-1416-5543-9c42-a1163eb16f4d"
+    },
+    {
+      "index": 10,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 16451,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "ef7adbd1-3a49-f343-b3b6-a9009cfb9bcf"
+    },
+    {
+      "index": 11,
+      "name": "RWFW",
+      "type_guid": "cab6e88e-abf3-4102-a07a-d4bb9be3c1d3",
+      "start": 64,
+      "sectors": 16384,
+      "attributes": 0,
+      "guid": "b288a08d-9306-eb44-9310-f00921e79c05"
+    },
+    {
+      "index": 12,
+      "name": "EFI-SYSTEM",
+      "type_guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+      "start": 282624,
+      "sectors": 65536,
+      "attributes": 4,
+      "guid": "34d45cf8-ccf4-7541-a8c3-43ffd3e27958"
+    }
+  ],
+  "kernels": {
+    "KERN-A": {
+      "sha256": "fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d",
+      "partition_sha256": "3f04ed151097bdb7adf85272b25d49e78fa8a9f0437f96a9520f22d03ad1c1a2",
+      "file": "images\\eve-kern-a-vmlinuz",
+      "args": "console= loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=%U add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0"
+    },
+    "KERN-B": {
+      "sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "partition_sha256": "85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214",
+      "file": "images\\eve-kern-b-vmlinuz",
+      "args": "console= loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=%U/PARTNROFF=1 hashtree=PARTUUID=%U/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=%U cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0"
+    }
+  },
+  "probe": {
+    "timestamp_utc": "2026-11-20T22:16:12.242456+00:00",
+    "scope": "Original Eve recovery kernel on existing experimental AMD-WHP platform; no Eve hardware-profile claim",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+      "--run-seconds",
+      "20",
+      "--trap-unhandled-msrs"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d",
+    "source_image_sha256_after": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "executable_sha256": "950f3126f2aa636d64ccccf468f88af75f56717044235e736c76e567a3209734",
+    "log_sha256": "b3ffc5f202020babefeb012af2e551c6cdf62bef072bfcf2987d028bdb97a2a0",
+    "attachments": [
+      {
+        "image": "images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "mode": "read-only NVMe"
+      }
+    ],
+    "target": null
+  },
+  "source_evidence": {
+    "eve-amd.c": "a4f651ee42a511e6d7a0dcbae52b4d660cc92008a70281287ba1e9cbdc2940fd",
+    "eve-msr-index.h": "a17e883ff66364e89b64fa3f0790ba3437d4d74af81263a906abe0568fabb192"
+  },
+  "source_base": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/",
+  "observation": "Unhandled OSVW ID length MSR read 0xc0010140, RIP ffffffff8109ce42; no NVMe commands. Original AMD source also contains conditional HWCR reads; they were not executed in this stopped probe."
+}

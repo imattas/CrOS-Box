@@ -81,9 +81,104 @@ installed boot; actual installation to a separate target is still required.
 An original Intel ChromeOS kernel can execute past the old Link CPU barrier
 on the available host. This provides a candidate for future i915 integration,
 but not permission to combine Ivy Bridge registers with an Iris-era device ID.
-Next establish the exact packaged Mesa/kernel-supported GPU profile, and
-diagnose the original recovery `awk` failure before attempting installation.
+Next establish the exact packaged Mesa/kernel-supported GPU profile. The
+subsequent recovery investigation and installation attempts are recorded below.
 Retain Link's components and unsupported accesses as a distinct profile.
+
+### Recovery `awk` fault investigation
+
+The [binary evidence](hatch-awk-evidence.json) pins decompression offsets and
+hashes from the unchanged recovery kernel through its embedded initramfs to
+`bin/busybox`. The logged fault maps to ELF offset 0x377b3. Immediately before
+it, code loads the global pointer at 0x102c28 into r13, stores the new pointer
+from rax into that same slot, then writes 0x8000 through the **old** r13 at
+offset 4. The slot is in ELF BSS. The original bytes match the kernel's fault
+dump. No guest instruction or register value was changed for this inspection.
+
+An independent userspace check executed the extracted BusyBox with its original
+dynamic loader, libc and libresolv under the existing Ubuntu WSL2 environment.
+`echo control` exited 0 and printed `control`; `awk 'BEGIN { print 42 }' failed.
+An independent shell wrapper confirmed `Segmentation fault` and status 139.
+The exact commands and hashes are in the evidence JSON. This is a diagnostic
+Linux execution of original files, not a replacement Linux VM backend.
+
+The fault is therefore not confined to CrOS-Box or its ChromeOS kernel run.
+This does not establish a particular compiler defect, source-level cause or
+physical-board result. Changing CPU semantics to skip the fault would be
+unjustified. An older original Intel recovery image is the next candidate;
+Hatch is retained unchanged for investigation rather than patched.
+
+### Diagnostic shell and installed userspace distinction
+
+The original installed kernel's compressed `configs.ko.gz` was extracted and
+hashed. It disables `CONFIG_CPU_SUP_AMD` and `CONFIG_SERIAL_8250`; those settings
+corroborate the generic AMD initialization and lack of a normal serial-console
+path. This is the installed config module, not an independently extracted
+recovery config. Early serial printk does not establish an interactive tty.
+
+A reduced-argument `rdinit=/bin/sh` experiment failed. The longer logged control
+shows ChromeOS LSM rejecting shmem execution, followed by PID1 failure and
+reboot. Restoring the original recovery argument set, while adding the explicit
+development shell command, allowed the command to run without disabling LSM.
+The distinction is material: this is not a normal boot or a security bypass
+implemented in the emulator.
+
+The successful command mounted original ROOT-A read-only and invoked its
+original `/usr/bin/awk` to read `/etc/lsb-release`. It printed the Hatch release
+and returned 0 through `/dev/kmsg`, captured by early serial printk. Thus the
+initramfs BusyBox failure does not establish that the installed userspace's
+awk is broken. Commands, hashes and results are in `hatch-awk-evidence.json`.
+
+### Older Eve comparison
+
+[Eve evidence](eve-candidate-evidence.json) records acquisition of the original
+Google Pixelbook image 15886.44.0, archive SHA-1 validation, GPT/packaging
+inspection, and a bounded original recovery-kernel probe. It contains kernel
+5.4.275 and `iris_dri.so`, but stops at unhandled MSR read 0xc0010140 at
+ffffffff8109ce42, before any NVMe command. Original pinned AMD initialization
+source identifies that MSR as OSVW ID length and also contains later conditional
+HWCR reads. Those later accesses were not executed by this probe. Eve is not a
+demonstrated escape from the CPU dependency, and no MSR response was fabricated.
+
+### Original installer attempt and explicit rollback
+
+A new 64 GiB sparse file, `images/cros-box-hatch.img`, was created without
+overwriting any existing image. The development recovery command mounted the
+original source ROOT-A read-only, bound proc/sys/dev, and supplied temporary
+runtime directories. It invoked the original `chromeos-install` with destination
+`/dev/nvme1n1`, `--yes --target_bios secure`. Only that new file was writable;
+no host disk or preserved Gumboz target was attached. This was a diagnostic
+installer invocation, not normal recovery startup.
+
+Both attempts returned installer status **1** after copying partitions. The
+first log was partly rate-limited. The second used a dedicated persistent
+`cros-box-hatch.img.nvram` and disabled only guest `/dev/kmsg` rate limiting to
+retain diagnostics. It did not bypass the updater or change a guest binary.
+The complete log establishes:
+
+- Flash probing fails: no supported chipset is found.
+- The updater sees the existing Gumboz development firmware identity, cannot
+  match a Hatch model, and returns failure.
+- Post-install rolls the GPT boot settings back and reports failure.
+- It also reports a read-only filesystem error touching the install-completed
+  marker through the source-stateful mount. The harness's stateful mount
+  arrangement needs review independently of firmware compatibility.
+
+[Installation evidence](hatch-install-evidence.json) preserves both exact host
+commands, log hashes, installer statuses, the target GPT, and partition hashes.
+Both GPT copies validate. Target KERN-A exactly matches source KERN-B, and
+target ROOT-A exactly matches source ROOT-A. KERN-A attributes remain zero after
+the original rollback. No slot was manually enabled and no firmware update
+success was invented. The source image SHA-256 remains unchanged after both
+attempts. The local target is a **failed installation artifact**, not a bootable
+installed-system milestone.
+
+This investigation changes the next action: define a coherent, evidence-backed
+Hatch-compatible platform/firmware identity and flash contract before expecting
+the original updater to accept installation. Do not relabel the current Gumboz
+platform or the separate Ivy Bridge component as Hatch. The installer harness
+also needs a correct writable target-stateful arrangement. Graphics remains
+independently incomplete; no Intel DRM node, scanout or graphical login exists.
 
 No runtime model changed in this investigation. Therefore the full Windows
 suite was not repeated; the last full passing suite is

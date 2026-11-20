@@ -1,0 +1,177 @@
+{
+  "scope": "Failed original Hatch installation; partition copying is not installation success or normal boot",
+  "target": "images\\cros-box-hatch.img",
+  "size": 68719476736,
+  "partitions": [
+    {
+      "index": 1,
+      "name": "STATE",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 17076224,
+      "sectors": 117141456,
+      "attributes": 0,
+      "guid": "48b83d04-4e66-2c48-8add-cdf0bf0fb9c2"
+    },
+    {
+      "index": 2,
+      "name": "KERN-A",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 69,
+      "sectors": 65536,
+      "attributes": 0,
+      "guid": "ef4b245f-6b8e-6444-b363-3c98dc228a95"
+    },
+    {
+      "index": 3,
+      "name": "ROOT-A",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 8687616,
+      "sectors": 8388608,
+      "attributes": 0,
+      "guid": "9671a501-5023-964d-a4c8-791b1b24ae3d"
+    },
+    {
+      "index": 4,
+      "name": "KERN-B",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 65605,
+      "sectors": 65536,
+      "attributes": 67553994410557440,
+      "guid": "d4e38a51-956f-0042-bfcd-91460418cfcb"
+    },
+    {
+      "index": 5,
+      "name": "ROOT-B",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 299008,
+      "sectors": 8388608,
+      "attributes": 0,
+      "guid": "17ed5922-991b-e342-a3ee-41d83a8902eb"
+    },
+    {
+      "index": 6,
+      "name": "KERN-C",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 65,
+      "sectors": 1,
+      "attributes": 67553994410557440,
+      "guid": "47b56cc7-015d-5e44-b38f-b22d1d244b68"
+    },
+    {
+      "index": 7,
+      "name": "ROOT-C",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 66,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "96cca9c3-4f97-e042-874f-b0e8c65e7b6c"
+    },
+    {
+      "index": 8,
+      "name": "OEM",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 135168,
+      "sectors": 32768,
+      "attributes": 0,
+      "guid": "d24fa530-efc7-6c4f-b3b9-c8c154e6d2b9"
+    },
+    {
+      "index": 9,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 67,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "461af9b2-defb-4c43-b6ac-0ebe06bf4064"
+    },
+    {
+      "index": 10,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 68,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "eee93bc2-2b15-7b42-b5e3-6fb7415fd0d6"
+    },
+    {
+      "index": 11,
+      "name": "RWFW",
+      "type_guid": "cab6e88e-abf3-4102-a07a-d4bb9be3c1d3",
+      "start": 64,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "c26d3c69-aea5-f248-85e1-8873ca97c38f"
+    },
+    {
+      "index": 12,
+      "name": "EFI-SYSTEM",
+      "type_guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+      "start": 167936,
+      "sectors": 131072,
+      "attributes": 4,
+      "guid": "97b64ee9-c2dc-fc43-973d-2cf39e1a939d"
+    }
+  ],
+  "partition_comparison": {
+    "KERN-A": {
+      "source_partition": "KERN-B",
+      "source_sha256": "f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854",
+      "target_sha256": "f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854",
+      "equal": true
+    },
+    "ROOT-A": {
+      "source_partition": "ROOT-A",
+      "source_sha256": "5b178e61c9babf0b87dfdf94d0b397962cb023177109a01dbc9324c50724ffd9",
+      "target_sha256": "5b178e61c9babf0b87dfdf94d0b397962cb023177109a01dbc9324c50724ffd9",
+      "equal": true
+    }
+  },
+  "attempts": [
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt; mount --bind /sys /mnt/sys; mount --bind /proc /mnt/proc; mount --bind /dev /mnt/dev; mount -t tmpfs tmpfs /mnt/tmp; mount -t tmpfs tmpfs /mnt/run; mkdir -p /mnt/run/lock; mount -t tmpfs tmpfs /mnt/var; mount -t ext4 -o ro /dev/nvme0n1p1 /mnt/mnt/stateful_partition; chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes --target_bios secure > /dev/kmsg 2>&1; status=$?; sync; echo HATCH_INSTALL_RESULT=$status > /dev/kmsg; sleep 60\"",
+        "--run-seconds",
+        "180",
+        "--trap-unhandled-msrs",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img"
+      ],
+      "scope": "Original installer invoked from development recovery shell against new separate virtual disk; no normal boot claim",
+      "target_created_bytes": 68719476736,
+      "installer_status": 1,
+      "process_exit": 1,
+      "log_sha256": "05514cd20ad857064b4196b48e280145be04f2089d26a7f521cf48863600bede",
+      "source_sha256_after": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952"
+    },
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; echo on > /proc/sys/kernel/printk_devkmsg; mount -t sysfs sysfs /sys; mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt; mount --bind /sys /mnt/sys; mount --bind /proc /mnt/proc; mount --bind /dev /mnt/dev; mount -t tmpfs tmpfs /mnt/tmp; mount -t tmpfs tmpfs /mnt/run; mkdir -p /mnt/run/lock; mount -t tmpfs tmpfs /mnt/var; mount -t ext4 -o ro /dev/nvme0n1p1 /mnt/mnt/stateful_partition; chroot /mnt /usr/sbin/chromeos-install --dst /dev/nvme1n1 --yes --target_bios secure > /dev/kmsg 2>&1; status=$?; sync; echo HATCH_INSTALL_RESULT=$status > /dev/kmsg; sleep 60\"",
+        "--run-seconds",
+        "180",
+        "--trap-unhandled-msrs",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.nvram"
+      ],
+      "scope": "Retry original installer on task-created Hatch disk with dedicated persistent NVRAM and unrestricted guest diagnostic printk rate",
+      "installer_status": 1,
+      "process_exit": 1,
+      "log_sha256": "7a0868bb925a4d35efc91e5e252caaff148c8dd39ffc4ab2980771e880f5b17f",
+      "source_sha256_after": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952"
+    }
+  ],
+  "result": "Both installers returned 1; complete second log identifies firmware model/flash detection failure and rollback. KERN-A stays disabled. No manual GPT repair or updater success substitution."
+}

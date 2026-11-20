@@ -1,0 +1,142 @@
+{
+  "kernel_sha256": "443325cd49985b0eb7bff3b40f3b551dbdab923e19a6168b13247b5c48efeb66",
+  "kernel_xz_offset": 17134,
+  "elf_sha256": "4be9bcf7b0e95f4946c3bdde79fbcfe148293493783abb8166431c1b9d668f35",
+  "initramfs_xz_elf_offset": 45626668,
+  "cpio_sha256": "c5c7c1dc82a1b009128f7bd9818314b45a8f906df7706e3206cdcca16d800d1f",
+  "busybox_sha256": "d43459cf0ec429825eec23326c6430d2227a2abbbe14f1fc3365a3450b0b2795",
+  "instruction_offset": "0x3779c",
+  "instruction_bytes": "4805c0000000488d0d7fb40c004c8b2d78b40c0048890141c7450400800000",
+  "pointer_slot": "0x102c28",
+  "fault_instruction": "0x377b3: mov dword ptr [r13+4], 0x8000",
+  "sequence": "Load old pointer from 0x102c28 into r13; store new rax pointer to same slot; dereference old r13",
+  "host_reproduction": {
+    "scope": "Original extracted userspace ELF and original libraries executed under existing Ubuntu WSL2, not CrOS-Box or ChromeOS boot",
+    "binaries": {
+      "busybox": "d43459cf0ec429825eec23326c6430d2227a2abbbe14f1fc3365a3450b0b2795",
+      "ld-linux-x86-64.so.2": "43d15ace7d56925f66f561655b570a03241e669ddae5b0ce4f4e307ec7d748a8",
+      "libc.so.6": "7e3ff46fdf62866f849a5ed1aa0454a63f9bbe5419dc4144a3aa536152935e3c",
+      "libm.so.6": "7da029be66ab6d8ae07dec8e25c41311e9ca53eb5d722a9fa0365139bf1282b4",
+      "libresolv.so.2": "b8d60191562df5104ce449ed204371cc189310d0d36850d4a77a34c107236b12"
+    },
+    "results": [
+      {
+        "command": [
+          "wsl.exe",
+          "-d",
+          "Ubuntu",
+          "--exec",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/ld-linux-x86-64.so.2",
+          "--library-path",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/busybox",
+          "echo",
+          "control"
+        ],
+        "exit_code": 0,
+        "stdout": "control\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "wsl.exe",
+          "-d",
+          "Ubuntu",
+          "--exec",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/ld-linux-x86-64.so.2",
+          "--library-path",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check",
+          "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/busybox",
+          "awk",
+          "BEGIN { print 42 }"
+        ],
+        "exit_code": 11,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "shell_confirmation": {
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--exec",
+        "/bin/sh",
+        "-c",
+        "/mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/ld-linux-x86-64.so.2 --library-path /mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check /mnt/c/Users/imattas/CrOS-vm/downloads/hatch-busybox-host-check/busybox awk 'BEGIN { print 42 }'; status=$?; printf \"AWK_SHELL_STATUS=%s\\n\" \"$status\"; exit \"$status\""
+      ],
+      "exit_code": 139,
+      "stdout": "AWK_SHELL_STATUS=139\n",
+      "stderr": "Segmentation fault\n"
+    }
+  },
+  "scope": "Original binary dataflow and independent userspace reproduction; no guest patches, no assertion of a particular compiler/source bug",
+  "installed_kernel_configuration": {
+    "path": "/lib/modules/5.15.213-24747-ga4b7ca125cbd/kernel/kernel/configs.ko.gz",
+    "compressed_module_sha256": "6e75c01695f694c055afad50f23f8efbe263c6b7cd66431232fa6d39e43ec7ae",
+    "config_sha256": "b4d29aac7a00f341b1f1a2d93faa58e36c70f672715218084c4a066b0eb30751",
+    "settings": [
+      "CONFIG_X86_AMD_PLATFORM_DEVICE=y",
+      "# CONFIG_CPU_SUP_AMD is not set",
+      "# CONFIG_X86_AMD_PSTATE is not set",
+      "CONFIG_DEVTMPFS=y",
+      "CONFIG_DEVTMPFS_MOUNT=y",
+      "CONFIG_DEVTMPFS_SAFE=y",
+      "# CONFIG_SERIAL_8250 is not set",
+      "# CONFIG_SERIAL_MAX3100 is not set",
+      "# CONFIG_SERIAL_MAX310X is not set",
+      "# CONFIG_SERIAL_UARTLITE is not set",
+      "# CONFIG_SERIAL_JSM is not set",
+      "# CONFIG_SERIAL_LANTIQ is not set",
+      "# CONFIG_SERIAL_SCCNXP is not set",
+      "# CONFIG_SERIAL_SC16IS7XX is not set",
+      "# CONFIG_SERIAL_BCM63XX is not set",
+      "# CONFIG_SERIAL_ALTERA_JTAGUART is not set",
+      "# CONFIG_SERIAL_ALTERA_UART is not set",
+      "# CONFIG_SERIAL_ARC is not set",
+      "# CONFIG_SERIAL_RP2 is not set",
+      "# CONFIG_SERIAL_FSL_LPUART is not set",
+      "# CONFIG_SERIAL_FSL_LINFLEXUART is not set",
+      "# CONFIG_SERIAL_SPRD is not set",
+      "# CONFIG_SERIAL_NONSTANDARD is not set",
+      "# CONFIG_SERIAL_DEV_BUS is not set"
+    ],
+    "scope": "Installed kernel config module, not direct proof of recovery kernel build configuration"
+  },
+  "root_tools_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=f7fe97c3216f9c1c5f9b8a3f965e24b7e85f8de8198495105fbb08f89ff80854 cros_part_hash= vt.global_cursor_default=0 kern_guid=d9d51c0e-a51b-5247-835b-0a46073a5486 add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt; echo ROOT_TOOL_PROBE_START > /dev/kmsg; chroot /mnt /usr/bin/awk 1 /etc/lsb-release > /dev/kmsg 2>&1; echo ROOT_AWK_STATUS=$? > /dev/kmsg; sleep 60\"",
+      "--run-seconds",
+      "25",
+      "--trap-unhandled-msrs"
+    ],
+    "exit_code": 0,
+    "scope": "Development rdinit shell with commands in boot arguments and kmsg output; original ROOT-A mounted read-only; not normal boot",
+    "log_sha256": "3f4a96ec17257cfca09726b7d51deafee2e38c701dfb472471d5741f0ab3313e"
+  },
+  "root_tools_result": "Original ROOT-A /usr/bin/awk read /etc/lsb-release and returned 0 in the development recovery shell. No normal/verified root boot claim.",
+  "reduced_command_line_control": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 nokaslr rdinit=/bin/sh -- -c \"mount -t devtmpfs devtmpfs /dev; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt; echo ROOT_TOOL_PROBE_START > /dev/kmsg; chroot /mnt /usr/bin/awk 1 /etc/lsb-release > /dev/kmsg 2>&1; echo ROOT_AWK_STATUS=$? > /dev/kmsg; sleep 60\"",
+      "--run-seconds",
+      "45",
+      "--trap-unhandled-msrs"
+    ],
+    "exit_code": 0,
+    "scope": "Development rdinit shell with commands in boot arguments and kmsg output; original ROOT-A mounted read-only; not normal boot",
+    "log_sha256": "34b1ecd830e25ebfcdb89b765f75d5c216e0c6eb83bf547209028062d37fd8ce"
+  },
+  "reduced_command_line_result": "Original LSM rejected shmem execution of /bin/sh, causing PID1 failure and reboot. Restoring the original recovery argument set permitted the diagnostic; no LSM code or policy was disabled."
+}
