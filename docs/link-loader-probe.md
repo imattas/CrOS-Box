@@ -630,3 +630,28 @@ Expanding ATA commands alone cannot resolve this boundary.
 
 No guest or device implementation changed for this recheck. No full regression
 suite was rerun; this is focused diagnostic evidence only.
+
+### Current storage boundary verification at 9f9a2f8
+
+At 2026-11-20T06:06:56.013601+00:00, the existing original-kernel diagnostic was
+rerun with its 12-second guest deadline and a 25-second host timeout.
+The kernel SHA-256 matched before and after execution. Exact arguments,
+executable and output hashes are in `logs/link-storage-boundary-current.json`;
+raw output is in `logs/link-storage-boundary-current.log`.
+
+The kernel decompressed and entered. The deadline snapshot again contains
+`c0010015` and `ffffffff8154d8ab`, consistent with the previously diagnosed
+early CPU fault. These are snapshot observations, not a directly intercepted
+MSR transaction. Harness exit zero means the deadline was reached.
+
+This diagnostic has no disk attachment and leaves `%U` unresolved. The
+production Windows runtime still dispatches storage through NVMe, without
+AHCI attachment. No original-driver AHCI transactions were obtained; L1 driver
+binding, L2 disk/GPT discovery and L3 original verified root mount remain
+unproven. CPU initialization and runtime AHCI attachment are separate open
+requirements. Further ATA command implementations alone cannot satisfy them.
+
+The previously pending full Windows suite has a completed exit-zero result
+in `logs/native-suite-firmware-mfence.exit`, with the final success marker in
+the adjacent log. It is component/regression evidence, not Link boot evidence.
+No device code changed in this verification, and the full suite was not rerun.

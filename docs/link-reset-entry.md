@@ -381,3 +381,40 @@ The full native Windows suite completed with exit 0 and its final pass marker
 found no actionable issues. The passing suite validates this instruction/backend
 contract and existing regressions; it does not establish a clock model, complete
 firmware execution or a graphical desktop.
+
+### Clock-source and stage-linkage audit
+
+The public coreboot snapshot `4bef46f6aa2be4e5ede97541673685ff6e1c3795`
+explicitly identifies internal revision
+`277622db171f0cec82dc7beec437111896730d41`, matching the revision previously
+extracted from the original AP image. The publication message says third-party
+files were stripped and reports a disassembly comparison. This strengthens
+source provenance; it is not an independent reproduction of the full image.
+URLs and source hashes are in `link-clock-source-inventory.json`.
+
+Timing must be separated by firmware stage:
+
+- Bootblock stores a raw RDTSC result in the host and SATA scratchpads.
+- The northbridge Makefile links its own `udelay.c` into romstage and SMM.
+  It reads MSR `0xce`, extracts bits 15:8, and multiplies that ratio by 100
+  to obtain TSC ticks per microsecond. The source comment mentioning 100 MHz
+  must not be mistaken for the complete TSC rate: the executable expression
+  includes the ratio.
+- The original config selects `CONFIG_UDELAY_LAPIC=y`. The LAPIC Makefile
+  applies this to ramstage, where family 6/model 3a uses a 100 MHz timer,
+  divider 1, periodic mode, and a masked interrupt. This is not the pre-RAM
+  delay implementation and does not establish a 100 MHz TSC.
+
+Existing physical Link evidence records fast TSC calibration at 1795.892 MHz
+and refined calibration at 1795.920 MHz, under a different firmware revision.
+The separately published Dell same-CPU report contains MSR CE value
+`00080815e0011700`, whose bits 15:8 are 23. Neither observation establishes
+the original Link firmware's complete MSR value. Importing the Dell register
+or treating a measured frequency as an exact reset constant is unjustified.
+
+Next work must establish the applicable Intel clock/MSR semantics and a
+coherent virtual time domain for TSC and timers, including lifecycle behavior.
+Instruction count alone is not elapsed platform time. The original firmware
+runner still stops explicitly at RDTSC; this audit adds no clock callback,
+guest modification, or firmware-stage transition. Source linkage and extraction
+assertions passed; no device code changed and no full suite was rerun.

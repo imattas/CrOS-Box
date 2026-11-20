@@ -1,0 +1,64 @@
+{
+  "scope": "Published source clock contract; no virtual clock or runtime MSR implemented",
+  "public_commit": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "internal_revision": "277622db171f0cec82dc7beec437111896730d41",
+  "publication": {
+    "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+    "local_path": "downloads/link-publication-commit.json",
+    "sha256": "fbcc98d76a5dbc668da01acc65450765ee66036e5f4bcc0e61055a40b4efef64",
+    "limitation": "Publication author reports source snapshot and disassembly comparison; 3rdparty stripped; no independent full-image rebuild claimed"
+  },
+  "sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/x86/lapic/Makefile.inc",
+      "local_path": "downloads/link-clock-src-cpu-x86-lapic-Makefile.inc",
+      "bytes": 152,
+      "sha256": "8229ac3904a8ec5d28a684a02c7e4f5af3fcc72e32077243026ab995970f9d13"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/x86/lapic/apic_timer.c",
+      "local_path": "downloads/link-clock-src-cpu-x86-lapic-apic_timer.c",
+      "bytes": 2532,
+      "sha256": "e40d0e9771641ef8f3e5a5cb07d57f40e0943c7a13013beae247767a730d2ee3"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/northbridge/intel/sandybridge/Makefile.inc",
+      "local_path": "downloads/link-clock-src-northbridge-intel-sandybridge-Makefile.inc",
+      "bytes": 1549,
+      "sha256": "5c23fe8e642c65477f010c3fb4f7c726fa6aaf006dac30e0887702a3af533b37"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/northbridge/intel/sandybridge/udelay.c",
+      "local_path": "downloads/link-clock-src-northbridge-intel-sandybridge-udelay.c",
+      "bytes": 1875,
+      "sha256": "bcfe05561ac8e30682d5ba66fa450a0f1f3c3c7c75ff88d501335430df53755c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/Kconfig",
+      "local_path": "downloads/link-clock-src-cpu-intel-model_206ax-Kconfig",
+      "bytes": 549,
+      "sha256": "6b25fa0de5aca599472ecdf9798184d127a9fc91da7e09c5daab02c4f4777a0a"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/lib/timestamp.c",
+      "local_path": "downloads/link-clock-src-lib-timestamp.c",
+      "bytes": 3081,
+      "sha256": "d776c295a761272e9988d018cb6e5a3017cb628de92f2574f01644e695b47559"
+    }
+  ],
+  "stage_contracts": {
+    "bootblock": "Raw RDTSC stored in host/SATA scratchpads",
+    "romstage": "udelay: ticks per microsecond = 100 * ((MSR 0xce >> 8) & 0xff)",
+    "ramstage": "CONFIG_UDELAY_LAPIC: model 0x3a timer_fsb=100; periodic masked timer, divider 1"
+  },
+  "observations": {
+    "published_Link_kernel": "Fast calibration 1795.892 MHz; refined 1795.920 MHz; different firmware revision, see link-pci-evidence.json",
+    "same_CPU_Dell_report": "MSR CE = 00080815e0011700, extracted ratio 23; not Link state; do not import"
+  },
+  "remaining": [
+    "Establish applicable Intel MSR/TSC semantics including reset and writes",
+    "Choose coherent Link CPU clock/ratio profile; do not infer full MSR from partial bits or copy Dell snapshot",
+    "Use one virtual time domain for TSC and device timers, distinct from instruction count",
+    "Preserve explicit unsupported RDTSC until a clock backend is justified"
+  ]
+}
