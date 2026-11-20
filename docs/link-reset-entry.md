@@ -2,11 +2,13 @@
 
 The standalone `vmm/tools/whp_link_reset_probe.c` starts the original 8 MiB AP
 image at CS=f000, hidden CS base=ffff0000, IP=fff0. It maps only the top 8 MiB
-as read/execute ROM, uses the native WHP CPU, captures byte POST writes and
-stops at other hardware accesses without supplying responses or advancing RIP.
+as read/execute ROM, uses the native WHP CPU, captures byte POST writes, and models the two documented timestamp scratchpads.
+Other hardware accesses stop without supplying responses or advancing RIP.
 This is a diagnostic mapping/register fixture, not a complete Intel reset-state
 model. It supplies neither DRAM nor a low ROM alias. CPUID and supported MSR
 behavior remain the backend's, not an emulated Ivy Bridge profile.
+
+## Initial checkpoint before scratchpad implementation
 
 The hash-checked original image reached POST 01, loaded protected-mode CS=0008
 with base zero, then reached POST 10. It stopped at RIP fffffa6e on OUT DWORD
@@ -36,8 +38,8 @@ ten-second subprocess timeout; WHP execution can otherwise retain control.
 The focused build succeeded and the probe returned the expected explicit stop.
 No production device code changed, and no full suite was rerun for this probe.
 
-The next required model is PCI configuration routing and the evidenced
-scratchpad registers, followed by the bootblock's chipset configuration.
+At that checkpoint, the next required model was PCI configuration routing and
+the scratchpad registers, followed by the bootblock's chipset configuration.
 This checkpoint does not establish original firmware stage transition,
 Verified Boot, kernel selection, or original Link storage discovery.
 
@@ -56,13 +58,51 @@ The previous SATA SP source independently covers D31:F2 D0. These are distinct
 registers with distinct owners; neither is LPC BIOS_CNTL at D31:F0 DC, nor the
 MCHBAR sticky scratchpad.
 
-The next implementation can retain arbitrary firmware-written timestamp data
+The scratchpad implementation must retain arbitrary firmware-written timestamp data
 in these documented storage registers instead of accepting and discarding
 writes. Initialize host-bridge SKPD to its documented reset value when creating
 the reset fixture. Do not infer warm-reset or AHCI-reset behavior from that
 initial value: the applicable reset domains must be modeled separately. PCI
 configuration routing and unsupported-access stops must remain explicit.
 
-No device code changed or firmware execution advanced for this evidence update.
-The observed stop remains OUT CF8 at fffffa6e until the documented interfaces
-are implemented and tested.
+The source-only update at d17af60 did not advance firmware execution. The
+following implementation builds on those pinned definitions.
+
+## Timestamp scratchpad execution
+
+`link_boot_scratch.h` provides a deliberately partial reset-fixture model. It
+accepts DWORD address selections 800000dc and 8000fad0 and DWORD data accesses
+at CFC, retaining each scratchpad independently. Other selections, ports and
+widths fail without mutation. This is not a complete PCI configuration bus;
+byte/word data accesses remain explicitly unsupported. Construction starts
+both scratchpads at zero; no warm-reset or AHCI-reset operation is inferred.
+
+The unmodified original AP image now executes both timestamp writes. The
+probe records their actual values (not fixed expected timestamps), then stops
+before OUT CF8=8000f8dc at RIP fffffa94. That selection targets LPC BIOS_CNTL,
+not host-bridge SKPD. No response for it is supplied. Native CPU behavior and
+the top-ROM-only mapping remain unchanged. This is progress through original
+bootblock instructions, not a stage transition or an authentic boot chain.
+
+`vmm/tests/test_link_boot_scratch.c` checks initial values, independent retained
+data, readback, and rejection without mutation. The bounded original-image
+test `vmm/tests/test_link_reset_scratch.py` checks the exact transaction sequence,
+retained values and next stop. It pins the AP hash before and after the run and
+records source/executable/log hashes in `logs/whp-link-reset-scratch.json`.
+Failure replaces any prior passing report. Both tests are registered in the
+full native Windows suite.
+
+The next register is documented in Intel 326776-003 section 13.1.33, page 489:
+LPC BIOS_CNTL is an 8-bit register with default 20h in the Core power well.
+It combines SPI read policy, BIOS write controls, lock/SMI behavior and a
+read-only Top Swap status. Its source and extraction hashes are pinned in the
+inventory. It must not be implemented as another plain scratchpad.
+
+Validation: the full `vmm/test-windows.ps1` run finished with exit 0 and the
+final all-regressions-passed marker. Evidence is in
+`logs/native-suite-link-reset-scratch.log` and its `.exit` file. The run includes
+both new tests and the existing original-kernel, installed-system and device
+regressions. Passing it does not establish Link storage discovery, desktop
+operation or firmware Verified Boot. Review found no implementation correctness
+issues; the stop test observes the pre-handler RIP and transaction sequence,
+not a separate final VP-register readback.

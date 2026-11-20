@@ -1,6 +1,6 @@
-/* Original Link reset-entry probe. No chipset responses or CPU impersonation.
+/* Original Link reset-entry probe. Documented scratchpads; no CPU impersonation.
  * Caller pins the original AP hash. Top 8 MiB ROM mapping only; no DRAM/low-ROM
- * alias/PCI/chipset model. POST writes are captured; other I/O exits stop before
+ * alias/full chipset model. POST and scratchpad I/O are handled; other exits stop before
  * advancing RIP. Native WHP CPUID/MSR behavior is not an Ivy Bridge profile. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -9,9 +9,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include "../include/link_boot_scratch.h"
 #define CHECK(call) do{HRESULT hr=(call);if(FAILED(hr)){fprintf(stderr,"%s: %08lx\n",#call,(unsigned long)hr);goto done;}}while(0)
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);if(argc!=2)return 2;
+    struct link_boot_scratch scratch={0};
     int result=1;bool vp=false;WHV_PARTITION_HANDLE partition=NULL;
     uint8_t *rom=VirtualAlloc(NULL,0x800000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);if(!rom)return 1;
     FILE *file=fopen(argv[1],"rb");if(!file)goto done;
@@ -50,6 +52,20 @@ int main(int argc,char **argv){
                 WHV_REGISTER_NAME rip=WHvX64RegisterRip;WHV_REGISTER_VALUE next={0};
                 next.Reg64=out.VpContext.Rip+out.VpContext.InstructionLength;
                 CHECK(WHvSetVirtualProcessorRegisters(partition,0,&rip,1,&next));continue;
+            }
+            uint32_t value=(uint32_t)io->Rax;
+            if(!io->AccessInfo.StringOp && !io->AccessInfo.RepPrefix &&
+               out.VpContext.InstructionLength &&
+               link_boot_scratch_io(&scratch,io->PortNumber,io->AccessInfo.AccessSize,
+                                    io->AccessInfo.IsWrite!=0,&value)){
+                printf("Scratchpad address=%08x host=%08x sata=%08x\n",
+                       scratch.address,scratch.host,scratch.sata);
+                WHV_REGISTER_NAME updated[]={WHvX64RegisterRip,WHvX64RegisterRax};
+                WHV_REGISTER_VALUE values[2]={0};
+                values[0].Reg64=out.VpContext.Rip+out.VpContext.InstructionLength;
+                values[1].Reg64=value; /* IN EAX zero extends. OUT preserves RAX. */
+                CHECK(WHvSetVirtualProcessorRegisters(partition,0,updated,
+                      io->AccessInfo.IsWrite?1:2,values));continue;
             }
         }else if(out.ExitReason==WHvRunVpExitReasonMemoryAccess){
             printf("Memory GPA=%llx access=%u\n",(unsigned long long)out.MemoryAccess.Gpa,out.MemoryAccess.AccessInfo.AccessType);

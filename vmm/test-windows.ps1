@@ -19,6 +19,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-memory.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tests/test_link_boot_scratch.c -o vmm/build/test-link-boot-scratch.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link scratchpad test build failed' }
+    & vmm/build/test-link-boot-scratch.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link scratchpad tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_link_reset_probe.c -lwinhvplatform -o vmm/build/whp-link-reset-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link reset probe build failed' }
+    & python vmm/tests/test_link_reset_scratch.py
+    if ($LASTEXITCODE -ne 0) { throw 'Link reset scratchpad integration failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_link_subsystem_probe.c -lwinhvplatform -o vmm/build/whp-link-subsystem-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'Original Link callback probe build failed' }
     & python vmm/tests/test_link_subsystem_callback.py
