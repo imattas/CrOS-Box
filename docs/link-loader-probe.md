@@ -87,6 +87,41 @@ property is reported rather than hidden or reclassified as matching. This
 standalone tool changes no production device or original guest; no full suite
 was rerun and no Link storage gate was crossed.
 
+### HWCR-dependent instruction observations
+
+`vmm/tools/whp_hwcr_dependencies_probe.c` executes six independent CPL0
+protected-mode cases in fresh WHP partitions. It enables exception exits for
+vectors 6 and 13, sets flat code/data segments, maps the MONITOR operand,
+and uses zero wait hints and extension controls. Each case is run in its own
+process with a three-second external timeout. No HWCR read is serviced and no
+guest code is patched. Results are in `logs/whp-hwcr-dependencies.json`:
+
+| Instruction | Result |
+| --- | --- |
+| MONITOR, MWAIT, MONITORX, MWAITX | #UD at the instruction, RIP 0 |
+| INVD, WBINVD | Native execution reaches HLT, RIP 3 |
+
+All six partitions reported CPUID signature 00A60F12, MONITOR=0 and
+MwaitExtended=0. No case timed out. Process exit 0 means the outcome was
+classified at the expected instruction boundary, not that the instruction
+is implemented by CrOS-Box or matches the whole physical CPU contract.
+
+AMD 56713 pages 69 and 88 describe the feature bits' relationship to HWCR;
+pages 201–202 describe MonMwaitDis and INVDWBINVD. Separate CPUID mask
+registers also exist, so cleared feature bits alone do not establish HWCR's
+stored value. The observed #UD results constrain any future model that exposes
+these controls. The cache-instruction tests do not observe dirty-line eviction
+or distinguish INVD-to-WBINVD conversion from another accepted implementation.
+They must not be cited as proof of cache semantics or as authorization to
+silently acknowledge changing that control.
+
+Compile with `clang -std=c17 -O2 -Wall -Wextra -Werror
+vmm/tools/whp_hwcr_dependencies_probe.c -lwinhvplatform -o
+vmm/build/whp-hwcr-dependencies-probe.exe`, then run once for each named
+instruction under a process timeout. This is a standalone backend experiment;
+production CPU/device code and original images remain unchanged. No full
+device suite was rerun and Link's early HWCR exception remains unresolved.
+
 ## Recheck after PIO output integration
 
 At source commit `bd76e51`, the same bounded original-kernel diagnostic again
