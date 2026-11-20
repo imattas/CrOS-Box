@@ -16,9 +16,9 @@ text = source.decode()
 controller = '--controller' in sys.argv
 functions = []
 names = ['e1000_raise_ee_clk', 'e1000_lower_ee_clk', 'e1000_shift_out_ee_bits', 'e1000_shift_in_ee_bits']
-if controller: names += ['e1000_acquire_eeprom', 'e1000_standby_eeprom', 'e1000_release_eeprom']
+if controller: names += ['e1000_acquire_eeprom', 'e1000_standby_eeprom', 'e1000_release_eeprom', 'e1000_validate_eeprom_checksum']
 for name in names:
-    match = re.search(r'static (?:void|u16|s32) ' + name + r'\([^;]*?\)\n\{', text)
+    match = re.search(r'(?:static )?(?:void|u16|s32) ' + name + r'\([^;]*?\)\n\{', text)
     assert match, name
     # These pinned functions contain no brace characters in comments/strings.
     depth, end = 1, match.end()
@@ -78,6 +78,9 @@ if controller:
 #define E1000_EEPROM_GRANT_ATTEMPTS 1000
 #define E1000_ERR_EEPROM 1
 #define E1000_SUCCESS 0
+#define EEPROM_CHECKSUM_REG 63
+#define EEPROM_SUM 0xbaba
+static s32 e1000_read_eeprom(struct e1000_hw *,u16,u16,u16 *);
 #define e1000_82544 0
 #define e_dbg(...) ((void)0)
 static struct e1000_eecd device;
@@ -100,6 +103,26 @@ static void write_pins(u32 v) {assert(e1000_eecd_write(&device,0x10,4,v));}
 ''')
     harness = harness.replace('write_pins(0);write_pins(2);', 'e1000_standby_eeprom(&hw);')
     harness = harness.replace('    puts(', '    e1000_release_eeprom(&hw);assert(!device.request && !device.chip.selected);\n    puts(')
+    # A host shim connects the unchanged checksum validator to the already
+    # validated original acquire/shift/release functions, with real device data.
+    functions.append(r'''
+static s32 e1000_read_eeprom(struct e1000_hw *hw,u16 offset,u16 count,u16 *out) {
+    if(count!=1 || offset>=64)return -E1000_ERR_EEPROM;
+    if(e1000_acquire_eeprom(hw)!=E1000_SUCCESS)return -E1000_ERR_EEPROM;
+    e1000_shift_out_ee_bits(hw,6,3);e1000_shift_out_ee_bits(hw,offset,6);
+    *out=e1000_shift_in_ee_bits(hw,16);e1000_release_eeprom(hw);return E1000_SUCCESS;
+}
+''')
+    harness = harness.replace('    assert(e1000_eecd_init', r'''
+    uint16_t sum=0;for(unsigned i=0;i<63;i++)sum=(uint16_t)(sum+words[i]);
+    words[63]=(uint16_t)(0xbaba-sum);
+    assert(e1000_eecd_init''',1)
+    harness = harness.replace('    puts(', r'''
+    assert(e1000_validate_eeprom_checksum(&hw)==E1000_SUCCESS);
+    words[0]^=1;assert(e1000_eecd_init(&device,words,64,false));
+    assert(e1000_validate_eeprom_checksum(&hw)==-E1000_ERR_EEPROM);
+    puts(''')
+
 build = ROOT/'vmm/build'
 build.mkdir(exist_ok=True)
 stem = 'original-e1000-eecd' if controller else 'original-e1000-microwire'
@@ -112,4 +135,4 @@ subprocess.run([str(exe)],check=True,timeout=5)
 negative = subprocess.run([str(exe),'--invert-do'],timeout=5)
 assert negative.returncode == 1, 'DO corruption was not detected'
 print('Original e1000 Microwire oracle and corrupted-DO control passed')
-if controller: print('Original acquire timeout, grant, standby and release passed against EECD')
+if controller: print('Original acquire/read/release and valid/corrupt checksum checks passed against EECD')

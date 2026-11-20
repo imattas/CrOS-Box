@@ -167,3 +167,35 @@ Validation on 2026-11-20: full `vmm/test-windows.ps1` exited 0 with the final
 compatibility-success message (`logs/native-suite-eecd.log` and `.exit`).
 Both original ChromeOS serial-login paths and the STRAP0/ASF01 stop regressions
 passed. No original-guest NIC discovery or network traffic is claimed.
+
+## Serial identity scan and checksum consumer
+
+`e1000_identity.c` acquires hardware ownership and clocks real EEPROM reads.
+It first checks word 0Ah's two-bit signature, stopping further reads if invalid.
+For valid signatures it reads the control/compatibility words and MAC bytes,
+then selects EEPROM or caller-supplied default PCI IDs using table 5-5's
+independent vendor/device and subsystem selectors. Output is published only
+after the scan and ownership release succeed. Source: Intel manual sections
+5.4, 5.6.1-2 and table 5-5. Sections 5.6.10/11 repeat subsystem wording; this
+implementation follows the explicit bit-0 vendor/device definition in table 5-5.
+
+This is the identity-loading portion, not full autoload. Raw control words are
+retained; their remaining register effects, BAR layout, PHY, management and
+power behavior must be implemented before exposing a coherent NIC. Missing
+signature leaves output untouched; the owner must retain its explicit defaults.
+No checksum repair or guessed MAC/PCI identity occurs in the runtime model.
+
+Tests cover all signature states and selector combinations, MAC byte order,
+serial read counts, unchanged EEPROM contents and refusal to steal software
+ownership. The source oracle additionally executes unchanged
+`e1000_validate_eeprom_checksum` from the pinned kernel. A host read shim uses
+the already-tested original acquire/shift/release functions against EECD.
+The valid 64-word fixture passes; changing a data word fails. The fixture's
+checksum construction is test setup only, not device behavior. Hardware
+signature recognition and software additive checksum verification remain
+distinct; neither is cryptographic firmware verification.
+
+Validation on 2026-11-20: the complete Windows suite exited 0 and printed its
+final success message (`logs/native-suite-e1000-identity.log` and `.exit`).
+Both original serial-login paths and STRAP0/ASF01 regressions passed. Guest
+NIC initialization and networking remain undemonstrated.

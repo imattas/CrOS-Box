@@ -280,6 +280,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 EECD tests failed' }
     & python tests/test_e1000_original_microwire.py --controller
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 EECD oracle failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_identity.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c -o build/test-e1000-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan build failed' }
+    & ./build/test-e1000-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 identity scan tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_ih_controller.c src/amd_ih_controller.c src/amd_ih_transport.c -o build/test-amd-ih-controller.exe
     if ($LASTEXITCODE -ne 0) { throw 'IH controller build failed' }
     & ./build/test-amd-ih-controller.exe
