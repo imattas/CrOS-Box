@@ -125,3 +125,7 @@ notification with an original-driver interrupt. Board-specific IH configuration
 still needs evidence; this inspection establishes the driver dependency, not
 the full interrupt hardware contract. The first guest-integration dependency
 remains evidence for the coherent Gumboz profile.
+
+The subsequent [IH contract inspection](ih-interrupt-contract.md) establishes
+the shared Raven consumer format and separates it from the producer-side
+publication, overflow and interrupt-rearm semantics still to be established.
