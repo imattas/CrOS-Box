@@ -375,3 +375,41 @@ bytes, block hashes, pointers and decoded instructions. The script verifies
 both full image/stage hashes and the key instruction sequence before reporting.
 No guest binary or device behavior changed, so no full device suite was rerun.
 Silicon revision and complete PCI/controller integration remain open.
+
+## Original callback execution under WHP
+
+The bounded `whp_link_subsystem_probe.c` now executes original firmware bytes
+at callback entry 105239h, with the original static device at 13EFECh and
+subsystem arguments read from that record. The original decompressed stage is
+mapped unchanged at 100000h. A synthetic external stack and HLT return sentinel
+isolate the call; no original code/data is patched, no resource-enumeration
+success is fabricated, and no callback/helper is replaced by a host function.
+The original callback and PCI helpers emit OUT DWORD CF8=8000FA2Ch followed by
+CFC=C0001AE0h and return. Any I/O read, different port/value/width, or unexpected
+exit fails. Completion requires restored stack and RBX, the observed post-HLT
+RIP, and a byte-for-byte comparison of the whole initialized original stage.
+
+The first focused run exposed a harness mistake: WHP reports HLT with RIP after
+the instruction (8001h), while the check expected 8000h. Correcting only that
+check produced exit 0. `test_link_subsystem_callback.py` regenerates the stage
+from the hash-pinned original AP image, validates its hash, runs the probe with
+a ten-second external timeout, and records source/executable/output hashes in
+`logs/whp-link-subsystem-probe.json`. The focused run passed. The probe is now
+compiled and run by the full Windows suite.
+
+This independently confirms the original callback's emitted configuration
+write using its original data. It does not establish device readback, complete
+PCI enumeration, execution from reset, firmware-managed kernel handoff, or a
+booted Link kernel. It supplies a stronger basis for the intended subsystem
+pair; silicon revision and the rest of the PCI profile remain separate work.
+
+Validation: the full native suite completed with exit 0 and its final success
+marker in `logs/native-suite-link-subsystem-callback.log` / `.exit`; wrapper
+4100 was confirmed terminal. The C execution probe stayed unchanged. Review
+found stale-success reporting on failed reruns; the Python runner was refined
+after the suite had executed that test. Injected timeout/launch-failure checks
+verified that old success is invalidated and partial timeout output is kept.
+Delta review found no remaining issue. After suite completion the final runner
+executed the original callback again with exit 0 and regenerated its report.
+The reporting-only refinement has focused validation, not a second full-suite
+run. No firmware-to-kernel handoff or physical readback claim is made.

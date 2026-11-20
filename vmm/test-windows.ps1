@@ -19,6 +19,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-memory.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_link_subsystem_probe.c -lwinhvplatform -o vmm/build/whp-link-subsystem-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Original Link callback probe build failed' }
+    & python vmm/tests/test_link_subsystem_callback.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Link callback execution test failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c -lwinhvplatform -o vmm/build/whp-apic-delivery-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSI delivery probe build failed' }
     & python -c @'
