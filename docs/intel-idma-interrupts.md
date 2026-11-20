@@ -87,3 +87,7 @@ file contains 0. The new component test ran in that suite. Fresh
 `localhost login:`. Existing STRAP0/ASF01 stop checks, persistent TPM/SPI engine
 checks and original-kernel integration tests passed. This protects the Gumboz
 baseline; it does not establish original-driver use of the new IDMA bank.
+
+The next-step [transfer contract and original-source descriptor probe](intel-idma-transfer-contract.md)
+establish byte-count, progress, linked-list and terminal interrupt requirements
+for the DMA executor that will eventually feed this bank.

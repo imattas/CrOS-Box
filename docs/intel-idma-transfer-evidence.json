@@ -1,0 +1,172 @@
+{
+  "scope": "Host-compiled original source functions with synthetic fixtures; not original guest or physical DMA execution",
+  "kernel_revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "idma64.c": "e7fe2f4548271833fe575f47074e5253661e0800a18e654d89015bfba1972df8",
+    "idma64.h": "ad816c6a12774a43e75e9d9fe0583ae7168a1de5a1e2c5147fc5264900a50389"
+  },
+  "original_functions": [
+    "convert_burst",
+    "idma64_hw_desc_fill",
+    "idma64_desc_fill"
+  ],
+  "fixtures": "Two descriptors; 64-bit RAM/LLI addresses; 8-bit peripheral; input bursts 2/4; both directions; first lengths 64/66/63, second length 4",
+  "compiler": "clang version 23.1.4 (https://github.com/llvm/llvm-project.git 7a941dfb2877a0b8cf30323fefa85ad019e0b0f5)",
+  "results": [
+    {
+      "direction": 1,
+      "case": 0,
+      "descriptor": 0,
+      "total_bytes": 68,
+      "sar": "0x100000000",
+      "dar": "0xfe010010",
+      "llp": "0x100002028",
+      "ctllo": "0x18105120",
+      "ctlhi": "0x40"
+    },
+    {
+      "direction": 1,
+      "case": 0,
+      "descriptor": 1,
+      "total_bytes": 68,
+      "sar": "0x100001000",
+      "dar": "0xfe010010",
+      "llp": "0x0",
+      "ctllo": "0x105121",
+      "ctlhi": "0x4"
+    },
+    {
+      "direction": 1,
+      "case": 1,
+      "descriptor": 0,
+      "total_bytes": 70,
+      "sar": "0x100000000",
+      "dar": "0xfe010010",
+      "llp": "0x100002028",
+      "ctllo": "0x18105110",
+      "ctlhi": "0x42"
+    },
+    {
+      "direction": 1,
+      "case": 1,
+      "descriptor": 1,
+      "total_bytes": 70,
+      "sar": "0x100001000",
+      "dar": "0xfe010010",
+      "llp": "0x0",
+      "ctllo": "0x105121",
+      "ctlhi": "0x4"
+    },
+    {
+      "direction": 1,
+      "case": 2,
+      "descriptor": 0,
+      "total_bytes": 67,
+      "sar": "0x100000000",
+      "dar": "0xfe010010",
+      "llp": "0x100002028",
+      "ctllo": "0x18105100",
+      "ctlhi": "0x3f"
+    },
+    {
+      "direction": 1,
+      "case": 2,
+      "descriptor": 1,
+      "total_bytes": 67,
+      "sar": "0x100001000",
+      "dar": "0xfe010010",
+      "llp": "0x0",
+      "ctllo": "0x105121",
+      "ctlhi": "0x4"
+    },
+    {
+      "direction": 2,
+      "case": 0,
+      "descriptor": 0,
+      "total_bytes": 68,
+      "sar": "0xfe010010",
+      "dar": "0x100000000",
+      "llp": "0x100002028",
+      "ctllo": "0x18205404",
+      "ctlhi": "0x40"
+    },
+    {
+      "direction": 2,
+      "case": 0,
+      "descriptor": 1,
+      "total_bytes": 68,
+      "sar": "0xfe010010",
+      "dar": "0x100001000",
+      "llp": "0x0",
+      "ctllo": "0x205405",
+      "ctlhi": "0x4"
+    },
+    {
+      "direction": 2,
+      "case": 1,
+      "descriptor": 0,
+      "total_bytes": 70,
+      "sar": "0xfe010010",
+      "dar": "0x100000000",
+      "llp": "0x100002028",
+      "ctllo": "0x18205402",
+      "ctlhi": "0x42"
+    },
+    {
+      "direction": 2,
+      "case": 1,
+      "descriptor": 1,
+      "total_bytes": 70,
+      "sar": "0xfe010010",
+      "dar": "0x100001000",
+      "llp": "0x0",
+      "ctllo": "0x205405",
+      "ctlhi": "0x4"
+    },
+    {
+      "direction": 2,
+      "case": 2,
+      "descriptor": 0,
+      "total_bytes": 67,
+      "sar": "0xfe010010",
+      "dar": "0x100000000",
+      "llp": "0x100002028",
+      "ctllo": "0x18205400",
+      "ctlhi": "0x3f"
+    },
+    {
+      "direction": 2,
+      "case": 2,
+      "descriptor": 1,
+      "total_bytes": 67,
+      "sar": "0xfe010010",
+      "dar": "0x100001000",
+      "llp": "0x0",
+      "ctllo": "0x205405",
+      "ctlhi": "0x4"
+    }
+  ],
+  "register_sources": [
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/control-register-high-ctl-hi0-offset-81c_1/",
+      "html_sha256": "92c93229a187b59fa9ed0f421b3824b9ae6f959e6e13e9ed9f5aa2b7a1702b87"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/control-register-low-ctl-lo0-offset-818/",
+      "html_sha256": "03a4fcbb0c1a2ff24cefb1f6cc872734df6785a8700e08ea51232a064ed78160"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/ch-0-linked-list-pointer-low-llp-lo0-offset-810_2/",
+      "html_sha256": "f87723f71ceb85bc02fb5de956e7489eb75eb6a2c2253193ada0c2c29a333953"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-channel-enable-chenreg-offset-ba0_1/",
+      "html_sha256": "48c997984b5d40193f95a7d73042cece1e5b88ab9e670e6ad46f5aab8b0d2d25"
+    }
+  ],
+  "validation": {
+    "repeat_identical": true,
+    "wrong_source_hash_rejected": true,
+    "original_guest_run": false
+  }
+}
