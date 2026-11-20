@@ -21,6 +21,8 @@ def main():
              'vmm/include/intel_spi_clock.h', 'vmm/tests/test_intel_spi_clock.c',
              'vmm/build/test-intel-spi-clock.exe', 'docs/link-spi-clock-inventory.json',
              'docs/link-rtc-contract-inventory.json',
+             'vmm/tools/audit_link_leaf1.py', 'docs/link-leaf1-audit.json',
+             'downloads/intel-325383-cpuid.pdf', 'downloads/intel-link-cpuid-leaf1-source.txt',
              'vmm/include/intel_rtc_ram.h', 'vmm/tests/test_intel_rtc_ram.c',
              'vmm/build/test-intel-rtc-ram.exe',
              'logs/link-rtc-ram-guest.json', 'logs/link-rtc-ram-guest.log',

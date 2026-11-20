@@ -1,0 +1,116 @@
+{
+  "scope": "Offline same-CPU snapshot audit; no generated runtime profile or guest progress",
+  "sources": {
+    "url": "https://www.hwsw.hu/kepek/hirek/2012/12/xps/report.htm",
+    "local_path": "downloads/link-cpu-reference-dell-xps-report.html",
+    "sha256": "11601d27206c088235a1b3424cc8132a3b29726759ec06fe010d0446f9ca760c",
+    "bytes": 507637,
+    "report_date": "2012-11-12",
+    "report_time": "10:54",
+    "tool": "AIDA64 v2.70.2200/hu",
+    "machine": "Dell XPS 9Q23",
+    "bios": "X24 (2012-08-20)",
+    "cpu": "Intel Core i5-3427U",
+    "signature": "000306A9"
+  },
+  "intel_manual": {
+    "url": "https://cdrdv2-public.intel.com/835757/325383-sdm-vol-2abcd.pdf",
+    "path": "downloads\\intel-325383-cpuid.pdf",
+    "sha256": "9e7e8214b2ec35082c10e89c4ca63870a733bf91bf45c76421c6cc722d37b72f",
+    "sections": "CPUID table 3-17 leaf 1; table 3-19 OSXSAVE",
+    "extract": "downloads/intel-link-cpuid-leaf1-source.txt",
+    "extract_sha256": "c3edc4676f874e16d5bd974e95ef4faf08f373807d39fe25e7ab47064b129986"
+  },
+  "interpreter": {
+    "path": "vmm\\src\\x86_firmware.c",
+    "sha256": "8945ed93d2ecd81f4aa5182f8f73bdb51f7ade69547e21f970ad59ca2c43e55c",
+    "cr4_reset": 0,
+    "accepted_cr4_mask": "00000204",
+    "osxsave_can_be_set": false
+  },
+  "rows": [
+    {
+      "report_cpu": 1,
+      "observed": {
+        "leaf": "00000001",
+        "occurrence": 0,
+        "input_ecx": null,
+        "eax": "000306A9",
+        "ebx": "00100800",
+        "ecx": "7FBAE3FF",
+        "edx": "BFEBFBFF"
+      },
+      "initial_apic_id": 0,
+      "clflush_line_bytes": 64,
+      "max_addressable_logical_id_field": 16,
+      "osxsave": true,
+      "xsave": true,
+      "avx": true,
+      "snapshot_compatible_with_current_interpreter_cr4": false
+    },
+    {
+      "report_cpu": 2,
+      "observed": {
+        "leaf": "00000001",
+        "occurrence": 0,
+        "input_ecx": null,
+        "eax": "000306A9",
+        "ebx": "01100800",
+        "ecx": "7FBAE3FF",
+        "edx": "BFEBFBFF"
+      },
+      "initial_apic_id": 1,
+      "clflush_line_bytes": 64,
+      "max_addressable_logical_id_field": 16,
+      "osxsave": true,
+      "xsave": true,
+      "avx": true,
+      "snapshot_compatible_with_current_interpreter_cr4": false
+    },
+    {
+      "report_cpu": 3,
+      "observed": {
+        "leaf": "00000001",
+        "occurrence": 0,
+        "input_ecx": null,
+        "eax": "000306A9",
+        "ebx": "02100800",
+        "ecx": "7FBAE3FF",
+        "edx": "BFEBFBFF"
+      },
+      "initial_apic_id": 2,
+      "clflush_line_bytes": 64,
+      "max_addressable_logical_id_field": 16,
+      "osxsave": true,
+      "xsave": true,
+      "avx": true,
+      "snapshot_compatible_with_current_interpreter_cr4": false
+    },
+    {
+      "report_cpu": 4,
+      "observed": {
+        "leaf": "00000001",
+        "occurrence": 0,
+        "input_ecx": null,
+        "eax": "000306A9",
+        "ebx": "03100800",
+        "ecx": "7FBAE3FF",
+        "edx": "BFEBFBFF"
+      },
+      "initial_apic_id": 3,
+      "clflush_line_bytes": 64,
+      "max_addressable_logical_id_field": 16,
+      "osxsave": true,
+      "xsave": true,
+      "avx": true,
+      "snapshot_compatible_with_current_interpreter_cr4": false
+    }
+  ],
+  "conclusions": [
+    "Leaf 1 is not an ECX-indexed subleaf interface; report input ECX remains unknown, not reconstructed.",
+    "OSXSAVE is live CR4 state, not a static SKU capability. Copying these observed ECX values would contradict current interpreter state.",
+    "EBX logical-ID field describes addressable capacity, not the number of running virtual processors. Do not replace it with the report row count.",
+    "Clearing OSXSAVE alone does not establish an executable XSAVE/AVX profile, consistent topology, or MSR initialization.",
+    "The Dell snapshot remains distinct from Link reset state. Runtime CPUID remains unsupported."
+  ]
+}

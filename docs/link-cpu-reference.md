@@ -47,3 +47,37 @@ Before runtime attachment, resolve three separate questions:
 No guest identity, MSR state, or device implementation changed during this
 evidence import. The latest full native-suite result remains the decoder run;
 this evidence-only change does not establish an additional boot milestone.
+
+## Leaf-1 audit after RTC integration
+
+At `3080eb5`, the original software bootblock reaches CPUID at FFFFFB23h.
+The pinned instruction sequence supplies EAX=1; the preserved trace has
+ECX=1Bh. Intel's leaf-1 definition is not ECX-indexed, so the missing input-ECX
+capture in the reference does not prevent interpretation of this leaf. It
+still matters for the indexed leaves and does not authorize assigning subleaf
+indices to the other rows.
+
+`python vmm/tools/audit_link_leaf1.py` verifies the original report and pinned
+Intel manual, audits the current interpreter revision, and writes
+`link-leaf1-audit.json`. This is an offline report, not a runtime profile.
+All four observations have OSXSAVE set in ECX. Intel's
+[CPUID table 3-19](https://cdrdv2-public.intel.com/835757/325383-sdm-vol-2abcd.pdf)
+defines that bit as live CR4.OSXSAVE state. The interpreter resets CR4 to zero
+and only accepts bits in mask 204h, excluding OSXSAVE. Copying the observed
+ECX values into this fixture would therefore contradict its actual state.
+Clearing that bit alone would not implement XSAVE/XRSTOR, XCR0 or AVX.
+
+The same observations encode initial APIC IDs 0–3, a 64-byte CLFLUSH line,
+and an EBX logical-ID capacity field of 16. That capacity is not a count of
+active processors; replacing it with the four report rows or the single
+fixture CPU would be an unsupported reinterpretation. Cache/topology leaves
+still need to agree with the intended platform and implemented APIC behavior.
+
+This resolves the leaf-1 input-ECX question and establishes a specific
+state-dependent snapshot mismatch. It does not establish Link cold-reset
+CPUID, MSR defaults, or an executable Intel profile. The next implementation
+must derive dynamic output from CPU state and separately describe target
+capabilities and the interpreter's supported operations. It must not advertise
+completed execution support merely because a source-backed bit value is known.
+No runtime CPU/device code changed for this audit; the RTC full-suite result
+remains the latest device regression result.
