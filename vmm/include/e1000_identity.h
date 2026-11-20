@@ -7,6 +7,7 @@ struct e1000_identity {
     uint8_t mac[6];
     uint8_t init3; /* Word 24h high byte, single-port/LAN A layout. */
     uint16_t init1,init2,compatibility;
+    uint16_t management; /* Word 23h, single-port/LAN A. Raw initial MANC selectors. */
     unsigned words_read; /* Host diagnostic count, not a device register. */
 };
 enum e1000_identity_result {E1000_IDENTITY_OK,E1000_IDENTITY_INVALID,

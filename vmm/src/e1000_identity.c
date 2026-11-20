@@ -48,6 +48,7 @@ enum e1000_identity_result e1000_identity_scan(struct e1000_eecd *e,
     uint16_t control3;
     if(!read_counted(e,0x24,&control3,&next.words_read))goto finish;
     next.init3=(uint8_t)(control3>>8);
+    if(!read_counted(e,0x23,&next.management,&next.words_read))goto finish;
     result=E1000_IDENTITY_OK;
 finish:
     /* A failed underlying device remains stopped; never hide that by reset. */

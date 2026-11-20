@@ -4,6 +4,13 @@
  * Other offsets remain unsupported; no undocumented aliases are inferred. */
 #define IO_BYTES 64u
 static bool valid(const struct e1000_bus *b) {return b && b->eeprom && b->interrupt;}
+/* Intel 317453 6.3.3: no PM transitions or power data in this configuration.
+ * APM can assert PME independently of PM enable: exclude its controls too.
+ * Runtime WUC/MANC changes remain unsupported, so these gates cannot go stale. */
+static bool pm_disabled(const struct e1000_bus *b) {
+    return !(b->identity.init1&8) && !(b->identity.init2&0x8000) &&
+        !(b->identity.init3&4) && b->identity.management==0;
+}
 static uint32_t mask(unsigned n) {return n==4?UINT32_MAX:(1u<<(8*n))-1;}
 static bool field(unsigned offset,unsigned width,unsigned base,unsigned bytes) {
     return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
@@ -48,6 +55,10 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     }
     else if(field(a,n,0xe4,4)) {
         base=0xe4;value=7|((b->identity.init2&0x80)?0:0xf000)|((uint32_t)b->pcix_command<<16);
+    }
+    else if(field(a,n,0xe0,4)) {
+        if(!pm_disabled(b))return false;
+        base=0xe0;value=0; /* D0, no PME, data select/scale/data/BSE zero. */
     }
     else return false;
     *v=(value>>(8*(a-base)))&mask(n);return true;
@@ -95,6 +106,7 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
         return true; /* Pin, minimum grant and maximum latency are read-only. */
     }
     if(field(a,n,0x34,1) || field(a,n,0xdc,4))return true; /* Read-only capability metadata. */
+    if(field(a,n,0xe0,4))return pm_disabled(b); /* Documented discarded writes. */
     if(field(a,n,0xe4,4)) {
         unsigned shift=8*(a-0xe4);
         uint32_t old=(uint32_t)b->pcix_command<<16;

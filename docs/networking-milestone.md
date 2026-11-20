@@ -475,3 +475,53 @@ serial-login paths reached `localhost login:`. STRAP0/ASF01 stop regressions
 remain passing. No guest exercised the NIC, and no networking or graphics
 functionality is claimed. Next: resolve remaining PCI power/capability state,
 then integrate documented MAC/PHY initialization and DMA before driver probing.
+
+## EEPROM-gated disabled power management
+
+The serial identity scan now reads raw management control word `0x23` through
+the existing hardware-owned Microwire interface. Its diagnostic count increases
+by one; this is still not a complete autoload implementation.
+
+PMCSR/BSE/Data (`0xE0..0xE3`) are supported for a deliberately bounded EEPROM
+configuration: PM disabled, APME and APMPME clear, and management control word
+zero. Reads report D0 with zero enable/status/select/scale/data fields; writes
+are discarded as specified for disabled PM and read-only fields. This is not a
+successful D3 transition. PM-enabled, APM or management configurations still
+reject these accesses without changing state. Runtime WUC/MANC writes remain
+unsupported, preventing hidden changes to those dependencies.
+
+Evidence: Intel 317453006EN sections 5.6.24, 5.6.26 and 6.3.3.4-6; section
+6.4.1 explains why APM must be considered separately from PCI PM enable.
+Nonzero management words are conservatively unsupported rather than assigning
+an unproven meaning to the manual's broader “Manageability enabled” condition.
+
+Tests cover the serial word value, ownership and unchanged EEPROM, all aligned
+byte/word/DWORD accesses, all requested power states, discarded enable/select
+writes, each excluded dependency, invalid accesses and unchanged interrupt/PCI
+state. No guest attachment, suspend/resume or wakeup support is established.
+
+### Original probe ordering audit
+
+The pinned `e1000_probe()` calls `pci_save_state()` before `e1000_init_hw_struct()`.
+At the same kernel commit, `drivers/pci/pci.c:1747` reads all 16 DWORDs in the
+standard header, then saves capability state. The adapter currently rejects
+DWORD `0x34` (only the capability-pointer byte is implemented) and `0x38`.
+Resolving their documented reserved-field behavior is therefore an earlier
+integration dependency than the MAC reset sequence. Do not simply fill the
+remaining header with zeros to make the snapshot succeed.
+
+After that snapshot, `e1000_init_hw_struct()` calls `e1000_get_bus_info()`, which
+reads MAC `STATUS` at MMIO offset 8 before EEPROM initialization and reset.
+That register needs coherent bus-width/speed and link state, not a constant
+chosen to pass the driver. These are source-derived dependencies, not observed
+guest transactions or proof that earlier enumeration succeeds.
+
+Source: [pinned PCI core](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/pci/pci.c),
+archived as `downloads/zork-kernel-pci.c`, SHA-256
+`9f01e08cf5ac3c3471ff71c5fc1ec7b7caab5df4f58322490a5606c0cce6c23a`.
+
+Validation on 2026-11-20: focused bus and identity tests passed; the full native
+Windows suite exited 0 with its final success message
+(`logs/native-suite-e1000-pm-disabled.log` and `.exit`). Both original installed
+ChromeOS serial-login tests reached `localhost login:`. Existing STRAP0/ASF01
+stops remain passing. No original guest exercised this NIC configuration.

@@ -67,8 +67,9 @@ int main(void) {
     assert(e1000_bus_config_write(&b,0xdc,4,0xffffffff));
     assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x0022e401);
     v=99;assert(!e1000_bus_config_read(&b,0xe8,4,&v) && v==99);
-    assert(!e1000_bus_config_read(&b,0xe0,4,&v) && v==99);
-    assert(!e1000_bus_config_write(&b,0xe0,2,3));
+    assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
+    assert(e1000_bus_config_write(&b,0xe0,2,3));
+    assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
     assert(b.command==0 && !level && !e1000_bus_master(&b));
     assert(e1000_bus_config_read(&b,12,4,&v) && v==0);
     assert(e1000_bus_config_write(&b,12,4,0xfffffd10));
@@ -206,6 +207,34 @@ int main(void) {
         if(pm)assert(!e1000_bus_config_read(&b,0xdc,4,&v) && v==99);
         else assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x002ae401);
         assert(!e1000_bus_config_read(&b,0xf0,4,&v)); /* MSI engine still absent. */
+    }
+    /* PM-disabled is a decoded EEPROM configuration, not a universal zero stub. */
+    for(unsigned dependency=0;dependency<5;dependency++) {
+        words[10]=(uint16_t)(0x6000|(dependency==1?8:0));
+        words[15]=(uint16_t)(0x80|(dependency==2?0x8000:0));
+        words[0x24]=(uint16_t)(dependency==3?0x0400:0);
+        words[0x23]=(uint16_t)(dependency==4?1:0);
+        assert(e1000_eecd_init(&e,words,64,true));
+        assert(e1000_interrupt_init(&intr,0,irq,&level));
+        assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+        for(unsigned width=1;width<=4;width*=2)for(unsigned offset=0;offset<4;offset+=width) {
+            v=99;
+            if(dependency) {
+                assert(!e1000_bus_config_read(&b,0xe0+offset,width,&v) && v==99);
+                assert(!e1000_bus_config_write(&b,0xe0+offset,width,0));
+            } else {
+                assert(e1000_bus_config_read(&b,0xe0+offset,width,&v) && v==0);
+                assert(e1000_bus_config_write(&b,0xe0+offset,width,width==4?UINT32_MAX:(1u<<(8*width))-1));
+                assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
+            }
+        }
+        if(!dependency)for(unsigned power=0;power<4;power++) {
+            assert(e1000_bus_config_write(&b,0xe0,2,0x9f00|power));
+            assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
+        }
+        assert(!e1000_bus_config_write(&b,0xe1,2,0));
+        assert(!e1000_bus_config_write(&b,0xe0,1,256));
+        assert(b.command==0 && b.pci_errors==0 && !level);
     }
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }
