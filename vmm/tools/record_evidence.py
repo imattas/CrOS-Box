@@ -14,7 +14,10 @@ def digest(path):
     return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
 
 def main():
-    paths = ['docs/link-smi-contract.md', 'vmm/tools/whp_smi_capability_probe.c',
+    paths = ['vmm/include/intel_ggc.h', 'vmm/tests/test_intel_ggc.c',
+             'vmm/build/test-intel-ggc.exe', 'logs/native-suite-intel-ggc.log',
+             'logs/native-suite-intel-ggc.exit',
+             'docs/link-smi-contract.md', 'vmm/tools/whp_smi_capability_probe.c',
              'vmm/build/whp-smi-capability-probe.exe', 'logs/whp-smi-capability.json',
              'downloads/intel-326776-003.pdf', 'downloads/intel-326776-003-apm-smi.txt',
              'docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',

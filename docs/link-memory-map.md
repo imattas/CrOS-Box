@@ -306,3 +306,36 @@ This is static firmware evidence, not an execution result. It narrows the CPU
 contract required by the original finalization path; SMM entry, relocation,
 execution and RSM remain unproven. The focused audit passed; no virtual device
 behavior changed and the full native suite was not rerun.
+
+## GGC register owner
+
+`vmm/include/intel_ggc.h` implements the documented D0:F0 50h–51h register
+contract from Intel 326769-004 section 2.5.13 (pages 53–55), independently of
+GPU rendering. Uncore reset supplies 0028h. Aligned byte/word accesses retain
+unwritten lanes; GGCLCK locks the entire register, including itself. A write
+setting the lock commits its other fields before locking. The externally
+supplied TXT lock suppresses register changes. No VM reset or S3 lifecycle is
+wired to this owner yet.
+
+The defined writable mask is 43FBh. Bit 14 is unusual: the table calls it
+reserved but specifies RW-L access. Its readback is retained, while size
+decoding refuses to authorize any interpretation when it is set. Other
+reserved bits are read-only zero.
+
+`intel_ggc_sizes` decodes raw DSM/GSM sizes. GMS 11h yields 1 GiB; values above
+11h and GGMS 3 are rejected without changing either output. It does not copy
+the original firmware's narrower arithmetic. This decoder neither validates
+the full memory layout nor authorizes access to reserved memory. IVD/DEVEN
+constraints, VGA routing, Device 2 class-code behavior and reservation
+placement still belong to the platform and remain unwired.
+
+The new regression is built and run by `build-windows.ps1`. It covers every
+GMS/GGMS encoding, reset, reserved fields, partial writes, lock-setting writes,
+TXT locking and invalid requests. The initial test build failed because the
+new owner was absent; the implementation then passed with warnings as errors.
+Read-only review found no correctness defects within this scope.
+
+The full native Windows suite completed with exit 0 and its final success
+marker in `logs/native-suite-intel-ggc.log`; the adjacent `.exit` records the
+process result. This verifies the regression suite, not a complete Link
+platform attachment, guest storage discovery, root mount or firmware handoff.
