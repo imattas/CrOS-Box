@@ -308,6 +308,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 receive DMA build failed' }
     & ./build/test-e1000-rx-dma.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 receive DMA tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_rx_completion.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_interrupt.c src/boot.c -o build/test-e1000-rx-completion.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 receive completion build failed' }
+    & ./build/test-e1000-rx-completion.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 receive completion tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_checksum.c src/e1000_checksum.c src/e1000_receive.c src/e1000_filter.c src/e1000_rx_dma.c src/boot.c -o build/test-e1000-checksum.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 packet checksum build failed' }
     & ./build/test-e1000-checksum.exe

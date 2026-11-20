@@ -975,3 +975,54 @@ with the full-suite success message. Both preserved original ChromeOS
 installations reached `localhost login:`. STRAP0/ASF01 explicit-stop checks
 remain passing. No new original-guest NIC, DRM or graphical-login result is
 claimed.
+
+## Receive DMA completion to interrupt causes (2026-11-20)
+
+`e1000_rx_complete()` connects the bounded receive DMA engine to the existing
+82540 interrupt cause/mask block. Its inputs are an already accepted, prepared
+packet, actual metadata, decoded receive controls, and a stable interrupt
+binding. It does not attach the NIC to WHP or complete receive admission.
+
+Evidence: [Intel 317453006EN revision 4.0](https://www.intel.com/content/dam/doc/manual/pci-pci-x-family-gbe-controllers-software-dev-manual.pdf),
+sections 3.2.7.1-3, 13.4.17, 13.4.22 and 13.4.32. With RDTR zero,
+completed packet storage produces RXT0; RADV is disabled regardless of its
+value. A nonzero RSRPD size produces SRPD for retained packet lengths at or
+below the threshold. RDMTS selects half, quarter or eighth of the descriptor
+ring; RXDMT0 records free-descriptor equality during consumption. Cause masks
+match `E1000_ICR_RXT0`, `E1000_ICR_SRPD` and `E1000_ICR_RXDMT0` in the previously
+pinned `f1167629f209` e1000 header.
+
+The wrapper preflights configuration/binding, performs real DMA, then publishes
+causes. It preserves a threshold event reached inside a multi-descriptor batch,
+even when the final available count is below the threshold. No event is
+fabricated merely because the ring starts below it. Descriptor exhaustion,
+invalid RAM, missing bindings, reserved threshold selections and unsupported
+delay/FPD modes stop without RAM, ring or interrupt mutations.
+
+This is serialized component behavior: all vCPUs remain stopped through the
+batch and cause publication, with synchronous non-reentrant callbacks. It does
+not model intermediate interrupt timing, descriptor packing, nonzero delay
+timers, FIFO overrun recovery, controller reset or PCI/platform delivery. There
+is no additional persistent state or new reset default. Existing cause
+masking/acknowledgement handles repeated completions. Full device lifecycle
+remains separate work.
+
+`test_e1000_rx_completion.c` checks all eight-entry head/tail pairs, three
+threshold selections and one-to-seven descriptor consumption counts; all 4096
+small-packet settings; memory visibility at assertion; wraparound; masking,
+unmasking, ICR read/W1C acknowledgement and subsequent completion; invalid
+configuration, gates and later-buffer DMA failure. The mandatory Windows build
+runs this test. These are host component tests, not original-guest NIC traffic.
+
+Next dependencies remain controller lifecycle/ingress integration and the
+unresolved PHY/probe evidence required before WHP attachment. This change
+provides no new AMDGPU, DRM or graphical-login evidence. STRAP0 and ASF01
+remain explicit stops.
+
+Validation: the focused C test passed with `-Wall -Wextra -Werror`. The full
+`vmm/test-windows.ps1` process returned 0; local
+`logs/native-suite-e1000-rx-completion.exit` records 0 and its matching log ends
+with the full-suite success message. This includes the new mandatory test and
+the GPU/firmware explicit-stop regressions. Both original preserved-installation
+logs (`cros-box-installed-tpm.log`, `fresh-20261117-regression-boot.log`) reached
+`localhost login:` during this run. No fresh installation was performed.
