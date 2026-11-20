@@ -129,3 +129,8 @@ remains evidence for the coherent Gumboz profile.
 The subsequent [IH contract inspection](ih-interrupt-contract.md) establishes
 the shared Raven consumer format and separates it from the producer-side
 publication, overflow and interrupt-rearm semantics still to be established.
+
+The [subsequent transport implementation](ih-transport.md) connects an optional
+SDMA TRAP backend to real vector/WPTR DMA and WHP interrupt delivery. It is a
+tested transport substrate; it does not resolve physical IH masking/rearm or
+attach the original Gumboz driver to a working interrupt controller.

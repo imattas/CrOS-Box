@@ -262,6 +262,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD MMHUB test build failed' }
     & ./build/test-amd-gpu-mmhub.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD MMHUB register tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_ih_transport.c src/amd_ih_transport.c src/amd_sdma.c -o build/test-amd-ih-transport.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD IH transport build failed' }
+    & ./build/test-amd-ih-transport.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD IH transport tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_gpu_memory.c src/amd_gpu_memory.c src/amd_gpu_mmhub.c src/amd_gpu_gart.c src/amd_sdma.c -o build/test-amd-gpu-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD GPU memory test build failed' }
     & ./build/test-amd-gpu-memory.exe

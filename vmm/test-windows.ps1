@@ -51,6 +51,22 @@ else:
 print('WHP decoded MSI delivery and bounded missing-EOI control passed')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSI delivery probe failed' }
+    & clang -DTEST_IH_TRANSPORT -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_sdma.c -lwinhvplatform -o vmm/build/whp-ih-transport-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP IH transport probe build failed' }
+    & python -c @'
+import subprocess
+exe = 'vmm/build/whp-ih-transport-probe.exe'
+subprocess.run([exe], check=True, timeout=10)
+try:
+    result = subprocess.run([exe, '--no-eoi'], capture_output=True, timeout=3)
+except subprocess.TimeoutExpired as error:
+    output = error.stdout or b''
+    assert b'IH published=64 delivered=2' in output and b'stage=3 ' not in output, output
+else:
+    raise AssertionError(('Missing-EOI IH control unexpectedly terminated', result.returncode, result.stdout))
+print('SDMA TRAP / IH DMA / WHP ISR and missing-EOI control passed (synthetic guest)')
+'@
+    if ($LASTEXITCODE -ne 0) { throw 'WHP IH transport delivery tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_ahci_msi_probe.c vmm/src/msi_message.c vmm/src/ahci_interrupt.c -lwinhvplatform -o vmm/build/whp-ahci-msi-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI MSI probe build failed' }
     & python -c @'

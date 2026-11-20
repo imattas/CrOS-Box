@@ -79,3 +79,8 @@ delivery.
 This investigation narrows the next work to ring production and interrupt
 lifecycle rather than an unknown vector format. No runtime behavior changed;
 no fresh guest progress, GPU interrupt, DRM node or graphical login was observed.
+
+Subsequent implementation: [IH transport](ih-transport.md) now supplies ordered
+bus-DMA publication and real WHP interrupt delivery through an explicitly bound
+SDMA TRAP backend. It leaves the controller lifecycle questions above open;
+its synthetic guest test is not original AMDGPU integration.

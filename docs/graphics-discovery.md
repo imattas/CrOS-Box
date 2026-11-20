@@ -562,8 +562,10 @@ emitters and AMD's
 
 These layouts are evidenced by `sdma_v4_0_emit_copy_buffer`,
 `sdma_v4_0_ring_test_ring`, and `sdma_v4_0_ring_emit_fence`. The original driver
-emits a separate TRAP packet after fences; TRAP is unsupported here, rather than
-silently acknowledging an interrupt. Encrypted, swapped, broadcast and other
+emits a separate TRAP packet after fences. TRAP requires an explicit event
+backend and remains unsupported without one; the [IH transport](ih-transport.md)
+tests real DMA publication and WHP delivery in a synthetic fixture. It does not
+attach an interrupt controller to the original GPU probe. Encrypted, swapped, broadcast and other
 packet forms also stop explicitly. Virtual-address overlap in copies rejects;
 physical aliases and MMIO destinations are outside the backend contract.
 

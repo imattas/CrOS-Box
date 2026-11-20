@@ -54,6 +54,12 @@ static enum amd_sdma_status packet(struct amd_sdma *d,const uint8_t *p,size_t n,
     }
     if(n<4)return AMD_SDMA_TRUNCATED;
     uint32_t header=word(p);
+    if(header==6) {
+        if(n<8)return AMD_SDMA_TRUNCATED;
+        if(word(p+4)>0x0fffffffu || !d->trap)return AMD_SDMA_UNSUPPORTED;
+        if(!d->trap(d->trap_context,word(p+4)))return AMD_SDMA_INTERRUPT;
+        *used=8;return AMD_SDMA_OK;
+    }
     if((header&0x0fffffffu)==8) {
         unsigned function=(header>>28)&7;
         if(function<1 || function>6)return AMD_SDMA_UNSUPPORTED;
