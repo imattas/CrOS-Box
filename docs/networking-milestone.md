@@ -671,3 +671,34 @@ suite exited 0 with its final success message
 (`logs/native-suite-e1000-phy-status.log` and `.exit`). Both original ChromeOS
 serial-login paths reached `localhost login:`. STRAP0/ASF01 stop regressions
 remain passing. No original guest exercised this PHY backend.
+
+## PHY evidence review: rejected leads, 2026-11-20
+
+Two new leads were inspected and archived with hashes in
+`e1000-profile-evidence.json`. Neither supplies the missing PHY revision:
+
+* The OpenBSDLab ot48 report identifies QEMU/KVM in its own boot log. Its
+  decoded NIC identity and PCI dump cannot establish physical EM behavior.
+* U-Boot commit `f2302d4430e7f3f48308d6a585320fe96af8afbd` mentions a working
+  82540EM prototype card in `e1000_setup_link`. The accompanying `0xb220` is
+  an EEPROM word 0x0F substitute in the CONFIG_AP1000 branch, not a PHY-ID
+  readout. It supplies neither the revision nibble nor a complete EEPROM.
+
+The pinned ChromeOS driver separates the low nibble from its masked
+`M88E1011_I_PHY_ID` and selects additional setup for revisions below 4.
+Consequently, copying the driver's `0x01410c20` constant as the complete
+physical ID would silently choose revision zero without evidence.
+
+Next identity evidence must pair raw PHY registers 2 and 3 with PCI vendor,
+device, revision and subsystem IDs, board identification, source/procedure,
+boot phase and an unedited artifact hash. A documented revision-specific
+manufacturer mapping is an alternative. Until then, leave identity reads
+unsupported and avoid implementing a reset that reports completion without
+resetting the complete modeled PHY. Independent state-machine work may
+continue with explicit synthetic inputs, but cannot establish guest probe.
+
+This review changes documentation only. Manifest parsing, archived hashes,
+source locators and diff whitespace were checked; the Windows suite and guest
+boots were not rerun. No device behavior, guest integration, GPU evidence or
+graphics milestone changed. The Gumboz intake requirements remain in
+`gumboz-evidence-intake.md`; neither NIC lead addresses STRAP0 or ASF01.

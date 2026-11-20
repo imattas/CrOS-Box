@@ -48,6 +48,22 @@
     "raw_configuration_bytes": null,
     "eeprom_bytes": null
   },
+  "excluded_phy_revision_leads": [
+    {
+      "url": "https://obsd-lab.genua.de/hw/ot48.html",
+      "local_file": "downloads/openbsd-lab-ot48-20261120.html",
+      "sha256": "76ff05fb0b6a5a25d5ee4b240608bf91892926b619ca27722aa0c32188d94958",
+      "locator": "Report updated 2024-03-15; dmesg bios0, pvbus0 and em0/em1",
+      "decision": "Excluded as physical silicon evidence: the report identifies QEMU Standard PC and KVM. Its 82540EM revision 03 is not a matching physical EM revision 02 observation."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/u-boot/u-boot/f2302d4430e7f3f48308d6a585320fe96af8afbd/drivers/net/e1000.c",
+      "local_file": "downloads/u-boot-f2302d4-e1000.c",
+      "sha256": "c366c88adf48f52da96135f6d4726b370dad281ce6e419c4e0c72ba1f6e15525",
+      "locator": "e1000_setup_link, CONFIG_AP1000 branch",
+      "decision": "The prototyping-card comment accompanies an EEPROM word 0x0F replacement value 0xb220 used for flow control, not PHY register 3. It establishes neither a PHY revision nor a complete EEPROM image. Do not transplant the value into the profile."
+    }
+  ],
   "admission": {
     "executable_profile_authorized": false,
     "candidate_em_revision_hex": "02",
@@ -58,7 +74,8 @@
     "unresolved": [
       "Manual BAR definition 8 and indexed-I/O prose 32 remain inconsistent with corroborated physical aperture 64; behavior at offsets 8-63 is unknown and explicitly unsupported",
       "Establish revision-specific PCI-X capability contents and readonly/writable behavior; lack of PCI-X bus support does not establish capability absence",
-      "Select a coherent EEPROM, manageability, PM and MSI configuration before exposing capability state"
+      "Select a coherent EEPROM, manageability, PM and MSI configuration before exposing capability state",
+      "Obtain physical PHY register 2/3 values paired with EM PCI revision 02 and board identity; the revision nibble is not established by the masked driver PHY ID or PCI revision"
     ],
     "limits": "Revision evidence does not establish full reset, DMA, PHY, errata, timing or guest integration. Existing component models remain experimental."
   }
