@@ -171,3 +171,37 @@ completed with exit 0 in `logs/native-suite-ahci-interrupt-observer.log` /
 `.exit`, including its final success marker. Wrapper process 14104 was confirmed
 terminal. This is component and existing-regression evidence; Link controller
 binding, disk discovery and root mounting remain unproven.
+
+## IS observer to WHP delivery experiment
+
+`vmm/tools/whp_ahci_msi_probe.c` connects the shared AHCI interrupt observer
+through the existing MSI decoder to `WHvRequestInterrupt`. This is a fixed
+single-message, enabled fixture with synthetic port causes and a synthetic
+32-bit guest. It implements no PCI capability, mask/mode transition, disk
+transaction or original-driver attachment.
+
+The seven IS transitions 0->1->3->2->0->1->0->1 must submit exactly five
+messages. The guest's vector-40h handler increments its own counter and writes
+APIC EOI; six host-visible checkpoints require counts 0 through 5. The first
+message is submitted while IF is clear, and the guest checks that its handler
+has not run before STI. Completion also checks the restored stack pointer.
+Global clear-to-zero and no-op sync/ack must submit no message. The last
+clear/reassert is produced inside the shared global-ack operation.
+
+`--no-eoi` is the negative control: checkpoint 2 must be reached, but checkpoint
+3 must not appear before the external three-second timeout. Both paths are
+registered in `test-windows.ps1`; the positive run is bounded to ten seconds.
+The focused build/run exited 0 and reached count 5, recorded in
+`logs/whp-ahci-msi-probe.log`. The evidence collector now hashes the source,
+executable and full-suite log/exit artifacts.
+
+This establishes a path from observed AHCI status mutations to execution of a
+synthetic guest handler. It does not establish guest-generated AHCI I/O, Link
+controller discovery, or production MSI enable/disable and delivery lifecycle.
+
+Validation: read-only review found no actionable issues. The full native
+Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-ahci-msi-delivery.log` / `.exit`; wrapper process 7344 was
+confirmed terminal. The log records checkpoint 6 with count 5 and the passing
+bounded missing-EOI control. Probe and suite sources stayed unchanged during
+the run. L1/L2/L3 remain unproven.

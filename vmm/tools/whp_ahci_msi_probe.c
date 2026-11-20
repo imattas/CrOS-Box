@@ -1,0 +1,138 @@
+/* Standalone AHCI IS observer -> decoded MSI -> WHP delivery experiment.
+ * Fixed enabled single-message fixture, synthetic port causes and guest.
+ * No PCI capability/mode transitions, disk, original driver or runtime wiring.
+ * External timeout required, including --no-eoi negative control. */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <winhvplatform.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdbool.h>
+#include <assert.h>
+#include "msi_message.h"
+#include "ahci_interrupt.h"
+struct delivery {
+    WHV_PARTITION_HANDLE partition;
+    uint64_t address;
+    unsigned transitions,submitted;
+    HRESULT error;
+};
+static void transition(void *context,uint32_t before,uint32_t after,enum ahci_interrupt_change reason){
+    struct delivery *d=context;
+    d->transitions++;
+    printf("IS transition %08x -> %08x reason=%u\n",before,after,(unsigned)reason);
+    if(!after || FAILED(d->error))return;
+    /* Fixed fixture: GHC.IE=1, MSI enabled, MME=0 throughout. Not a mode model. */
+    struct msi_message message;
+    if(msi_message_decode(d->address,0x4040,&message)!=MSI_MESSAGE_OK){d->error=E_INVALIDARG;return;}
+    WHV_INTERRUPT_CONTROL request={0};request.Type=WHvX64InterruptTypeFixed;
+    request.DestinationMode=WHvX64InterruptDestinationModePhysical;
+    request.TriggerMode=WHvX64InterruptTriggerModeEdge;
+    request.Destination=message.destination;request.Vector=message.vector;
+    d->error=WHvRequestInterrupt(d->partition,&request,sizeof request);
+    if(SUCCEEDED(d->error))d->submitted++;
+}
+
+struct code { uint8_t *p;unsigned n; };
+static void byte(struct code *c,uint8_t x){assert(c->n<0x800);c->p[c->n++]=x;}
+static void dword(struct code *c,uint32_t x){for(unsigned i=0;i<4;i++)byte(c,(uint8_t)(x>>(8*i)));}
+static void store(struct code *c,uint32_t a,uint32_t x){byte(c,0xc7);byte(c,5);dword(c,a);dword(c,x);}
+static void copy(struct code *c,uint32_t a,uint32_t b){byte(c,0xa1);dword(c,a);byte(c,0xa3);dword(c,b);}
+static unsigned marker(struct code *c,uint8_t x){byte(c,0xb0);byte(c,x);unsigned rip=0x1000+c->n;byte(c,0xe6);byte(c,0x80);return rip;}
+static void wait_count(struct code *c,uint8_t x){
+    /* CMP DWORD [7000h],imm8; JNE to CMP. Host timeout bounds a failed delivery. */
+    byte(c,0x83);byte(c,0x3d);dword(c,0x7000);byte(c,x);byte(c,0x75);byte(c,0xf7);
+}
+static uint32_t read32(const uint8_t *p){uint32_t x;memcpy(&x,p,4);return x;}
+#define CHECK(call) do{HRESULT hr=(call);if(FAILED(hr)){fprintf(stderr,"%s: %08lx\n",#call,(unsigned long)hr);goto done;}}while(0)
+int main(int argc,char **argv){
+    setvbuf(stdout,NULL,_IONBF,0);
+    bool no_eoi=argc==2 && !strcmp(argv[1],"--no-eoi");
+    if(argc!=1 && !no_eoi){fputs("Usage: whp-ahci-msi-probe [--no-eoi]\n",stderr);return 2;}
+    int result=1;WHV_PARTITION_HANDLE partition=NULL;bool vp=false;
+    uint8_t *ram=VirtualAlloc(NULL,0x10000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
+    if(!ram)return 1;
+    struct code c={ram+0x1000,0};
+    store(&c,0xfee000f0,0x1ff); /* Software-enable APIC, spurious vector FFh. */
+    store(&c,0xfee00080,0); /* TPR: accept vector 40h. */
+    copy(&c,0xfee00020,0x7008); /* Observe destination ID, do not invent it. */
+    unsigned markers[6];markers[0]=marker(&c,1);
+    copy(&c,0x7000,0x7004); /* IF still clear despite queued request. */
+    byte(&c,0xfb);byte(&c,0x90);wait_count(&c,1);
+    for(unsigned i=1;i<5;i++){markers[i]=marker(&c,(uint8_t)(i+1));wait_count(&c,(uint8_t)(i+1));}
+    byte(&c,0xfa);markers[5]=marker(&c,6);byte(&c,0xf4);
+    struct code handler={ram+0x1800,0};byte(&handler,0x60);
+    byte(&handler,0xff);byte(&handler,5);dword(&handler,0x7000);
+    if(!no_eoi)store(&handler,0xfee000b0,0); /* Negative control leaves ISR active. */
+    byte(&handler,0x61);byte(&handler,0xcf);
+    const uint64_t gdt[]={0,UINT64_C(0x00cf9b000000ffff),UINT64_C(0x00cf93000000ffff)};
+    const uint64_t gate=UINT64_C(0x00008e0000081800);
+    memcpy(ram+0x2000,gdt,sizeof gdt);memcpy(ram+0x3000+0x40*8,&gate,8);
+    CHECK(WHvCreatePartition(&partition));UINT32 count=1;
+    CHECK(WHvSetPartitionProperty(partition,WHvPartitionPropertyCodeProcessorCount,&count,sizeof count));
+    WHV_X64_LOCAL_APIC_EMULATION_MODE mode=WHvX64LocalApicEmulationModeXApic;
+    CHECK(WHvSetPartitionProperty(partition,WHvPartitionPropertyCodeLocalApicEmulationMode,&mode,sizeof mode));
+    CHECK(WHvSetupPartition(partition));
+    CHECK(WHvMapGpaRange(partition,ram,0,0x10000,WHvMapGpaRangeFlagRead|WHvMapGpaRangeFlagWrite|WHvMapGpaRangeFlagExecute));
+    CHECK(WHvCreateVirtualProcessor(partition,0,0));vp=true;
+    WHV_REGISTER_NAME names[]={WHvX64RegisterCs,WHvX64RegisterDs,WHvX64RegisterEs,
+        WHvX64RegisterSs,WHvX64RegisterCr0,WHvX64RegisterRip,WHvX64RegisterRflags,
+        WHvX64RegisterGdtr,WHvX64RegisterIdtr,WHvX64RegisterRsp,WHvX64RegisterApicBase};
+    WHV_REGISTER_VALUE v[11]={0};
+    v[0].Segment.Selector=8;v[0].Segment.Limit=0xffffffff;v[0].Segment.Attributes=0xc09b;
+    v[1].Segment.Selector=16;v[1].Segment.Limit=0xffffffff;v[1].Segment.Attributes=0xc093;
+    v[2]=v[3]=v[1];v[4].Reg64=0x11;v[5].Reg64=0x1000;v[6].Reg64=2;
+    v[7].Table.Base=0x2000;v[7].Table.Limit=sizeof gdt-1;
+    v[8].Table.Base=0x3000;v[8].Table.Limit=0x7ff;v[9].Reg64=0xf000;v[10].Reg64=0xfee00900;
+    CHECK(WHvSetVirtualProcessorRegisters(partition,0,names,11,v));
+    struct ahci_interrupt irq={0};uint32_t causes[2]={0};
+    uint32_t *sources[32]={&causes[0],&causes[1]};uint32_t masks[32]={0x7dc0007f,0x7dc0007f};
+    struct delivery delivery={.partition=partition};
+    if(!ahci_interrupt_init(&irq,3,sources,masks) ||
+       !ahci_interrupt_observe(&irq,transition,&delivery) ||
+       !ahci_interrupt_enable(&irq,0,1) || !ahci_interrupt_enable(&irq,1,1))goto done;
+    for(unsigned stage=0;stage<6;stage++){
+        WHV_RUN_VP_EXIT_CONTEXT out={0};CHECK(WHvRunVirtualProcessor(partition,0,&out,sizeof out));
+        printf("stage=%u exit=%x rip=%llx count=%u if_clear_count=%u apic_id=%08x\n",
+            stage+1,out.ExitReason,(unsigned long long)out.VpContext.Rip,
+            read32(ram+0x7000),read32(ram+0x7004),read32(ram+0x7008));
+        if(out.ExitReason!=WHvRunVpExitReasonX64IoPortAccess || out.VpContext.Rip!=markers[stage] ||
+           !out.IoPortAccess.AccessInfo.IsWrite || out.IoPortAccess.AccessInfo.AccessSize!=1 ||
+           out.IoPortAccess.PortNumber!=0x80 || (out.IoPortAccess.Rax&255)!=stage+1 ||
+           out.VpContext.InstructionLength!=2 || read32(ram+0x7000)!=stage || read32(ram+0x7004)!=0)
+            goto done;
+        if(stage==5){
+            if(delivery.submitted!=5 || delivery.transitions!=7 || irq.status!=1)goto done;
+            WHV_REGISTER_NAME sp=WHvX64RegisterRsp;WHV_REGISTER_VALUE value={0};
+            CHECK(WHvGetVirtualProcessorRegisters(partition,0,&sp,1,&value));
+            if(value.Reg64!=0xf000)goto done;
+            result=0;break;
+        }
+        WHV_REGISTER_NAME rip=WHvX64RegisterRip;WHV_REGISTER_VALUE next={0};
+        next.Reg64=out.VpContext.Rip+2;CHECK(WHvSetVirtualProcessorRegisters(partition,0,&rip,1,&next));
+        delivery.address=UINT64_C(0xfee00000)|((uint64_t)(read32(ram+0x7008)>>24)<<12);
+        switch(stage){
+        case 0: causes[0]=1;ahci_interrupt_sync(&irq);break;
+        case 1: causes[1]=1;ahci_interrupt_sync(&irq);break;
+        case 2:
+            if(!ahci_interrupt_ack_port(&irq,0,1))goto done;
+            ahci_interrupt_ack_global(&irq,1);break;
+        case 3:
+            if(!ahci_interrupt_ack_port(&irq,1,1))goto done;
+            ahci_interrupt_ack_global(&irq,2); /* Clear all: no message. */
+            if(delivery.submitted!=3 || irq.status)goto done;
+            causes[0]=1;ahci_interrupt_sync(&irq);break;
+        case 4: ahci_interrupt_ack_global(&irq,1);break; /* Internal clear/reassert. */
+        default: goto done;
+        }
+        if(FAILED(delivery.error) || delivery.submitted!=stage+1)goto done;
+        unsigned unchanged=delivery.transitions;
+        ahci_interrupt_sync(&irq);ahci_interrupt_ack_global(&irq,0);
+        if(delivery.transitions!=unchanged || delivery.submitted!=stage+1)goto done;
+    }
+done:
+    if(vp && FAILED(WHvDeleteVirtualProcessor(partition,0)))result=1;
+    if(partition && FAILED(WHvDeletePartition(partition)))result=1;
+    VirtualFree(ram,0,MEM_RELEASE);return result;
+}

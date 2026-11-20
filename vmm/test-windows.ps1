@@ -35,6 +35,22 @@ else:
 print('WHP decoded MSI delivery and bounded missing-EOI control passed')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP MSI delivery probe failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_ahci_msi_probe.c vmm/src/msi_message.c vmm/src/ahci_interrupt.c -lwinhvplatform -o vmm/build/whp-ahci-msi-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI MSI probe build failed' }
+    & python -c @'
+import subprocess
+exe = 'vmm/build/whp-ahci-msi-probe.exe'
+subprocess.run([exe], check=True, timeout=10)
+try:
+    result = subprocess.run([exe, '--no-eoi'], capture_output=True, timeout=3)
+except subprocess.TimeoutExpired as error:
+    output = error.stdout or b''
+    assert b'stage=2 ' in output and b'stage=3 ' not in output, output
+else:
+    raise AssertionError(('AHCI missing-EOI control unexpectedly terminated', result.returncode, result.stdout))
+print('WHP AHCI IS-driven MSI and bounded missing-EOI control passed')
+'@
+    if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI MSI probe failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tests/test_whp_ahci.c vmm/src/legacy.c vmm/src/ahci_pci.c vmm/src/pci_memory_bar.c vmm/src/ahci_hba.c vmm/src/sata_phy.c vmm/src/sata_handshake.c vmm/src/sata_oob.c vmm/src/ahci_port.c vmm/src/ahci_engine.c vmm/src/ahci_issue.c vmm/src/ahci_nondata.c vmm/src/ahci_control.c vmm/src/ahci_dma_read.c vmm/src/ahci_pio.c vmm/src/ahci_command.c vmm/src/ahci_prdt.c vmm/src/ahci_receive.c vmm/src/ahci_interrupt.c vmm/src/ata_device.c vmm/src/ata_disk.c vmm/src/disk_backend.c vmm/src/boot.c -lwinhvplatform -lwinhvemulation -o vmm/build/test-whp-ahci.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI integration test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-ahci.exe'], check=True, timeout=15)"
