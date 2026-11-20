@@ -47,4 +47,6 @@ enum ahci_dma_read_status ahci_pio_multiple(struct ahci_receive *,struct ata_dev
  * addressing and zero count=256. Same real I/O and completion semantics. */
 enum ahci_dma_read_status ahci_pio_legacy(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation,uint8_t opcode);
+enum ahci_dma_read_status ahci_identify(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 #endif

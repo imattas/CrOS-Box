@@ -6,6 +6,7 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 }
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
+    bool identify=opcode==0xec;
     bool pio28=opcode==0x20 || opcode==0x30 || opcode==0xc4 || opcode==0xc5;
     bool legacy=opcode==0xc8 || opcode==0xca || pio28;
     bool multiple=opcode==0x29 || opcode==0x39 || opcode==0xce || opcode==0xc4 || opcode==0xc5;
@@ -23,8 +24,8 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         AHCI_DMA_READ_UNSUPPORTED:AHCI_DMA_READ_REJECTED;
     enum ahci_dma_read_status result=AHCI_DMA_READ_UNSUPPORTED;
     if(c.kind!=AHCI_FIS_COMMAND || c.command!=opcode ||
-       c.flags!=(write_data?0x40:0) || c.features ||
-       (c.control&~0x0a) || (c.device&~(legacy?0xef:0xe0)) || !(c.device&0x40))goto done;
+       c.flags!=(write_data?0x40:0) || (!identify && c.features) ||
+       (c.control&~0x0a) || (c.device&~(legacy?0xef:0xe0)) || (!identify && !(c.device&0x40)))goto done;
     if(legacy){
         /* Upper taskfile bytes are not part of a 28-bit request. This subset
          * rejects nonzero upper fields rather than silently truncating them. */
@@ -43,7 +44,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     uint64_t table_size=128+(uint64_t)c.dma.count*16;
     if(!guest_ptr(m,c.table_address,table_size))goto done;
     if(overlap(c.table_address,table_size,clb,1024) || overlap(c.table_address,table_size,fb,256))goto done;
-    uint32_t bytes=(c.sector_count?c.sector_count:(legacy?256u:65536u))*512u;
+    uint32_t bytes=identify?512:(c.sector_count?c.sector_count:(legacy?256u:65536u))*512u;
     if(c.dma.bytes<bytes)goto done;
     uint64_t total=0;bool ioc=false;
     for(unsigned i=0;i<c.dma.count;i++){
@@ -62,18 +63,20 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     }
     if(multiple && (d->multiple_count>ATA_DEVICE_MULTIPLE_MAX ||
        (d->multiple_count&(d->multiple_count-1)))){result=AHCI_DMA_READ_UNSUPPORTED;goto done;}
-    if(opcode==0x24 || opcode==0x34 || multiple || pio28){
+    if(opcode==0x24 || opcode==0x34 || multiple || pio28 || identify){
         /* The device PIO helper has EXT count semantics. Normalize legacy
          * zero to 256 rather than accidentally requesting 65,536 sectors. */
         uint16_t pio_count=pio28 && !c.sector_count?256:c.sector_count;
         uint64_t sectors=pio_count?pio_count:65536,capacity=d->disk.size/512;
-        if(c.lba>= (UINT64_C(1)<<48) || sectors>(UINT64_C(1)<<48)-c.lba ||
-           c.lba>capacity || sectors>capacity-c.lba){
+        if(!identify && (c.lba>= (UINT64_C(1)<<48) || sectors>(UINT64_C(1)<<48)-c.lba ||
+           c.lba>capacity || sectors>capacity-c.lba)){
             result=AHCI_DMA_READ_BACKEND_ERROR;goto done;
         }
         uint8_t *data=malloc(bytes);if(!data)goto done;
         if(!write_data){
-            struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,pio_count,data,bytes);
+            struct ata_disk_result read=identify?
+                (struct ata_disk_result){ata_device_identify(d,dg,data),512}:
+                ata_device_pio_read(d,dg,c.lba,pio_count,data,bytes);
             if(read.status!=ATA_DISK_OK){free(data);result=AHCI_DMA_READ_BACKEND_ERROR;goto done;}
         }
         struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
@@ -152,3 +155,5 @@ enum ahci_dma_read_status ahci_pio_legacy(struct ahci_receive *p,struct ata_devi
     if(opcode!=0x20 && opcode!=0x30 && opcode!=0xc4 && opcode!=0xc5)return AHCI_DMA_READ_UNSUPPORTED;
     return transfer(p,d,m,pg,dg,opcode);
 }
+enum ahci_dma_read_status ahci_identify(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0xec);}

@@ -165,8 +165,8 @@ int main(void){
     memset(m.data+0x2000,0,512);WRITE(0x38,0x80000000);
     assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_COMPLETE);
     assert(!memcmp(m.data+0x2000,media,512));WRITE(0x10,1);ahci_interrupt_ack_global(&irq,1);
-    /* Unimplemented IDENTIFY must retain command ownership, not manufacture
-     * discovery success through the register adapter. */
+    /* IDENTIFY without an assigned device serial must retain command ownership,
+     * not manufacture discovery success through the register adapter. */
     cf[2]=0xec;WRITE(0x38,0x80000000);
     uint8_t memory_before[0x4000];memcpy(memory_before,m.data,sizeof memory_before);
     assert(ahci_port_step(&p,&h).status==AHCI_ISSUE_STOP);

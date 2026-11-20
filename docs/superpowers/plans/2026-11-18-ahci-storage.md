@@ -1209,3 +1209,25 @@ and its final success marker in `logs/native-suite-ahci-pio28-final.log` /
 `.exit`. Production implementation and tests stayed unchanged during this
 final run. This is component evidence only; IDENTIFY and original Link
 disk discovery/root mounting remain unfinished.
+
+
+## State-derived IDENTIFY and legacy initialization response
+
+Implemented a virtual identity with owner-assigned serial, bounded capacity,
+512-byte sectors, current transfer/multiple state and ATA integrity checksum.
+ECh uses the real PIO receive path; unsupported 91h returns ABRT and preserves
+state through ordinary controller error recovery. No physical disk identity
+or ATA version compliance is fabricated. See `docs/ata-identify-profile.md`.
+
+New permanent payload and PCI/MMIO tests are registered in the Windows build.
+Read-only review identified acceptance of 2^48 sectors, exceeding the declared
+IDENTIFY capacity limit. A new test reproduced the error, then the bound was
+corrected; max-valid and first-invalid values are both covered. The full
+Windows suite was started after this fix with implementation/tests frozen.
+Original Link driver binding, disk discovery and root mounting remain pending.
+
+Final validation: the full native Windows suite completed with exit 0 and
+its final success marker in `logs/native-suite-ata-identify.log` / `.exit`.
+This includes both new permanent tests and the retained original-guest
+regressions. Implementation and tests were unchanged during the run.
+No Link AHCI driver binding, disk discovery or root mount is established.

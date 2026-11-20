@@ -61,8 +61,9 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
         ahci_command_release(&command);return result(AHCI_ISSUE_WAIT);
     }
     enum ahci_dma_read_status dispatch=(command.command==0x42 || command.command==0xef || command.command==0xc6 ||
-        command.command==0xe7 || command.command==0xea)?
+        command.command==0xe7 || command.command==0xea || command.command==0x91)?
         ahci_nondata(&next,d,m,&command,q->generation,d->generation):
+        command.command==0xec?ahci_identify(&next,d,m,q->generation,d->generation):
         command.command==0xc8?ahci_dma_read28(&next,d,m,q->generation,d->generation):
         command.command==0xca?ahci_dma_write28(&next,d,m,q->generation,d->generation):
         command.command==0x3d?ahci_dma_write_fua(&next,d,m,q->generation,d->generation):

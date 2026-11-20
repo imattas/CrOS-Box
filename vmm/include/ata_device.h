@@ -27,6 +27,7 @@ struct ata_transfer_state {
     bool iordy;
 };
 struct ata_device {
+    char serial[21]; /* Owner-assigned once before initialization; survives resets. */
     struct disk_backend disk;
     enum ata_device_phase phase;
     uint64_t generation;
@@ -46,6 +47,12 @@ enum ata_disk_status ata_device_set_multiple(struct ata_device *,uint64_t genera
  * is partial discovery infrastructure, not a complete advertised ATA profile.
  * The owner must release old command/PRDT snapshots on reset. */
 bool ata_device_init(struct ata_device *,const struct disk_backend *);
+/* Explicit virtual identity, never inferred from a host fd or a physical SSD.
+ * Owner must persist/reuse the serial when recreating this device instance. */
+bool ata_device_set_serial(struct ata_device *,const char *serial);
+/* 512-byte state-derived IDENTIFY payload. No ATA version compliance claimed.
+ * Invalid/stale/unready requests leave the output untouched. */
+enum ata_disk_status ata_device_identify(const struct ata_device *,uint64_t generation,uint8_t output[512]);
 /* command_fis corresponds to the H2D FIS C bit (not the AHCI header C flag).
  * nIEN and obsolete bit 3 are retained; the future transport owns IRQ behavior.
  * A successful return only accepts the control write, never completes reset. */

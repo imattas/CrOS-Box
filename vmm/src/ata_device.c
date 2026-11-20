@@ -6,6 +6,49 @@ bool ata_device_init(struct ata_device *d,const struct disk_backend *disk){
     *d=(struct ata_device){.disk=*disk,.phase=ATA_DEVICE_UNINITIALIZED,
         .transfer={.iordy=true}};return true;
 }
+bool ata_device_set_serial(struct ata_device *d,const char *serial){
+    if(!d || !serial || d->serial[0] || d->phase!=ATA_DEVICE_UNINITIALIZED || d->generation || d->available)return false;
+    size_t n=0;while(n<21 && serial[n]){if((unsigned char)serial[n]<0x20 || (unsigned char)serial[n]>0x7e)return false;n++;}
+    if(!n || n>20)return false;
+    memcpy(d->serial,serial,n+1);return true;
+}
+static void id_word(uint8_t *p,unsigned index,uint16_t value){p[index*2]=(uint8_t)value;p[index*2+1]=(uint8_t)(value>>8);}
+static void id_string(uint8_t *p,unsigned start,unsigned words,const char *s){
+    size_t n=strlen(s);for(unsigned i=0;i<words*2;i++)p[start*2+(i^1)]=i<n?(uint8_t)s[i]:' ';
+}
+enum ata_disk_status ata_device_identify(const struct ata_device *d,uint64_t generation,uint8_t output[512]){
+    if(!d || !output)return ATA_DISK_INVALID;
+    if(d->generation!=generation || !d->available || d->phase!=ATA_DEVICE_IDLE)return ATA_DISK_NOT_READY;
+    uint64_t capacity=d->disk.size/512;
+    if(!d->serial[0] || !memchr(d->serial,0,sizeof d->serial) || !capacity || (d->disk.size&511) ||
+       capacity>=(UINT64_C(1)<<48) || d->transfer.pio_mode>4 ||
+       (d->transfer.dma_kind && d->transfer.dma_kind!=0x20 && d->transfer.dma_kind!=0x40) ||
+       (d->transfer.dma_kind==0x20 && d->transfer.dma_mode>2) ||
+       (d->transfer.dma_kind==0x40 && d->transfer.dma_mode>5) ||
+       d->multiple_count>16 || (d->multiple_count && (d->multiple_count&(d->multiple_count-1))))return ATA_DISK_INVALID;
+    uint8_t id[512]={0};id_word(id,0,0x40);id_word(id,2,0xc837);
+    /* Obsolete compatibility geometry describes a bounded virtual translation,
+     * not physical media. Current-CHS validity remains clear; CHS I/O is absent. */
+    unsigned heads=capacity>=1008?16:1,sectors=capacity>=1008?63:1;
+    uint64_t cylinders=capacity/(heads*sectors);if(cylinders>16383)cylinders=16383;
+    id_word(id,1,(uint16_t)cylinders);id_word(id,3,(uint16_t)heads);id_word(id,6,(uint16_t)sectors);
+    id_string(id,10,10,d->serial);id_string(id,23,4,"00000001");id_string(id,27,20,"CrOS-Box virtual SATA disk");
+    id_word(id,47,0x8010);id_word(id,49,0xf00);id_word(id,50,0x4000);id_word(id,53,6);
+    id_word(id,59,(uint16_t)(0x100|d->multiple_count));
+    uint32_t legacy=(uint32_t)(capacity>0xfffffff?0xfffffff:capacity);
+    id_word(id,60,(uint16_t)legacy);id_word(id,61,(uint16_t)(legacy>>16));
+    id_word(id,63,(uint16_t)(7|(d->transfer.dma_kind==0x20?1u<<(8+d->transfer.dma_mode):0)));
+    id_word(id,64,3);for(unsigned i=65;i<=68;i++)id_word(id,i,120);
+    id_word(id,76,2); /* Gen1; no NCQ, DIPM or SSP. */
+    /* Words80/81 stay unreported. No power/cache/security/SMART claim.
+     * The implemented 48-bit command family and FUA/flush support are explicit. */
+    id_word(id,83,0x7400);id_word(id,84,0x4040);id_word(id,86,0x3400);id_word(id,87,0x4040);
+    id_word(id,88,(uint16_t)(0x3f|(d->transfer.dma_kind==0x40?1u<<(8+d->transfer.dma_mode):0)));
+    for(unsigned i=0;i<4;i++)id_word(id,100+i,(uint16_t)(capacity>>(16*i)));
+    id_word(id,106,0x4000); /* 512-byte logical/physical model sectors. */
+    id[510]=0xa5;unsigned sum=0;for(unsigned i=0;i<511;i++)sum+=id[i];id[511]=(uint8_t)(0-sum);
+    memcpy(output,id,512);return ATA_DISK_OK;
+}
 enum ata_device_control_result ata_device_control(struct ata_device *d,bool command,uint8_t control){
     if(!d)return ATA_DEVICE_CONTROL_REJECTED;
     if(d->phase==ATA_DEVICE_HARD_RESET_ASSERTED)return ATA_DEVICE_COMMAND_HELD;

@@ -10,6 +10,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
     $t = '../downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_identify.c src/ahci_hba.c src/ahci_pci.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-identify.exe
+    if ($LASTEXITCODE -ne 0) { throw "ahci_identify build failed" }
+    & ./build/test-ahci-identify.exe
+    if ($LASTEXITCODE -ne 0) { throw "ahci_identify tests failed" }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ata_identify.c src/ata_device.c src/ahci_command.c src/ahci_prdt.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ata-identify.exe
+    if ($LASTEXITCODE -ne 0) { throw "ata_identify build failed" }
+    & ./build/test-ata-identify.exe
+    if ($LASTEXITCODE -ne 0) { throw "ata_identify tests failed" }
     & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_disk_backend.c src/disk_backend.c -o build/test-disk-backend.exe

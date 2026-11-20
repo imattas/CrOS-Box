@@ -1,7 +1,55 @@
 # ATA IDENTIFY implementation dependencies
 
-Audit at `c53da8d`. This is a source-backed implementation contract, not a
-new IDENTIFY response, original-driver trace or completed disk profile.
+Initial audit at `c53da8d`; implementation follow-up below supersedes its
+missing-command inventory. This remains component evidence, not an
+original-driver trace or completed Link hardware profile.
+
+
+## State-derived IDENTIFY implementation (2026-11-19)
+
+ECh now returns a complete 512-byte PIO data-in response through the shared
+AHCI command/PRDT/receive machinery. The virtual identity is explicitly
+`CrOS-Box virtual SATA disk`, firmware `00000001`. Its printable ASCII serial
+is assigned once by the owner before initialization and retained across
+mode changes and device resets. Production assignment and persistence of
+that serial remain part of the future disk-owner attachment; tests supply
+stable fixture serials. Missing identity stops before publication.
+
+Capacity comes from the 512-byte backend geometry. The legacy field saturates
+at 0FFFFFFFh; the 48-bit field is capped at 0000FFFFFFFFFFFFh, including
+rejection of exactly 2^48 sectors. Synthetic boundary tests serialize sizes
+without claiming actual I/O against such large disks. Logical and physical
+sectors are both 512 bytes. ATA strings are word-swapped and padded; the
+integrity signature and checksum cover the complete response.
+
+Words 63/88 project supported and currently selected MWDMA/UDMA modes;
+word 59 projects the negotiated MULTIPLE count. Reset behavior uses existing
+ATA state rather than a second identity-specific copy. The declared 48-bit
+family, FLUSH and FUA commands are backed by existing implementations.
+NCQ, SMART, security, volatile write cache, power management and software
+settings preservation remain unadvertised. This is not a claim of complete
+ACS-3 compliance: major/minor version words remain unreported.
+
+Legacy geometry is a virtual compatibility translation: heads/sectors are
+16/63 for capacities of at least 1008 sectors, otherwise 1/1; cylinders are
+floor(capacity / (heads * sectors)), capped at 16383. Current CHS validity
+stays clear and CHS I/O is not supported. No physical Link disk geometry
+or manufacturer identity is inferred. The original driver's version fallback
+can issue 91h INITIALIZE DEVICE PARAMETERS: the model returns a real ABRT
+error FIS, preserves device state and requires normal AHCI error recovery.
+It does not pretend to implement obsolete geometry programming. The pinned
+original driver tolerates that specific ABRT and rereads IDENTIFY.
+
+Permanent tests cover payload fields, checksum, capacity boundaries, selected
+mode changes and COMRESET defaults. The PCI/MMIO test executes ECh, EFh mode
+selection, ECh revalidation, 91h ABRT, ST-clear recovery and another identical
+IDENTIFY; it checks actual DMA bytes, completion status and interrupts, and
+rejects a receive-buffer alias without memory or media mutation.
+
+The original Link kernel still has an early CPU/MSR blocker, and production
+WHP AHCI attachment remains unfinished. These tests cannot establish L1
+(original AHCI driver binding), L2 (disk/GPT discovery), or L3 (verified root
+mount). Full Windows validation for this change is recorded separately below.
 
 ## Legacy PIO implementation follow-up
 
@@ -105,3 +153,9 @@ The remote kernel page was unavailable through the web tool during this
 audit; the inspected pinned local copy matches the previously recorded hash.
 No runtime implementation, guest image or guest binary changed. No regression
 suite was rerun for this documentation-only audit.
+
+Final validation: the full native Windows suite completed with exit 0 and
+its final success marker in `logs/native-suite-ata-identify.log` / `.exit`.
+This includes both new permanent tests and the retained original-guest
+regressions. Implementation and tests were unchanged during the run.
+No Link AHCI driver binding, disk discovery or root mount is established.
