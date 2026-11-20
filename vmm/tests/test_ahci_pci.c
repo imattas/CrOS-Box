@@ -68,7 +68,7 @@ int main(void){
         if(bad==1)m.data[0x3003]=1;
         if(bad==2){m.data[0x3004]=1;d[0].disk.size=1024;}
         if(bad==3)rx[0].fis_base=0x400; /* Completion DMA would alias headers. */
-        if(bad==4)d[0].control=2;
+        if(bad==4)m.data[0x300f]=4; /* Command FIS must not assert SRST. */
         memcpy(snapshot,m.data,sizeof snapshot);struct ahci_receive old=rx[0];
         struct ahci_issue_result rejected=ahci_pci_step(&pci,3,0);
         assert(rejected.status==AHCI_ISSUE_STOP);
@@ -77,8 +77,12 @@ int main(void){
         assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&old,&rx[0],sizeof old));
         assert(!(ahci_pci_mmio_read(&pci,0xd1000008,4).value&1));
         put32(m.data+0x400,5);m.data[0x3003]=m.data[0x3004]=0;d[0].disk.size=512;
-        rx[0].fis_base=0x800;d[0].control=0;
+        rx[0].fis_base=0x800;d[0].control=0;m.data[0x300f]=0;
     }
+    /* Carry nIEN through VERIFY, SET FEATURES, DMA writes, flush and PIO
+     * below. Normal FIS/IRQ assertions must still hold for every operation. */
+    assert(ata_device_control(&d[0],false,2)==ATA_DEVICE_CONTROL_ACCEPTED);
+    m.data[0x300f]=2;
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
     const uint8_t completion[20]={0x34,0x40,0x40,0,0,0,0,0x40};
     assert(!memcmp(m.data+0x840,completion,20));

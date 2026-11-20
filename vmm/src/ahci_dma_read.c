@@ -12,7 +12,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         return AHCI_DMA_READ_NOT_READY;
     if(p->pending || p->pio_active || (p->tfd&0x88) || p->slot>=32 || !(p->ci&(1u<<p->slot)))
         return AHCI_DMA_READ_NOT_READY;
-    if(p->fatal_taskfile || p->update_signature || (d->control&2))return AHCI_DMA_READ_UNSUPPORTED;
+    if(p->fatal_taskfile || p->update_signature)return AHCI_DMA_READ_UNSUPPORTED;
     struct ahci_command c={0};
     enum ahci_command_status prepared=ahci_command_prepare(&c,m,p->command_list,p->slot,p->address64);
     if(prepared!=AHCI_COMMAND_OK)return prepared==AHCI_COMMAND_UNSUPPORTED?
@@ -20,7 +20,9 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     enum ahci_dma_read_status result=AHCI_DMA_READ_UNSUPPORTED;
     if(c.kind!=AHCI_FIS_COMMAND || c.command!=opcode ||
        c.flags!=(write_data?0x40:0) || c.features ||
-       (c.control&~8) || (c.device&~0xe0) || !(c.device&0x40))goto done;
+       (c.control&~0x0a) || (c.device&~0xe0) || !(c.device&0x40))goto done;
+    /* SATA 3.0 10.3.4/10.3.5 and Appendix C: nIEN is ignored in received
+     * H2D FISes; it does not suppress the device's pending interrupt state. */
     uint64_t fb=p->address64?p->fis_base:(uint32_t)p->fis_base;
     uint64_t clb=p->address64?p->command_list:(uint32_t)p->command_list;
     result=AHCI_DMA_READ_REJECTED;

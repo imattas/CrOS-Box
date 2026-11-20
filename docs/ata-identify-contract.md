@@ -1,5 +1,32 @@
 # ATA discovery capability contract — unfinished
 
+## SATA nIEN handling
+
+The implemented DMA, PIO and non-data command paths now ignore nIEN in both
+received command FISes and the last stored control-FIS byte. SATA 3.0 sections
+10.3.4–10.3.5 and Appendix C specify that nIEN does not gate the SATA device's
+interrupt-pending state. The pinned source is listed in
+`ata-reset-source-inventory.json`. This supersedes historical notes below that
+describe nIEN as unsupported.
+
+Normal data transfer and status publication still occur; D2H/PIO interrupt
+fields, AHCI causes, PxIE/GHC.IE and PCI interrupt-disable keep their separate
+roles. Ignoring the bit does not rewrite the last control-FIS snapshot.
+Command FISes asserting SRST or unknown control bits remain unsupported.
+
+The DMA regression exercises all four combinations of stored/incoming nIEN,
+checking actual media bytes, completion FIS, CI retirement and interrupt causes.
+The PCI regression retains nIEN while exercising VERIFY, SET FEATURES success
+and ABRT, DMA write, flush and PIO input/output. Its existing failure and reset
+checks remain active. Initial new assertions failed on the old rejection;
+focused tests passed after the fix. Independent read-only review found no
+actionable issue. This does not establish original Link driver integration.
+
+Full native Windows validation passed with exit 0 in
+`logs/native-suite-ahci-nien.log` and `.exit`, including the preserved original
+images and installed dm-verity regressions. No production source changed
+during that run.
+
 The PIO input transport can now carry device data. It does not yet produce an
 IDENTIFY response, and no original Link kernel has discovered this disk.
 

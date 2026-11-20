@@ -10,10 +10,12 @@ enum ahci_dma_read_status ahci_nondata(struct ahci_receive *p,struct ata_device 
         return AHCI_DMA_READ_NOT_READY;
     bool set_mode=c->command==0xef;
     bool flush=c->command==0xe7 || c->command==0xea;
-    if(p->fatal_taskfile || p->update_signature || (d->control&2) ||
+    if(p->fatal_taskfile || p->update_signature ||
        c->kind!=AHCI_FIS_COMMAND || (!set_mode && !flush && c->command!=0x42) || c->flags ||
-       (c->control&~8) || (c->device&~0xe0) || c->dma.count || c->dma.bytes)
+       (c->control&~0x0a) || (c->device&~0xe0) || c->dma.count || c->dma.bytes)
         return AHCI_DMA_READ_UNSUPPORTED;
+    /* nIEN is ignored for this SATA device, including polled commands. The
+     * existing FIS interrupt state and AHCI interrupt masks remain independent. */
     if(set_mode ? (c->features!=3 || c->sector_count>255 || c->lba!=0) :
        flush ? (c->command==0xea && (c->features || c->sector_count || c->lba)) :
        (c->features!=0 || !(c->device&0x40)))return AHCI_DMA_READ_UNSUPPORTED;

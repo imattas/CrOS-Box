@@ -848,3 +848,13 @@ family-19h/model-61h definition, including error-on-write-zero INVD conversion
 and CPUID/SMM controls absent from the older table. Stepping applicability and
 WHP execution effects remain to be established before reporting runtime state.
 This resolves source availability, not Link's original-kernel CPU exception.
+
+The SATA DMA/PIO/non-data dispatchers now ignore nIEN as specified in pinned
+SATA 3.0 sections 10.3.4–5 and Appendix C. Stored and incoming nIEN no longer
+cause an unsupported-command stop, and completion interrupts remain unchanged.
+All four DMA combinations verify real media/FIS/CI/IRQ behavior; PCI tests retain
+nIEN across VERIFY, mode negotiation/ABRT, writes, flush and PIO. New assertions
+failed before implementation and focused tests passed afterward. Read-only
+review found no actionable issue. Full native Windows suite passed exit 0 in
+native-suite-ahci-nien. Original Link CPU initialization and storage discovery
+remain incomplete; this is a documented device-contract correction.

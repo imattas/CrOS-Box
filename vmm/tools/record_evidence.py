@@ -62,6 +62,8 @@ def main():
              'logs/native-suite-ata-comreset.log', 'logs/native-suite-ata-comreset.exit',
              'logs/native-suite-ata-comreset-final.log', 'logs/native-suite-ata-comreset-final.exit',
              'logs/native-suite-ahci-comreset-owner.log', 'logs/native-suite-ahci-comreset-owner.exit',
+             'logs/native-suite-ahci-nien.log', 'logs/native-suite-ahci-nien.exit',
+             'vmm/build/test-ahci-nien.exe', 'vmm/build/test-ahci-pci-nien.exe',
              'vmm/build/test-ahci-comreset-owner.exe',
              'vmm/build/test-ata-comreset-reviewed.exe',
              'logs/ata-comreset-focused.log', 'logs/ata-comreset-focused.exit',

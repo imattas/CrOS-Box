@@ -61,13 +61,20 @@ int main(void){
         if(which==5)p.fis_base=0x4000; /* outside RAM */
         if(which==6)p.pending=true;
         if(which==7)d.disk.fd=-1; /* real backend read failure after valid geometry */
-        if(which==8)m.data[0x100f]=2; /* unsupported control transition */
+        if(which==8)m.data[0x100f]=4; /* SRST is not a command-control field. */
         uint8_t before[0x4000];memcpy(before,m.data,sizeof before);
         struct ahci_receive previous=p;
         enum ahci_dma_read_status status=ahci_dma_read(&p,&d,&m,which?8:7,d.generation);
         assert(status!=AHCI_DMA_READ_COMPLETE);
         assert(!memcmp(before,m.data,sizeof before) && !memcmp(&p,&previous,sizeof p));
         d=previous_device;
+    }
+    for(unsigned stored=0;stored<2;stored++)for(unsigned incoming=0;incoming<2;incoming++){
+        prepare(&m,&p);d.control=(uint8_t)(stored*2);m.data[0x100f]=(uint8_t)(incoming*2);
+        assert(ahci_dma_read(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
+        assert(!memcmp(m.data+0x2000,media+512,256) && !memcmp(m.data+0x3000,media+768,256));
+        assert(!memcmp(m.data+0x840,expected_fis,20) && p.interrupt_status==0x21 && p.ci==2);
+        assert(d.control==stored*2); /* Ignoring nIEN does not invent a control FIS. */
     }
     prepare(&m,&p);assert(ahci_dma_read(&p,&d,&m,8,d.generation-1)==AHCI_DMA_READ_NOT_READY);
     free(m.data);fclose(f);puts("AHCI DMA read dispatch: scatter data, completion, interrupts and rejected-work isolation passed");
