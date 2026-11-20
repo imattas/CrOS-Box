@@ -26,6 +26,14 @@ claims that arbitrary supplied bytes describe a physical Gumboz event. There
 is no timestamp clock, PASID allocation or guessed PCI/MSI capability here.
 Bus addresses must not be passed to the GPU virtual-address translator.
 
+`amd_ih_event_encode` now accepts explicit client/source/ring IDs, VMID and its
+source bit, a 48-bit timestamp and source bit, PASID, node ID and four source
+data dwords. It checks field widths before writing eight little-endian words.
+Unused encoding bits are zero; this is a wire-format choice accepted by the
+consumer, not evidence of a physical GPU's reserved-bit output or reset state.
+The API does not select event metadata for the caller. Invalid input preserves
+the output buffer. All input words are captured before output is written.
+
 The owner must serialize accesses and keep the transport, event and backing
 storage lifetimes valid. CPU reads and DMA use the same backing in the WHP test.
 Each operation checks power-of-two ring capacity, 256-byte base alignment,
@@ -77,6 +85,26 @@ submission from guest delivery. Missing EOI allows publication/submission of
 the second event but prevents its handler from running. This tests APIC
 acknowledgement only, not IH rearming.
 
+The fixtures now use the structured encoder instead of arbitrary bytes.
+`test_ih_original_decoder.py` verifies the SHA-256 of the pinned
+`downloads/zork-kernel-amdgpu_ih.c`, extracts `amdgpu_ih_decode_iv_helper`
+without edits and compiles it in a minimal host harness. The harness supplies
+only the types and little-endian conversion needed by that function; it does
+not reproduce the full kernel ABI or run a guest driver. The source hash is
+`3a68d06ccbc7447f86b2aac4b24c90aa5d1fa509f4f033abd77eae73a03205b3`.
+The test requires that source; missing or changed source fails rather than
+skips. The source URL is recorded in `ih-interrupt-contract.md`. Generated
+harnesses and binaries stay in ignored `vmm/build`.
+
+The unchanged decoder recovers all supplied fields from 4,096 deterministic
+test events and advances RPTR by 32 bytes from a nonzero starting position.
+An independent exact-byte maximum-field vector checks endianness and field
+placement. Invalid field widths, timestamp overflow, null input/output and
+output preservation are tested. A deliberate encoded-byte corruption must
+make the original-decoder comparison fail. This is direct host-side evidence
+for the encoding contract; it does not establish that a physical Gumboz TRAP
+would generate those metadata values or that the original guest receives an IRQ.
+
 Both focused and WHP checks are included in the complete native Windows suite.
 On 2026-11-20 the complete `vmm/test-windows.ps1` run completed with exit 0
 and its final compatibility-success message. Local evidence is
@@ -87,6 +115,12 @@ The original GPU probe still stops at the four-byte read at `0xD10034BC`,
 before DRM registration. Neither the synthetic guest nor component tests
 establish original AMDGPU initialization or DRM availability. No fresh
 installation or graphical login was demonstrated.
+
+The subsequent encoder/original-decoder change also passed the complete native
+Windows suite with exit 0 on 2026-11-20: `logs/native-suite-ih-encoding.log`
+and `.exit`. This includes the two decoder-oracle tests, the structured-event
+transport/WHP tests, both original ChromeOS serial-login tests and preserved
+STRAP0/ASF01 stops. The original guest still does not reach DRM registration.
 
 ## Work remaining toward the requested complete capability
 

@@ -94,8 +94,11 @@ int main(int argc,char **argv){
     CHECK(WHvSetVirtualProcessorRegisters(partition,0,names,11,v));
 #ifdef TEST_IH_TRANSPORT
     struct ih_fixture ih={.ram=ram,.partition=partition};
-    /* Explicit synthetic vector fixture, NOT measured Gumboz metadata. */
-    for(unsigned i=0;i<32;i++)ih.event[i]=(uint8_t)(i+1);
+    /* Explicit synthetic metadata, NOT measured Gumboz defaults. The encoder
+     * is checked separately against the unmodified original IH decoder. */
+    const struct amd_ih_event event={.client_id=8,.source_id=224,.ring_id=0,
+        .timestamp=UINT64_C(0x123456789abc),.pasid=42,.source_data={0,1,2,3}};
+    if(!amd_ih_event_encode(&event,ih.event))goto done;
     if(!amd_ih_transport_init(&ih.transport,0x7200,256,0x7400,0,0,&ih,ih_write,ih_deliver))goto done;
     struct amd_sdma sdma={.context=&ih,.read=ih_read,.write=ih_write,.trap_context=&ih,.trap=ih_trap};
 #endif

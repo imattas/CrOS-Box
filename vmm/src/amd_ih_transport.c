@@ -1,5 +1,19 @@
 #include "amd_ih_transport.h"
 #include <string.h>
+bool amd_ih_event_encode(const struct amd_ih_event *e,uint8_t out[32]) {
+    if(!e || !out || e->client_id>255 || e->source_id>255 || e->ring_id>255 ||
+       e->vmid>15 || e->vmid_source>1 || e->timestamp>UINT64_C(0xffffffffffff) ||
+       e->timestamp_source>1 || e->pasid>65535 || e->node_id>255)return false;
+    /* Inverse of the pinned amdgpu_ih_decode_iv_helper field extraction.
+     * Build all words before touching output, including when it aliases e. */
+    const uint32_t words[8]={e->client_id|(e->source_id<<8)|(e->ring_id<<16)|
+        (e->vmid<<24)|(e->vmid_source<<31),(uint32_t)e->timestamp,
+        (uint32_t)(e->timestamp>>32)|(e->timestamp_source<<31),
+        e->pasid|(e->node_id<<16),e->source_data[0],e->source_data[1],
+        e->source_data[2],e->source_data[3]};
+    for(unsigned i=0;i<8;i++)for(unsigned j=0;j<4;j++)out[4*i+j]=(uint8_t)(words[i]>>(8*j));
+    return true;
+}
 /* Original vega10_ih/amdgpu_ih: byte pointers, 32-byte vectors, power-of-two
  * ring and 48-bit addresses. AMD's published gem5 IH sequences vector DMA,
  * WPTR DMA, then notification. No gem5 placeholder metadata is used. */

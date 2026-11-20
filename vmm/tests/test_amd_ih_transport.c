@@ -32,7 +32,9 @@ static bool trap(void *ctx,uint32_t context) {
 }
 int main(void) {
     struct fixture f;struct amd_ih_transport t=init(&f,0,0);
-    uint8_t event[32];for(unsigned i=0;i<32;i++)event[i]=(uint8_t)(i+1);
+    const struct amd_ih_event metadata={.client_id=8,.source_id=224,.timestamp=1234,
+        .source_data={0x11223344,0x55667788,0x99aabbcc,0xddeeff00}};
+    uint8_t event[32];assert(amd_ih_event_encode(&metadata,event));
     assert(amd_ih_transport_publish(&t,event,false)==AMD_IH_NOT_AUTHORIZED);
     assert(!f.writes && !f.interrupts && !t.stopped);
     assert(amd_ih_transport_publish(&t,event,true)==AMD_IH_OK);
