@@ -1,5 +1,75 @@
 # Original Link kernel: loader probe, not AHCI integration
 
+## Recovery image is not the normal installed-root layout
+
+The read-only `vmm/tools/inspect_link_root.py` audit validates both GPT copies,
+extracts the actual KERN-B configuration and resolves its kernel-relative root
+reference by GPT entry index. On the preserved Link recovery image:
+
+| Input | Observed value |
+| --- | --- |
+| KERN-B | Entry 4, GUID `3b77e4b6-beb5-274f-a568-3fd0ce8c9ba0` |
+| Original payload and hashtree reference | `PARTUUID=%U/PARTNROFF=1` |
+| Referenced ROOT-B | Entry 5, 4,096 sectors |
+| Required verity payload | 2,539,520 sectors |
+| Original hash-tree start | Sector 2,539,520 within the referenced partition |
+
+Thus simply resolving `%U` to KERN-B's GUID on this recovery image cannot
+produce a valid normal root mount: both payload and hash-tree start exceed
+ROOT-B. The larger ROOT-A is not the partition named by that reference.
+This is a separate input-layout obstacle after CPU and controller integration.
+The normal-boot target needs a correctly installed kernel/root pair; do not
+silently redirect the original verity arguments to a different partition.
+
+Reproduce without modifying either image or guest configuration:
+
+```powershell
+python vmm/tools/inspect_link_root.py images/chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin
+python vmm/tests/test_link_root_binding.py
+```
+
+The audit prints JSON to stdout; a zero process exit means the audit completed,
+not that the bounds passed. `logs/link-root-binding.json` preserves this result.
+Three tests pass, including rejection of redirected/ambiguous configuration and
+a synthetic sufficient-capacity case that still does not claim a mount.
+The tests are registered in the native Windows suite. Only these focused tests
+were rerun for this host-tool change; no virtual device or guest was changed.
+This checks minimum bounds, not the complete hash-tree size, root contents,
+kernel signatures, GPT boot eligibility or firmware-selected boot.
+
+## Storage-boundary recheck at d065fe2
+
+On 2026-11-20 UTC, the original Link kernel was rerun for 12 seconds using
+the saved prerequisite-probe command, with a separate 25-second host timeout.
+The host process exited 0 at its configured guest time limit; this is not a
+successful guest boot. The original kernel SHA-256 remained
+`c774d88b666f65c9bb4e3076069eaddea70438cfaa1aee87c57cd5e67169e105`.
+The executable SHA-256 was
+`f92de5345280e1076e4a0c08e6ad65c4a8d88eab9c38a9caeec89e53ba05e9c4`.
+The exact command, hashes, timestamp and outcome are preserved in
+`logs/link-storage-boundary-recheck.json`; its matching `.log` contains output.
+
+Kernel decompression completed. The captured stack again contains
+`C0010015h` and `ffffffff8154d8ab`, consistent with the previously diagnosed
+early AMD HWCR fault. This run captures the stopped stack, not a new exception
+exit trace. It supplies no AHCI transactions or evidence for L1, L2 or L3.
+
+The runtime executable still has no AHCI attachment: `windows.c` does not
+instantiate the controller and the executable link line in
+`build-windows.ps1` does not include its device models. This diagnostic attaches
+no disk and retains the unresolved original `%U` GUID placeholder. It must not
+be described as a storage integration test, even though the component suite
+now covers transfer modes and multiple-sector PIO.
+
+Before a meaningful original-driver transaction capture, provide a coherent
+CPU initialization path and attach the PCI-visible AHCI model to the runtime.
+Then record controller binding separately from IDENTIFY and actual GPT reads.
+Root mounting additionally requires the selected kernel partition's GUID,
+the corresponding original disk/root partition and its original verity table.
+Do not infer any of those gates from host exit zero or component tests.
+No guest or device behavior changed in this recheck; the prior full-suite
+result remains `logs/native-suite-ahci-multiple.log` with exit 0.
+
 ## HWCR source applicability audit — 2026-11-19
 
 The saved initial WHP CPUID sample is not a Picasso CPU profile. Decoding
