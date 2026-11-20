@@ -1026,3 +1026,48 @@ with the full-suite success message. This includes the new mandatory test and
 the GPU/firmware explicit-stop regressions. Both original preserved-installation
 logs (`cros-box-installed-tpm.log`, `fresh-20261117-regression-boot.log`) reached
 `localhost login:` during this run. No fresh installation was performed.
+
+## Ethernet FCS integrity stage (2026-11-20)
+
+`e1000_receive_fcs()` checks the received Ethernet CRC before VLAN stripping.
+Input includes DA through the four wire FCS bytes; it excludes preamble/SFD.
+It reports CRC validity, whether this stage passes the frame under SBP, the
+CE descriptor error for an admitted corrupt frame, and the retained length
+under SECRC. Input bytes are never changed. Callers must distinguish known
+CRC rejection from an unsupported call and must not DMA a rejected frame.
+
+Evidence: Intel 317453006EN Table 3-3 defines CE; Table 13-67 defines SBP
+and SECRC. CRC stripping precedes checksum calculation and excludes those
+bytes from DMA and descriptor length. The [Microchip Ethernet reference,
+section 35.4.1.7](https://ww1.microchip.com/downloads/en/DeviceDoc/DS-61155A.pdf)
+specifies the Ethernet FCS coverage and polynomial. The reflected polynomial
+is `0xEDB88320` (normal form `0x04C11DB7`), with all-ones initialization and
+final complement. [RFC 1662 appendix C.3](https://www.rfc-editor.org/rfc/rfc1662#appendix-C.3)
+provides an independent reference for the same CRC-32 computation and byte
+encoding; its PPP framing and acceptance rules are not used for this NIC.
+
+Supported input length is explicitly bounded to 64..1522 bytes for this host
+stage. That is not a claim that every such packet passes the physical length
+filter. The owner still establishes frame-size policy, address/VLAN acceptance,
+MAC-control handling, octet alignment, PHY errors and lifecycle gates. Short,
+jumbo or absent-FCS input remains unsupported. Backends that omit FCS must
+declare that fact; no CRC is fabricated. No counters or reset state are added.
+
+`test_e1000_fcs.c` uses independent Python zlib vectors at both supported size
+boundaries, all SECRC/SBP combinations, and single-bit corruption at every
+data/FCS bit. It checks immutable inputs, invalid calls and output preservation.
+The connected component fixture verifies actual RAM bytes, descriptor length,
+CE publication and completion interrupts for accepted frames, and no completion
+for CRC rejection. Other ingress gates and checksum metadata remain fixture
+inputs. These tests do not execute an original guest network driver.
+
+Next: integrate the remaining receive admission/lifecycle contracts with the
+controller. PHY identity/probe evidence is still required before WHP attachment.
+The Gumboz GPU and firmware evidence blockers remain unchanged.
+
+Validation: the focused C test passed with warnings treated as errors. The
+complete native Windows suite returned process exit 0 and recorded 0 in
+`logs/native-suite-e1000-fcs.exit`; the matching log ends with the full-suite
+success message. Both preserved ChromeOS installations reached serial login
+in this run. GPU and firmware explicit-stop regressions remain passing. No
+new original-guest NIC traffic, DRM availability or graphical login is claimed.
