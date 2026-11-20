@@ -142,3 +142,43 @@ corresponding ROM access behavior and preserve the security-control state;
 unsupported security transitions must remain explicit. The runtime stop is
 still fffffa94. No device code changed in this follow-up source audit, and
 the full-suite result remains the preceding scratchpad run.
+
+## WHP ROM-access observation boundary
+
+A focused synthetic probe, `vmm/tools/whp_rom_access_probe.c`, tests the
+primitive needed to intercept ROM data reads while leaving instruction fetch
+native. It starts with read/execute permissions, attempts execute-only,
+restores read/execute, then unmaps the page. Each case exercises a byte load,
+byte store and instruction fetch in the same partition. The external runner
+limits execution to ten seconds.
+
+On this host, execute-only mapping returns E_INVALIDARG. The probe explicitly
+unmaps afterward rather than assuming what a failed map call did. That
+unmapped fallback traps all three access types. Read/execute mappings let
+loads and instruction fetches reach the POST I/O marker and trap stores.
+Restoring the mapping restores those results. Therefore execute-only page
+permissions are not a usable way to isolate data-read callbacks here. The
+`permissions=4` lines describe requested permissions; after rejection, their
+effective mapping is unmapped, not a successful execute-only mapping.
+
+Microsoft's [WHvMapGpaRange documentation](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvmapgparange)
+provides access flags and replacement semantics but does not promise every
+flag combination on every host. The [instruction emulator API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-instruction-emulator/funcs/whvemulatortryemulation)
+requires inspecting EmulationSuccessful in addition to HRESULT. Its presence
+is not evidence that arbitrary instructions at an unmapped ROM fetch can be
+executed. That alternative has not been tested by this probe.
+
+Reproduce with:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_rom_access_probe.c -lwinhvplatform -o vmm/build/whp-rom-access-probe.exe
+python -c "import subprocess; subprocess.run(['vmm/build/whp-rom-access-probe.exe'],check=True,timeout=10)"
+```
+
+The observed output and hashes are in `logs/whp-rom-access-probe.log` and
+`.json`. This is a synthetic host capability diagnostic, not an original
+firmware test. No production mappings or chipset register handlers changed.
+It rules out one callback-routing approach on this configuration; it does not
+prove that ROM policy emulation is impossible or that every WHP host behaves
+the same way. Full Windows regressions were not rerun for this standalone
+diagnostic. Original Link firmware remains at the LPC selection stop.

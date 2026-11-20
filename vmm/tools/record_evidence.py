@@ -18,6 +18,8 @@ def main():
              'images/stock-vmlinuz', 'images/stock-recovery-vmlinuz',
              'images/gumboz-stock-ap.bin', 'images/gumboz-stock-ec.bin',
              'vmm/build/cros-box.exe', 'vmm/include/dsdt.h',
+             'vmm/tools/whp_rom_access_probe.c', 'vmm/build/whp-rom-access-probe.exe',
+             'logs/whp-rom-access-probe.log', 'logs/whp-rom-access-probe.json',
              'vmm/tools/inspect_link_spi_descriptor.py', 'docs/link-spi-descriptor-inventory.json',
              'logs/link-original-spi-descriptor.json', 'logs/link-original-ifdtool-dump.log',
              'vmm/include/link_boot_scratch.h', 'vmm/tools/whp_link_reset_probe.c',
