@@ -746,3 +746,47 @@ the second test boots the separate preserved installation, not a new install.
 STRAP0/ASF01 explicit-stop regressions remain passing. No original guest
 exercised the new address-stage API, and no network traffic, DRM device or
 graphical login was demonstrated.
+
+## Receive VLAN filtering and byte preparation
+
+`e1000_receive_prepare()` composes the address predicate with VET recognition,
+12-bit VID lookup and CFI comparison, then optionally removes the four tag
+bytes in place. It returns the shortened length and full TCI only for accepted,
+stripped frames. Filter rejection leaves bytes intact. Unsupported/invalid
+input leaves both packet and output unchanged. VFE and VME are independent:
+filtering can retain the tag, and stripping can operate with filtering off.
+CFIEN controls the CFI comparison. Only the outer VET match is processed.
+
+Evidence: Intel 317453006EN sections 9.1-9.3, Table 9-3 and section 13.4.22
+CFIEN/CFI definitions. The pinned original driver consumes `E1000_RXD_STAT_VP`
+and the descriptor's VLAN field in receive paths and separately configures
+VME/VFE/CFIEN. This helper prepares data for a future descriptor writer; it
+does not publish VP, DD or an interrupt to a guest.
+
+Inputs are owner-provided packet bytes without preamble/FCS and decoded,
+explicit controls. No register defaults are invented. The caller must still
+handle receive enable, frame length/CRC/errors, MAC-control/manageability
+rules, FIFO and descriptor capacity, DMA and completion. Bytes beyond the
+returned length are not output and must not be DMAed. Short structural
+headers and lengths exceeding capacity reject before access or mutation.
+This does not claim hardware disposition of malformed frames.
+
+Mandatory tests cover the Table 9-3 control matrix, all 65536 TCI values,
+CFI combinations, configured EtherType, single-tag processing, address
+rejection, reset-retained VFTA, unknown state, buffer boundaries and failure
+atomicity. The pinned-source host harness additionally prepares packets for
+all 4096 VIDs selected by original `e1000_write_vfta()` calls. These are host
+component results, not an original guest receiving packets.
+
+Next engineering dependency: descriptor ownership and bounded receive DMA,
+with all preceding acceptance gates resolved before publishing completion.
+The NIC remains unattached to WHP pending a coherent probe/reset/PHY contract;
+GPU STRAP0 and firmware ASF01 remain independently unsupported.
+
+Validation on 2026-11-20: focused tests, the extended pinned-source host
+harness and the complete native Windows suite passed. The suite process and
+`logs/native-suite-e1000-vlan-prepare.exit` returned 0; its log ends with the
+full compatibility-suite success message. Both preserved original ChromeOS
+installations reached `localhost login:`. STRAP0/ASF01 stop checks remain
+passing. No original guest exercised the NIC, and no new networking or
+graphics integration is demonstrated.

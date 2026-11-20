@@ -31,6 +31,7 @@ for name in ('E1000_RAR_ENTRIES', 'E1000_RAH_AV', 'E1000_VLAN_FILTER_TBL_SIZE',
     constants.append(match.group())
 prelude = r'''
 #include "e1000_filter.h"
+#include "e1000_receive.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -97,14 +98,23 @@ int main(int argc,char **argv) {
     puts("Original multicast hash: all 262144 mode/address combinations matched table lookup");
     puts("Address-stage decisions agree with original-programmed RAR and multicast hash selection");
     e1000_clear_vfta(&hw);
+    struct e1000_receive_control receive={.address={.unicast_promiscuous=true},
+        .vlan_ethertype=0x8100,.vlan_filter=true,.vlan_strip=true};
+    struct e1000_receive_prepared prepared;
     for(unsigned id=0;id<4096;id++) {
         assert(e1000_filter_vlan_lookup(&filters,id,&matched) && !matched);
         e1000_write_vfta(&hw,id/32,1u<<(id%32));
         assert(e1000_filter_vlan_lookup(&filters,id,&matched) && matched);
         assert(e1000_filter_vlan_lookup(&filters,id^1,&matched) && !matched);
+        u8 tagged[18]={2,0,0,0,0,1,2,0,0,0,0,2,0x81,0,0,0,8,0};
+        tagged[14]=(u8)(id>>8);tagged[15]=(u8)id;
+        assert(e1000_receive_prepare(&filters,&receive,tagged,sizeof tagged,sizeof tagged,&prepared));
+        assert(prepared.passes_filters && prepared.vlan_present && prepared.vlan_tci==id);
+        assert(prepared.length==14 && tagged[12]==8 && tagged[13]==0);
         e1000_write_vfta(&hw,id/32,0);
     }
     puts("Original VLAN table clear/program oracle passed for all 4096 VID indices");
+    puts("Receive VLAN filtering and stripping agree with all original-programmed VID selections");
 }
 '''
 build = ROOT / 'vmm/build'
@@ -114,7 +124,8 @@ exe = build / 'e1000-original-filters.exe'
 cfile.write_text(prelude + '\n' + '\n'.join(constants + functions) + harness)
 subprocess.run(['clang', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror',
                 '-I', str(ROOT / 'vmm/include'), str(cfile),
-                str(ROOT / 'vmm/src/e1000_filter.c'), '-o', str(exe)], check=True)
+                str(ROOT / 'vmm/src/e1000_filter.c'),
+                str(ROOT / 'vmm/src/e1000_receive.c'), '-o', str(exe)], check=True)
 subprocess.run([str(exe)], check=True, timeout=10)
 negative = subprocess.run([str(exe), '--wrong-byte-order'], timeout=10)
 assert negative.returncode == 1, negative.returncode
