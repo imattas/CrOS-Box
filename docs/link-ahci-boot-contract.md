@@ -4,6 +4,33 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## PCI-owned receive publication (2026-11-19)
+
+`ahci_pci_receive` now derives bus-master enable from the PCI command register
+and routes an already-owned FIS through `ahci_hba_receive` and the port receive
+path. The scheduler no longer needs to manufacture a receive-side host fixture.
+The HBA wrapper rejects invalid/unimplemented ports, defers during pending HR,
+and retains the existing FRE/BME, ownership and IRQ synchronization checks.
+It does not synthesize a device response or select the reset I bit.
+
+The combined reset-chain test now uses this entry point for both hard-reset
+and SRST response publication. It verifies deferred DMA with PCI BME cleared,
+deferred reception with FRE cleared, successful publication with MSE cleared
+and BME set, ignored empty-FIFO calls, invalid ports/null rejection and pending
+HR deferral. All four I-bit fixture combinations passed the focused run.
+MSE controls register decoding; it is not treated as a bus-master DMA gate.
+
+This supersedes the earlier test's manually supplied receive host state.
+Diagnostic/PHY progression still uses explicit scheduler calls and is not
+attached to the production WHP loop. Original Link driver execution and its
+L1/L2/L3 milestones remain unproven.
+
+Validation: read-only review found no actionable defects. The full native
+Windows suite completed with exit 0 and its final success marker in
+`logs/native-suite-ahci-pci-receive.log` / `.exit`. Implementation and tests
+were unchanged during the run. This does not establish original Link storage
+driver execution, disk discovery or root mounting.
+
 ## Composed reset-to-I/O regression (2026-11-19)
 
 `test_ahci_reset_chain.c` now connects the previously separate stages through
@@ -20,8 +47,9 @@ completion: no hard-reset DHRS is fabricated, while SRST completion retires
 CI and raises DHRS only for its supplied I=1 fixture. The test checks signature,
 taskfile, interrupt acknowledgment, identity/default modes and actual read data.
 It also verifies that BME-disabled receive publication defers and that engine
-start rejects a pending initial response. The receive host input is explicit;
-this is not a production PCI scheduler integration claim.
+start rejects a pending initial response. At that earlier stage the receive host input was explicit; the PCI-owned
+publication follow-up above removes that fixture dependency. This still is
+not a production WHP scheduler integration claim.
 
 The test replays host operations identified in the original source, not the
 original guest instructions. It does not replay the intervening SRST sleep,

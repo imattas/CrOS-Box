@@ -52,5 +52,8 @@ bool ahci_hba_comreset_begin(struct ahci_hba *);
 struct ahci_port_read ahci_hba_read(struct ahci_hba *,uint32_t offset,unsigned width);
 enum ahci_engine_status ahci_hba_write(struct ahci_hba *,const struct ahci_hba_host *,uint32_t offset,unsigned width,uint32_t value);
 struct ahci_issue_result ahci_hba_step(struct ahci_hba *,const struct ahci_hba_host *,unsigned port);
+/* Publish an already-owned receive FIFO. HR defers publication; ordinary
+ * FRE/BME and receiver ownership checks still apply. No link is fabricated. */
+enum ahci_receive_result ahci_hba_receive(struct ahci_hba *,const struct ahci_hba_host *,unsigned port);
 bool ahci_hba_interrupt(const struct ahci_hba *,const struct ahci_hba_host *);
 #endif

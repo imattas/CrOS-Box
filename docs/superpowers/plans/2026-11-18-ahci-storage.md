@@ -1335,3 +1335,23 @@ Final full Windows suite completed with exit 0 and its final success marker
 in `logs/native-suite-ahci-reset-chain.log` / `.exit`. Test and implementation
 files stayed unchanged during validation. The new combined test is component
 integration evidence, not execution of the original Link storage driver.
+
+
+## Derive receive publication gates from PCI ownership
+
+Added PCI/HBA receive entry points so the future serialized scheduler can
+publish an existing response using actual command-register BME, rather than
+supplying its own receive host state. HR defers; invalid ports reject; FRE,
+FIFO ownership and IRQ synchronization stay in the shared device path. MSE
+remains a register-decode gate, not a DMA prerequisite.
+
+The combined reset test was changed first and failed to compile for the
+missing API. It then passed with the new entry points, covering PCI BME,
+FRE, MSE, invalid ports, empty FIFO and HR across four explicit I fixtures.
+The full Windows suite was started with implementation/tests frozen. No
+original-driver integration or endpoint interrupt-policy claim is made.
+
+Read-only review found no actionable defects. Full native Windows suite
+completed with exit 0 and final success marker in
+`logs/native-suite-ahci-pci-receive.log` / `.exit`. Source/tests stayed
+unchanged during verification. Original Link L1/L2/L3 remain unachieved.

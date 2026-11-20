@@ -270,6 +270,12 @@ enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *h,const struct
     enum ahci_reset_progress result=ahci_engine_reset_progress(h->ports[port]->engine,&g,interrupt);
     ahci_interrupt_sync(h->irq);return result;
 }
+enum ahci_receive_result ahci_hba_receive(struct ahci_hba *h,const struct ahci_hba_host *host,unsigned port){
+    if(!valid(h) || !host || port>=32 || !h->ports[port])return AHCI_RECEIVE_REJECTED;
+    if(h->reset_requested)return AHCI_RECEIVE_DEFERRED;
+    struct ahci_engine_host g=gates(h,host,port);
+    return ahci_port_receive(h->ports[port],&g);
+}
 bool ahci_hba_interrupt(const struct ahci_hba *h,const struct ahci_hba_host *host){
     return valid(h) && host && ahci_interrupt_line(h->irq,h->interrupt_enable,host->pci_interrupt_disabled);
 }

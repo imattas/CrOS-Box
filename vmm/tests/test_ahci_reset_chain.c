@@ -29,7 +29,7 @@ static void run(bool hard_i,bool soft_i){
     struct sata_phy *phys[32]={&phy};assert(ahci_hba_bind_phys(&h,phys));
     struct ahci_pci pci={0};assert(ahci_pci_init(&pci,&h,0x1000,0xd0000000));
     assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);
-    struct ahci_hba_host host={0,true,false};struct ahci_engine_host receive_host={true,true,true};
+    struct ahci_hba_host host={0,true,false};
 #define MM(o,v) assert(ahci_pci_mmio_write(&pci,0,UINT64_C(0xd0000000)+(o),4,v)==AHCI_PCI_OK)
     MM(0x100,0x400);MM(0x108,0x800);MM(0x118,0x10);MM(0x114,1);MM(4,2);
     /* Original hardreset's default-speed SControl sequence, with real clocked
@@ -47,11 +47,23 @@ static void run(bool hard_i,bool soft_i){
     /* Both I values are explicit transport fixtures, never an endpoint policy. */
     assert(ahci_hba_reset_progress(&h,&host,0,hard_i?AHCI_RESET_INTERRUPT_ASSERTED:AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_DELIVERED);
     assert(r.pending && d.available && r.fis[1]==(hard_i?0x40:0));
-    assert(ahci_pci_config_write(&pci,4,2,2)==AHCI_PCI_OK);receive_host.bus_master=false;
-    assert(ahci_port_receive(&port,&receive_host)==AHCI_RECEIVE_DEFERRED && m.data[0x840]==0);
+    assert(ahci_pci_config_write(&pci,4,2,2)==AHCI_PCI_OK);
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_DEFERRED && m.data[0x840]==0);
     assert(ahci_pci_mmio_write(&pci,0,0xd0000118,4,0x11)==AHCI_PCI_UNSUPPORTED);
-    assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);receive_host.bus_master=true;
-    assert(ahci_port_receive(&port,&receive_host)==AHCI_RECEIVE_PUBLISHED);
+    assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);
+    /* FRE gates reception; MSE gates MMIO decoding, not already-owned DMA. */
+    MM(0x118,0);assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_DEFERRED && r.pending);
+    MM(0x118,0x10);
+    struct ahci_receive before_invalid=r;
+    assert(ahci_pci_receive(&pci,1)==AHCI_RECEIVE_REJECTED);
+    assert(ahci_pci_receive(&pci,32)==AHCI_RECEIVE_REJECTED);
+    assert(ahci_pci_receive(NULL,0)==AHCI_RECEIVE_REJECTED);
+    assert(!memcmp(&before_invalid,&r,sizeof r));
+    assert(ahci_pci_config_write(&pci,4,2,4)==AHCI_PCI_OK);
+    assert(ahci_pci_mmio_read(&pci,0xd0000120,4).status==AHCI_PCI_NO_DECODE);
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_PUBLISHED);
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_IGNORED);
+    assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);
     assert(r.signature==0x101 && r.tfd==0x140 && !r.ci && !r.interrupt_status);
     assert(m.data[0x840]==0x34 && m.data[0x841]==(hard_i?0x40:0));
     MM(0x118,0x11); /* Readiness and DMA publication precede engine restart. */
@@ -69,7 +81,7 @@ static void run(bool hard_i,bool soft_i){
     assert(r.ci==1 && !d.available);
     assert(ahci_hba_reset_progress(&h,&host,0,soft_i?AHCI_RESET_INTERRUPT_ASSERTED:AHCI_RESET_INTERRUPT_CLEAR)==AHCI_RESET_DELIVERED);
     assert(r.ci==1 && r.pending);
-    assert(ahci_port_receive(&port,&receive_host)==AHCI_RECEIVE_PUBLISHED);
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_PUBLISHED);
     assert(!r.ci && r.tfd==0x140 && r.signature==0x101 && r.interrupt_status==(soft_i?1u:0u));
     assert(ahci_pci_interrupt(&pci)==soft_i);
     MM(0x110,UINT32_MAX);MM(8,1);assert(!ahci_pci_interrupt(&pci));
@@ -81,6 +93,10 @@ static void run(bool hard_i,bool soft_i){
     assert(ahci_pci_step(&pci,0,0).status==AHCI_ISSUE_COMPLETE);
     assert(!memcmp(media,m.data+0x2000,512) && !r.ci && r.transferred==512);
     uint8_t actual[512];assert(disk_backend_read(&disk,0,actual,512) && !memcmp(actual,media,512));
+    MM(4,1);uint64_t hr_generation=r.generation;
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_DEFERRED && r.generation==hr_generation);
+    assert(ahci_hba_reset_step(&h));
+    assert(ahci_pci_receive(&pci,0)==AHCI_RECEIVE_IGNORED);
     free(m.data);fclose(file);
 #undef MM
 }

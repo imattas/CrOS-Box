@@ -76,6 +76,10 @@ struct ahci_issue_result ahci_pci_step(struct ahci_pci *p,uint32_t links,unsigne
     if(!valid(p))return (struct ahci_issue_result){AHCI_ISSUE_INVALID,32,AHCI_DMA_READ_REJECTED};
     struct ahci_hba_host g=host(p,links);return ahci_hba_step(p->hba,&g,port);
 }
+enum ahci_receive_result ahci_pci_receive(struct ahci_pci *p,unsigned port){
+    if(!valid(p))return AHCI_RECEIVE_REJECTED;
+    struct ahci_hba_host g=host(p,0);return ahci_hba_receive(p->hba,&g,port);
+}
 bool ahci_pci_interrupt(const struct ahci_pci *p){
     if(!valid(p))return false;
     struct ahci_hba_host g=host(p,0);return ahci_hba_interrupt(p->hba,&g);
