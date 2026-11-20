@@ -38,9 +38,18 @@ bool ahci_hba_bind_phys(struct ahci_hba *,struct sata_phy *const phys[32]);
  * independently. Owner must schedule promptly (AHCI timeout is one second).
  * Stale device/receiver ownership refuses completion without mutation. */
 bool ahci_hba_reset_step(struct ahci_hba *);
-/* Bound reset progress only: actual timed COMRESET negation releases the ATA
- * device. Autonomous PHY retry needs a port-reset owner and stops unsupported.
- * Does not choose the reset-response I bit or run diagnostics implicitly. */
+/* Explicit optional-recovery host-state events, while a hardware port reset
+ * owns a stopped engine. Caller owns actual HP2/HP5 entry and retry policy.
+ * idle_retry clocks a known-quiet failed train; if due, it atomically restarts
+ * PHY/ATA/receive ownership. No pending FIFO/command is discarded. Low-power
+ * resume, active-link recovery and driver-controlled held reset are excluded.
+ * Interval is caller-selected, >=10ms; no Intel ORM timing is inferred. */
+bool ahci_hba_retry_wait_begin(struct ahci_hba *,unsigned port,uint64_t phy_generation,enum sata_retry_wait);
+enum sata_phy_result ahci_hba_idle_retry(struct ahci_hba *,unsigned port,
+    uint64_t phy_generation,uint64_t now,uint64_t interval);
+/* Bound reset progress only: actual timed COMRESET negation releases ATA.
+ * The PHY's automatic ALIGN-timeout retry remains unsupported here; timed
+ * failed-OOB retries use idle_retry above. No implicit diagnostics or I bit. */
 enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *,unsigned port,unsigned delivered);
 enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *,const struct ahci_hba_host *,
     unsigned port,enum ahci_reset_interrupt);

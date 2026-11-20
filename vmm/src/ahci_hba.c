@@ -323,3 +323,43 @@ enum ahci_receive_result ahci_hba_receive(struct ahci_hba *h,const struct ahci_h
 bool ahci_hba_interrupt(const struct ahci_hba *h,const struct ahci_hba_host *host){
     return valid(h) && host && h->ahci_enabled && ahci_interrupt_line(h->irq,h->interrupt_enable,host->pci_interrupt_disabled);
 }
+
+static bool retry_owned(const struct ahci_hba *h,unsigned port,uint64_t generation){
+    if(!valid(h) || !h->phy_bound || port>=32 || !h->ports[port] || h->reset_requested ||
+       generation!=h->phy_generation[port] || (h->sctl[port]&15)!=0 || h->phys[port]->offline)return false;
+    const struct ahci_engine *e=h->ports[port]->engine;
+    return e->reset_pending && e->reset_hardware && !e->start && !e->command_running &&
+        e->reset_receiver_generation==e->issue.receiver->generation &&
+        e->reset_device_generation==e->device->generation && !e->device->available &&
+        (e->device->phase==ATA_DEVICE_DIAGNOSTICS || e->device->phase==ATA_DEVICE_HARD_RESET_ASSERTED);
+}
+bool ahci_hba_retry_wait_begin(struct ahci_hba *h,unsigned port,uint64_t generation,enum sata_retry_wait wait){
+    return retry_owned(h,port,generation) &&
+        sata_handshake_retry_begin(&h->phys[port]->handshake,generation,wait);
+}
+enum sata_phy_result ahci_hba_idle_retry(struct ahci_hba *h,unsigned port,uint64_t generation,uint64_t now,uint64_t interval){
+    if(!retry_owned(h,port,generation))return SATA_PHY_REJECTED;
+    struct ahci_engine *e=h->ports[port]->engine;struct ahci_receive *r=e->issue.receiver;
+    if(r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile || r->running)
+        return SATA_PHY_UNSUPPORTED;
+    struct sata_phy phy=*h->phys[port];
+    if(!sata_phy_idle(&phy,generation,now))return SATA_PHY_REJECTED;
+    enum sata_retry_status due=sata_handshake_retry_status(&phy.handshake,generation,interval);
+    if(due==SATA_RETRY_INVALID)return SATA_PHY_REJECTED;
+    if(due==SATA_RETRY_INACTIVE)return SATA_PHY_UNSUPPORTED;
+    if(due==SATA_RETRY_WAIT){*h->phys[port]=phy;return SATA_PHY_WAIT;}
+    struct ata_device device=*e->device;struct ahci_receive receive=*r;
+    if(receive.generation==UINT64_MAX || !ata_device_comreset(&device,device.generation,true) ||
+       !sata_phy_restart(&phy,phy.time) ||
+       !ahci_receive_invalidate(&receive,receive.generation+1))return SATA_PHY_REJECTED;
+    /* Optional recovery enters HP1 and immediately leaves for HP2 because
+     * no higher-layer reset is asserted. COMRESET transmission follows that
+     * departure (Table51 note3). Device release still requires clocked OOB. */
+    if(!sata_handshake_retry_begin(&phy.handshake,phy.handshake.generation,SATA_RETRY_COMINIT))
+        return SATA_PHY_REJECTED;
+    receive.tfd=(receive.tfd&~UINT32_C(0xff))|0x7f;receive.update_signature=true;
+    *r=receive;*e->device=device;*h->phys[port]=phy;
+    e->issue.generation=r->generation;e->reset_receiver_generation=r->generation;
+    e->reset_device_generation=device.generation;h->phy_generation[port]=phy.handshake.generation;
+    return SATA_PHY_RESTARTED;
+}
