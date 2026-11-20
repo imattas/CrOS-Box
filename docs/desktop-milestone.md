@@ -5,6 +5,26 @@ root filesystem reaching the original graphical login through a compatible
 DRM/KMS device on native Windows WHP. Guest binaries, modules, root contents and
 GPU firmware remain unmodified. This milestone has not been achieved.
 
+## Work classification
+
+| Category | Current scope | Evidence required to change status |
+| --- | --- | --- |
+| Demonstrated | Original installed Gumboz kernel, dm-verity, TPM initialization and serial login under WHP | Preserve installed-boot and persistent-state regression gates |
+| Evidence blocked | Exact Gumboz GPU identity/raw NBIO strap; unresolved firmware-register semantics | Matching-board observations or applicable authoritative documentation |
+| Implementation incomplete | Complete GPU memory access, translation/DMA integration, display, rendering and remaining platform behavior | Component tests followed by original-driver integration and observable functional output |
+| Not achieved | Original graphical login and authentic firmware-to-kernel boot | End-to-end execution through their separate acceptance gates |
+
+Do not classify all unfinished GPU memory work as a lack of documentation.
+Parts have source-backed component implementations; the complete behavior and
+integration remain unfinished. Specific unknown contracts must be identified
+individually. Conversely, obtaining STRAP0 does not implement VRAM, rendering,
+display, interrupts or a desktop.
+
+The [hardware evidence intake requirements](gumboz-evidence-intake.md) describe
+the missing input. Further ROM analysis should be driven by a new source or
+concrete unresolved implementation question, not repeated as a substitute for
+that input. Link software-CPU research is independent of this primary track.
+
 Original Gumboz firmware remains independently blocked at the unsupported byte
 write to ASF `0xFED80901`. Keep all three `test_firmware_cpu.py` tests. Neither a
 desktop through the diagnostic loader nor a larger interpreted instruction count
