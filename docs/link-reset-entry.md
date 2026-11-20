@@ -674,3 +674,44 @@ The full native Windows suite completed with exit 0 and its final pass marker
 in `logs/native-suite-link-descriptor.log`; the adjacent `.exit` records the
 code. This verifies the descriptor-observation subset and preserved regressions,
 not physical SPI timing, protection enforcement or firmware-stage completion.
+
+### Software-sequencer clock configuration
+
+Intel 326776-003 section 22.1.19 gives SSFC reset F80000h. Its high byte at
+SPIBAR+93h must retain upper bits F8h, while selectors 0, 1 and 4 choose nominal
+20, 33 and 50 MHz for software-sequenced cycles. Ordinary READ always uses
+20 MHz. The model implements that byte and a clock-policy/duration helper;
+other SSFC accesses, including cycle start, remain unsupported. Source hashes
+and precise limits are in `link-spi-clock-inventory.json`.
+
+The duration helper computes a ceiling to whole nanoseconds from a requested
+number of clocks, checks overflow and leaves output unchanged on failure. It
+does not advance time, generate SPI edges, shift data, schedule a deadline or
+report completion. It is a policy for a future sequencer, not evidence of an
+executed SPI transaction or exact oscillator frequency. Memory-mapped ROM fetches
+and hardware-sequenced transactions use separate clock policies.
+
+FLOCKDN is supplied by the caller, so this helper does not invent a separate
+security latch. A locked write leaves the selector unchanged. The fixture uses
+the documented unlocked reset state and still rejects all HSFS writes; those
+writes must be connected to shared controller lock state when implemented.
+No lock lifecycle or protection enforcement is claimed here.
+
+Component tests first failed without the implementation, then passed all three
+selectors, required upper bits, lock inhibition, wrong access rejection, the
+ordinary-READ override, rounding, zero clocks and overflow. The updated guest
+test likewise failed before fixture integration. The original bootblock now
+reads F8h and writes F9h, retaining the required bits and applying selector 1
+from its original descriptor. The test checks that actual write against the
+image-derived selector and verifies nominal 33 MHz versus 20 MHz ordinary READ.
+
+Execution stops next at FFFFFB19h on a DWORD write of 4 to FED1F400h, RCBA offset
+3400h. The original image remains unchanged. This is still bootblock execution;
+no firmware-stage handoff or completed SPI cycle is demonstrated. Preserved
+evidence is in `logs/link-spi-clock-guest.json` and its log. Independent review
+found no actionable implementation defects.
+
+The full native Windows regression suite completed with exit 0 and its final
+success marker in `logs/native-suite-link-spi-clock.log`; the adjacent `.exit`
+file records the result. This validates the covered regressions, not a Link
+firmware handoff, AHCI driver binding, verified root mount or desktop.

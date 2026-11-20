@@ -1,0 +1,55 @@
+{
+  "scope": "SSFC high-byte configuration and nominal software-cycle clock policy; no SPI command execution",
+  "sources": [
+    {
+      "document": "Intel 326776-003",
+      "section": "22.1.19",
+      "pdf_page": 884,
+      "path": "downloads/intel-link-ssfc-source.txt",
+      "bytes": 3215,
+      "sha256": "a8076f1705e0a5b380313b61da605819d8734efe122779760ea4e6bda200533a"
+    },
+    {
+      "document": "Intel 326776-003",
+      "section": "22.1.2",
+      "pdf_page": 873,
+      "path": "downloads/intel-link-spi-lock-source.txt",
+      "bytes": 4756,
+      "sha256": "6d81a09ba1527a74ce8860d37ac03a2e88f7150baa919181be257fb1c03487e9"
+    }
+  ],
+  "register": {
+    "offset": "SPIBAR+93",
+    "width": "byte subset of 24-bit SSFC",
+    "reset_byte": "f8",
+    "upper_bits": "23:19 must be11111",
+    "selectors": {
+      "0": 20000000,
+      "1": 33000000,
+      "4": 50000000
+    },
+    "ordinary_read_hz": 20000000,
+    "lock": "Shared FLOCKDN input inhibits writes. Fixture uses reset0 while all HSFS writes remain unsupported; no lock lifecycle implemented."
+  },
+  "clock": {
+    "rates": "Nominal rates from table, not measured oscillator frequency",
+    "duration": "ceil(cycles*1e9/hz) with checked integer arithmetic and unchanged output on overflow",
+    "limits": "No bus edges, deadlines, data shifts, sequence completion, physical timing or virtual-time advancement; helper is for a future sequencer. ROM-fetch/hardware-sequenced clocks are separate."
+  },
+  "guest": {
+    "read": "f8",
+    "write": "f9",
+    "nominal_sw_hz": 33000000,
+    "ordinary_read_hz": 20000000,
+    "next_write": "fed1f400 offset3400 DWORD4",
+    "stop_ip": "fffffb19",
+    "stop_result": 2
+  },
+  "validation": {
+    "component": "test_intel_spi_clock.c validates all selectors, required bits, locks, unsupported accesses, READ override, rounding and overflow",
+    "guest": "test_link_firmware_tsc.py correlates original descriptor selector with SSFC write, outputclockpolicy and exactnextstop",
+    "review": "No actionable defects; nominal timing vs execution distinction preserved",
+    "suite": "logs/native-suite-link-spi-clock.log; terminal result requires adjacent exit file"
+  },
+  "report": "logs/link-spi-clock-guest.json"
+}

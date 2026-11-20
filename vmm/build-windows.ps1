@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_spi_clock.c -o build/test-intel-spi-clock.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SPI clock test build failed' }
+    & ./build/test-intel-spi-clock.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SPI clock tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_spi_descriptor.c -o build/test-intel-spi-descriptor.exe
     if ($LASTEXITCODE -ne 0) { throw 'SPI descriptor test build failed' }
     & ./build/test-intel-spi-descriptor.exe

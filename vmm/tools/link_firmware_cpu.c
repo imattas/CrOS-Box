@@ -8,6 +8,7 @@
 #include "intel_rcba.h"
 #include "intel_gcs.h"
 #include "intel_spi_descriptor.h"
+#include "intel_spi_clock.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,7 +16,7 @@
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
     struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;
-    struct intel_spi_descriptor descriptor;};
+    struct intel_spi_descriptor descriptor;struct intel_spi_clock sw_clock;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -42,6 +43,9 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
         if(size==4 && offset>=0x3800 && intel_spi_descriptor_access(&f->descriptor,offset-0x3800,4,false,&value)){
             memcpy(out,&value,4);printf("%s read=%08x\n",offset==0x38b0?"FDOC":"FDOD",value);return true;
         }
+        if(size==1 && offset>=0x3800 && intel_spi_clock_access(&f->sw_clock,offset-0x3800,1,false,false,&value)){
+            uint8_t byte=(uint8_t)value;memcpy(out,&byte,1);printf("SSFC_CLOCK read=%02x\n",value);return true;
+        }
         printf("RCBA read address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
         return false;
     }
@@ -60,6 +64,14 @@ static bool write_mmio(void *context,uint32_t address,const void *bytes,size_t s
         }
         if(offset>=0x3800 && intel_spi_descriptor_access(&f->descriptor,offset-0x3800,4,true,&value)){
             printf("FDOC write=%08x accepted\n",value);return true;
+        }
+    }
+    if(size==1 && offset>=0x3800){
+        value=*(const uint8_t *)bytes;
+        /* FLOCKDN reset=0. All HSFS writes remain unsupported; when added,
+         * bind their shared lock state rather than keeping this reset input. */
+        if(intel_spi_clock_access(&f->sw_clock,offset-0x3800,1,true,false,&value)){
+            printf("SSFC_CLOCK write=%02x accepted\n",value);return true;
         }
     }
     printf("RCBA write address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
@@ -113,7 +125,7 @@ static bool memory_fence(void *context){
     (void)context;
     /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
      * deferred transactions. ROM demand/prefetch reads, APIC reads and accepted
-     * PIO, GCS and descriptor-control MMIO writes complete synchronously.
+     * PIO, GCS and SPI configuration MMIO writes complete synchronously.
      * No CPU cache writeback/invalidation is performed.
      * Revisit this contract when adding mutable memory or asynchronous devices. */
     return true;
@@ -150,6 +162,8 @@ int main(int argc,char **argv){
             printf("Stopped result=%u physical=%llx reads=%u posts=%u CPU_unchanged=%u\n",r,(unsigned long long)physical,f.reads,f.posts,memcmp(&cpu,&before,sizeof cpu)==0);
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             printf("ESP=%08x\n",cpu.r[4]);
+            printf("SW_CLOCK selector=%u nominal_hz=%u ordinary_read_hz=%u\n",f.sw_clock.selector,
+                intel_spi_clock_hz(&f.sw_clock,false),intel_spi_clock_hz(&f.sw_clock,true));
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
             printf("RCBA value=%08x\n",f.rcba.value);
             printf("GCS value=%08x LPC_POST80=%02x valid=%u PCI_POST80_valid=%u\n",f.gcs.value,
