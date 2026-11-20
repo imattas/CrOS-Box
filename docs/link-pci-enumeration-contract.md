@@ -39,3 +39,43 @@ the documented C1 revision is not a physical observation.
 
 No production code or original images changed. No new driver binding, disk
 discovery, root mount or full-suite result is claimed by this audit.
+
+## WHP interrupt delivery prerequisite
+
+`vmm/tools/whp_apic_delivery_probe.c` tests the backend mechanism needed before
+MSI may be advertised. Microsoft's
+[WHvRequestInterrupt API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvrequestinterrupt)
+accepts a destination, vector, delivery type and trigger mode. API success alone
+is insufficient: this probe requires the synthetic guest's interrupt handler
+to execute, write its counter, send APIC EOI and return through IRETD.
+
+The guest enables the virtual xAPIC, sets TPR to zero and reads its APIC ID.
+The host requests fixed, physical, edge-triggered vector 40h at that observed
+destination. With IF clear, the guest records a handler count of zero. After
+STI it handles the pending request; a second request must produce count two
+and leave the original stack restored. Exact OUT markers and RIPs constrain
+the observed execution boundaries. No PIC, supplied counter values or
+PendingEvent injection is used.
+
+Two runs on 2026-11-20 UTC completed with counts 0, 1, 2 at RIPs 1020h, 1039h,
+1047h, and an IF-clear count of zero. In the `--no-eoi` negative control the
+first interrupt completed, but the second completion was not observed before
+a three-second external timeout. This bounded observation is consistent with
+the first vector remaining in service; it is not an indefinitely observed
+hardware guarantee. Invalid/extra arguments were rejected before VP creation.
+Exact output, source/executable hashes and timestamps are recorded in
+`logs/whp-apic-delivery-probe.json`.
+
+Reproduce the positive case:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_apic_delivery_probe.c -lwinhvplatform -o vmm/build/whp-apic-delivery-probe.exe
+if ($LASTEXITCODE -ne 0) { throw 'APIC probe build failed' }
+python -c "import subprocess; subprocess.run(['vmm/build/whp-apic-delivery-probe.exe'],check=True,timeout=10)"
+```
+
+This establishes synthetic backend delivery only. It does not decode an MSI
+address/data pair, model MSI enable/disable or AHCI event/rearm rules, deliver
+to an original ChromeOS driver, or provide the missing PCI function. Those
+remain required before MSI capability advertisement. No production code changed;
+the full Windows suite was not rerun for this standalone probe.
