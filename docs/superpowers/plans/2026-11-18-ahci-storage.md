@@ -840,3 +840,11 @@ failed; focused test and full Windows suite passed (native-suite-ahci-comreset-o
 exit 0). Read-only review found no correctness issues. PHY timing/readiness and
 reset I policy remain external inputs. GHC.HR/PxSCTL and production attachment
 are not implemented by this helper; Link L1/L2/L3 remain unachieved.
+
+Retrieved AMD 56713 revision 3.05 from its official archive with curl_cffi after
+native/WSL curl failures. Pinned archive/PDF/text hashes in
+amd-hwcr-source-inventory.json. Its HWCR table (pages 201–202) supplies the
+family-19h/model-61h definition, including error-on-write-zero INVD conversion
+and CPUID/SMM controls absent from the older table. Stepping applicability and
+WHP execution effects remain to be established before reporting runtime state.
+This resolves source availability, not Link's original-kernel CPU exception.

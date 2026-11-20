@@ -1,0 +1,83 @@
+{
+  "scope": "Published AMD register definitions; no runtime HWCR implementation or host MSR observation",
+  "retrieved_utc": "2026-11-20T00:54:16.651014+00:00",
+  "source_url": "https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56713-B1_3_05.zip",
+  "document": {
+    "number": 56713,
+    "revision": "3.05",
+    "date": "2023-03-08",
+    "family": "19h",
+    "model": "61h",
+    "revision_label": "B1",
+    "pages": 491
+  },
+  "retrieval": {
+    "http_status": 200,
+    "client": "curl_cffi",
+    "client_version": "0.17.0",
+    "impersonate": "chrome",
+    "timeout_seconds": 25,
+    "extraction": "pypdf",
+    "extraction_version": "7.1.1"
+  },
+  "artifacts": {
+    "downloads/amd-56713-B1_3_05.zip": {
+      "bytes": 3187462,
+      "sha256": "a91f641b43a556bc2bbf4d6eb4042ef0145dd19fa1594afa090bdcd1fa959db8"
+    },
+    "downloads/56713-B1_3.05.pdf": {
+      "bytes": 3542690,
+      "sha256": "f79d1a937d86ec310e47599a25f1c1d21e5969fca6c69f0dfebfe2b9d68c05f1"
+    },
+    "downloads/56713-B1_3.05.txt": {
+      "bytes": 1139619,
+      "sha256": "f49650b223122edd7585aea1bbaa10c8a3b08d2a1f18752e30c01b2c6a0e3d0a"
+    },
+    "logs/whp-initial-cpuid.json": {
+      "bytes": 1165,
+      "sha256": "1ec223a74fa1006816c60deaa4a723dffc07c3d29fb9fb915d6ac62ae40c0563"
+    }
+  },
+  "references": {
+    "cpuid_family_model_stepping_page": 68,
+    "tsc_ratio_page": 188,
+    "hwcr_pages": [
+      201,
+      202
+    ]
+  },
+  "verified_hwcr": {
+    "msr": "c0010015",
+    "reset": "0000000001000010",
+    "bit_24": {
+      "name": "TscFreqSel",
+      "access": "read-only",
+      "reset": 1,
+      "effect": "TSC increments at P0 frequency"
+    },
+    "bit_4": {
+      "name": "INVDWBINVD",
+      "access": "read,error-on-write-0",
+      "reset": 1,
+      "effect": "INVD converted to WBINVD"
+    },
+    "bit_35": {
+      "name": "CpuidFltEn",
+      "access": "read-write",
+      "reset": 0,
+      "effect": "CPUID outside SMM at CPL > 0 causes GP when set"
+    },
+    "bit_33": {
+      "name": "SmmPgCfgLock",
+      "access": "read-write,error-on-write-1 outside SMM",
+      "reset": 0,
+      "effect": "Locks SMM page configuration; RSM clears"
+    }
+  },
+  "unresolved": [
+    "The CPUID table leaves base model and stepping variable; this table alone does not map stepping 2 to B1.",
+    "Reset values are not a measured firmware-to-kernel handoff snapshot.",
+    "WHP TSC/P0, INVD, CPUID, SMM and other HWCR-controlled behavior must be consistent with any reported state.",
+    "No write emulation or original Link boot advancement is established."
+  ]
+}

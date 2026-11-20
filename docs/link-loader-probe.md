@@ -19,8 +19,33 @@ The matching-family/model source candidate is AMD document 56713, revision
 [AMD archive](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56713-B1_3_05.zip).
 The web fetcher recognized application/zip but could not render it. A native
 curl request with a 40-second deadline received zero bytes and exited 28.
-The contents, stepping applicability and HWCR fields remain unverified; the
-archive is a retrieval lead, not evidence authorizing a register value.
+At that point the contents, stepping applicability and HWCR fields were
+unverified. The retrieval below supersedes that source-availability limitation.
+
+### Retrieved matching-family source
+
+The official archive was successfully retrieved with curl_cffi using its Chrome
+TLS profile after native curl and WSL curl failed. HTTP status was 200 and the
+archive contains `56713-B1_3.05.pdf` and `README.txt`. The PDF identifies itself
+as AMD 56713 revision 3.05, dated March 8, 2023, with 491 pages. Archive, PDF,
+extracted-text and CPUID-sample hashes and client versions are recorded in
+`docs/amd-hwcr-source-inventory.json`. The PDF SHA-256 is
+`f79d1a937d86ec310e47599a25f1c1d21e5969fca6c69f0dfebfe2b9d68c05f1`.
+
+Pages 201–202 define HWCR reset as `0000000001000010h`. Bit 24 is read-only
+and selects the P0-based TSC rate. Unlike the preserved family-17h table, bit 4
+is error-on-write-zero, not freely writable. Bit 35 controls CPUID faulting
+outside SMM at nonzero CPL; bit 33 controls SMM page configuration locking,
+faults on write-one outside SMM, and clears on RSM. The remaining fields
+include counter locks, boost/clock controls, PCI-config IO faults, machine-check
+write access, address wrapping, MONITOR/MWAIT behavior, and SMM locking.
+
+This makes a generic storage-only HWCR implementation insufficient: field
+effects must agree with CPU execution. Page 188 also documents virtualization
+TSC scaling, so bit 24 alone does not establish the guest-visible frequency.
+Page 68 leaves base model and stepping variable; it does not independently
+establish that the observed stepping 2 is revision B1. Those scope limitations
+remain explicit. No runtime value is selected by this research.
 
 The pinned original `downloads/link-cpu-amd.c`, `bsp_init_amd`, checks the
 constant-TSC feature and family/model, performs RDMSR, and warns if bit 24 is
@@ -28,7 +53,7 @@ clear. Thus the immediate failure is the inaccessible MSR, not a guest check
 requiring bit 24 to equal one. Suppressing the feature or returning a value
 just to avoid that warning would not establish an architectural model.
 
-Next CPU work: obtain and pin the matching manual, check stepping coverage,
+Next CPU work: check stepping coverage using the now-pinned manual and revision evidence,
 map readable fields and their effects to the actual virtual CPU/TSC behavior,
 and preserve explicit stops for unimplemented writes. Existing interception
 evidence establishes transport availability only. No HWCR handler, CPUID
