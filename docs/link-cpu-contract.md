@@ -311,3 +311,34 @@ into a claim that real hardware must return zero for every reserved field.
 The explicit preservation policy below now supports retaining that observed bit
 without assigning it undocumented behavior. It does not select a Link firmware
 snapshot; undocumented writes remain unsupported.
+
+## Original firmware MISC_ENABLE write intent
+
+The 2026-11-20 static audit `python vmm/tools/audit_link_firmware_misc.py`
+adds original-image evidence beyond the Dell observation. In the hash-pinned
+expanded original coreboot stage, the instruction interval at 100275h–1002C9h
+establishes EBP=602h, copies it to ECX, and later replaces CX with 1A0h.
+Thus the upper half of ECX is zero at the following RDMSR; this is not an
+assumption based only on a 16-bit immediate.
+
+| Address | Original operation |
+| --- | --- |
+| 1002BCh | MOV CX,1A0h |
+| 1002C0h | RDMSR |
+| 1002C2h | OR EAX,10009h |
+| 1002C7h | WRMSR |
+
+The requested transformation is `new = old | 0x10009`: set bits 0, 3 and 16,
+preserve the other bits. The published
+[configure_misc source](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/model_206ax_init.c)
+contains the same mask. Its revision differs from the original firmware, so the
+original bytes establish the write intent; source comments are corroboration,
+not proof of bit 3's hardware semantics.
+
+`link-firmware-misc-evidence.json` records hashes and the complete checked
+instruction interval. The audit passed. This is not an executed path, exhaustive
+write inventory, complete handoff value, or proof of hardware acceptance. In
+particular, this read-modify-write cannot establish the preserved bits' initial
+values. No runtime state was selected and the full suite was not rerun for this
+static audit. It narrows the evidence gap for bit 3 without resolving the
+MISC_ENABLE backend contract or signature-register ownership.

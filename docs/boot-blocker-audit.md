@@ -1,5 +1,51 @@
 # Boot execution blocker audit — 2026-11-20
 
+## Current audit after CPU-identity investigation
+
+The resumed boot effort remains incomplete. Fresh checks after aa689be
+reproduced the following results; no production device behavior changed:
+
+- `test_link_msr_stop.py`: 2 passed; the joined CPU-identity audit verifies
+  original KERN-B and the native AMD-backed dispatch to HWCR. This is not an
+  Intel Link CPU and is not fixed by implementing an AMD MSR in an Intel profile.
+- `probe_link_signature.py`: rebuilt successfully; the original Intel callback
+  entry reaches native #GP(0) at 1A0h RDMSR, FFFFFFFF8154D1CCh. Its separate
+  signature-write slice stops before 8Bh WRMSR with zero operands. Neither
+  check completes the callback or supplies an MSR result.
+- `test_link_firmware_tsc.py`: 1 passed, preserving the FLEX_RATIO stop.
+- `test_firmware_cpu.py`: 3 passed, preserving the Gumboz ASF01 stop.
+- `test_link_ggc_finalizer.py`: rebuilt and passed; DPR remains unsupported
+  after the original GGC lock operation.
+
+The new firmware MISC_ENABLE audit establishes an original read-modify-write
+request setting bits 0, 3 and 16. It cannot establish initial preserved bits,
+bit 3 hardware semantics, or that the path executed. The existing component
+supports CPUID-limit transitions from explicit state; it is not a complete
+register owner. Native WHP signature-register writes are not observed through
+the available read hook. Address-specific debug breakpoints are diagnostic
+tools, not transparent ownership of guest debug registers or an Intel
+microcode state implementation.
+
+The same unresolved Intel state/behavior contract persisted across the resumed
+signature-boundary probe, callback-entry probe, original-firmware write audit,
+and this revalidation. Those turns produced bounded evidence but no justified
+runtime implementation that removes the boot barrier. The current autonomous
+boot effort is therefore blocked under the published-evidence/no-fabricated-
+response constraints. This is not a conclusion that the project is impossible.
+
+Unblocking requires applicable state/lifecycle evidence or a concrete backend
+strategy that owns the required Intel semantics, including signature reporting,
+without claiming an Intel microcode update ran on the AMD backend. A revised
+declared virtual CPU profile could be considered separately; it must not be
+silently substituted for the faithful Link target. Original firmware also
+retains the independent FLEX_RATIO/DPR and ASF01 dependencies described below.
+No new outreach, guest patch, hardware-check bypass, or invented register
+completion was performed. The full suite was not rerun: these are fresh focused
+diagnostics, not a new production compatibility claim. Its latest completed
+result remains `logs/native-suite-link-live-cpuid.log` (exit 0).
+
+## Historical audit before the CPU-identity investigation
+
 Follow-up after the user resumed work: the
 [same-VP CPU identity investigation](link-cpu-identity.md) confirms that the
 Link kernel's HWCR access is caused by the default AMD-backed diagnostic

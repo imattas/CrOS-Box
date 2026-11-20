@@ -1,0 +1,145 @@
+{
+  "status": "passed",
+  "scope": "Static original-firmware write intent only",
+  "artifacts": {
+    "logs/link-original-coreboot_ram.bin": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
+    "downloads/link-published-model-206ax-init.c": "eebed90bcb83875ca3119c6b5239591bb5277b07405f587fa1a29d28bd9411b0"
+  },
+  "source_url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/cpu/intel/model_206ax/model_206ax_init.c",
+  "source_revision_matches_original": false,
+  "instructions": [
+    {
+      "address": "0x100275",
+      "bytes": "bd02060000",
+      "instruction": "mov ebp, 0x602"
+    },
+    {
+      "address": "0x10027a",
+      "bytes": "89e9",
+      "instruction": "mov ecx, ebp"
+    },
+    {
+      "address": "0x10027c",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0x10027e",
+      "bytes": "2500e0ffff",
+      "instruction": "and eax, 0xffffe000"
+    },
+    {
+      "address": "0x100283",
+      "bytes": "8954241c",
+      "instruction": "mov dword ptr [esp + 0x1c], edx"
+    },
+    {
+      "address": "0x100287",
+      "bytes": "89442418",
+      "instruction": "mov dword ptr [esp + 0x18], eax"
+    },
+    {
+      "address": "0x10028b",
+      "bytes": "b801000000",
+      "instruction": "mov eax, 1"
+    },
+    {
+      "address": "0x100290",
+      "bytes": "8b742418",
+      "instruction": "mov esi, dword ptr [esp + 0x18]"
+    },
+    {
+      "address": "0x100294",
+      "bytes": "89df",
+      "instruction": "mov edi, ebx"
+    },
+    {
+      "address": "0x100296",
+      "bytes": "0fa2",
+      "instruction": "cpuid"
+    },
+    {
+      "address": "0x100298",
+      "bytes": "89fb",
+      "instruction": "mov ebx, edi"
+    },
+    {
+      "address": "0x10029a",
+      "bytes": "8b542418",
+      "instruction": "mov edx, dword ptr [esp + 0x18]"
+    },
+    {
+      "address": "0x10029e",
+      "bytes": "81ce90010000",
+      "instruction": "or esi, 0x190"
+    },
+    {
+      "address": "0x1002a4",
+      "bytes": "81ca18010000",
+      "instruction": "or edx, 0x118"
+    },
+    {
+      "address": "0x1002aa",
+      "bytes": "3d00060300",
+      "instruction": "cmp eax, 0x30600"
+    },
+    {
+      "address": "0x1002af",
+      "bytes": "89e9",
+      "instruction": "mov ecx, ebp"
+    },
+    {
+      "address": "0x1002b1",
+      "bytes": "0f42f2",
+      "instruction": "cmovb esi, edx"
+    },
+    {
+      "address": "0x1002b4",
+      "bytes": "8b54241c",
+      "instruction": "mov edx, dword ptr [esp + 0x1c]"
+    },
+    {
+      "address": "0x1002b8",
+      "bytes": "89f0",
+      "instruction": "mov eax, esi"
+    },
+    {
+      "address": "0x1002ba",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    },
+    {
+      "address": "0x1002bc",
+      "bytes": "66b9a001",
+      "instruction": "mov cx, 0x1a0"
+    },
+    {
+      "address": "0x1002c0",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0x1002c2",
+      "bytes": "0d09000100",
+      "instruction": "or eax, 0x10009"
+    },
+    {
+      "address": "0x1002c7",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    }
+  ],
+  "requested_transform": "new = old | 0x10009",
+  "requested_set_bits": [
+    0,
+    3,
+    16
+  ],
+  "limits": [
+    "No cold-reset or complete handoff value",
+    "No path execution demonstrated",
+    "No proof hardware accepts bit 3 or assigns it published-source semantics",
+    "No exhaustive inventory of other firmware writes",
+    "No runtime behavior changed"
+  ]
+}
