@@ -3,7 +3,7 @@
 #include "ahci_hba.h"
 #include "pci_memory_bar.h"
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
- * Supports command MSE/BME/ID, RO-zero IOSE, and 32-bit non-prefetchable BAR5.
+ * Supports command MSE/BME/ID, optional IOSE, and 32-bit non-prefetchable BAR5.
  * Optional MSI register subset at 80h; status, identity, capability-list
  * discovery remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
  * Config supports byte/word command and byte/word/dword BAR accesses; MMIO
@@ -17,10 +17,20 @@ struct ahci_pci {
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
     bool power_bound,d3hot;
     bool wake_bound,pme_enable,pme_status;
+    bool io_bound;uint16_t io_base,io_index;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
+/* Optional non-IDE LBAR (PCI 20h, 32 bytes, 16-bit I/O space) and AIR/AIDR
+ * at +10h/+14h, Intel 326776-003 14.1.15/14.2.4-5. Bind before command
+ * programming; shared AHCI state and guards, IOSE independently gates decode.
+ * DWORD I/O only; byte/word register side effects and bus-master IDE registers
+ * remain explicit stops. Not a complete legacy controller or PCI personality. */
+bool ahci_pci_bind_io_window(struct ahci_pci *,uint16_t base);
+struct ahci_pci_read ahci_pci_io_read(struct ahci_pci *,uint16_t port,unsigned width);
+enum ahci_pci_status ahci_pci_io_write(struct ahci_pci *,uint32_t active_links,
+    uint16_t port,unsigned width,uint32_t value);
 /* Bind before programming PCI command/IRQ state, with all PHYs bound. PMCS
  * supports D0/D3hot and NSFRST=1, not a discoverable PM capability. PME needs
  * separate wake binding; D3cold and bus/system reset remain unsupported. D3 entry needs
