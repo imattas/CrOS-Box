@@ -6,13 +6,14 @@
 #include "invariant_tsc.h"
 #include "intel_spi_rom.h"
 #include "intel_rcba.h"
+#include "intel_gcs.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 struct fixture {struct intel_apic_reset apic;uint8_t *rom;struct link_boot_scratch scratch;unsigned reads,posts;
     struct invariant_tsc tsc;LARGE_INTEGER qpc_epoch,qpc_frequency;
-    struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;};
+    struct intel_spi_rom spi_rom;uint32_t pci_address;struct intel_rcba rcba;struct intel_gcs gcs;};
 static bool read_tsc(void *context,uint64_t *value){
     struct fixture *f=context;LARGE_INTEGER current;
     if(!QueryPerformanceCounter(&current) || current.QuadPart<f->qpc_epoch.QuadPart)return false;
@@ -32,18 +33,42 @@ static bool read_rom(void *context,uint32_t address,void *out,size_t size){
     struct fixture *f=context;
     uint32_t offset;
     if(intel_rcba_decode(&f->rcba,address,size,&offset)){
+        uint32_t value;
+        if(size==4 && intel_gcs_access(&f->gcs,offset,4,false,&value)){
+            memcpy(out,&value,4);printf("GCS read=%08x\n",value);return true;
+        }
         printf("RCBA read address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
-        return false; /* No GCS strap value or other register invented. */
+        return false;
     }
     if(address>=0xfee00000u && address<0xfee01000u)return intel_apic_reset_read(&f->apic,address,out,size);
     if(!size || address<0xff800000u || size>UINT64_C(0x100000000)-address)return false;
     if(!intel_spi_rom_read(&f->spi_rom,address-0xff800000u,out,size))return false;
     f->reads++;return true;
 }
+static bool write_mmio(void *context,uint32_t address,const void *bytes,size_t size){
+    struct fixture *f=context;uint32_t offset,value;
+    if(!intel_rcba_decode(&f->rcba,address,size,&offset))return false;
+    if(size==4){
+        memcpy(&value,bytes,4);
+        if(intel_gcs_access(&f->gcs,offset,4,true,&value)){
+            printf("GCS write=%08x accepted\n",value);return true;
+        }
+    }
+    printf("RCBA write address=%08x offset=%04x size=%llu unsupported\n",address,offset,(unsigned long long)size);
+    return false;
+}
+static bool post_sink(void *context,bool pci,uint16_t port,uint8_t value){
+    struct fixture *f=context;
+    /* Diagnostic POST sinks distinguish buses, without claiming an LPC EC or
+     * PCI bridge implementation. Completion is synchronous. */
+    printf("POST sink=%s port=%04x value=%02x\n",pci?"PCI":"LPC",port,value);
+    if(port==0x80){f->posts++;printf("POST=%02x\n",value);}
+    return true;
+}
 static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
     struct fixture *f=context;
     printf("OUT port=%04x width=%u value=%08x\n",port,width,value);
-    if(port==0x80 && width==1){f->posts++;printf("POST=%02x\n",value);return true;}
+    if(intel_gcs_post_index(port)>=0)return intel_gcs_post(&f->gcs,port,width,true,&value,post_sink,f);
     if(port==0xcf8 && width==4){
         if(value!=0x8000f8dc && value!=0x8000f8f0 && !link_boot_scratch_io(&f->scratch,port,width,true,&value))return false;
         f->pci_address=value;return true;
@@ -60,6 +85,7 @@ static bool output(void *context,uint16_t port,unsigned width,uint32_t value){
 }
 static bool input(void *context,uint16_t port,unsigned width,uint32_t *value){
     struct fixture *f=context;printf("IN port=%04x width=%u\n",port,width);
+    if(intel_gcs_post_index(port)>=0)return intel_gcs_post(&f->gcs,port,width,false,value,post_sink,f);
     if(port==0xcf8 && width==4){*value=f->pci_address;return true;}
     if(f->pci_address==0x8000f8dc){
         bool ok=port==0xcfc && intel_spi_rom_control(&f->spi_rom,width,false,value);
@@ -79,7 +105,7 @@ static bool memory_fence(void *context){
     (void)context;
     /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
      * deferred transactions. ROM demand/prefetch reads, APIC reads and accepted
-     * PIO complete synchronously. No CPU cache writeback/invalidation is performed.
+     * PIO and GCS MMIO writes complete synchronously. No CPU cache writeback/invalidation is performed.
      * Revisit this contract when adding mutable memory or asynchronous devices. */
     return true;
 }
@@ -90,6 +116,10 @@ int main(int argc,char **argv){
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
     if(!intel_spi_rom_init(&f.spi_rom,f.rom,0x800000)){free(f.rom);return 1;}
+    /* Profile inputs, not a physical GCS dump: SPI firmware documented by
+     * Google; low NR inferred from published Link TCO initialization.
+     * See docs/link-gcs-inventory.json and link-noreboot-evidence.json. */
+    if(!intel_gcs_init(&f.gcs,3,false)){free(f.rom);return 1;}
     /* Nominal 1.8 GHz diagnostic profile, inferred from published Link TSC
      * calibration near 1.796 GHz. Not a physical MSR_PLATFORM_INFO dump.
      * No other MSR is inferred from this choice. No pause/resume is offered. */
@@ -98,7 +128,7 @@ int main(int argc,char **argv){
        !QueryPerformanceCounter(&f.qpc_epoch) || f.qpc_epoch.QuadPart<0){free(f.rom);return 1;}
     invariant_tsc_reset(&f.tsc,18,0);
     struct x86_fw_cpu cpu;x86_fw_reset(&cpu,0xffff0000);
-    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence,.tsc=read_tsc};
+    struct x86_fw_bus bus={.context=&f,.read=read_rom,.write=write_mmio,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence,.tsc=read_tsc};
     puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; nominal 1.8 GHz TSC; no board CPUID/full MSR model");
     int result=1;
     for(unsigned step=0;step<256;step++){
@@ -111,6 +141,8 @@ int main(int argc,char **argv){
             printf("ECX=%08x XMM0=%08x:%08x:%08x:%08x\n",cpu.r[1],cpu.xmm[0][3],cpu.xmm[0][2],cpu.xmm[0][1],cpu.xmm[0][0]);
             printf("SCRATCH address=%08x host=%08x sata=%08x\n",f.scratch.address,f.scratch.host,f.scratch.sata);
             printf("RCBA value=%08x\n",f.rcba.value);
+            printf("GCS value=%08x LPC_POST80=%02x valid=%u PCI_POST80_valid=%u\n",f.gcs.value,
+                f.gcs.shadow[0][0].value,f.gcs.shadow[0][0].valid,f.gcs.shadow[1][0].valid);
             printf("ROM bios_control=%02x demand=%llu prefetch=%llu hits=%llu\n",f.spi_rom.bios_control,
                 (unsigned long long)f.spi_rom.demand_fills,(unsigned long long)f.spi_rom.prefetch_fills,
                 (unsigned long long)f.spi_rom.cache_hits);

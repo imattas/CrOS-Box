@@ -1,0 +1,69 @@
+{
+  "scope": "SPI-profile GCS reset/read and RPR/POST-shadow subset, not full chipset security or reset emulation",
+  "sources": [
+    {
+      "document": "Intel 326776-003",
+      "section": "10.1.43",
+      "path": "downloads/intel-link-gcs-source.txt",
+      "bytes": 6549,
+      "sha256": "e65ad9104da735642bf08094a5f2d9194211468ed67ec4ea025a3ad1521a97d0"
+    },
+    {
+      "url": "https://chromium.googlesource.com/playground/chromium-org-site/+/55bf8b3e62e8109baf1e778bd9c8d811b6109070/chromium-os/firmware-update.md",
+      "path": "downloads/link-google-spi-firmware-update.md",
+      "bytes": 13377,
+      "sha256": "a3ba093e23fb50c16c10c7cc59330bd8b6a55bf14ee6ce662137a6c189551b1b"
+    }
+  ],
+  "profile": {
+    "boot_bios_strap": 3,
+    "boot_source": "SPI, selected consistently with Google Link SPI-emulator boot instructions and original Intel descriptor image",
+    "no_reboot_strap": false,
+    "no_reboot_basis": "Conditional behavioral inference for published Link unit; see link-noreboot-evidence.json, including source/binary and board-revision limits",
+    "gcs_reset": "00000c00",
+    "reset_value_basis": "Computed from explicit strap inputs and documented defaults; not an observed whole-register dump",
+    "reset_scope": "Construction/power-up profile only; no warm-reset/power-domain implementation"
+  },
+  "implemented": {
+    "gcs": "Exact offset3410 DWORD read; RPR bit2 write; unchanged other fields retained",
+    "post_ports": [
+      "80",
+      "84",
+      "85",
+      "86",
+      "88",
+      "8c",
+      "8d",
+      "8e"
+    ],
+    "lpc_aliases": [
+      "90",
+      "94",
+      "95",
+      "96",
+      "98",
+      "9c",
+      "9d",
+      "9e"
+    ],
+    "post_width": "byte only",
+    "post_behavior": "Forward to selected bus sink then commit its independent shadow. Aliases always LPC. Reads of unwritten shadow explicitly unsupported.",
+    "sink": "Diagnostic synchronous bus-tagged POST logger, not a complete EC/LPC/PCI bridge"
+  },
+  "unsupported": [
+    "GCS field changes other than RPR",
+    "NR/watchdog controls and timeout effects",
+    "BILD locking, top swap, BIOS destination changes",
+    "SERM, AME, SPS, FLRCSSEL behavior",
+    "SPI descriptor controller FDOC/FDOD",
+    "Unwritten shadow reset values",
+    "Non-byte POST operations and non-DWORD GCS operations"
+  ],
+  "validation": {
+    "component": "test_intel_gcs.c: all eight port/alias pairs, separate shadows, callback rejection atomicity, wrong width/address, unsupported controls and explicit strap inputs",
+    "guest": "test_link_firmware_tsc.py: original image hash, GCS read/writec00, LPCPOST8010 valid and PCI shadow invalid, then FDOC write stop",
+    "next_access": "fed1f8b0 offset38b0 writeDWORD1000 atIPfffffae6",
+    "suite": "logs/native-suite-link-gcs.log; terminal status in adjacent exit file"
+  },
+  "report": "logs/link-gcs-guest.json"
+}

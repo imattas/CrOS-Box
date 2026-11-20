@@ -583,3 +583,48 @@ the GCS model without supplying a speculative value to the guest.
 
 No emulator behavior changed in this source audit. The existing explicit GCS
 stop remains; no full Windows suite was rerun for this evidence-only update.
+
+### Explicit GCS profile and POST routing
+
+The subsequent model selects SPI boot and a low No Reboot strap explicitly.
+Google's pinned Link firmware-update instructions describe booting Link with
+an EM100 SPI flash emulator; the original AP also contains the Intel descriptor
+already inspected. SPI selection is consistent with that documented boot path.
+The low NR input uses the bounded watchdog inference above, including its
+board-revision and source/binary limitations. Combining these inputs with the
+documented reset defaults gives GCS=00000C00h. This is a computed profile value,
+not a claimed physical whole-register capture. Source URLs, hashes and scope
+are recorded in `link-gcs-inventory.json`.
+
+GCS DWORD reads and RPR (bit 2) writes now work through the RCBA mapping.
+All changes to other fields reject before mutation until their backends exist.
+The POST transport forwards byte writes to a bus-selected diagnostic sink and
+then updates that bus's shadow. LPC and PCI shadows are separate for all eight
+documented ports, and aliases 90h/94h/95h/96h/98h/9Ch/9Dh/9Eh always use LPC.
+Unwritten shadow reads stop rather than return an assumed reset value.
+Failed forwarding leaves the shadow unchanged under the callback's atomic
+rejection contract. The sink logs bus-tagged transactions synchronously; it is
+not a complete LPC EC or PCI bridge.
+
+The immutable-ROM and APIC read paths remain separate from the new synchronous
+GCS MMIO write callback. That callback rejects all unsupported register writes,
+including SPI descriptor observation. There is no implementation of watchdog
+timeouts, SMI/reset delivery, BILD locking, top swap, error routing, alternate
+access mode, shutdown policy, FLR capability selection, or warm-reset domains.
+Those omissions are not hidden by accepting changes to their GCS fields.
+
+Component tests first failed without the implementation, then passed checks
+for every port/alias pair, independent shadows, routing changes, callback
+rejection, invalid widths/addresses and unsupported GCS controls. The updated
+original-image test likewise failed at the previous GCS stop before integration.
+It now observes the original read/write of C00h, retained LPC POST80 value 10h,
+and an unwritten PCI POST80 shadow. The firmware next attempts DWORD 1000h at
+FDOC, physical FED1F8B0h, offset 38B0h. It stops explicitly at FFFFFAE6h with
+unchanged CPU state. No firmware binary was modified and no stage transition
+is claimed. Preserved evidence is `logs/link-gcs-guest.json` and its log.
+
+The full native Windows suite completed with exit 0 and its final pass marker
+in `logs/native-suite-link-gcs.log`, with the exit code in the adjacent `.exit`
+file. Independent review found no actionable implementation or evidence-wording
+defects. These results establish the narrow GCS/POST contract and preserved
+regressions, not complete chipset behavior or original firmware handoff.
