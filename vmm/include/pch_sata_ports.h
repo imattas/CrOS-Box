@@ -13,13 +13,16 @@ enum pch_sata_ports_result { PCH_SATA_PORTS_OK,PCH_SATA_PORTS_REJECTED,PCH_SATA_
 struct pch_sata_ports {
     uint64_t generation[6];
     uint8_t allowed,enabled,present,observed;
-    bool initialized;
+    bool initialized,retry_supported,retry_enabled;
 };
 /* Zero-initialize first; initialize once. No ports start enabled or detected. */
 bool pch_sata_ports_init(struct pch_sata_ports *,uint8_t allowed);
+/* Owner capability binding, not guest state. The owner must actually schedule
+ * retries and enforce its reset/power lifecycle before permitting ORM writes. */
+bool pch_sata_ports_bind_retry(struct pch_sata_ports *);
 bool pch_sata_ports_read(const struct pch_sata_ports *,uint16_t *);
 /* A full decoded PCS word. RO/reserved writes are ignored; unavailable enables
- * remain zero. ORM=1 is explicitly unsupported until OOB retry exists.
+ * remain zero. ORM=1 requires explicit retry-owner binding.
  * Changed enables invalidate old tokens. The owner must cancel stale work and
  * check enabled(token) before every scheduled DMA/device action. This function
  * does not itself drain or cancel an AHCI command. Failure has no side effects. */

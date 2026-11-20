@@ -62,6 +62,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AHCI retry build failed' }
     & ./build/test-ahci-retry.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI retry test failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_pci_retry.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-pci-retry.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PCI retry build failed' }
+    & ./build/test-ahci-pci-retry.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PCI retry test failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_identify.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-identify.exe
     if ($LASTEXITCODE -ne 0) { throw "ahci_identify build failed" }
     & ./build/test-ahci-identify.exe

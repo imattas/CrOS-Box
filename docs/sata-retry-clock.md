@@ -39,3 +39,7 @@ explicit wait origin, repeated events, deadline boundaries, longer intervals,
 qualification cancellation, held reset, reset release, restart generations and
 maximum representable time. These run in the full Windows suite. Passing them
 is component evidence, not original firmware execution or Link disk discovery.
+
+Subsequent optional PCI ORM integration is documented in `ahci-pci-retry.md`.
+Its modeled failed-train support does not remove the broader recovery limits
+described above.

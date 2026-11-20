@@ -15,8 +15,9 @@ ATA readiness, or claim to reproduce Link's complete firmware handoff state.
 
 Byte and aligned word accesses share the existing PCS state. Presence and
 reserved fields are not writable. Writes preserving eligible enable bits are
-accepted. Enable changes and ORM=1 stop without changing PCS, PHY or ATA state;
-they need a future owner for transport cancellation, detection and retry.
+accepted. Enable changes stop without changing PCS, PHY or ATA state;
+they need a future owner for transport cancellation and detection. ORM=1 now
+requires the separate timed-retry binding described in `ahci-pci-retry.md`.
 The adapter does not silently disable a register bit while leaving its link
 running. No capability chain or PCI identity is advertised by this change.
 
@@ -39,5 +40,6 @@ Published driver context is pinned in `docs/link-ahci-probe-reset-audit.json`.
 The original driver reads PCS and ORs its port map when required. The
 already-enabled handoff supports its read/no-change branch. The branch that
 needs an enable transition remains unsupported. Original firmware also sets
-ORM in the pinned SATA initialization source; this binding does not claim to
-execute that firmware path or support its retry policy.
+ORM in the pinned SATA initialization source. The optional retry binding now
+connects that bit to modeled failed-OOB retries, but does not claim to execute
+that firmware path or establish the physical controller's exact retry interval.

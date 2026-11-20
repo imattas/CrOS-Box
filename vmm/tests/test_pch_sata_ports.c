@@ -58,5 +58,15 @@ int main(void) {
     assert(pch_sata_ports_read(&p,&value) && value==0 && p.allowed==0x3f);
     assert(!p.observed && p.generation[1]==old+1 && p.generation[5]==10);
     assert(!pch_sata_ports_observe(&p,1,old,true));
+    struct pch_sata_ports retry={0};assert(!pch_sata_ports_bind_retry(&retry));
+    assert(pch_sata_ports_init(&retry,1) && pch_sata_ports_bind_retry(&retry));
+    assert(!pch_sata_ports_bind_retry(&retry) && !pch_sata_ports_bind_retry(NULL));
+    assert(pch_sata_ports_write(&retry,0x8001)==PCH_SATA_PORTS_OK);
+    assert(pch_sata_ports_read(&retry,&value) && value==0x8001);
+    old=retry.generation[0];
+    assert(pch_sata_ports_write(&retry,1)==PCH_SATA_PORTS_OK && retry.generation[0]==old);
+    assert(pch_sata_ports_write(&retry,0x8001)==PCH_SATA_PORTS_OK);
+    assert(pch_sata_ports_power_reset(&retry));
+    assert(pch_sata_ports_read(&retry,&value) && value==0 && retry.retry_supported);
     puts("PCH SATA port enable, presence latch and stale-event tests passed");return 0;
 }

@@ -45,6 +45,7 @@ bool ahci_hba_reset_step(struct ahci_hba *);
  * resume, active-link recovery and driver-controlled held reset are excluded.
  * Interval is caller-selected, >=10ms; no Intel ORM timing is inferred. */
 bool ahci_hba_retry_wait_begin(struct ahci_hba *,unsigned port,uint64_t phy_generation,enum sata_retry_wait);
+enum sata_phy_result ahci_hba_idle_wait(struct ahci_hba *,unsigned port,uint64_t phy_generation,uint64_t now);
 enum sata_phy_result ahci_hba_idle_retry(struct ahci_hba *,unsigned port,
     uint64_t phy_generation,uint64_t now,uint64_t interval);
 /* Bound reset progress only: actual timed COMRESET negation releases ATA.

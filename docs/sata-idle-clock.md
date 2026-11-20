@@ -38,3 +38,7 @@ PHY/handshake/receiver clock agreement, offline rejection, the maximum timestamp
 and successful negotiation following an explicit restart after waiting. They
 run through the existing native Windows regression suite. No original Link
 kernel or firmware advancement is claimed.
+
+Subsequent optional PCI ORM integration is documented in `ahci-pci-retry.md`.
+Its modeled failed-train support does not remove the broader recovery limits
+described above.

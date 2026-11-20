@@ -42,13 +42,32 @@ bool ahci_pci_bind_pcs_handoff(struct ahci_pci *p,uint8_t allowed){
        pch_sata_ports_write(&next,allowed)!=PCH_SATA_PORTS_OK)return false;
     p->pcs=next;return true;
 }
-bool ahci_pci_pcs_observe(struct ahci_pci *p,unsigned port,uint64_t generation){
-    if(!valid(p) || !p->pcs.initialized || p->d3hot || p->msi_failed || port>=6 ||
+static bool pcs_observe_current(struct ahci_pci *p,unsigned port,uint64_t generation){
+    if(!valid(p) || !p->pcs.initialized || p->d3hot || port>=6 ||
        !p->hba->ports[port] || generation!=p->hba->phy_generation[port])return false;
     uint32_t value;
     if(!sata_phy_status(p->hba->phys[port],&value))return false;
     unsigned det=value&15;
     return pch_sata_ports_observe(&p->pcs,port,p->pcs.generation[port],det==1 || det==3);
+}
+bool ahci_pci_pcs_observe(struct ahci_pci *p,unsigned port,uint64_t generation){
+    return p && !p->msi_failed && pcs_observe_current(p,port,generation);
+}
+static bool retry_quiescent(const struct ahci_hba *h){
+    if(h->reset_requested)return false;
+    for(unsigned i=0;i<32;i++)if(h->ports[i]){
+        const struct ahci_engine *e=h->ports[i]->engine;const struct ahci_receive *r=e->issue.receiver;
+        if(e->start || e->command_running || e->reset_pending || r->ci || r->slot!=32 ||
+           r->pending || r->pio_active || r->fatal_taskfile || r->running)return false;
+    }
+    return true;
+}
+bool ahci_pci_bind_retry(struct ahci_pci *p,uint64_t interval){
+    if(!valid(p) || !p->pcs.initialized || !p->hba->phy_bound || p->retry_interval ||
+       interval<SATA_RETRY_MIN_TICKS || p->command || p->d3hot || p->msi_enable ||
+       p->msi_failed || p->hba->interrupt_enable || p->hba->irq->status || !retry_quiescent(p->hba))return false;
+    if(!pch_sata_ports_bind_retry(&p->pcs))return false;
+    p->retry_interval=interval;return true;
 }
 static enum ahci_pci_status pcs_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     uint32_t mask=width==1?255u:65535u,shift=(offset-0x92)*8;uint16_t old;
@@ -59,6 +78,7 @@ static enum ahci_pci_status pcs_write(struct ahci_pci *p,unsigned offset,unsigne
     /* An enable change needs PHY/device cancellation and restart ownership.
      * Do not mutate PCS alone and leave a running transport behind it. */
     if(result!=PCH_SATA_PORTS_OK || next.enabled!=p->pcs.enabled)return AHCI_PCI_UNSUPPORTED;
+    if(next.retry_enabled!=p->pcs.retry_enabled && !retry_quiescent(p->hba))return AHCI_PCI_UNSUPPORTED;
     p->pcs=next;return AHCI_PCI_OK;
 }
 static bool io_bar_access(unsigned offset,unsigned width){
@@ -305,4 +325,32 @@ enum ahci_reset_progress ahci_pci_reset_progress(struct ahci_pci *p,uint32_t lin
     struct ahci_hba_host g=host(p,links);
     enum ahci_reset_progress result=ahci_hba_reset_progress(p->hba,&g,port,interrupt);
     return p->msi_failed?AHCI_RESET_STOP:result;
+}
+
+static bool phy_port(const struct ahci_pci *p,unsigned port){
+    return valid(p) && p->hba->phy_bound && port<32 && p->hba->ports[port];
+}
+static enum sata_phy_result phy_result(struct ahci_pci *p,unsigned port,enum sata_phy_result result){
+    /* IRQ delivery can fail after the HBA committed an event. Preserve that
+     * state and stop; never retry an external delivery implicitly. */
+    if(p->pcs.initialized && (result==SATA_PHY_PROGRESS || result==SATA_PHY_READY || result==SATA_PHY_RESTARTED) &&
+       !pcs_observe_current(p,port,p->hba->phy_generation[port]))return SATA_PHY_REJECTED;
+    return p->msi_failed?SATA_PHY_REJECTED:result;
+}
+bool ahci_pci_retry_wait_begin(struct ahci_pci *p,unsigned port,uint64_t generation,enum sata_retry_wait wait){
+    return phy_port(p,port) && p->retry_interval && !p->d3hot && !p->msi_failed &&
+        ahci_hba_retry_wait_begin(p->hba,port,generation,wait);
+}
+enum sata_phy_result ahci_pci_phy_step(struct ahci_pci *p,unsigned port,unsigned delivered){
+    if(!phy_port(p,port) || delivered>3 || p->msi_failed)return SATA_PHY_REJECTED;
+    if(p->d3hot)return SATA_PHY_WAIT;
+    return phy_result(p,port,ahci_hba_phy_step(p->hba,port,delivered));
+}
+enum sata_phy_result ahci_pci_oob_idle(struct ahci_pci *p,unsigned port,uint64_t generation,uint64_t now){
+    if(!phy_port(p,port) || !p->retry_interval || p->msi_failed)return SATA_PHY_REJECTED;
+    if(p->d3hot)return SATA_PHY_WAIT;
+    enum sata_phy_result result=p->pcs.retry_enabled?
+        ahci_hba_idle_retry(p->hba,port,generation,now,p->retry_interval):
+        ahci_hba_idle_wait(p->hba,port,generation,now);
+    return phy_result(p,port,result);
 }

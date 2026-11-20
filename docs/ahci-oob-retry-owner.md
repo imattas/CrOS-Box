@@ -41,6 +41,6 @@ claiming readiness. The reset-FIS I=0 input is explicitly a transport test fixtu
 
 The PCI wrapper must eventually own scheduling and enforce its power/decode
 lifecycle around these operations. Direct HBA entry points are internal and do
-not enforce PCI D3hot. PCS ORM remains unsupported until that integration and
-its policy are complete. No original Link driver or firmware advancement is
+not enforce PCI D3hot. The optional PCI binding is now described in `ahci-pci-retry.md`; production
+scheduler attachment and a complete board policy remain unfinished. No original Link driver or firmware advancement is
 claimed by these component tests.

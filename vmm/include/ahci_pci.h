@@ -18,7 +18,7 @@ struct ahci_pci {
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
     bool power_bound,d3hot;
     bool wake_bound,pme_enable,pme_status;
-    struct pch_sata_ports pcs;
+    struct pch_sata_ports pcs;uint64_t retry_interval;
     bool io_bound;uint16_t io_base,io_index;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
@@ -27,12 +27,25 @@ struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
  * firmware to enable supported ports before AHCI OS handoff. Bind before PCI
  * programming, with all PHYs bound and engines quiescent; allowed must match
  * implemented ports (at most six). No detection or ATA readiness is fabricated.
- * Enable changes/ORM=1 remain explicit stops pending transport lifecycle support.
+ * Enable changes remain unsupported. ORM=1 needs the separate retry binding.
  * Owner calls observe after an actual PHY event with its current generation;
  * pure config reads never detect devices. COMINIT/ready observations latch
  * presence, absence does not clear it. HR preserves PCS. Full board reset,
  * mutable port topology and independently bypassing this owner are unsupported. */
 bool ahci_pci_bind_pcs_handoff(struct ahci_pci *,uint8_t allowed);
+/* Optional timed failed-OOB retry owner. Bind after PCS, before PCI programming,
+ * while quiescent. Caller selects an interval >=10ms; no physical Intel value
+ * is inferred. ORM writes may change policy only while engines/reset work are
+ * quiescent. ORM=0 clocks idle without retry; ORM=1 uses coordinated HBA reset.
+ * Owner must supply actual HP2/HP5 events and known-quiet intervals. Schedule
+ * through these wrappers: D3hot freezes PHY/reset work, MSI faults stop it.
+ * PHY events latch PCS presence even if their IRQ delivery then fails. This
+ * does not attach a runtime, implement ASR/resume or handle ALIGN-timeout retry. */
+bool ahci_pci_bind_retry(struct ahci_pci *,uint64_t interval);
+bool ahci_pci_retry_wait_begin(struct ahci_pci *,unsigned port,uint64_t generation,enum sata_retry_wait);
+enum sata_phy_result ahci_pci_phy_step(struct ahci_pci *,unsigned port,unsigned delivered);
+enum sata_phy_result ahci_pci_oob_idle(struct ahci_pci *,unsigned port,uint64_t generation,uint64_t now);
+
 bool ahci_pci_pcs_observe(struct ahci_pci *,unsigned port,uint64_t phy_generation);
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
 /* Optional non-IDE LBAR (PCI 20h, 32 bytes, 16-bit I/O space) and AIR/AIDR

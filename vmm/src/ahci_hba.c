@@ -363,3 +363,13 @@ enum sata_phy_result ahci_hba_idle_retry(struct ahci_hba *h,unsigned port,uint64
     e->reset_device_generation=device.generation;h->phy_generation[port]=phy.handshake.generation;
     return SATA_PHY_RESTARTED;
 }
+
+enum sata_phy_result ahci_hba_idle_wait(struct ahci_hba *h,unsigned port,uint64_t generation,uint64_t now){
+    if(!retry_owned(h,port,generation))return SATA_PHY_REJECTED;
+    const struct ahci_receive *r=h->ports[port]->engine->issue.receiver;
+    if(r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile || r->running)
+        return SATA_PHY_UNSUPPORTED;
+    struct sata_phy phy=*h->phys[port];
+    if(!sata_phy_idle(&phy,generation,now))return SATA_PHY_REJECTED;
+    *h->phys[port]=phy;return SATA_PHY_WAIT;
+}
