@@ -4,6 +4,38 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Composed reset-to-I/O regression (2026-11-19)
+
+`test_ahci_reset_chain.c` now connects the previously separate stages through
+the PCI/AHCI model. It starts an uninitialized ATA device and a fresh PHY,
+asserts port reset through MMIO, clocks over one millisecond of held signaling,
+releases and negotiates, runs backend diagnostics, publishes the response,
+starts the command engine, sends SRST assertion/deassertion control FISes,
+then executes IDENTIFY and READ DMA EXT against real backing bytes.
+
+All four combinations of COMRESET-response and SRST-response I=0/I=1 run as
+explicit fixtures. UNKNOWN remains blocked at both diagnostic response points.
+Stopped-port publication preserves the distinction from running-command
+completion: no hard-reset DHRS is fabricated, while SRST completion retires
+CI and raises DHRS only for its supplied I=1 fixture. The test checks signature,
+taskfile, interrupt acknowledgment, identity/default modes and actual read data.
+It also verifies that BME-disabled receive publication defers and that engine
+start rejects a pending initial response. The receive host input is explicit;
+this is not a production PCI scheduler integration claim.
+
+The test replays host operations identified in the original source, not the
+original guest instructions. It does not replay the intervening SRST sleep,
+choose an endpoint interrupt policy, install ChromeOS or read its GPT/root.
+Consequently it establishes model composition, not Link L1/L2/L3. No production
+implementation change was needed for this sequence. The test is registered in
+the permanent Windows build; focused execution passed and read-only review
+found no actionable defects. Full-suite validation is recorded below.
+
+Final validation: full native Windows suite exit 0 with the final success
+marker in `logs/native-suite-ahci-reset-chain.log` / `.exit`. Source and tests
+were unchanged during the run. This validates model composition and retained
+regressions; original Link disk discovery/root mounting remain unproven.
+
 ## Original-driver reset decisions (2026-11-19)
 
 A source audit and a reproducible host probe narrow the next integration

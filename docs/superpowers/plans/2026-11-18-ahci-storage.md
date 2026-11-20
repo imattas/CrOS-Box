@@ -1317,3 +1317,21 @@ that adding offline mode alone gets this driver through reset.
 
 No production device changes or full-suite rerun in this audit. The previous
 full native suite at a19b8db remains the device-model validation baseline.
+
+
+## Compose hardreset, response, SRST and discovery/read
+
+Added a permanent PCI/AHCI regression starting with an uninitialized device
+and fresh PHY. It executes held COMRESET, actual negotiation/diagnostics,
+response publication, engine restart, SRST control FISes, another diagnostic
+response, IDENTIFY and an actual backing read. Four explicit response-I
+combinations pass; UNKNOWN remains blocked, and BME still gates publication.
+No production fix was required. Source-replayed ordering is not original
+kernel execution or a timing test of the driver's SRST sleep. Full Windows
+suite started after registration, with tests/source frozen. Read-only review
+found no actionable defects. Original Link discovery remains pending.
+
+Final full Windows suite completed with exit 0 and its final success marker
+in `logs/native-suite-ahci-reset-chain.log` / `.exit`. Test and implementation
+files stayed unchanged during validation. The new combined test is component
+integration evidence, not execution of the original Link storage driver.

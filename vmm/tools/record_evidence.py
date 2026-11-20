@@ -141,6 +141,8 @@ def main():
              'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
              'logs/native-suite-ahci-link-events.log', 'logs/native-suite-ahci-link-events.exit',
              'logs/native-suite-ahci-hr.log', 'logs/native-suite-ahci-hr.exit',
+             'vmm/tests/test_ahci_reset_chain.c', 'vmm/build/test-ahci-reset-chain.exe',
+             'logs/native-suite-ahci-reset-chain.log', 'logs/native-suite-ahci-reset-chain.exit',
              'vmm/tools/probe_link_reset_decisions.py', 'downloads/link-drivers-ata-libata-eh.c',
              'logs/link-reset-decisions.json', 'logs/link-reset-decision-probe.c',
              'vmm/build/link-reset-decision-probe.exe',
