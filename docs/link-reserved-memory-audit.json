@@ -1,0 +1,339 @@
+{
+  "scope": "Static original arithmetic versus Intel register contract; no emulation or observed board values",
+  "original_function": "0x101635 domain set_resources",
+  "lock_sequence": {
+    "stage_image_offset": "0x3a97c",
+    "runtime_entry_or_order_proven": false,
+    "matching_published_function": "intel_sandybridge_finalize_smm",
+    "published_source_url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/northbridge/intel/sandybridge/finalize.c",
+    "revision_limit": "Published source revision differs from original firmware",
+    "config_offsets": [
+      "0x50",
+      "0x5c",
+      "0x78",
+      "0x90",
+      "0x98",
+      "0xa0",
+      "0xa8",
+      "0xb0",
+      "0xb4",
+      "0xb8",
+      "0xbc"
+    ],
+    "verified_instructions": [
+      {
+        "stage_image_address": "0x13a97c",
+        "bytes": "66a1500000f0",
+        "instruction": "mov ax, word ptr [0xf0000050]"
+      },
+      {
+        "stage_image_address": "0x13a982",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a985",
+        "bytes": "66a3500000f0",
+        "instruction": "mov word ptr [0xf0000050], ax"
+      },
+      {
+        "stage_image_address": "0x13a98b",
+        "bytes": "a15c0000f0",
+        "instruction": "mov eax, dword ptr [0xf000005c]"
+      },
+      {
+        "stage_image_address": "0x13a990",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a993",
+        "bytes": "a35c0000f0",
+        "instruction": "mov dword ptr [0xf000005c], eax"
+      },
+      {
+        "stage_image_address": "0x13a998",
+        "bytes": "a1780000f0",
+        "instruction": "mov eax, dword ptr [0xf0000078]"
+      },
+      {
+        "stage_image_address": "0x13a99d",
+        "bytes": "80cc04",
+        "instruction": "or ah, 4"
+      },
+      {
+        "stage_image_address": "0x13a9a0",
+        "bytes": "a3780000f0",
+        "instruction": "mov dword ptr [0xf0000078], eax"
+      },
+      {
+        "stage_image_address": "0x13a9a5",
+        "bytes": "a1900000f0",
+        "instruction": "mov eax, dword ptr [0xf0000090]"
+      },
+      {
+        "stage_image_address": "0x13a9aa",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9ad",
+        "bytes": "a3900000f0",
+        "instruction": "mov dword ptr [0xf0000090], eax"
+      },
+      {
+        "stage_image_address": "0x13a9b2",
+        "bytes": "a1980000f0",
+        "instruction": "mov eax, dword ptr [0xf0000098]"
+      },
+      {
+        "stage_image_address": "0x13a9b7",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9ba",
+        "bytes": "a3980000f0",
+        "instruction": "mov dword ptr [0xf0000098], eax"
+      },
+      {
+        "stage_image_address": "0x13a9bf",
+        "bytes": "a1a00000f0",
+        "instruction": "mov eax, dword ptr [0xf00000a0]"
+      },
+      {
+        "stage_image_address": "0x13a9c4",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9c7",
+        "bytes": "a3a00000f0",
+        "instruction": "mov dword ptr [0xf00000a0], eax"
+      },
+      {
+        "stage_image_address": "0x13a9cc",
+        "bytes": "a1a80000f0",
+        "instruction": "mov eax, dword ptr [0xf00000a8]"
+      },
+      {
+        "stage_image_address": "0x13a9d1",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9d4",
+        "bytes": "a3a80000f0",
+        "instruction": "mov dword ptr [0xf00000a8], eax"
+      },
+      {
+        "stage_image_address": "0x13a9d9",
+        "bytes": "a1b00000f0",
+        "instruction": "mov eax, dword ptr [0xf00000b0]"
+      },
+      {
+        "stage_image_address": "0x13a9de",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9e1",
+        "bytes": "a3b00000f0",
+        "instruction": "mov dword ptr [0xf00000b0], eax"
+      },
+      {
+        "stage_image_address": "0x13a9e6",
+        "bytes": "a1b40000f0",
+        "instruction": "mov eax, dword ptr [0xf00000b4]"
+      },
+      {
+        "stage_image_address": "0x13a9eb",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9ee",
+        "bytes": "a3b40000f0",
+        "instruction": "mov dword ptr [0xf00000b4], eax"
+      },
+      {
+        "stage_image_address": "0x13a9f3",
+        "bytes": "a1b80000f0",
+        "instruction": "mov eax, dword ptr [0xf00000b8]"
+      },
+      {
+        "stage_image_address": "0x13a9f8",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13a9fb",
+        "bytes": "a3b80000f0",
+        "instruction": "mov dword ptr [0xf00000b8], eax"
+      },
+      {
+        "stage_image_address": "0x13aa00",
+        "bytes": "a1bc0000f0",
+        "instruction": "mov eax, dword ptr [0xf00000bc]"
+      },
+      {
+        "stage_image_address": "0x13aa05",
+        "bytes": "83c801",
+        "instruction": "or eax, 1"
+      },
+      {
+        "stage_image_address": "0x13aa08",
+        "bytes": "a3bc0000f0",
+        "instruction": "mov dword ptr [0xf00000bc], eax"
+      }
+    ]
+  },
+  "verified_instructions": [
+    {
+      "address": "0x10176e",
+      "bytes": "6a50",
+      "instruction": "push 0x50"
+    },
+    {
+      "address": "0x101771",
+      "bytes": "e8c3d40000",
+      "instruction": "call 0x10ec39"
+    },
+    {
+      "address": "0x101779",
+      "bytes": "a802",
+      "instruction": "test al, 2"
+    },
+    {
+      "address": "0x10177d",
+      "bytes": "0f85a7000000",
+      "instruction": "jne 0x10182a"
+    },
+    {
+      "address": "0x101793",
+      "bytes": "89f1",
+      "instruction": "mov ecx, esi"
+    },
+    {
+      "address": "0x101798",
+      "bytes": "66c1e903",
+      "instruction": "shr cx, 3"
+    },
+    {
+      "address": "0x10179c",
+      "bytes": "83e11f",
+      "instruction": "and ecx, 0x1f"
+    },
+    {
+      "address": "0x10179f",
+      "bytes": "c1e10f",
+      "instruction": "shl ecx, 0xf"
+    },
+    {
+      "address": "0x1017c6",
+      "bytes": "c1e602",
+      "instruction": "shl esi, 2"
+    },
+    {
+      "address": "0x1017c9",
+      "bytes": "81e6000c0000",
+      "instruction": "and esi, 0xc00"
+    },
+    {
+      "address": "0x10182e",
+      "bytes": "68b8000000",
+      "instruction": "push 0xb8"
+    },
+    {
+      "address": "0x101834",
+      "bytes": "e82ed40000",
+      "instruction": "call 0x10ec67"
+    },
+    {
+      "address": "0x101839",
+      "bytes": "89c1",
+      "instruction": "mov ecx, eax"
+    },
+    {
+      "address": "0x10183b",
+      "bytes": "a198f81300",
+      "instruction": "mov eax, dword ptr [0x13f898]"
+    },
+    {
+      "address": "0x101840",
+      "bytes": "29c8",
+      "instruction": "sub eax, ecx"
+    },
+    {
+      "address": "0x101854",
+      "bytes": "19fa",
+      "instruction": "sbb edx, edi"
+    },
+    {
+      "address": "0x10185a",
+      "bytes": "0facd00a",
+      "instruction": "shrd eax, edx, 0xa"
+    }
+  ],
+  "original_arithmetic": {
+    "graphics_branch": "GGC bit 1 clear",
+    "gms_size_bytes": "((GGC >> 3) & 31) * 32 MiB",
+    "ggms_size_bytes": "((GGC >> 8) & 3) * 1 MiB",
+    "tseg_size_kib": "(UMA base - raw TSEGMB readback) >> 10"
+  },
+  "published_contract": {
+    "gms": {
+      "0": "0 MiB",
+      "1..16": "code * 32 MiB",
+      "17": "1 GiB",
+      "18..31": "reserved"
+    },
+    "ggms": {
+      "0": "0 MiB",
+      "1": "1 MiB",
+      "2": "2 MiB",
+      "3": "reserved"
+    },
+    "ivd_bit_1": "IGD VGA decode disable, not a general device-disable bit",
+    "bios_constraint": "IVD=0 requires nonzero GMS; disabled Device 2 requires IVD=1",
+    "cpu_tseg_protection": "SMRR and SMM/cache attributes; TSEGMB is used for DMA protection",
+    "dpr": "DMA/GMADR protection after VT-d translation; not a CPU exclusion rule",
+    "gsm": "Direct access prohibited; translation/fetch access is distinct"
+  },
+  "illustrative_comparisons_not_execution": {
+    "gms_17": {
+      "original_bytes": 570425344,
+      "hardware_bytes": 1073741824
+    },
+    "ggms_3": {
+      "original_bytes": 3145728,
+      "hardware": "reserved, no assured behavior"
+    },
+    "tseg_lock_bit": {
+      "uma_base": "0x20000000",
+      "unlocked_tseg": "0x1f800000",
+      "locked_tseg": "0x1f800001",
+      "unlocked_original_kib": 8192,
+      "locked_original_kib": 8191,
+      "limit": "Shows ordering sensitivity; does not establish actual firmware lock timing"
+    }
+  },
+  "integration_requirements": [
+    "Do not implement hardware GMS/GGMS solely from the old firmware size formula",
+    "Do not choose a GGC value solely to make allocator execution succeed",
+    "Keep CPU, SMM, DMA and graphics translation permissions distinct",
+    "Establish lock ordering before constructing a post-DRAM firmware entry state",
+    "Preserve unsupported behavior for reserved encodings and missing protection state"
+  ],
+  "artifacts": {
+    "downloads/intel-326769-004-me.txt": "bd4c4c0c3de4ba14af44635a11042445886f51b0829291a4fe8baf76a0005492",
+    "downloads/intel-326769-004-memory-routing.txt": "d92762ea0961937e7f0066ec2436079a887f48c4017d2228072fbcf64e0e468d",
+    "downloads/intel-326769-004.pdf": "d44d50387302718a8b01ad6b2a2b6913b6351e9c8eebb093c644a247d023a00a",
+    "downloads/intel-326769-004-memory.txt": "4e2c42e27d95de73b9dc44d50f7d33d1d961fffe07a3992e5a691c945712c445",
+    "downloads/link-published-sandybridge-northbridge.c": "a9e579833d22b583278cb1e55aed967c23c581502a55a8e3e16d10e37a5a6a2d",
+    "downloads/link-board-status-2014-kernel_log.txt": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302",
+    "logs/link-original-coreboot_ram.bin": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
+    "downloads/intel-326769-004-reservations.txt": "897a2417802cfb42fa018735a83ec6aa7c56fb98c1d182a0e9bdf4fa5e5c36ad",
+    "downloads/link-published-sandybridge-finalize.c": "250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219"
+  }
+}

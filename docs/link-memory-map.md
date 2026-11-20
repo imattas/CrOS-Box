@@ -157,3 +157,47 @@ Focused register and backing-view tests passed. The full Windows suite passed
 with exit 0 and the final success marker in `logs/native-suite-intel-me.log`;
 the adjacent `.exit` records status and its wrapper was confirmed terminal.
 No Link boot, storage discovery or firmware handoff is inferred from this run.
+
+## Original reservation arithmetic and protection scope
+
+`python vmm/tools/audit_link_reserved_memory.py` checks the pinned original
+stage's GGC/TSEG instructions and records the comparison with Intel's contract
+in `link-reserved-memory-audit.json`. This is static evidence, not executed
+register reads or observed Link settings.
+
+The original domain callback reads GGC at 50h, branches on bit 1, computes
+GMS as code times 32 MiB, and computes GGMS as code times 1 MiB. Intel's
+pages 54–55 distinguish cases that this arithmetic does not validate:
+
+- GMS code 11h means 1 GiB in hardware; the original formula yields 544 MiB.
+- GGMS code 3 is reserved, although the original formula yields 3 MiB.
+- GGC bit 1 disables IGD VGA decoding, not the whole graphics device.
+- BIOS must not combine zero GMS with enabled VGA decoding.
+
+An emulator must preserve the hardware encodings and reject unsupported
+reserved behavior. Firmware arithmetic alone is not sufficient evidence of
+the hardware contract, nor a reason to select a convenient GGC value.
+
+The original TSEG calculation subtracts the raw TSEGMB readback from UMA base
+before rounding down to KiB. An illustrative 8 MiB difference becomes 8191 KiB
+if TSEGMB's lock bit is already set. This is ordering sensitivity, not proof
+that normal firmware encounters an error.
+
+The audit also checks an eleven-register read/OR/write lock sequence stored
+at expanded-stage offset 3A97Ch. It matches the pinned published
+`intel_sandybridge_finalize_smm` source: GGC, DPR, ME, REMAPBASE/LIMIT, TOM,
+TOUUD, BDSM, BGSM, TSEGMB and TOLUD. ME uses bit 10; the other listed locks use
+bit 0. The source revision differs from the original image. The stored-code
+location is not asserted to be its runtime SMM entry address, and neither
+relocation nor the ordering of the original callers has been demonstrated.
+
+Intel's pages 19–23 also prohibit replacing the DRAM permission callback with
+one universal reserved-range filter. CPU TSEG protection depends on SMRR and
+SMM/cache attributes; TSEGMB protects against DMA. DPR applies to DMA and
+GMADR after VT-d translation. Direct GSM access differs from graphics
+translation/fetch access. PAM routes reads and writes independently. These
+inputs must be represented before the corresponding accesses are authorized.
+
+Validation: the focused static audit passed. No device behavior changed in
+this audit, so the full suite was not rerun. This establishes requirements for
+integration, not another guest-boot milestone.

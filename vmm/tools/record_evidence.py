@@ -15,6 +15,9 @@ def digest(path):
 
 def main():
     paths = ['docs/link-memory-map.md', 'docs/link-memory-map-evidence.json',
+             'vmm/tools/audit_link_reserved_memory.py', 'docs/link-reserved-memory-audit.json',
+             'downloads/intel-326769-004-reservations.txt',
+             'downloads/link-published-sandybridge-finalize.c',
              'vmm/include/intel_me_segment.h', 'vmm/tests/test_intel_me_segment.c',
              'vmm/build/test-intel-me-segment.exe', 'downloads/intel-326769-004-me.txt',
              'logs/native-suite-intel-me.log', 'logs/native-suite-intel-me.exit',
