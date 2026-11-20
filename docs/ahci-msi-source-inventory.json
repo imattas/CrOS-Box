@@ -1,0 +1,35 @@
+{
+  "scope": "Published single-message AHCI interrupt transition contract; not runtime MSI implementation",
+  "retrieved_utc": "2026-11-20T04:31:53.718417+00:00",
+  "source_url": "https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf",
+  "revision": "1.3.1",
+  "pdf_pages": 137,
+  "references": [
+    "10.7.1",
+    "10.7.2.1",
+    "Figure 22",
+    "10.7.2.2 (distinct multi-message rules)"
+  ],
+  "extracted_pdf_pages": [
+    117,
+    118,
+    119,
+    120
+  ],
+  "retrieval": "HTTP200, curl_cffi Chrome TLS profile, certificate verification enabled",
+  "extraction": {
+    "tool": "pypdf7.1.1",
+    "cryptography": "50.0.2",
+    "note": "Public PDF opens without a user password; AES parsing required cryptography dependency; text extraction only"
+  },
+  "artifacts": {
+    "downloads/intel-ahci-1.3.1.pdf": {
+      "bytes": 1705346,
+      "sha256": "3bbd4b7fc7dbef60948f3e56575d860ffc02a4d3571a20cd757aa2b22fa8e56a"
+    },
+    "downloads/intel-ahci-1.3.1-interrupts.txt": {
+      "bytes": 13691,
+      "sha256": "36498a3f69a3149c26a2696b587306576a9d7375878bd6a9299a533ba49a4599"
+    }
+  }
+}

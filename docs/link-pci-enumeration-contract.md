@@ -113,3 +113,30 @@ Windows suite rebuilt the decoder and probe and completed with exit 0 in
 marker. Wrapper process 7636 was confirmed terminal. The log records all
 121,890 decoder cases, counts 0/1/2 in the guest, and the bounded missing-EOI
 control. Source and tests stayed unchanged during that run.
+
+## Single-message event ownership
+
+The locally pinned [AHCI 1.3.1 specification](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf)
+section 10.7.2.1/Figure 22 requires messages for IS changes whose result is
+nonzero, including adding a port or clearing only part of IS. Clearing all IS
+bits generates none. Section 10.7.1 makes GHC.IE the global mask; port causes
+still latch while masked. Global acknowledgment can be followed by reassertion
+from an uncleared port cause. These are single-message rules, distinct from
+section 10.7.2.2's per-port multi-message rules. Source/extraction hashes and
+tool versions are in `ahci-msi-source-inventory.json`.
+
+The host-only `probe_ahci_interrupt_transitions.c` exercises the current shared
+interrupt owner with synthetic port causes. Its observed IS sequence is
+0, 1, 3, 2, 0; the pin remains asserted across 1, 3, 2. A global-only clear
+with an uncleared port cause returns IS=1 before and after. The existing
+`ahci_interrupt_ack_global` performs a clear then synchronization internally.
+Consequently, neither a Boolean pin-edge detector nor polling final snapshots
+is a sufficient event source. The implementation must retain those mutations
+at their owner and keep delivery acknowledgment separate from status clearing.
+
+Reproduce with `clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include
+vmm/tools/probe_ahci_interrupt_transitions.c vmm/src/ahci_interrupt.c -o
+vmm/build/probe-ahci-interrupt-transitions.exe`, then run the executable.
+Compilation and execution exited 0; output is in
+`logs/ahci-interrupt-transitions.log`. This probe generates no MSI and executes
+no original guest. Production code is unchanged; no full suite was rerun.
