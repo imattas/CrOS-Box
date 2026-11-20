@@ -1,0 +1,229 @@
+{
+  "scope": "Bounded published-source audit, not hardware observation or guest integration",
+  "coreboot_revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+  "scan_pattern": "FLR|3410|0xb2|0xb0|0xa8|GCS",
+  "finding": "No explicit SATA FLR capability-field programming identified in these 31 C/header files; other directories and stages are outside this scan.",
+  "sources": [
+    {
+      "path": "downloads/link-pch-acpi.c",
+      "bytes": 1695,
+      "sha256": "715757ba6a5da696350d437bbaf38333a2be8112082e54163cc9a4cfe739b756",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/acpi.c"
+    },
+    {
+      "path": "downloads/link-pch-azalia.c",
+      "bytes": 8770,
+      "sha256": "8724b817d92ecffea055912e611a749beb1a5614a6a4202c99846ac3f503c10b",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/azalia.c"
+    },
+    {
+      "path": "downloads/link-pch-bootblock.c",
+      "bytes": 2386,
+      "sha256": "21b3a5b1c6eb633fc870328940a88efe818d9ad9bc98c3a69927c05759915222",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/bootblock.c"
+    },
+    {
+      "path": "downloads/link-pch-chip.h",
+      "bytes": 2295,
+      "sha256": "dd1d698734d346c0f23ec194b293f0ba9945885fbf348373c88b1035da7154d1",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/chip.h"
+    },
+    {
+      "path": "downloads/link-pch-early_me.c",
+      "bytes": 4736,
+      "sha256": "dacc5130484df35ad2d037d616151cc0022511ecd48294977886268e1e3da895",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/early_me.c"
+    },
+    {
+      "path": "downloads/link-pch-early_smbus.c",
+      "bytes": 1839,
+      "sha256": "6c200beb9507ea5fe6757e184cf1bc2a5a7b1b26911a9de6c76b1174360733cf",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/early_smbus.c"
+    },
+    {
+      "path": "downloads/link-pch-early_usb.c",
+      "bytes": 1777,
+      "sha256": "758aafc3cc5840c850cf0458fd5d1fbabb6afb5d7e3b8e4593781b0a385e93fe",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/early_usb.c"
+    },
+    {
+      "path": "downloads/link-pch-elog.c",
+      "bytes": 3177,
+      "sha256": "9159e3081c1dfdf15859fa6c6c1e9310a280109e074b8513fd05a5a02d9dccf9",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/elog.c"
+    },
+    {
+      "path": "downloads/link-pch-finalize.c",
+      "bytes": 1893,
+      "sha256": "00434f17e095b9d571dfdf83370717ebf16082343b41f03dfb45f6367634ac7c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/finalize.c"
+    },
+    {
+      "path": "downloads/link-pch-gpio.c",
+      "bytes": 3061,
+      "sha256": "7cba5f2bfa609390890ae2b389fcaa28eb942fc54475a91b128cc1ab6ad9d210",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/gpio.c"
+    },
+    {
+      "path": "downloads/link-pch-gpio.h",
+      "bytes": 3603,
+      "sha256": "9d8dfa00ec4a52df54149f41d16e6fb3dca1c9edf5f125ad1d1dc31ada31a4f7",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/gpio.h"
+    },
+    {
+      "path": "downloads/link-pch-lpc.c",
+      "bytes": 20037,
+      "sha256": "8745ed20c12803a0663265f7ca681cbbabfe730f41c567f3f5bf28ca8a517a1b",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/lpc.c"
+    },
+    {
+      "path": "downloads/link-pch-me.c",
+      "bytes": 20091,
+      "sha256": "e9fcad6be049990859227484a04aa33a105e4c40d49fae918a06545e4ce4a060",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/me.c"
+    },
+    {
+      "path": "downloads/link-pch-me.h",
+      "bytes": 8737,
+      "sha256": "949f7bd3cf9fd32adf611f01b6eb80048d19ef3bd76104164abffb0dd4aef1c4",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/me.h"
+    },
+    {
+      "path": "downloads/link-pch-me_8.x.c",
+      "bytes": 23593,
+      "sha256": "55c0cc50e0bda80364ac440543e6412fa7ec1cb82bfa6094ce799467d803aa2e",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/me_8.x.c"
+    },
+    {
+      "path": "downloads/link-pch-me_status.c",
+      "bytes": 7547,
+      "sha256": "2b4fdc551f30bdd9e9993b5c8df74be467162f325eb05d0b7a581d973a21ddfe",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/me_status.c"
+    },
+    {
+      "path": "downloads/link-pch-nvs.h",
+      "bytes": 5722,
+      "sha256": "74a439b6ad1ab0ae5eefd7a8b10172388d1967e644c7b1605a561f4a7dcfb947",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/nvs.h"
+    },
+    {
+      "path": "downloads/link-pch-pch.c",
+      "bytes": 10947,
+      "sha256": "8e03c6ba41056abeeeef39a50e0683eef3c588d69ced4b11a0b0d3c7c4fad53d",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/pch.c"
+    },
+    {
+      "path": "downloads/link-pch-pch.h",
+      "bytes": 17152,
+      "sha256": "73b94c81dafa417bdc3de60ac23f3b4b4c2c374a7e66c7a98b01080caafd3540",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/pch.h"
+    },
+    {
+      "path": "downloads/link-pch-pci.c",
+      "bytes": 4383,
+      "sha256": "9d6ffc482099f13a312f37e6b3f85c3bf9e95aed53f3b19ebe82f8e289d56a8d",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/pci.c"
+    },
+    {
+      "path": "downloads/link-pch-pcie.c",
+      "bytes": 7266,
+      "sha256": "f4c93643bb65e7980b9d272789d83edbeb914ccc4d3eb02abbb789c82d418a98",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/pcie.c"
+    },
+    {
+      "path": "downloads/link-pch-reset.c",
+      "bytes": 919,
+      "sha256": "96b7796b89ee1363f1db6f8a8d796ad9dda1c9081ecf2a724ad272fe2d28f296",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/reset.c"
+    },
+    {
+      "path": "downloads/link-pch-sata.c",
+      "bytes": 8598,
+      "sha256": "da873b84cce178eb5593711891214e3996a152bb0cc9baa9dd7c2251d089e425",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/sata.c"
+    },
+    {
+      "path": "downloads/link-pch-smbus.c",
+      "bytes": 3095,
+      "sha256": "2c4b253dcd800ba87e0db5e22f9ec1f29cb1b461871fe4b723bcef1b05c8b2f0",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/smbus.c"
+    },
+    {
+      "path": "downloads/link-pch-smbus.h",
+      "bytes": 2821,
+      "sha256": "1d18e7d886533c1c9eef1f4972ceae3db6f62914c4358336426a52bbd6867125",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/smbus.h"
+    },
+    {
+      "path": "downloads/link-pch-smi.c",
+      "bytes": 11338,
+      "sha256": "a889dc5796bd5a2ef20c0e428c71f72c7237e0de1e0a64c7a77e24e44d090855",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/smi.c"
+    },
+    {
+      "path": "downloads/link-pch-smihandler.c",
+      "bytes": 21689,
+      "sha256": "a42350a9985a545c8995965a5b0733b2ddf34290ca9cb38d61253172b0ee904c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/smihandler.c"
+    },
+    {
+      "path": "downloads/link-pch-spi.c",
+      "bytes": 18606,
+      "sha256": "e231905c98f1d22d1ffe014e8058f2cf22157860d28aead0635c0d73afb3c79d",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/spi.c"
+    },
+    {
+      "path": "downloads/link-pch-usb_debug.c",
+      "bytes": 1685,
+      "sha256": "a2b1d371adc8a3f5074c4fd6a97eb67e772b1335e69849c231784a9e1eb04747",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/usb_debug.c"
+    },
+    {
+      "path": "downloads/link-pch-usb_ehci.c",
+      "bytes": 2901,
+      "sha256": "01afb2f2e71c81621f7f6ae5cd8ded243fe9e4009ccefccf560415ed3108ab7a",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/usb_ehci.c"
+    },
+    {
+      "path": "downloads/link-pch-watchdog.c",
+      "bytes": 1669,
+      "sha256": "36c7ef3c78fddc9c84fb99b94e4fd41a340dc14affc14d1513e73f51896000cb",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/watchdog.c"
+    }
+  ],
+  "datasheet": {
+    "path": "downloads/intel-326776-003.pdf",
+    "bytes": 8288335,
+    "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded",
+    "document": "Intel 326776-003",
+    "extracted_pdf_pages": [
+      204,
+      571,
+      577,
+      578,
+      579,
+      582,
+      583,
+      586,
+      587,
+      591,
+      592,
+      593,
+      607,
+      611,
+      613,
+      619,
+      620
+    ]
+  },
+  "extract": {
+    "path": "downloads/intel-sata-flr-contract.txt",
+    "bytes": 37146,
+    "sha256": "5dec61edc7d3b46c6401263b7f6953a5b7c271052856da128af5d89508e80c93"
+  },
+  "limits": [
+    "FLRCLV xx06h does not define all initial bits.",
+    "DMA base defaults are Undefined; no zero reset value is established.",
+    "PHY and ATA lifecycle during FLR remain to be derived."
+  ]
+}
