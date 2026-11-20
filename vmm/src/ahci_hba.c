@@ -84,6 +84,11 @@ struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned 
     }
     struct ahci_port *p=port_at(h,offset);
     if(!p)return (struct ahci_port_read){AHCI_ENGINE_UNSUPPORTED,0};
+    if(h->phy_bound && (offset-0x100)%0x80==0x18){
+        struct ahci_port_read r=ahci_port_read(p,0x18,width);
+        if(r.status==AHCI_ENGINE_OK)r.value|=6; /* SSS=0, CPD=0: SUD/POD RO one. */
+        return r;
+    }
     if(h->phy_bound && (offset-0x100)%0x80==0x28){
         uint32_t status;if(!sata_phy_status(h->phys[p->index],&status))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};
         return (struct ahci_port_read){AHCI_ENGINE_OK,status};
@@ -166,6 +171,14 @@ enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_
         ahci_interrupt_sync(h->irq);return AHCI_ENGINE_OK;
     }
     struct ahci_engine_host g=gates(h,host,p->index);
+    if(h->phy_bound && (offset-0x100)%0x80==0x18){
+        /* AHCI 3.3.7: ICC Active is a no-op when already active; outside
+         * L_IDLE/L_NoCommPower the write has no effect. This PHY models only
+         * OOB/negotiation and active operation, never low-power states.
+         * Other requests remain unsupported, without changing ST/FRE. */
+        if((value>>28)>1)return AHCI_ENGINE_UNSUPPORTED;
+        value&=~UINT32_C(0x10000006); /* ICC consumed; SUD/POD are read-only. */
+    }
     return ahci_port_write(p,&g,(offset-0x100)%0x80,width,value);
 }
 struct ahci_issue_result ahci_hba_step(struct ahci_hba *h,const struct ahci_hba_host *host,unsigned port){

@@ -1,8 +1,36 @@
 # Link AHCI discovery and completion contract
 
-Status: source-derived requirements, not implemented controller behavior or a
-successful Link boot. Original guest files remain unchanged. The ATA transfer
-executor at `5338c91` does not implement the discovery path described here.
+Status: partial device-model implementation and source-derived requirements;
+no successful Link storage discovery or boot. Original guest files remain
+unchanged. Sections below record implementation milestones and their limits.
+
+## Original-driver port power-up operation (2026-11-19)
+
+Pinned `downloads/link-libahci.c` lines 651-667 (`ahci_power_up`) unconditionally
+writes ICC Active after reading PxCMD, including when CAP.SSS is clear. The
+bound virtual profile now accepts that operation. AHCI 1.3.1 section 3.3.7
+defines an already-active request as a no-op; during OOB/negotiation, the link
+is outside L_IDLE/L_NoCommPower and the ICC write has no effect. The current
+PHY has no modeled low-power state to wake from. ICC reads Idle and accepting
+this write does not advance time, make a link ready or alter ATA state.
+
+For the existing CAP.SSS=0 / PxCMD.CPD=0 profile, SUD and POD are read-only
+one, as required by that same section. Bound reads now reflect them and
+writes cannot change them. Generic unbound engine fixtures remain unchanged.
+Partial, Slumber, DevSleep and other unimplemented requests still stop before
+applying ST/FRE changes. This does not implement suspend/resume or power gating.
+
+The PCI test replays the original driver's register expression against an
+already-negotiated PHY, while the HBA test covers negotiation, reset-preserved
+RO bits and rejected low-power requests. These are source-derived component
+tests, not execution of the original guest driver. AHCI 1.3.1 section 10.3.1
+also requires a functional device and cleared BSY/DRQ before software starts
+the command engine; that guard has not been relaxed to force discovery.
+
+Validation: full native Windows suite exit 0 in
+`logs/native-suite-ahci-power-up.log` / `.exit`. A stronger post-review PCI
+assertion verifies unsupported ICC cannot set ST; it passed separately in
+`logs/ahci-power-up-reviewed.log`, with production implementation unchanged.
 
 ## Guest HBA reset request (2026-11-19)
 

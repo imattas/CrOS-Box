@@ -51,6 +51,14 @@ int main(void){
     assert(ahci_pci_mmio_read(&pci,0xd1000000,4).value==0x148001);
     assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0x113);
     assert(ahci_pci_mmio_read(&pci,0xd10001a8,4).value==0x113);
+    /* Replay the pinned original driver's ahci_power_up expression through
+     * BAR MMIO. Active is already negotiated; do not alter PHY or device. */
+    struct sata_phy power_before=phys[0];struct ata_device device_before=d[0];
+    uint32_t power_cmd=ahci_pci_mmio_read(&pci,0xd1000118,4).value&~UINT32_C(0xf0000000);
+    assert(power_cmd==6);MM(0x118,power_cmd|UINT32_C(0x10000000));
+    assert(ahci_pci_mmio_read(&pci,0xd1000118,4).value==6);
+    assert(!memcmp(&phys[0],&power_before,sizeof power_before));
+    assert(!memcmp(&d[0],&device_before,sizeof device_before));
     for(unsigned i=0;i<2;i++){
         unsigned p=0x100+i*0x80,clb=0x400+i*0x1000,fb=0x800+i*0x1000,table=0x3000+i*0x100;
         MM(p,clb);MM(p+8,fb);MM(p+0x14,1);MM(p+0x18,0x10);MM(p+0x18,0x11);
@@ -225,7 +233,9 @@ int main(void){
     MM(0x118,0x10);
     assert(!rx[0].ci && rx[0].slot==32 && !rx[0].fatal_taskfile);
     assert(rx[0].generation==error_epoch+1 && rx[0].tfd==0x441);
-    assert(ahci_pci_mmio_read(&pci,0xd1000118,4).value==0x4010);
+    assert(ahci_pci_mmio_read(&pci,0xd1000118,4).value==0x4016);
+    assert(ahci_pci_mmio_write(&pci,3,0xd1000118,4,0x20004017)==AHCI_PCI_UNSUPPORTED);
+    assert(ahci_pci_mmio_read(&pci,0xd1000118,4).value==0x4016); /* ST remains clear. */
     assert(!memcmp(&d[0],&unchanged,sizeof unchanged) && !memcmp(m.data+0x840,aborted,20));
     memcpy(&prdbc,m.data+0x404,4);assert(prdbc==0xdeadbeef);
     MM(0x118,0x11);m.data[0x300c]=0x45;MM(0x138,1);

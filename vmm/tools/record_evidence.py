@@ -140,6 +140,8 @@ def main():
              'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
              'logs/native-suite-ahci-link-events.log', 'logs/native-suite-ahci-link-events.exit',
              'logs/native-suite-ahci-hr.log', 'logs/native-suite-ahci-hr.exit',
+             'logs/native-suite-ahci-power-up.log', 'logs/native-suite-ahci-power-up.exit',
+             'logs/ahci-power-up-reviewed.log',
              'logs/ahci-hr-reviewed.log',
              'logs/ahci-link-events-reviewed.log',
              'logs/ahci-phy-reviewed.log', 'vmm/build/test-ahci-phy.exe',

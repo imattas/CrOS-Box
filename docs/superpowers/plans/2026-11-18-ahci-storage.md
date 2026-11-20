@@ -1146,3 +1146,22 @@ review found no correctness defects. After the full run, test-only additions
 covered pending IE rejection, stale receiver ownership and late receiver
 overflow through the public HR path. The rebuilt focused HBA test passed in
 `logs/ahci-hr-reviewed.log`. Production implementation stayed unchanged.
+
+## Match the original driver's port power-up register operation
+
+Audit of pinned `link-libahci.c` identified unconditional ICC Active in
+`ahci_power_up`, currently rejected by the bound HBA. AHCI 1.3.1 section
+3.3.7 establishes its no-op behavior for the modeled active/negotiating PHY,
+and the required SUD/POD read-only ones for SSS=0/CPD=0. Implement at the
+bound profile layer, preserving generic engine behavior and rejecting
+unimplemented low-power requests before ST/FRE changes.
+
+The initial regression failed on SUD/POD reading zero. Focused HBA/PCI
+tests now pass, including original-driver-expression replay and unchanged
+PHY/device snapshots. Driver source SHA-256 was rechecked against the
+existing pinned inventory. The full native Windows suite passed with exit 0
+and its final success marker in `logs/native-suite-ahci-power-up.log` / `.exit`.
+Read-only review found no correctness defects. A subsequent test-only
+assertion confirms an unsupported ICC request cannot set ST; the rebuilt PCI
+test passed in `logs/ahci-power-up-reviewed.log`. Production implementation
+remained unchanged during and after the full run.

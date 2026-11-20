@@ -171,6 +171,19 @@ int main(void){
     assert(!ahci_hba_bind_phys(&h,links));links[31]=&phys[0];
     assert(!ahci_hba_bind_phys(&h,links));links[31]=&phys[1];
     assert(ahci_hba_bind_phys(&h,links));assert(!ahci_hba_bind_phys(&h,links));
+    /* Original ahci_power_up writes ICC Active even without staggered spinup.
+     * This fixed-powered profile must preserve RO SUD/POD and must not invent
+     * PHY readiness when accepting that write during negotiation. */
+    assert(rd(&h,0x118)==6);
+    struct sata_phy power_phy=phys[0];struct ata_device power_device=dev[0];
+    WR(0x118,0x10000006);assert(rd(&h,0x118)==6);
+    assert(!memcmp(&phys[0],&power_phy,sizeof power_phy));
+    assert(!memcmp(&dev[0],&power_device,sizeof power_device));
+    WR(0x118,0);assert(rd(&h,0x118)==6);
+    assert(ahci_hba_write(&h,&host,0x118,4,0x20000016)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x118,4,0x60000016)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x118,4,0x80000016)==AHCI_ENGINE_UNSUPPORTED);
+    assert(rd(&h,0x118)==6); /* Unsupported Partial cannot enable FRE. */
     assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0 && rd(&h,0x10a8)==0);
     WR(0,UINT32_MAX);WR(0x128,UINT32_MAX);assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0);
     phys[1].handshake.generation=h.phy_generation[31]=UINT64_MAX;
@@ -229,6 +242,7 @@ int main(void){
     assert(!ahci_hba_reset_step(&h) && rd(&h,4)==0x80000001);
     rx[0].generation--;eng[0].issue.generation--;
     assert(ahci_hba_reset_step(&h));assert(rd(&h,4)==0x80000000);
+    assert(rd(&h,0x118)==6 && rd(&h,0x1098)==6);
     assert(!ahci_hba_reset_step(&h));
     for(unsigned n=0;n<2;n++){
         unsigned port=n?31:0;uint32_t base=n?0x1080:0x100;
