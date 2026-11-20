@@ -66,3 +66,58 @@ Source downloads and hashes were checked; no full Windows regression run was
 performed. No new TPM initialization, i915 device, DRM node or graphical login
 is claimed. Existing Gumboz I2C behavior and unsupported hardware stops remain
 unchanged.
+
+## Awake SPI framing component
+
+`cr50_spi.c` now implements a separate, bounded, byte-clocked transport, using
+the public Cr50 `chip/g/spp_tpm.c` at commit
+`4ee55542857246a4d6d7898e86deafe978369510` as the device-side reference. Its hash
+is included in the source manifest. That reference is not a claim of matching
+the installed Helios GSC firmware version.
+
+The state machine accepts a four-byte header, a separate readiness byte, and
+1–64 payload bytes. It decodes the 24-bit address and limits support to locality
+zero without aliasing other localities. As in the firmware, header bit 6 is
+ignored. Read callbacks fetch a snapshot at header completion, before payload
+clocking; aborting afterward does not undo the endpoint read. Write callbacks
+run only after the complete payload and chip-select release. Readiness reflects
+a prepared snapshot or available write buffer, not TPM command completion.
+
+Register callbacks own actual register/FIFO semantics and must reject failures
+without partial changes. The framing component supplies no identity, status,
+firmware version or TPM response. Unsupported endpoint accesses, partial headers,
+partial payloads, overlong transactions and callback failures return explicit
+host errors. These error returns describe the emulator's supported scope, not
+invented electrical error packets or claims about malformed physical traffic.
+Unused response bits use zero; only the defined readiness bit is meaningful
+outside a read payload.
+
+This component models an already-awake endpoint. Empty chip-select cycles are
+accepted but do not implement sleep/wake timing. Resetting framing discards the
+current transaction without resetting persistent endpoint state. IRQ generation,
+delayed readiness, the full SPI TIS register adapter, Intel GSPI registers and
+guest attachment remain unimplemented. In particular the current I2C register
+layer is not silently reused as a complete SPI register backend.
+
+`test_cr50_spi.c` initially failed to link because the API had no implementation.
+The implemented tests exercise every supported payload length, deferred write
+effects, read snapshots, aborts, framing reset, locality/address rejection,
+unsupported callbacks and explicit failure recovery. A stateful byte-array
+endpoint verifies transport effects; it is not a TPM engine or guest test.
+The test is part of `build-windows.ps1` and thus the native regression suite.
+
+The pinned `tpm_tis_core.c` also reads and writes TPM_INT_ENABLE during probe,
+reads status with both one-byte and four-byte operations, and uses a one-byte
+status write for command-ready/GO. These are additional adapter requirements:
+the current `cr50_read/write` I2C API accepts four-byte status accesses only.
+The public Cr50 register source does not establish a normal INT_ENABLE case in
+its get/put switch. Do not manufacture a zero-valued register to bridge this
+gap; investigate the actual firmware/driver interaction before guest attachment.
+
+Validation: the complete native Windows suite finished with process exit 0 and
+`logs/native-suite-cr50-spi.exit` equal to 0. Its log ends with the full native
+compatibility success message. Both preserved original installations reached
+`localhost login:` in fresh `cros-box-installed-tpm.log` and
+`fresh-20261117-regression-boot.log` outputs. Existing STRAP0 and ASF01 explicit-stop
+regressions passed. These guest runs protect the Gumboz baseline; they do not
+exercise the new SPI transport or establish Hatch TPM/graphics integration.

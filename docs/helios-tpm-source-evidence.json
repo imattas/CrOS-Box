@@ -40,6 +40,26 @@
     {
       "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/mfd/intel-lpss-pci.c",
       "sha256": "1ec23d5524740c31a0d8d72cf1c05c2bbeccd59f88f75ca2507a69a31d970d63"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/4ee55542857246a4d6d7898e86deafe978369510/chip/g/spp_tpm.c",
+      "sha256": "6097164244c704136a89f9bfbc1d7ed5553097f5286751735f19c164d2d60618"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/4ee55542857246a4d6d7898e86deafe978369510/common/tpm_registers.c",
+      "sha256": "42e5c6898577a5d0f4b7c073fd11ab1cbda5e26619dc5b8c39258d5bbb2f2d03"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/4ee55542857246a4d6d7898e86deafe978369510/include/tpm_registers.h",
+      "sha256": "942feba18621e34a05f6c818c9a92eae7489e693abfde42b0358bdcd137d8d29"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/char/tpm/tpm_tis_core.c",
+      "sha256": "61ae13149042fc25cbb1eef5dd11e3ff0e06323f2a96bdc7fba85d5c5f747072"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/char/tpm/tpm_tis_core.h",
+      "sha256": "8b4ddb1c9f0f6904a451092d3fd470478a21003198e488109d57b6f20828d3ab"
     }
   ],
   "findings": {
@@ -50,5 +70,10 @@
     "helios_spi_config": "gspi[0] speed_mhz=1 early_init=1; SPI0/SPI1 PCI mode",
     "kernel_config": "TCG_TIS_SPI, TCG_TIS_SPI_CR50, SPI_PXA2XX, SPI_PXA2XX_PCI, MFD_INTEL_LPSS and MFD_INTEL_LPSS_PCI enabled",
     "unresolved": "Exact LPSS PCI identity/revision, register reset state, firmware binary/source match, IRQ polarity path and complete TPM register semantics"
+  },
+  "cr50_firmware_source": {
+    "branch": "cr50_stab",
+    "commit": "4ee55542857246a4d6d7898e86deafe978369510",
+    "scope": "Public Cr50 implementation reference, not a claim that the virtual TPM runs this firmware or that it matches Helios installed GSC version"
   }
 }
