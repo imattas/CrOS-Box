@@ -272,6 +272,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 MDIC build failed' }
     & ./build/test-e1000-mdic.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 MDIC tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_phy_status.c src/e1000_phy_status.c src/e1000_mdic.c src/e1000_interrupt.c -o build/test-e1000-phy-status.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 PHY status build failed' }
+    & ./build/test-e1000-phy-status.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 PHY status tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_microwire93.c src/microwire93.c -o build/test-microwire93.exe
     if ($LASTEXITCODE -ne 0) { throw 'Microwire read model build failed' }
     & ./build/test-microwire93.exe

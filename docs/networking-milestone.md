@@ -634,3 +634,40 @@ Windows suite exited 0 with its final success message
 (`logs/native-suite-e1000-mdic.log` and `.exit`). Both original ChromeOS
 serial-login paths reached `localhost login:`. STRAP0/ASF01 stop tests remain
 passing. No original guest exercised this NIC or its MDI transport.
+
+## Copper PHY status latch backend
+
+`e1000_phy_status` provides the documented 82540 copper PHY status register
+(MDI address 1, register 1), using Intel 317453006EN Tables 13-15 and 13-17.
+The fixed capability fields are `0x7949`; link, negotiation completion, jabber
+and remote fault are separate state. Link loss is latched low across recovery
+until read. Jabber and remote-fault events are latched high until read, while
+ongoing conditions remain visible. Initialization/reset of this status slice
+clears dynamic state and retains the documented capabilities.
+
+Reads execute through the MDIC backend interface. Polling the MAC MDIC register
+does not consume PHY latches; servicing the PHY transfer does. Unsupported
+addresses/registers/writes reject before changing latches or output. This does
+not implement the PHY control/reset command, identity, auto-negotiator or link
+signal producer. Its observe API must receive actual future modeled conditions;
+tests supply synthetic conditions explicitly. No complete PHY is advertised.
+
+The pinned driver reads PHY status twice in link detection paths, including
+`e1000_setup_copper_link()` and link checking. The regression
+reproduces the two-read distinction through MDIC, plus an intervening link loss,
+short-lived and sustained faults, pending polling, unsupported operations and
+status-slice reset. Capability advertisement is not evidence that the absent
+negotiation/packet engines operate.
+
+Identity dependency: Tables 13-18/19 establish the 82540 PHY OUI/model fields,
+but describe its revision nibble as static without supplying a numeric value.
+The pinned `e1000_detect_gig_phy()` extracts this nibble separately, and
+`e1000_copper_link_mgp_setup()` branches on revision below 4. Do not substitute
+the PCI revision for the PHY revision. Matching PHY-revision evidence remains
+necessary before admitting a complete identity and its corresponding setup path.
+
+Validation on 2026-11-20: focused PHY/MDIC tests passed. The full native Windows
+suite exited 0 with its final success message
+(`logs/native-suite-e1000-phy-status.log` and `.exit`). Both original ChromeOS
+serial-login paths reached `localhost login:`. STRAP0/ASF01 stop regressions
+remain passing. No original guest exercised this PHY backend.
