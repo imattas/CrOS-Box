@@ -1,0 +1,63 @@
+{
+  "scope": "Component implementation evidence, not guest integration",
+  "sources": [
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/raw-interrupt-status-rawtfr-offset-ac0_1/",
+      "file": "downloads/intel-cml-raw-interrupt-status-rawtfr-offset-ac0_1.html",
+      "sha256": "84e0faa6eb38ea873f98dfaaf59a402830479bb60cd4d15d97eda5b2a145eae4",
+      "scope": "GSPI DMA register table; HTML navigation can change"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/status-for-block-interrupts-statusblock-offset-af0_1/",
+      "file": "downloads/intel-cml-status-for-block-interrupts-statusblock-offset-af0_1.html",
+      "sha256": "e24d9270d186702ab180c409234ffcdd49721cfdc6a017de4a0b6928a4b4cdd8",
+      "scope": "GSPI DMA register table; HTML navigation can change"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/mask-for-transfer-interrupts-masktfr-offset-b10/",
+      "file": "downloads/intel-cml-mask-for-transfer-interrupts-masktfr-offset-b10.html",
+      "sha256": "4efdb1c7d533c0632c30e06a353c44ca5aa6fd6b00c7de27aeda8a6129bedfd4",
+      "scope": "GSPI DMA register table; HTML navigation can change"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/clear-for-transfer-interrupts-cleartfr-offset-b38_1/",
+      "file": "downloads/intel-cml-clear-for-transfer-interrupts-cleartfr-offset-b38_1.html",
+      "sha256": "0c5246238ddeec70f4f09eb87215c59d27d4067bfffc49597a07dc0489959df6",
+      "scope": "GSPI DMA register table; HTML navigation can change"
+    },
+    {
+      "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/combined-status-register-statusint-offset-b60_1/",
+      "file": "downloads/intel-cml-combined-status-register-statusint-offset-b60_1.html",
+      "sha256": "55498f7a8ab4e1cd9c75ef68fd20cd297c9f997854ce55fef3a4d025bac0c4e1",
+      "scope": "GSPI DMA register table; HTML navigation can change"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/dma/idma64.c?format=TEXT",
+      "file": "downloads/helios-source-idma64.c",
+      "sha256": "e7fe2f4548271833fe575f47074e5253661e0800a18e654d89015bfba1972df8",
+      "scope": "Base64-decoded pinned original kernel source"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/dma/idma64.h?format=TEXT",
+      "file": "downloads/helios-source-idma64.h",
+      "sha256": "ad816c6a12774a43e75e9d9fe0583ae7168a1de5a1e2c5147fc5264900a50389",
+      "scope": "Base64-decoded pinned original kernel source"
+    }
+  ],
+  "register_base": "IDMA child at LPSS BAR0+0x800",
+  "events": [
+    "transfer",
+    "block",
+    "source_transaction",
+    "destination_transaction",
+    "error"
+  ],
+  "channels": 2,
+  "unsupported": [
+    "DMA execution",
+    "PCI IRQ routing",
+    "channel enable registers",
+    "unknown widths and reserved writes"
+  ],
+  "tests": "vmm/tests/test_intel_idma_irq.c"
+}

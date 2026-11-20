@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_idma_irq.c src/intel_idma_irq.c -o build/test-intel-idma-irq.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA interrupt bank build failed' }
+    & ./build/test-intel-idma-irq.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA interrupt bank tests failed' }
     & python tests/test_link_ggc_finalizer.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Link GGC finalizer probe failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_reserved_layout.c -o build/test-intel-reserved-layout.exe

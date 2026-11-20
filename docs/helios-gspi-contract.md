@@ -83,3 +83,8 @@ every CS-register write would omit this behavior.
 Sources and downloaded-file hashes are in `helios-gspi-contract-evidence.json`.
 This audit adds no runtime behavior. Existing suite results remain historical;
 no unchanged Windows or original-guest test was rerun for this document change.
+
+Subsequent implementation: [the IDMA interrupt bank](intel-idma-interrupts.md)
+models documented pending, mask, acknowledgement and combined-level state
+independently of the unresolved chip-select capability. It does not yet execute
+DMA or attach the controller to the guest.
