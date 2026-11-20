@@ -113,6 +113,28 @@ USB drivers. Their presence alone is not proof of a usable desktop GPU path.
 
 ## Original AMD option ROMs
 
+Scratch ownership follow-up: ATOM `FB` operands in the pinned Linux interpreter
+access `atom_context.scratch`, indexed using `fb_base` and the operand index.
+They do not directly access a GPU BAR. `atom_op_setfbbase` changes interpreter
+state. Workspace indexes 40h/41h are the interpreter's quotient/remainder
+slots, rather than ordinary GPU registers.
+
+In both original ROMs, `vram_usagebyfirmware` is revision 2.1, 12 bytes, and its
+start-address, firmware-size and driver-size fields are all zero. The pinned
+`amdgpu_atomfirmware_allocate_fb_v2_1` therefore requests zero driver scratch
+bytes; `amdgpu_atomfirmware_allocate_fb_scratch` substitutes 20 KiB and allocates
+it with `kzalloc`. This establishes the software allocation path if executed,
+not a GPU memory reservation or proof that driver initialization reached it.
+Leave these operations to the original guest interpreter rather than creating
+a virtual GPU framebuffer window for the static decoder's FB operands.
+
+Sources are the pinned `downloads/zork-kernel-atom.c` (ATOM_ARG_FB read/write,
+SET_FB_BASE), `zork-kernel-atom.h` (workspace definitions), and
+`zork-kernel-amdgpu_atomfirmware.c` (v2.1 scratch allocation). The values were
+read from both hash-pinned ROMs using their parsed table offsets. This narrows
+the hardware work to actual register and device interactions; it provides no
+NBIO identity, AUX completion, I2C response or successful clock programming.
+
 The subsequent decoder update resolves the SET_FB_BASE analysis limit described
 below. `python vmm/tools/inspect_atom_control_flow.py --command asic_init` now
 decodes all 16 statically discovered command tables in each ROM with no missing
