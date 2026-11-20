@@ -1,5 +1,10 @@
 # Original Link kernel: loader probe, not AHCI integration
 
+Current CPU attribution: the [same-VP identity investigation](link-cpu-identity.md)
+confirms that this loader diagnostic exposes an AMD CPU to the original Link
+kernel. HWCR is reached through that CPU path, not an attached Intel profile.
+Do not treat AMD HWCR emulation as a prerequisite for implementing Intel Link.
+
 ## Recovery image is not the normal installed-root layout
 
 ### Original installer establishes the target mapping

@@ -14,7 +14,9 @@ def digest(path):
     return {'bytes': path.stat().st_size, 'sha256': h.hexdigest()}
 
 def main():
-    paths = ['docs/boot-blocker-audit.md',
+    paths = ['docs/link-cpu-identity.md', 'vmm/tools/audit_link_cpu_identity.py',
+             'logs/link-cpu-identity-audit.json', 'logs/native-suite-link-live-cpuid.log',
+             'logs/native-suite-link-live-cpuid.exit', 'docs/boot-blocker-audit.md',
              'vmm/tools/audit_link_dpr.py', 'docs/link-dpr-evidence.json',
              'downloads/intel-txt-315168-017-7.pdf', 'logs/intel-txt-dpr-page110.png',
              'downloads/coreboot-dpr-history-ede87184.json', 'downloads/coreboot-dpr-history-68ff3372.json',

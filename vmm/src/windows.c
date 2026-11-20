@@ -619,6 +619,20 @@ boot_again:
                         msr->AccessInfo.IsWrite?"write":"read",msr->MsrNumber,
                         (unsigned long long)exit_context.VpContext.Rip,
                         (unsigned long long)msr->Rax,(unsigned long long)msr->Rdx);
+                /* Query this stopped VP, not a separate partition or host
+                 * CPUID. No feature override or synthetic MSR completion. */
+                const UINT32 leaves[]={0,1,0x80000000,0x80000007};
+                for(unsigned i=0;i<sizeof leaves/sizeof leaves[0];i++) {
+                    WHV_CPUID_OUTPUT value={0};
+                    HRESULT identity=WHvGetVirtualProcessorCpuidOutput(m.partition,0,leaves[i],0,&value);
+                    if(FAILED(identity)) {
+                        fprintf(stderr,"Diagnostic CPUID query failed leaf=%08x HRESULT=%08lx\n",
+                                leaves[i],(unsigned long)identity);
+                        break;
+                    }
+                    fprintf(stderr,"Diagnostic CPUID leaf=%08x eax=%08x ebx=%08x ecx=%08x edx=%08x\n",
+                            leaves[i],value.Eax,value.Ebx,value.Ecx,value.Edx);
+                }
                 goto cleanup;
             }
             /* Read side of the PSP-initialized low DRAM boundary. A remapping

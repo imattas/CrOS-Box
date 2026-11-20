@@ -23,6 +23,10 @@ Link machine profile is currently attached to WHP.
 An [original Link loader probe](../docs/link-loader-probe.md) on the existing
 harness now passes decompression and kernel entry; it has not shown PCI/AHCI
 enumeration or a root mount.
+The [live CPU identity audit](../docs/link-cpu-identity.md) confirms that this
+diagnostic exposes `AuthenticAMD` to the original Link kernel, which selects
+its AMD initialization path and reads HWCR. It is not an attached Intel Link
+profile; implementing AMD HWCR is not the prescribed fix for Intel Link.
 
 Active development milestone: boot the original installed ChromeOS kernel under
 WHP, initialize a supported DRM/KMS device, and reach Google's original graphical

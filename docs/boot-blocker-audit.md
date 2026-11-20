@@ -1,5 +1,12 @@
 # Boot execution blocker audit — 2026-11-20
 
+Follow-up after the user resumed work: the
+[same-VP CPU identity investigation](link-cpu-identity.md) confirms that the
+Link kernel's HWCR access is caused by the default AMD-backed diagnostic
+machine. The priority is a coherent Intel execution profile; AMD HWCR
+implementation is not a prerequisite for that profile. The audit below
+records the earlier stopping decision, not the current goal status.
+
 The complete Windows ChromeOS VM goal is not achieved. Recent register models,
 layout checks and isolated original-instruction probes are useful components,
 but do not establish normal Link boot or original firmware-to-kernel handoff.
