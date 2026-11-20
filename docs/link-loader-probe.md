@@ -655,3 +655,31 @@ The previously pending full Windows suite has a completed exit-zero result
 in `logs/native-suite-firmware-mfence.exit`, with the final success marker in
 the adjacent log. It is component/regression evidence, not Link boot evidence.
 No device code changed in this verification, and the full suite was not rerun.
+
+### Runtime attachment audit after firmware soft-reset work
+
+`link-runtime-attachment-audit.json` pins the current runtime, HBA, PCI adapter,
+PCS interface, original driver source, published board log and focused test
+executable. Running `vmm/build/test-ahci-pci.exe` passed, including its expected
+rejections for identity and combined Command/Status reads. This confirms the
+component's current boundary; it does not establish PCI enumeration.
+
+Windows storage dispatch remains NVMe-only. Attaching the AHCI adapter directly
+would not yet provide an enumeratable Link controller: identity, Status and
+capability discovery are unsupported. The optional MSI record points to 70h,
+whose PM capability is not implemented. Publishing that chain without its
+referenced capability would create an incomplete guest interface.
+
+The HBA also deliberately models AHCI-only CAP.SAM=1 and GHC.AE fixed at one;
+its header excludes treating it as a legacy-capable HM75 personality. The
+published Link device ID 8086:1E03 appears in the original kernel's AHCI table,
+but copying that identity does not supply the corresponding controller mode,
+power, reset, Status or PCS/PHY ownership semantics. The existing PCS substate
+requires its owner to invalidate and gate scheduled work on enable changes.
+
+The next runtime deliverable therefore needs a coherent PCI/SATA personality
+before Windows attachment, followed by actual guest driver binding. L1, L2 and
+L3 remain unproven. No runtime device code changed for this audit, and no full
+suite was rerun. The separate original-firmware path still stops at MSR 194h;
+the chipset functional-text scan and original change-review messages supplied
+no additional cold-entry MSR or CPU-reset-state evidence.
