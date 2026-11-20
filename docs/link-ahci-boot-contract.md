@@ -527,9 +527,9 @@ could otherwise accept an unrelated failure.
 
 The ready-device fixture explicitly runs backend diagnostics and accepts the
 reset result before guest execution. It does not establish power-on, COMRESET,
-SRST transport, IDENTIFY, original-kernel binding, or CPU interrupt delivery.
-The asserted/deasserted controller interrupt line is observed by the host;
-no interrupt is injected into the VP. The production Windows executable still
+SRST transport, IDENTIFY, or original-kernel binding. In these first two cases,
+the controller interrupt line is observed by the host without CPU delivery.
+The third case below adds synthetic CPU delivery. The production Windows executable still
 does not attach this controller. Link L1/L2/L3 remain unachieved.
 
 The test is compiled and run with a 15-second process deadline by
@@ -541,3 +541,39 @@ suite with exit 0 (`logs/native-suite-whp-ahci.log` and `.exit`). The tightened
 rejection assertion was saved before the suite compiled this test and was
 included in that successful run. Existing original-image regressions remain
 enabled. No production device semantics or original guest files changed.
+
+### Synthetic AHCI interrupt delivery
+
+The third WHP case connects the controller level to IRQ6 of the existing
+`legacy` PIC model. IRQ6 is explicitly a test wiring choice, not a discovered
+Link route. The guest programs PIC vectors/masks and the ELCR level bit, and
+uses an interrupt gate for vector 26h. The host fixture supplies valid GDT,
+IDT and stack storage, while actual guest instructions run the handler.
+
+The first completed DMA request remains pending with IF clear. The test
+requires an actual blocked injection attempt and a guest-observed handler
+count of zero. The guest masks IRQ6 before STI, observes zero again with IF
+enabled, then unmasks the pending input. The handler reads AHCI interrupt
+causes, acknowledges PxIS/global IS, sends PIC EOI and executes IRETD. A second
+guest command delivers a second interrupt. Exact handler counts (one, then
+two), captured DHRS/DPS/global causes, deasserted line, empty PIC ISR, no pending
+PIC request and restored guest stack are checked.
+
+Delivery uses the same pending external-interrupt API and IF/shadow/queued-event
+guards as `windows.c`. The WHP
+[local-APIC partition mode](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvpartitionpropertydatatypes)
+is enabled as in that backend. Without it, the initial experiment returned an
+invalid-VP-register exit immediately after injection. With it, the final guest
+HLT can remain inside WHP; a checked guest OUT at a known terminal RIP now marks
+test completion. The existing two non-IRQ cases retain their HLT checks.
+
+Read-only review found no actionable issue. This test does not exercise
+interrupt-window notifications, halted-VP wakeup, IOAPIC/MSI routing, or the
+production executable's AHCI attachment. No original kernel or guest firmware
+has been modified or newly demonstrated by this synthetic case.
+
+Validation: all three focused cases passed, followed by the full native
+Windows suite with exit 0 in `logs/native-suite-whp-ahci-irq.log` and `.exit`.
+The IRQ case recorded two actual completed reads and two injected interrupts;
+guest handler counts and acknowledgment checks passed. Existing original-image
+regressions remained enabled. This result does not cross Link L1/L2/L3.

@@ -796,3 +796,12 @@ review caught an overly broad failure assertion; the corrected test was
 compiled and passed in the full Windows suite (native-suite-whp-ahci, exit 0).
 Reset readiness is an explicit fixture. CPU IRQ delivery, PCI enumeration,
 production backend attachment and original Link L1/L2/L3 remain unfinished.
+
+A third synthetic WHP AHCI case now drives the existing PIC model through a
+test-only IRQ6 route. Guest PIC/ELCR programming, IF gating, PIC masking, late
+unmask, two real DMA completions, two interrupt handler invocations, AHCI W1C,
+PIC EOI and IRETD stack restoration are verified. Local-APIC mode matches the
+production pending external-interrupt environment. Independent review found
+no actionable issue. The full Windows suite passed with exit 0 in
+native-suite-whp-ahci-irq. Link routing, interrupt-window notifications and
+halted-VP wakeup are outside this test; production models are unchanged.
