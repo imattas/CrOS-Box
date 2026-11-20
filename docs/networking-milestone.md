@@ -359,3 +359,25 @@ Validation on 2026-11-20: `logs/native-suite-e1000-flash-bars.log` ends with
 the complete native Windows suite success message and `.exit` records 0.
 Both original ChromeOS serial-login tests passed with fresh prompts. Existing
 STRAP0/ASF01 stops remained passing. No original-driver NIC probe was performed.
+
+## Revision and capability evidence review
+
+`e1000-profile-evidence.json` records three newly archived primary sources and
+their hashes. Hamilton Institute's physical experiment reports an 82540EM
+revision `02`; an independent 2003 kernel hardware report corroborates it.
+This establishes a candidate revision without borrowing another emulator's ID.
+
+The kernel report also lists a 64-byte I/O BAR and capabilities at DC/E4/F0
+(PM, PCI-X, MSI). The model currently follows the manual's eight-byte I/O BAR;
+the manual's indexed-I/O prose separately says 32 bytes. No raw sizing
+transaction accompanies the report, so the discrepancy remains unresolved.
+Do not equate absence of PCI-X bus operation with absence of its capability.
+Intel's EP specification update is for a different part and must not supply the
+EM revision; its device-ID entry also differs from the family table/driver.
+
+No executable profile is admitted by these observations. Revision reads remain
+unsupported. Next: reconcile I/O aperture evidence and establish the applicable
+PCI-X capability fields alongside EEPROM-selected PM/MSI behavior, then expose
+the coherent profile for an original-driver probe. This research changes no
+device code; no Windows/guest regressions were rerun. It is new source evidence,
+not a new guest-integration or functionality milestone.

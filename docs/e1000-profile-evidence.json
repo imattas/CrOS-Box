@@ -1,0 +1,49 @@
+{
+  "purpose": "Published observations and unresolved profile differences; not an executable NIC profile",
+  "reviewed_date": "2026-11-20",
+  "sources": {
+    "hamilton_experiment": {
+      "url": "https://www.hamilton.ie/net/bic-fix/Linux%20BicTCP.pdf",
+      "local_file": "downloads/hamilton-linux-bictcp.pdf",
+      "sha256": "6821015d12fb35bebd9d0de18a63c12565027bc017c7a11e2884858cd42d8781",
+      "locator": "Appendix A, Table 1, PDF page 6",
+      "scope": "Authors' physical experimental system: Dell PowerEdge 1600SC, Intel 82540EM rev 02. No raw PCI configuration or EEPROM dump."
+    },
+    "lkml_physical_report": {
+      "url": "https://lkml.iu.edu/0309.2/1238.html",
+      "local_file": "downloads/lkml-82540em-20030922.html",
+      "sha256": "c5fc7157b2cf63dc67c85b1f1fe5484c4953b6ae3d5e5695577cfb3ef176092a",
+      "locator": "Dheeraj, 22 September 2003, PCI function 02:0c.0",
+      "scope": "First-person decoded lspci report; kernel 2.6.0-test5-mm2. No raw BAR sizing transaction or EEPROM bytes."
+    },
+    "intel_ep_update": {
+      "url": "https://www.intel.com/content/dam/www/public/us/en/documents/specification-updates/82540ep-gigabit-ethernet-spec-update.pdf",
+      "local_file": "downloads/intel-82540ep-spec-update.pdf",
+      "sha256": "397cb072dd92e0ddfe035ff1491a8d2d6843d5eee98563043281132c9e6ef4f0",
+      "locator": "10 October 2005, printed page 4",
+      "scope": "82540EP A0, not EM. Lists 8086:100E revision 03; family manual table 5-1 and pinned driver associate EP desktop with 1017. Do not transplant its revision into EM."
+    }
+  },
+  "lkml_observation": {
+    "controller_label": "82540EM",
+    "pci_revision_hex": "02",
+    "subsystem_label": "Dell, device 0151",
+    "register_bar_bytes": 131072,
+    "io_bar_bytes_reported": 64,
+    "capabilities_reported": {"dc": "Power Management", "e4": "PCI-X non-bridge", "f0": "MSI"},
+    "raw_configuration_bytes": null,
+    "eeprom_bytes": null
+  },
+  "admission": {
+    "executable_profile_authorized": false,
+    "candidate_em_revision_hex": "02",
+    "current_model_io_bar_bytes": 8,
+    "manual_indexed_io_window_bytes": 32,
+    "unresolved": [
+      "Reconcile decoded physical I/O BAR size 64 with manual BAR definition 8 and indexed-I/O prose 32",
+      "Establish revision-specific PCI-X capability contents and readonly/writable behavior; lack of PCI-X bus support does not establish capability absence",
+      "Select a coherent EEPROM, manageability, PM and MSI configuration before exposing capability state"
+    ],
+    "limits": "Revision evidence does not establish full reset, DMA, PHY, errata, timing or guest integration. Existing component models remain experimental."
+  }
+}
