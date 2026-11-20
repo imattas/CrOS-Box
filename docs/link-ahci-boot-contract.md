@@ -4,6 +4,41 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Internal host-PHY offline lifecycle (2026-11-20 UTC)
+
+The original driver's speed-reconfiguration path can request DET=4 before
+COMRESET. The new `sata_phy_offline` operation provides the PHY prerequisite,
+using SATA 3.0 sections 4.1.84, 14.1.1 and 14.1.3 (preserved source provenance
+in `ata-reset-source-inventory.json`). Offline means host transmission and
+detection are disabled; it is not an ATA reset or a successful link negotiation.
+
+Entry cancels the current exchange generation, stops host output/readiness,
+and exposes SStatus DET=4 with no active speed/power indication. Peer state
+is retained. Calls to the paired exchange step wait without consuming incoming
+activity; stale-generation calls reject. This model does not simulate autonomous
+device recovery while disconnected. A fresh explicit PHY restart clears the
+offline state and requires the normal reset/negotiation exchange again.
+Repeated entry at the same modeled time is idempotent; backwards time and
+generation overflow reject without mutation.
+
+Permanent PHY tests exercise entry at each of 56 initialization/ready
+boundaries, host silence, retained device state, all delivery masks, stale work,
+idempotence, failed ownership, overflow and renegotiation. The initial test
+failed to compile without the API; the implementation passed the focused run.
+
+This is an internal operation, not guest-visible DET=4 support. The HBA still
+rejects that write. Its future owner must coordinate command cancellation,
+receiver generations, COMRESET release and PhyRdy-change interrupts before
+calling the new API; mutating a bound PHY behind the HBA would invalidate its
+ownership checks. No original guest storage gate has been crossed.
+
+Validation: read-only review found no actionable issues. The full native
+Windows suite finished with exit 0 and its final success marker in
+`logs/native-suite-sata-offline.log` / `.exit`; the wrapper process (18660)
+was confirmed terminal. Implementation and tests were unchanged during that
+run. Passing these tests does not demonstrate guest-visible offline control,
+original Link AHCI discovery, a root mount or a graphical desktop.
+
 ## PCI-owned receive publication (2026-11-19)
 
 `ahci_pci_receive` now derives bus-master enable from the PCI command register

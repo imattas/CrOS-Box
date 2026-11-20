@@ -19,15 +19,26 @@ bool sata_phy_restart(struct sata_phy *p,uint64_t now){
     *p=next;return true;
 }
 bool sata_phy_hold_reset(struct sata_phy *p,uint64_t generation,bool asserted){
-    return valid(p) && sata_handshake_hold_reset(&p->handshake,generation,asserted);
+    return valid(p) && !p->offline && sata_handshake_hold_reset(&p->handshake,generation,asserted);
+}
+bool sata_phy_offline(struct sata_phy *p,uint64_t generation,uint64_t now){
+    if(!valid(p) || generation!=p->handshake.generation || now<p->time)return false;
+    if(p->offline)return now==p->time;
+    if(generation==UINT64_MAX)return false;
+    struct sata_phy next=*p;
+    next.offline=true;next.time=now;next.handshake.generation++;
+    next.handshake.reset_held=false;next.host_ready=false;next.host_locked=false;
+    next.sync_count=0;next.host_tx=(struct sata_phy_word){0};
+    *p=next;return true;
 }
 bool sata_phy_ready(const struct sata_phy *p){
-    return valid(p) && p->handshake.phase==SATA_HANDSHAKE_NEEDS_ALIGN &&
+    return valid(p) && !p->offline && p->handshake.phase==SATA_HANDSHAKE_NEEDS_ALIGN &&
         p->host_ready && p->device_ready;
 }
 bool sata_phy_status(const struct sata_phy *p,uint32_t *sstatus){
     if(!valid(p) || !sstatus || p->handshake.phase<SATA_HANDSHAKE_RESET ||
        p->handshake.phase>SATA_HANDSHAKE_NEEDS_ALIGN)return false;
+    if(p->offline){*sstatus=4;return true;}
     bool present=p->handshake.phase>=SATA_HANDSHAKE_HOST_WAKE ||
         (p->handshake.phase==SATA_HANDSHAKE_INIT && p->handshake.qualified);
     *sstatus=sata_phy_ready(p)?0x113u:present?1u:0u;return true;
@@ -41,6 +52,7 @@ static bool nonalign(struct sata_phy_word w){
 }
 enum sata_phy_result sata_phy_step(struct sata_phy *p,uint64_t generation,unsigned delivered){
     if(!valid(p) || generation!=p->handshake.generation || delivered>3)return SATA_PHY_REJECTED;
+    if(p->offline)return SATA_PHY_WAIT;
     struct sata_phy next=*p;
     if(p->handshake.phase!=SATA_HANDSHAKE_NEEDS_ALIGN){
         unsigned direction=(p->handshake.phase==SATA_HANDSHAKE_RESET ||

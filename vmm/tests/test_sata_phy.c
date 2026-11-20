@@ -8,6 +8,41 @@ static void oob(struct sata_phy *p){
     assert(!sata_phy_ready(p) && p->time==24684);
 }
 int main(void){
+    /* SATA 3.0 4.1.84/14.1.3: offline is host PHY disable, not ATA reset.
+     * Cover interruption of each digital initialization boundary and ready. */
+    for(unsigned stop=0;stop<=55;stop++){
+        struct sata_phy off={0};assert(sata_phy_init(&off,100));
+        for(unsigned i=0;i<stop;i++)assert(sata_phy_step(&off,1,3)==
+            (i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+        struct sata_phy before=off;
+        assert(!sata_phy_offline(&off,2,off.time));
+        assert(!sata_phy_offline(&off,1,off.time-1));
+        assert(!memcmp(&off,&before,sizeof off));
+        assert(sata_phy_offline(&off,1,off.time));
+        assert(off.handshake.generation==2 && !off.host_tx.active);
+        assert(off.device_ready==before.device_ready &&
+            !memcmp(&off.device_tx,&before.device_tx,sizeof off.device_tx));
+        uint32_t status=0;assert(sata_phy_status(&off,&status) && status==4);
+        assert(!sata_phy_ready(&off));before=off;
+        assert(!sata_phy_hold_reset(&off,2,true));
+        assert(sata_phy_step(&off,1,3)==SATA_PHY_REJECTED);
+        for(unsigned delivered=0;delivered<4;delivered++)
+            assert(sata_phy_step(&off,2,delivered)==SATA_PHY_WAIT);
+        assert(!memcmp(&off,&before,sizeof off));
+        assert(sata_phy_offline(&off,2,off.time)); /* Idempotent. */
+        assert(!memcmp(&off,&before,sizeof off));
+        assert(sata_phy_restart(&off,off.time));
+        assert(off.handshake.generation==3);
+        assert(sata_phy_step(&off,2,3)==SATA_PHY_REJECTED);
+        for(unsigned i=0;i<55;i++)assert(sata_phy_step(&off,3,3)==
+            (i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+        assert(sata_phy_status(&off,&status) && status==0x113);
+        off.handshake.generation=UINT64_MAX;before=off;
+        assert(!sata_phy_offline(&off,UINT64_MAX,off.time));
+        assert(!memcmp(&off,&before,sizeof off));
+    }
+    assert(!sata_phy_offline(NULL,1,0));
+    struct sata_phy uninitialized={0};assert(!sata_phy_offline(&uninitialized,1,0));
     struct sata_phy held={0};assert(sata_phy_init(&held,0));
     assert(sata_phy_hold_reset(&held,1,true));
     for(unsigned i=0;i<24;i++){

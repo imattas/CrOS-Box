@@ -14,7 +14,7 @@ struct sata_phy {
     struct sata_handshake handshake;
     uint64_t time;
     unsigned host_wait_words,device_align_words,sync_count;
-    bool host_locked,host_ready,device_ready,device_error;
+    bool host_locked,host_ready,device_ready,device_error,offline;
     uint8_t host_idle,device_idle;
     struct sata_phy_word host_tx,device_tx;
 };
@@ -24,13 +24,23 @@ enum sata_phy_result { SATA_PHY_REJECTED,SATA_PHY_UNSUPPORTED,SATA_PHY_WAIT,
  * the handshake epoch; stale work cannot affect the new exchange. */
 bool sata_phy_init(struct sata_phy *,uint64_t now);
 bool sata_phy_restart(struct sata_phy *,uint64_t now);
+/* SATA 3.0 4.1.84/14.1.3: disable host transmission and detection.
+ * Invalidates scheduled events once on entry; repeat at the same time is
+ * idempotent. No ATA reset, device state change or peer recovery is implied.
+ * Offline stepping waits without advancing the paired exchange; device-only
+ * recovery while disconnected is outside this initialization model. Exit via
+ * an explicit restart/reset exchange, not by treating a register read as wake.
+ * The HBA must separately own cancellation, reset release and PhyRdy events
+ * before exposing this through SControl. This API does not implement DET=4. */
+bool sata_phy_offline(struct sata_phy *,uint64_t generation,uint64_t now);
 /* Hold/release a currently transmitting RESET exchange at its span boundary.
  * The owner must restart first to assert a new reset after negotiation began.
  * This does not reset the ATA device or implement PxSCTL register semantics. */
 bool sata_phy_hold_reset(struct sata_phy *,uint64_t generation,bool asserted);
 bool sata_phy_ready(const struct sata_phy *);
 /* Pure AHCI-compatible observation: DET=1 after observed COMINIT, DET=3,
- * SPD=Gen1 and IPM=active only after both endpoints negotiate. No register
+ * SPD=Gen1 and IPM=active only after both endpoints negotiate; offline DET=4.
+ * No register
  * read advances time. Invalid state returns false without writing output. */
 bool sata_phy_status(const struct sata_phy *,uint32_t *sstatus);
 /* delivered bits: 0 host->device, 1 device->host. During OOB, advances one
