@@ -5,6 +5,12 @@ root filesystem reaching the original graphical login through a compatible
 DRM/KMS device on native Windows WHP. Guest binaries, modules, root contents and
 GPU firmware remain unmodified. This milestone has not been achieved.
 
+On 2026-11-20 the user selected **Intel i915** as the graphics development
+direction. The [i915 milestone](i915-milestone.md) records the Link/Ivy Bridge
+target, fresh original-image compatibility evidence and its independent CPU
+limitations. Gumboz remains the working serial-login baseline; historical AMD
+graphics evidence below is retained, not promoted into an Intel implementation.
+
 ## Work classification
 
 | Category | Current scope | Evidence required to change status |
@@ -23,7 +29,8 @@ display, interrupts or a desktop.
 The [hardware evidence intake requirements](gumboz-evidence-intake.md) describe
 the missing input. Further ROM analysis should be driven by a new source or
 concrete unresolved implementation question, not repeated as a substitute for
-that input. Link software-CPU research is independent of this primary track.
+that input. Link software-CPU research is a separate execution dependency for
+the newly selected Intel graphics target.
 
 Original Gumboz firmware remains independently blocked at the unsupported byte
 write to ASF `0xFED80901`. Keep all three `test_firmware_cpu.py` tests. Neither a
