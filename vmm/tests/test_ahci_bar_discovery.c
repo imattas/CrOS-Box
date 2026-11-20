@@ -58,6 +58,15 @@ int main(void){
     assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);
     assert(ahci_pci_mmio_write(&pci,1,0xd0000004,4,1)==AHCI_PCI_OK);
     for(unsigned i=0;i<4;i++)assert(rd(&pci,0x10+4*i,4)==0xc101);
+    for(unsigned width=1;width<=4;width*=2)for(unsigned offset=0x30;offset<0x34;offset+=width){
+        assert(rd(&pci,offset,width)==0);
+        assert(ahci_pci_config_write(&pci,offset,width,width==4?UINT32_MAX:(1u<<(width*8))-1)==AHCI_PCI_OK);
+        assert(rd(&pci,offset,width)==0);
+    }
+    assert(ahci_pci_config_write(&pci,0x30,1,0x100)==AHCI_PCI_UNSUPPORTED);
+    assert(ahci_pci_config_read(&pci,0x31,4).status==AHCI_PCI_UNSUPPORTED);
+    assert(ahci_pci_config_read(&pci,0x2c,4).status==AHCI_PCI_UNSUPPORTED);
+    assert(ahci_pci_config_read(&pci,0xb3,1).status==AHCI_PCI_UNSUPPORTED);
     free(m.data);fclose(file);
     puts("AHCI six-BAR configuration probe/restore, legacy alignment and HR retention passed");return 0;
 }

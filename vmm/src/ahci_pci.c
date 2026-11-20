@@ -210,6 +210,13 @@ bool ahci_pci_init(struct ahci_pci *p,struct ahci_hba *h,uint64_t size,uint64_t 
 static bool command_access(unsigned offset,unsigned width){
     return (width==1 || width==2) && !(offset&(width-1)) && offset>=4 && offset<=6-width;
 }
+/* Intel 326776-003 14.1 excludes 30h-33h (reserved); PCI 2.3 6.1
+ * requires reserved registers to read zero and discard writes. This is not
+ * a policy for unknown implemented registers or reserved bits within them. */
+static bool reserved_rom_access(unsigned offset,unsigned width){
+    return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
+        offset>=0x30 && offset<0x34 && width<=0x34-offset;
+}
 static bool legacy_bar_access(unsigned offset,unsigned width){
     return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
         offset>=0x10 && offset<0x20 && width<=4-(offset&3);
@@ -232,6 +239,7 @@ static uint16_t status_value(const struct ahci_pci *p){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->capabilities_bound && reserved_rom_access(offset,width))return (struct ahci_pci_read){AHCI_PCI_OK,0};
     if(p->capabilities_bound && legacy_bar_access(offset,width))
         return (struct ahci_pci_read){AHCI_PCI_OK,
             (((uint32_t)p->legacy_base[(offset-0x10)/4]|1u)>>((offset&3)*8))&
@@ -284,6 +292,8 @@ static bool stop_all(struct ahci_hba *h){
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->capabilities_bound && reserved_rom_access(offset,width))
+        return width<4 && value>>(width*8)?AHCI_PCI_UNSUPPORTED:AHCI_PCI_OK;
     if(p->capabilities_bound && legacy_bar_access(offset,width))return legacy_bar_write(p,offset,width,value);
     if(p->capabilities_bound && offset==4 && width==4){
         enum ahci_pci_status result=ahci_pci_config_write(p,4,2,value&65535u);

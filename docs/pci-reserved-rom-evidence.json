@@ -1,0 +1,32 @@
+{
+  "scope": "Reserved PCI register contract, distinct from undefined bits of implemented registers",
+  "sources": {
+    "pci23": "https://fricas.org/~p-wyk4/so/pci23.pdf",
+    "publisher_identity": "https://pcisig.com/PCIConventional/Specs/Base/LocalBus_2.3",
+    "intel": "https://www.intel.com/content/dam/www/public/us/en/documents/datasheets/7-series-chipset-pch-datasheet.pdf",
+    "resource_layout": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/include/device/resource.h"
+  },
+  "derivation": [
+    "Intel section 14.1 table 14-1 omits 30h-33h and marks unlisted addresses reserved.",
+    "PCI 2.3 section 6.1 requires reserved/unimplemented registers to return zero and discard writes.",
+    "This change applies only to 30h-33h; the unknown implemented AF byte B3h remains unsupported."
+  ],
+  "artifacts": {
+    "downloads/pci-local-bus-2.3.pdf": {
+      "sha256": "db2e7dc54effb89aeb452c24064355827a7e93bd7438d35bde4efdaa252ab5ee",
+      "bytes": 4525359
+    },
+    "downloads/pci23-reserved-config.txt": {
+      "sha256": "933bc8dbfb33c835e1c52e5acc0ee2353899ca79d1b52af0fc87750e1b3a07d1",
+      "bytes": 3350
+    },
+    "downloads/intel-326776-003.pdf": {
+      "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded",
+      "bytes": 8288335
+    },
+    "downloads/link-published-resource.h": {
+      "sha256": "a24d924f105a156d7bcd9ce9d10bcb982a2fc985ab6c8f8de3915dfa8f26134f",
+      "bytes": 4559
+    }
+  }
+}
