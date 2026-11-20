@@ -1,4 +1,8 @@
 #include "e1000_bus.h"
+/* Published physical EM rev-02 observations: docs/e1000-profile-evidence.json.
+ * The 64-byte advertised I/O aperture is distinct from the two known registers.
+ * Other offsets remain unsupported; no undocumented aliases are inferred. */
+#define IO_BYTES 64u
 static bool valid(const struct e1000_bus *b) {return b && b->eeprom && b->interrupt;}
 static uint32_t mask(unsigned n) {return n==4?UINT32_MAX:(1u<<(8*n))-1;}
 static bool field(unsigned offset,unsigned width,unsigned base,unsigned bytes) {
@@ -7,7 +11,7 @@ static bool field(unsigned offset,unsigned width,unsigned base,unsigned bytes) {
 }
 bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interrupt *irq,
     const struct e1000_ids *defaults,uint64_t base,uint32_t io) {
-    if(!b || !e || !irq || !irq->line || irq->causes || irq->mask || irq->asserted || (io&7))return false;
+    if(!b || !e || !irq || !irq->line || irq->causes || irq->mask || irq->asserted || (io&(IO_BYTES-1)))return false;
     struct e1000_bus next={0};
     if(!pci_memory_bar_init(&next.registers,0x20000,base,false,false) ||
        e1000_identity_scan(e,defaults,&next.identity)!=E1000_IDENTITY_OK ||
@@ -22,7 +26,7 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     uint32_t value;unsigned base;
     if(field(a,n,0,4)) {base=0;value=b->identity.ids.vendor|((uint32_t)b->identity.ids.device<<16);}
     else if(field(a,n,4,2)) {base=4;value=b->command;}
-    else if(field(a,n,9,3)) {base=9;value=0x020000;}
+    else if(field(a,n,8,4)) {base=8;value=0x02000002;}
     else if(field(a,n,12,4)) {base=12;value=b->cache_line|((uint32_t)b->latency<<8);}
     else if(field(a,n,0x10,4))return pci_memory_bar_read(&b->registers,a-0x10,n,v);
     else if(field(a,n,0x14,4)) {
@@ -56,7 +60,7 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     }
     if(field(a,n,0x18,4)) {
         unsigned shift=8*(a-0x18);
-        b->io_base=((b->io_base&~(mask(n)<<shift))|(v<<shift))&~7u;return true;
+        b->io_base=((b->io_base&~(mask(n)<<shift))|(v<<shift))&~(IO_BYTES-1);return true;
     }
     if(field(a,n,12,4)) {
         unsigned shift=8*(a-12);
@@ -113,7 +117,7 @@ enum e1000_bus_result e1000_bus_mmio_write(struct e1000_bus *b,uint64_t a,unsign
 }
 static bool io_decode(struct e1000_bus *b,uint32_t a,unsigned n) {
     return (b->command&1) && b->io_base && n && a>=b->io_base &&
-        (uint64_t)a-b->io_base<8 && n<=8-((uint64_t)a-b->io_base);
+        (uint64_t)a-b->io_base<IO_BYTES && n<=IO_BYTES-((uint64_t)a-b->io_base);
 }
 enum e1000_bus_result e1000_bus_io_read(struct e1000_bus *b,uint32_t a,unsigned n,uint32_t *v) {
     if(!valid(b))return E1000_BUS_UNSUPPORTED;

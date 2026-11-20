@@ -381,3 +381,29 @@ PCI-X capability fields alongside EEPROM-selected PM/MSI behavior, then expose
 the coherent profile for an original-driver probe. This research changes no
 device code; no Windows/guest regressions were rerun. It is new source evidence,
 not a new guest-integration or functionality milestone.
+
+## Corroborated revision-02 I/O aperture
+
+Two additional archived physical reports strengthen the profile evidence: a
+Tyan system reports EM revision `02` and a 64-byte I/O BAR; a Dell PowerEdge
+600SC reports the NIC reservation `ecc0-ecff` in `/proc/ioports`. URLs, hashes
+and limitations are in `e1000-profile-evidence.json`. These are independent
+physical-system reports, not emulator output or raw register traces.
+
+The partial bus model now reads revision `02` and advertises a 64-byte I/O BAR
+(sizing value `0xFFFFFFC1`). This supersedes the earlier eight-byte sizing
+choice. The manual discrepancy remains documented. Only IOADDR/IODATA at 0/4
+operate; offsets 8-63 explicitly reject. The aperture decision does not invent
+aliases, reserved reads or writes. Bases require 64-byte alignment and boundary
+crossings do not decode. PCI status/capabilities, full reset and guest attachment
+remain incomplete; no complete executable NIC profile is admitted.
+
+Tests cover revision byte/word/DWORD reads, sizing, low-bit masking, invalid
+initial alignment, every aligned unsupported offset, boundary crossings and
+preservation of IOADDR following rejected writes.
+
+Validation on 2026-11-20: all five archived evidence artifacts match their
+recorded SHA-256 hashes. The full Windows suite exited 0 with its final success
+message (`logs/native-suite-e1000-rev02-io.log` and `.exit`). Both original
+ChromeOS serial-login tests passed; STRAP0/ASF01 explicit-stop tests passed.
+No original-driver NIC probe or traffic test was performed.

@@ -13,7 +13,9 @@ int main(void) {
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE && v==0x100e8086);
     assert(e1000_bus_config_read(&b,9,1,&v) && v==0);
     assert(e1000_bus_config_read(&b,10,2,&v) && v==0x0200);
-    v=99;assert(!e1000_bus_config_read(&b,8,4,&v) && v==99); /* Revision still unknown. */
+    assert(e1000_bus_config_read(&b,8,4,&v) && v==0x02000002);
+    assert(e1000_bus_config_read(&b,8,1,&v) && v==2);
+    assert(e1000_bus_config_read(&b,8,2,&v) && v==2);
     assert(e1000_bus_config_read(&b,12,4,&v) && v==0);
     assert(e1000_bus_config_write(&b,12,4,0xfffffd10));
     assert(e1000_bus_config_read(&b,12,4,&v) && v==0xfc10);
@@ -48,7 +50,9 @@ int main(void) {
     assert(e1000_bus_config_read(&b,0x10,4,&v) && v==0xfffe0000);
     assert(e1000_bus_config_write(&b,0x10,4,0xd2000000));
     assert(e1000_bus_config_write(&b,0x18,4,0xffffffff));
-    assert(e1000_bus_config_read(&b,0x18,4,&v) && v==0xfffffff9);
+    assert(e1000_bus_config_read(&b,0x18,4,&v) && v==0xffffffc1);
+    assert(e1000_bus_config_write(&b,0x18,4,0xc03f));
+    assert(e1000_bus_config_read(&b,0x18,4,&v) && v==0xc001);
     assert(e1000_bus_config_write(&b,0x18,4,0xc001));
     assert(e1000_bus_config_write(&b,4,2,2));
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_OK && v==0x118);
@@ -76,7 +80,13 @@ int main(void) {
     assert(e1000_interrupt_event(&intr,1) && level);
     v=99;assert(e1000_bus_io_read(&b,0xc004,2,&v)==E1000_BUS_UNSUPPORTED && v==99 && level);
     assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==1 && !level);
-    assert(e1000_bus_io_read(&b,0xc008,4,&v)==E1000_BUS_NO_DECODE);
+    for(unsigned offset=8;offset<64;offset+=4) {
+        v=99;assert(e1000_bus_io_read(&b,0xc000+offset,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+        assert(e1000_bus_io_write(&b,0xc000+offset,4,0xffffffff)==E1000_BUS_UNSUPPORTED);
+    }
+    assert(e1000_bus_io_read(&b,0xc040,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_io_read(&b,0xc03e,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_OK && v==0xc0);
     assert(!e1000_bus_config_write(&b,4,2,0x400));
     assert(!e1000_bus_config_read(&b,4,4,&v)); /* Status not fabricated. */
     assert(e1000_bus_config_write(&b,4,2,2));
@@ -91,6 +101,11 @@ int main(void) {
     assert(e1000_bus_io_read(&b,0xd000,4,&v)==E1000_BUS_OK && v==0xc0);
     assert(e1000_bus_config_write(&b,0x18,4,1));
     assert(e1000_bus_io_read(&b,0,4,&v)==E1000_BUS_NO_DECODE);
+    assert(e1000_eecd_init(&e,words,64,true));
+    assert(e1000_interrupt_init(&intr,0,irq,&level));
+    struct e1000_bus before=b;
+    assert(!e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc008));
+    assert(b.io_base==before.io_base && b.io_address==before.io_address);
     for(unsigned disabled=0;disabled<2;disabled++)for(unsigned size=0;size<4;size++) {
         words[15]=(uint16_t)(0x80|(size<<9));words[0x24]=(uint16_t)(disabled<<11);
         assert(e1000_eecd_init(&e,words,64,true));

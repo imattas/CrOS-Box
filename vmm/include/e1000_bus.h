@@ -4,7 +4,9 @@
 #include "e1000_interrupt.h"
 #include "e1000_filter.h"
 #include "pci_memory_bar.h"
-/* Partial bus adapter, not a complete enumeratable PCI function. Owner supplies
+/* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
+ * Advertises a 64-byte I/O BAR; only offsets 0/4 have implemented semantics.
+ * Owner supplies
  * device lifecycle, PCI status/capabilities, flash backing, address collision policy and
  * actual interrupt routing. Objects remain stationary and calls serialized.
  * Unhandled accesses must stop in the owner; they are not reads of zero. */

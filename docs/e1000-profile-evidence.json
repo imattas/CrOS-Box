@@ -2,6 +2,20 @@
   "purpose": "Published observations and unresolved profile differences; not an executable NIC profile",
   "reviewed_date": "2026-11-20",
   "sources": {
+    "lkml_tyan_report": {
+      "url": "https://lkml.iu.edu/0312.1/0358.html",
+      "local_file": "downloads/lkml-82540em-tyan-20031209.html",
+      "sha256": "b1792e2f8e25082ce2056cc21d3a3477de0ed188a3f81e19374b0ff7a3abf469",
+      "locator": "Dan Creswell, 9 December 2003, PCI function 05:03.0",
+      "scope": "Tyan subsystem 2665; EM rev 02, I/O size 64, PM/PCI-X/MSI capabilities. Independent decoded report, not raw sizing transactions."
+    },
+    "lkml_dell_600sc_report": {
+      "url": "https://lkml.iu.edu/0305.0/0769.html",
+      "local_file": "downloads/lkml-82540em-dell-20030506.html",
+      "sha256": "3b8c3e174fad2104772d3421967adbbe5e41714d9372deb5d685d40dab9fb345",
+      "locator": "Robert Kulagowski, 5 May 2003; Dell PowerEdge 600SC",
+      "scope": "I/O resource ecc0-ecff in /proc/ioports corroborates a 64-byte NIC reservation; no evidence for behavior of individual offsets."
+    },
     "hamilton_experiment": {
       "url": "https://www.hamilton.ie/net/bic-fix/Linux%20BicTCP.pdf",
       "local_file": "downloads/hamilton-linux-bictcp.pdf",
@@ -37,10 +51,12 @@
   "admission": {
     "executable_profile_authorized": false,
     "candidate_em_revision_hex": "02",
-    "current_model_io_bar_bytes": 8,
+    "current_model_io_bar_bytes": 64,
+    "implemented_revision_hex": "02",
+    "decision": "Use corroborated physical revision and advertised aperture in the partial EM model. This does not admit a complete executable NIC profile or resolve unused-offset semantics.",
     "manual_indexed_io_window_bytes": 32,
     "unresolved": [
-      "Reconcile decoded physical I/O BAR size 64 with manual BAR definition 8 and indexed-I/O prose 32",
+      "Manual BAR definition 8 and indexed-I/O prose 32 remain inconsistent with corroborated physical aperture 64; behavior at offsets 8-63 is unknown and explicitly unsupported",
       "Establish revision-specific PCI-X capability contents and readonly/writable behavior; lack of PCI-X bus support does not establish capability absence",
       "Select a coherent EEPROM, manageability, PM and MSI configuration before exposing capability state"
     ],
