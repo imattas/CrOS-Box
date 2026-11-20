@@ -2,6 +2,41 @@
 
 ## Recovery image is not the normal installed-root layout
 
+### Original installer establishes the target mapping
+
+Read-only extraction from the pinned Link image confirms the mapping in
+Google's own `/usr/sbin/chromeos-install`, lines 625-638:
+
+| Installed destination | Original recovery source |
+| --- | --- |
+| KERN-A and KERN-B | KERN-B |
+| ROOT-A and ROOT-B | ROOT-A |
+
+The original `/usr/sbin/write_gpt.sh`, lines 33-75, creates 32,768-sector
+kernel slots and 4,194,304-sector root slots. Its initial kernel attributes
+set A to priority 15, tries 15, successful 0; B to priority 0, tries 15,
+successful 0. These are pre-postinstall values, not final boot eligibility.
+The file-image branch initially creates 14,503,969 sectors and uses a
+4,194,304-sector STATE partition. The block-device branch sizes STATE from the
+device capacity, rounded down to a multiple of 4,096 sectors. Do not treat the
+file-image branch as a complete policy for a guest-visible disk.
+
+The installer also prepares STATE and, unless explicitly skipped, invokes the
+destination `/postinst` (lines 745-781). That symlink names
+`usr/sbin/chromeos-postinst`; the wrapper establishes bind mounts and invokes
+`/usr/bin/cros_installer postinst` in a chroot. This work has not executed that
+sequence. Copying the four kernel/root partitions is not equivalent to a
+successful original installation or completed firmware/GPT postinstall state.
+
+`link-installer-source-inventory.json` pins the full recovery-image hash,
+source root partition and six extracted installer artifacts. Extraction used
+`dissect.extfs.ExtFS` with `RangeStream` bounded to the CRC-validated ROOT-A
+partition, opening the recovery image only as `rb`. The full image hash was
+rechecked against `577740062673923b63e03558171863ef8c17ea4194dd69f835a54126c8f48571`.
+Artifacts are preserved under `logs/link-original-*`; none were executed or
+modified. This establishes the source mapping for a future original installer
+run, while CPU initialization and runtime AHCI attachment remain prerequisites.
+
 The read-only `vmm/tools/inspect_link_root.py` audit validates both GPT copies,
 extracts the actual KERN-B configuration and resolves its kernel-relative root
 reference by GPT entry index. On the preserved Link recovery image:

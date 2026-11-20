@@ -1,0 +1,71 @@
+{
+  "scope": "Read-only extraction of original installer inputs; no installer or postinst execution",
+  "image": "images/chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin",
+  "image_sha256": "577740062673923b63e03558171863ef8c17ea4194dd69f835a54126c8f48571",
+  "source_root": {
+    "index": 3,
+    "name": "ROOT-A",
+    "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+    "start": 1925120,
+    "sectors": 2641920,
+    "attributes": 0,
+    "guid": "ba77558c-6501-2f42-b2da-3df4b748ec0b"
+  },
+  "files": [
+    {
+      "guest_path": "/usr/sbin/chromeos-install",
+      "artifact": "logs/link-original-chromeos-install",
+      "bytes": 28085,
+      "sha256": "d683d8e7f20171dfe10d4041c8140b5a908ca5258ac867467a579a8bc9da756e",
+      "kind": "shell script"
+    },
+    {
+      "guest_path": "/usr/sbin/write_gpt.sh",
+      "artifact": "logs/link-original-write_gpt.sh",
+      "bytes": 13455,
+      "sha256": "b2657b1057ab469dc52ad4d1cb322e8ab759db3e3f2636760928a2c93f4405c5",
+      "kind": "shell script"
+    },
+    {
+      "guest_path": "/usr/share/misc/chromeos-common.sh",
+      "artifact": "logs/link-original-chromeos-common.sh",
+      "bytes": 9848,
+      "sha256": "946183b0cd2c5c08cf1df579abd1abd3d51ae21cd8eca04299e7d1f7ad18e82f",
+      "kind": "shell script"
+    },
+    {
+      "guest_path": "/postinst",
+      "artifact": "logs/link-original-postinst",
+      "bytes": 26,
+      "sha256": "a888329fae79d1a073a0b23fecfb6afa809eeb6627bcb39a90e4b4a463d8f831",
+      "kind": "symlink target text"
+    },
+    {
+      "guest_path": "/usr/sbin/chromeos-postinst",
+      "artifact": "logs/link-original-chromeos-postinst",
+      "bytes": 828,
+      "sha256": "2a19b6c6d567d795d8e9be854021f96a915fa9ea2402d5f7ba3a9f26bbe908ff",
+      "kind": "shell script"
+    },
+    {
+      "guest_path": "/usr/bin/cros_installer",
+      "artifact": "logs/link-original-cros_installer",
+      "bytes": 130520,
+      "sha256": "49c25ed29359a67aeb44e0cdc34e17eed1f21a21ae02d593f1864c5ce86b896e",
+      "kind": "ELF executable"
+    }
+  ],
+  "copy_mapping": {
+    "KERN-A": "KERN-B",
+    "KERN-B": "KERN-B",
+    "ROOT-A": "ROOT-A",
+    "ROOT-B": "ROOT-A"
+  },
+  "installed_root_partition_sectors": 4194304,
+  "evidence": {
+    "copy_mapping": "chromeos-install lines 625-638",
+    "layout": "write_gpt.sh lines 33-75",
+    "postinstall": "chromeos-install lines 745-781"
+  },
+  "installation_demonstrated": false
+}
