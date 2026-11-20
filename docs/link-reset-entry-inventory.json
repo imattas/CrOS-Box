@@ -1,0 +1,36 @@
+{
+  "scope": "Original Link reset-entry checkpoint on native WHP CPU; no Intel chipset profile",
+  "ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+  "published_source": {
+    "revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+    "path": "src/southbridge/intel/bd82x6x/bootblock.c",
+    "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/bootblock.c",
+    "local_path": "downloads\\link-published-src-southbridge-intel-bd82x6x-bootblock.c",
+    "sha256": "21b3a5b1c6eb633fc870328940a88efe818d9ad9bc98c3a69927c05759915222"
+  },
+  "observed": {
+    "reset_cs": "f000",
+    "reset_cs_base": "ffff0000",
+    "reset_ip": "fff0",
+    "post": [
+      "01",
+      "10"
+    ],
+    "stop_rip": "fffffa6e",
+    "cf8_write": "800000dc",
+    "result": "not serviced; RIP not advanced"
+  },
+  "static_following_instructions": {
+    "fffffa77": "OUT CFC with low TSC saved in XMM2",
+    "fffffa78": "select8000fad0",
+    "fffffa8a": "OUT CFC with high TSC saved in XMM1"
+  },
+  "datasheet_reference": "Intel326776-003 section14.1.45 SATA SP:D0h RW32 reset0 no hardware action",
+  "limits": [
+    "Native AMD WHP CPU signature00a60f12, not Ivy Bridge",
+    "Top8MiB mapping fixture; no low ROM alias/DRAM/PCI/chipset model",
+    "POST writes captured only; first other access stops",
+    "Published source revision differs from embedded build",
+    "No stage handoff or verified firmware boot"
+  ]
+}
