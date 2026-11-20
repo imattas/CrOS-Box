@@ -1,0 +1,40 @@
+#ifndef CROS_BOX_SATA_PHY_H
+#define CROS_BOX_SATA_PHY_H
+#include "sata_handshake.h"
+/* Single-rate virtual Gen1 initialization and idle link. Decoded characters,
+ * not a serializer, 8b/10b disparity checker, PLL or electrical simulation.
+ * Both virtual endpoints use the same nominal rate; no speed change is needed.
+ * Constants are byte3..byte0, with control bit 0 identifying the K character
+ * in byte0 (SATA 3.0 Table 63). D10.2 is four data characters. */
+#define SATA_PHY_ALIGN UINT32_C(0x7b4a4abc)
+#define SATA_PHY_SYNC UINT32_C(0xb5b5957c)
+#define SATA_PHY_D10 UINT32_C(0x4a4a4a4a)
+struct sata_phy_word { uint32_t word;uint8_t control;bool active; };
+struct sata_phy {
+    struct sata_handshake handshake;
+    uint64_t time;
+    unsigned host_wait_words,device_align_words,sync_count;
+    bool host_locked,host_ready,device_ready,device_error;
+    uint8_t host_idle,device_idle;
+    struct sata_phy_word host_tx,device_tx;
+};
+enum sata_phy_result { SATA_PHY_REJECTED,SATA_PHY_UNSUPPORTED,SATA_PHY_WAIT,
+    SATA_PHY_PROGRESS,SATA_PHY_RESTARTED,SATA_PHY_READY };
+/* Zero-initialize storage. Restart clears partial negotiation and advances
+ * the handshake epoch; stale work cannot affect the new exchange. */
+bool sata_phy_init(struct sata_phy *,uint64_t now);
+bool sata_phy_restart(struct sata_phy *,uint64_t now);
+bool sata_phy_ready(const struct sata_phy *);
+/* delivered bits: 0 host->device, 1 device->host. During OOB, advances one
+ * timed envelope span. Thereafter each call exchanges one simultaneous decoded
+ * Dword (80 one-third-ns ticks). Fault input drops a direction, never supplies
+ * a fabricated received primitive. Output words describe the last word slot;
+ * they are zero during OOB/restart. State transitions use pre-step peer output.
+ * Calibration is bypassed and optional asynchronous signal recovery disabled.
+ * For each ready endpoint only undisturbed reception is modeled: loss returns
+ * UNSUPPORTED without time/state advance; the caller must stop, not ignore it.
+ * No frames/CRC, recovery after link loss, power management, CAP/PxSSTS or ATA
+ * reset publication is implemented. Readiness is internal digital evidence,
+ * not a physical-Link identity or original ChromeOS driver result. */
+enum sata_phy_result sata_phy_step(struct sata_phy *,uint64_t generation,unsigned delivered);
+#endif

@@ -999,3 +999,45 @@ including latched qualification, and permits missing first/last bursts when
 enough consecutive bursts remain. It passed in `logs/sata-handshake-reviewed.log`.
 The full suite covers the earlier test; the focused run covers these stronger
 assertions. Production implementation was unchanged throughout validation.
+
+## Gen1 decoded ALIGN/SYNC negotiation
+
+`sata_phy` composes the timed OOB owner with simultaneous decoded Dword
+transmission from both virtual endpoints. This explicit single-rate Gen1
+profile is not a measured physical Link maximum-speed claim. Each slot takes
+80 one-third-nanosecond ticks. SATA 3.0 Table 63 supplies ALIGN, SYNC and D10.2
+character values, including their distinct data/control byte classification.
+The endpoints consume pre-step peer words, so neither can receive its own
+new state in the same slot.
+
+The host acquires device ALIGN, then transmits ALIGN; the device enters its
+ready state only after receiving that host ALIGN. The host requires three
+consecutive non-ALIGN control primitives before entering ready. Per 7.6,
+each newly ready endpoint emits two initial ALIGN primitives, then idle SYNC,
+repeating the paired ALIGN at each 256-word boundary. The resulting successful
+test exchange takes seven Dwords after OOB, ending at virtual tick 25,244.
+This is digital negotiated readiness, not a complete physical/link-layer model.
+
+Tables 51/52 govern failure: after 2,048 unacknowledged ALIGN words the Gen1
+device enters DR_Error (no slower rate exists in this profile). A host that
+has not acquired ALIGN after 32,768 Dwords restarts OOB and advances the epoch.
+Optional calibration is bypassed; optional asynchronous signal recovery is
+disabled. Loss toward an already-ready endpoint returns UNSUPPORTED without
+advancing time/state; the caller must stop. This also applies when the device
+is ready but the host is still synchronizing, preventing a spurious readiness
+result through that intermediate state. Recovery from ready-state reception
+loss needs further implementation rather than fabricated uninterrupted service.
+
+Tests cover successful exchange, exact words/control bytes and time, periodic
+paired ALIGN, interruption of the three-word sequence, both timeouts, missing
+OOB delivery, stale restart, invalid direction masks, overflow and atomic
+rejection. The missing module initially failed compilation. A regression for
+loss at the intermediate device-ready state failed before its guard was added;
+all focused tests pass afterward. The model remains separate from AHCI and
+ATA reset-status publication: no CAP/PxSSTS or driver-discovery claim yet.
+8b/10b coding, analog/PLL behavior, frames/CRC, power management, multiple
+rates and general link-loss recovery remain outside this implementation.
+
+Read-only review found no actionable correctness findings. The full native
+Windows suite passed with exit 0 in `logs/native-suite-sata-phy.log` and `.exit`.
+Executable implementation and tests remained unchanged during the run.
