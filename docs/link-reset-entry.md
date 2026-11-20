@@ -226,3 +226,45 @@ in `logs/whp-rom-emulation-probe.json` and
 `logs/whp-link-unmapped-rom-probe.json`. The original AP hash was unchanged
 after execution. No production backend or virtual-device implementation
 changed, and no full-suite rerun or further firmware stage progress is claimed.
+
+## Separate software-CPU Link reset fixture
+
+`vmm/tools/link_firmware_cpu.c` runs the original AP using the existing
+`x86_fw_step` interpreter with bounded read-only top-ROM access and the shared
+timestamp scratchpad subset. It neither invokes WHP nor adds an instruction
+fallback to it. The runner has a 256-step bound; the recorded invocation also
+has a ten-second process timeout.
+
+The existing interpreter executes the original MOV CR3,EAX, LIDT, LGDT and
+protected-mode transition. POST 01 and POST 10 occur, with CS=0008/base=0 after
+the far jump. The next explicit stop is fffffa40, bytes 660f6ec0, MOVD XMM0,EAX.
+The interpreter currently accepts only the non-66 MMX form of this transfer
+and rejects the SSE2 form. The runner verifies the failed step leaves the
+entire CPU structure unchanged. This result identifies a concrete instruction
+gap rather than a missing ROM-callback primitive. It does not establish a
+firmware stage handoff or exceed the native-mapped backend's checkpoint.
+
+The CPU initialization is still a fixture: it uses `x86_fw_reset` defaults,
+including zero GPRs rather than a board-specific reset signature in EDX. No
+CPUID, MSR, clock, guest exception-delivery or paging backend is supplied.
+These limitations must be resolved independently; do not combine this fixture
+with the AMD platform devices and call it an Intel board. The existing CPU
+model explicitly stops for unsupported execution modes.
+
+Build and run:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/link_firmware_cpu.c vmm/src/x86_firmware.c -o vmm/build/link-firmware-cpu.exe
+```
+
+Require the pinned AP hash above, then run `vmm/build/link-firmware-cpu.exe
+images/link-stock-ap.bin` with an external ten-second timeout. Exit 3 denotes
+an unsupported stop, not boot success. `logs/link-firmware-cpu.json` records
+the invocation, input/source/executable/log hashes, observed POST values and
+fixture limitations. The image hash was unchanged after execution.
+
+The existing CPU reset/register/flags/I/O/failure tests were freshly rebuilt
+and passed. No CPU or device implementation changed for this diagnostic, so
+the full Windows suite was not rerun. Implementing SSE2 MOVD will require
+separate XMM state, appropriate enable/fault handling, and regression coverage;
+reusing the MMX/x87 register storage would not reproduce its semantics.

@@ -18,6 +18,8 @@ def main():
              'images/stock-vmlinuz', 'images/stock-recovery-vmlinuz',
              'images/gumboz-stock-ap.bin', 'images/gumboz-stock-ec.bin',
              'vmm/build/cros-box.exe', 'vmm/include/dsdt.h',
+             'vmm/tools/link_firmware_cpu.c', 'vmm/build/link-firmware-cpu.exe',
+             'logs/link-firmware-cpu.log', 'logs/link-firmware-cpu.json',
              'vmm/tools/whp_rom_emulation_probe.c', 'vmm/tools/whp_link_unmapped_rom_probe.c',
              'vmm/build/whp-rom-emulation-probe.exe', 'vmm/build/whp-link-unmapped-rom-probe.exe',
              'logs/whp-rom-emulation-probe.log', 'logs/whp-rom-emulation-probe.json',
