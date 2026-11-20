@@ -14,7 +14,7 @@ enum ata_device_control_result ata_device_control(struct ata_device *d,bool comm
     if(control&4){
         if(d->generation==UINT64_MAX)return ATA_DEVICE_CONTROL_REJECTED;
         ++d->generation;d->phase=ATA_DEVICE_RESET_ASSERTED;d->available=false;
-        if(d->revert_defaults)d->transfer=(struct ata_transfer_state){.iordy=true};
+        if(d->revert_defaults){d->transfer=(struct ata_transfer_state){.iordy=true};d->multiple_count=0;}
         memset(&d->reset_result,0,sizeof(d->reset_result));
     }else if(d->phase==ATA_DEVICE_RESET_ASSERTED){
         d->phase=ATA_DEVICE_DIAGNOSTICS;
@@ -35,8 +35,14 @@ bool ata_device_comreset(struct ata_device *d,uint64_t generation,bool asserted)
      * nIEN field does not gate this device-side sequence (10.3.5/Appendix C). */
     /* This device has not implemented SSP. ACS-3 4.21/7.45.17.7 distinguish
      * COMRESET default restoration from the separately selected SRST policy. */
-    d->transfer=(struct ata_transfer_state){.iordy=true};d->revert_defaults=false;
+    d->transfer=(struct ata_transfer_state){.iordy=true};d->revert_defaults=false;d->multiple_count=0;
     memset(&d->reset_result,0,sizeof d->reset_result);return true;
+}
+enum ata_disk_status ata_device_set_multiple(struct ata_device *d,uint64_t generation,uint8_t count){
+    if(!d)return ATA_DISK_INVALID;
+    if(d->generation!=generation || !d->available || d->phase!=ATA_DEVICE_IDLE)return ATA_DISK_NOT_READY;
+    if(count>ATA_DEVICE_MULTIPLE_MAX || (count && (count&(count-1))))return ATA_DISK_UNSUPPORTED;
+    d->multiple_count=count;return ATA_DISK_OK;
 }
 bool ata_device_run_diagnostics(struct ata_device *d,uint64_t generation){
     if(!d || d->phase!=ATA_DEVICE_DIAGNOSTICS || d->generation!=generation)return false;

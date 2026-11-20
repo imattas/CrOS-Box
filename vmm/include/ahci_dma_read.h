@@ -40,4 +40,7 @@ enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *,struct ata_device 
  * it is an explicit emulator stop, not an ATA error or successful completion. */
 enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* MULTIPLE EXT opcodes 29h/39h/CEh use the device's negotiated DRQ block size. */
+enum ahci_dma_read_status ahci_pio_multiple(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation,uint8_t opcode);
 #endif

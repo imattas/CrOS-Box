@@ -1,5 +1,41 @@
 # ATA discovery capability contract — unfinished
 
+## Multiple-sector PIO and mode state
+
+The virtual device now has a multiple-sector setting with an explicit maximum
+of 16 sectors. Supported enabled counts are 1, 2, 4, 8 and 16; count zero
+disables MULTIPLE processing. These are virtual-disk choices permitted by the
+pinned ACS-3 sections 7.46 and 7.12.7.21, not measured SanDisk properties.
+Invalid counts leave state unchanged and produce ABRT through SET MULTIPLE
+MODE C6h. Settings commit only after successful response publication.
+
+Initialization chooses zero. SRST preserves the setting when reverting to
+defaults is disabled, and restores zero when enabled (7.45.15). The implemented
+non-SSP COMRESET restores zero; no settings-preservation feature is advertised
+(4.21/Table 17). Stale requests and unavailable devices cannot change it.
+
+READ MULTIPLE EXT 29h, WRITE MULTIPLE EXT 39h and WRITE MULTIPLE FUA EXT CEh
+now use the negotiated size for each PIO setup/data block. The final partial
+block uses only the remaining sectors. Disabled multiple mode emits a taskfile
+ABRT without payload DMA. Reads finish via final PIO E_Status; writes and FUA
+writes use the existing actual backend write/flush followed by final D2H.
+General media-error taskfiles and partial-backend-error recovery remain
+unfinished: such failures stop explicitly, preserving already observed PIO
+progress rather than inventing successful completion.
+
+Tests cover supported counts, invalid/stale requests, both SRST policies,
+COMRESET, disabled-command ABRT, full/final-partial blocks and actual data for
+all three extended opcodes. PCI tests execute C6h enable/disable and check state,
+FIS, retirement and interrupts. The initial missing-API compilation failed;
+focused tests passed after implementation. Independent review found no
+correctness issues. IDENTIFY generation and original Link disk discovery remain
+unimplemented; these components alone do not authorize a compliance claim.
+
+Full native Windows validation passed with exit 0 in
+`logs/native-suite-ahci-multiple.log` and `.exit`. Only an explanatory source
+comment changed after the suite began; executable behavior and tests remained
+unchanged throughout the run.
+
 ## WRITE DMA FUA EXT
 
 The pinned ACS-3 revision 5 section 4.4 includes WRITE DMA FUA EXT (3Dh) in

@@ -7,7 +7,8 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
     bool legacy=opcode==0xc8 || opcode==0xca;
-    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca || opcode==0x3d;
+    bool multiple=opcode==0x29 || opcode==0x39 || opcode==0xce;
+    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca || opcode==0x3d || opcode==0x39 || opcode==0xce;
     if(!p || !d || !m || !m->data)return AHCI_DMA_READ_REJECTED;
     if(pg!=p->generation || dg!=d->generation || !d->available || d->phase!=ATA_DEVICE_IDLE)
         return AHCI_DMA_READ_NOT_READY;
@@ -47,7 +48,16 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         total+=prd->length;
         if(prd->interrupt && total<=bytes)ioc=true;
     }
-    if(opcode==0x24 || opcode==0x34){
+    if(multiple && !d->multiple_count){
+        struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
+        uint8_t aborted[20]={0x34,0x40,0x41,4,0,0,0,0x40};
+        if(ahci_receive_d2h(&next,pg,true,aborted,20)!=AHCI_RECEIVE_ACCEPTED ||
+           ahci_receive_publish(&next,m,pg,true)!=AHCI_RECEIVE_PUBLISHED)goto done;
+        *p=next;result=AHCI_DMA_READ_DEVICE_ERROR;goto done;
+    }
+    if(multiple && (d->multiple_count>ATA_DEVICE_MULTIPLE_MAX ||
+       (d->multiple_count&(d->multiple_count-1)))){result=AHCI_DMA_READ_UNSUPPORTED;goto done;}
+    if(opcode==0x24 || opcode==0x34 || multiple){
         uint8_t *data=malloc(bytes);if(!data)goto done;
         if(!write_data){
             struct ata_disk_result read=ata_device_pio_read(d,dg,c.lba,c.sector_count,data,bytes);
@@ -56,18 +66,23 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
         struct ahci_pio_stream stream={0};
         if(!ahci_pio_stream_init(&stream,&next,m,pg,&c.dma)){free(data);goto done;}
-        /* SATA 3.0 11.7/11.8: one sector/DRQ block. Reads complete through
+        /* SATA 3.0 11.7/11.8: sectors or negotiated MULTIPLE DRQ blocks.
+         * Reads complete through
          * final E_Status; writes retain BSY through every block and use a final
          * D2H after backend commit. All metadata/data ranges were checked. */
         uint8_t setup[20]={0x5f,0x60,0x48,0,0,0,0,0x40,0,0,0,0,0,0,0,0,0,2};
-        for(uint32_t offset=0;offset<bytes;offset+=512){
+        uint32_t block=multiple?(uint32_t)d->multiple_count*512:512;
+        for(uint32_t offset=0;offset<bytes;){
+            uint32_t chunk=bytes-offset;if(chunk>block)chunk=block;
             setup[1]=write_data?(offset?0x40:0):0x60;
-            setup[15]=!write_data && offset+512==bytes?0x40:0xc0;
+            setup[15]=!write_data && offset+chunk==bytes?0x40:0xc0;
+            setup[16]=(uint8_t)chunk;setup[17]=(uint8_t)(chunk>>8);
             if(ahci_pio_setup(&next,m,pg,true,setup,20)!=AHCI_RECEIVE_PUBLISHED ||
-               (write_data?ahci_pio_stream_read(&stream,data+offset,512):
-                           ahci_pio_stream_data(&stream,data+offset,512))!=AHCI_RECEIVE_PUBLISHED){
+               (write_data?ahci_pio_stream_read(&stream,data+offset,chunk):
+                           ahci_pio_stream_data(&stream,data+offset,chunk))!=AHCI_RECEIVE_PUBLISHED){
                 free(data);goto done;
             }
+            offset+=chunk;
         }
         if(write_data){
             struct ata_disk_result written=ata_device_pio_write(d,dg,c.lba,c.sector_count,data,bytes);
@@ -114,3 +129,8 @@ enum ahci_dma_read_status ahci_pio_read(struct ahci_receive *p,struct ata_device
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x24);}
 enum ahci_dma_read_status ahci_pio_write(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x34);}
+enum ahci_dma_read_status ahci_pio_multiple(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
+    if(opcode!=0x29 && opcode!=0x39 && opcode!=0xce)return AHCI_DMA_READ_UNSUPPORTED;
+    return transfer(p,d,m,pg,dg,opcode);
+}

@@ -106,6 +106,22 @@ int main(void){
     assert(p.ci==3 && !p.interrupt_status && m.data[0x2000]==0xcc);
     prepare(&m,&p);m.data[0x1002]=0xca; /* Incorrect header direction. */
     assert(ahci_dma_write28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_UNSUPPORTED);
+    prepare(&m,&p);m.data[0x1002]=0x29;
+    assert(ahci_pio_multiple(&p,&d,&m,8,d.generation,0x29)==AHCI_DMA_READ_DEVICE_ERROR);
+    assert(p.fatal_taskfile && p.ci==3 && p.interrupt_status==0x40000000 && m.data[0x2000]==0xcc);
+    assert(ata_device_set_multiple(&d,d.generation,2)==ATA_DISK_OK);
+    const uint8_t ops[]={0x29,0x39,0xce};
+    for(unsigned op=0;op<3;op++)for(unsigned sectors=2;sectors<=3;sectors++){
+        prepare(&m,&p);m.data[0x1002]=ops[op];m.data[0x1004]=0;m.data[0x100c]=(uint8_t)sectors;
+        put32(m.data+0x400,5|(op?0x40:0)|(1u<<16));put32(m.data+0x108c,(sectors*512-1)|0x80000000u);
+        if(op)memset(m.data+0x2000,0xa0+op,sectors*512);
+        assert(ahci_pio_multiple(&p,&d,&m,8,d.generation,ops[op])==AHCI_DMA_READ_COMPLETE);
+        uint8_t actual[1536];assert(disk_backend_read(&d.disk,0,actual,sectors*512));
+        assert(!memcmp(actual,m.data+0x2000,sectors*512));
+        assert(m.data[0x830]==0 && m.data[0x831]==(sectors==2?4:2)); /* Full block or final partial. */
+        assert(!p.pio_active && p.ci==2 && p.transferred==sectors*512);
+        if(op)assert(!memcmp(m.data+0x840,expected_fis,20));
+    }
     free(m.data);fclose(f);puts("AHCI DMA read dispatch: scatter data, completion, interrupts and rejected-work isolation passed");
     return 0;
 }

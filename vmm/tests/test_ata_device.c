@@ -231,6 +231,27 @@ int main(void){
     hard.control=8;hard.generation=UINT64_MAX;before=hard;
     assert(!ata_device_comreset(&hard,hard.generation,true) && !memcmp(&before,&hard,sizeof hard));
     assert(!ata_device_comreset(NULL,0,true));
+    struct ata_device multi=soft;
+    assert(multi.multiple_count==0);
+    for(unsigned count=1;count<=16;count*=2){
+        assert(ata_device_set_multiple(&multi,multi.generation,(uint8_t)count)==ATA_DISK_OK);
+        assert(multi.multiple_count==count);
+    }
+    before=multi;
+    assert(ata_device_set_multiple(&multi,multi.generation,3)==ATA_DISK_UNSUPPORTED);
+    assert(!memcmp(&multi,&before,sizeof multi));
+    assert(ata_device_set_multiple(&multi,multi.generation-1,2)==ATA_DISK_NOT_READY);
+    assert(ata_device_control(&multi,false,4)==ATA_DEVICE_CONTROL_ACCEPTED && multi.multiple_count==16);
+    assert(ata_device_control(&multi,false,0)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(&multi,multi.generation) && ata_device_accept_reset(&multi,multi.generation));
+    assert(ata_device_set_features(&multi,multi.generation,0xcc,0)==ATA_DISK_OK);
+    assert(ata_device_control(&multi,false,4)==ATA_DEVICE_CONTROL_ACCEPTED && !multi.multiple_count);
+    assert(ata_device_control(&multi,false,0)==ATA_DEVICE_CONTROL_ACCEPTED);
+    assert(ata_device_run_diagnostics(&multi,multi.generation) && ata_device_accept_reset(&multi,multi.generation));
+    assert(ata_device_set_multiple(&multi,multi.generation,2)==ATA_DISK_OK);
+    assert(ata_device_set_multiple(&multi,multi.generation,0)==ATA_DISK_OK && !multi.multiple_count);
+    assert(ata_device_set_multiple(&multi,multi.generation,8)==ATA_DISK_OK);
+    assert(ata_device_comreset(&multi,multi.generation,true) && !multi.multiple_count);
     ahci_prdt_release(&dma);free(m.data);assert(fclose(f)==0);
     puts("ATA device SRST lifecycle, real diagnostics and stale-work rejection passed");return 0;
 }

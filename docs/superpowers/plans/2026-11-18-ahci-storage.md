@@ -878,3 +878,13 @@ changed media. Initial unsupported-opcode assertion failed; focused tests and
 full native Windows suite passed (native-suite-ahci-fua, exit 0). Review found
 no actionable issue. Durability is bounded by host flush semantics, not a
 physical power-loss guarantee. IDENTIFY and original Link boot remain incomplete.
+
+Implemented multiple-sector state (virtual maximum 16, power-of-two counts,
+zero disables), C6h publication, and extended MULTIPLE PIO 29h/39h/CEh. SRST
+obeys revert-default policy; non-SSP COMRESET clears the setting. Disabled
+commands emit ABRT, while active commands transfer negotiated full blocks and
+the final partial block using real backend data. Tests cover state transitions,
+stale/invalid requests, resets, PCI configuration commands and all three data
+opcodes. Initial missing-API test failed; focused and full Windows suite passed
+(native-suite-ahci-multiple, exit 0). Review found no correctness issues.
+IDENTIFY and original Link driver integration are still pending.

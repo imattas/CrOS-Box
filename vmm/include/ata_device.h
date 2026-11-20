@@ -34,8 +34,11 @@ struct ata_device {
     bool available;
     struct ata_transfer_state transfer;
     bool revert_defaults;
+    uint8_t multiple_count; /* Zero disables MULTIPLE commands; virtual maximum 16. */
     struct ata_device_reset_result reset_result;
 };
+enum { ATA_DEVICE_MULTIPLE_MAX=16 };
+enum ata_disk_status ata_device_set_multiple(struct ata_device *,uint64_t generation,uint8_t count);
 /* Internal, serialized device layer. The backend is borrowed; its fd and size
  * must remain stable. Initialize once per object lifetime, never to reset an
  * active instance. Starts unavailable: power-on and PHY are not implemented.

@@ -116,7 +116,14 @@ int main(void){
     uint8_t set_completion[20]={0x34,0x40,0x40};
     assert(!memcmp(m.data+0x840,set_completion,20));
     for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
-    m.data[0x300c]=0x22;MM(0x138,1);
+    MM(0x110,1);MM(8,1);m.data[0x3002]=0xc6;m.data[0x3003]=0;m.data[0x300c]=2;
+    put32(m.data+0x404,0xdeadbeef);MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE && d[0].multiple_count==2);
+    assert(!rx[0].ci && rx[0].interrupt_status==1 && !memcmp(m.data+0x840,set_completion,20));
+    for(unsigned i=0;i<4;i++)assert(m.data[0x404+i]==0);
+    m.data[0x300c]=0;MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE && !d[0].multiple_count);
+    m.data[0x3002]=0xef;m.data[0x3003]=3;m.data[0x300c]=0x22;MM(0x138,1);
     assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
     assert(d[0].transfer.dma_kind==0x20 && d[0].transfer.dma_mode==2);
     m.data[0x300c]=1;MM(0x138,1);
