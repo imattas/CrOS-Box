@@ -1,0 +1,217 @@
+{
+  "scope": "Original binary callback/requirement audit; no Intel-profile execution",
+  "cpu_descriptor_header_revision": "4e8877d9fb53d62ccb8f1be73f3d11452f6fb495",
+  "abi": {
+    "pointer_bits": 64,
+    "model_bytes": 136,
+    "descriptor_bytes": 624,
+    "early_offset": 568,
+    "bsp_offset": 576
+  },
+  "descriptors": {
+    "GenuineIntel": {
+      "descriptor": "0xffffffff817eefc0",
+      "early": "0xffffffff8154d1b0",
+      "bsp": "0x0",
+      "registration_pointer_at": "0xffffffff81967440",
+      "vendor_id": 0
+    },
+    "AuthenticAMD": {
+      "descriptor": "0xffffffff817f00c0",
+      "early": "0xffffffff8154d902",
+      "bsp": "0xffffffff8154d885",
+      "registration_pointer_at": "0xffffffff81967448",
+      "vendor_id": 2
+    }
+  },
+  "intel_required_instructions": [
+    {
+      "address": "0xffffffff8154d1c7",
+      "bytes": "b9a0010000",
+      "instruction": "mov ecx, 0x1a0"
+    },
+    {
+      "address": "0xffffffff8154d1cc",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0xffffffff8154d1da",
+      "bytes": "a900004000",
+      "instruction": "test eax, 0x400000"
+    },
+    {
+      "address": "0xffffffff8154d1ee",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    },
+    {
+      "address": "0xffffffff8154d1f4",
+      "bytes": "0fa2",
+      "instruction": "cpuid"
+    },
+    {
+      "address": "0xffffffff8154d23b",
+      "bytes": "bf8b000000",
+      "instruction": "mov edi, 0x8b"
+    },
+    {
+      "address": "0xffffffff8154d240",
+      "bytes": "31c0",
+      "instruction": "xor eax, eax"
+    },
+    {
+      "address": "0xffffffff8154d242",
+      "bytes": "89f9",
+      "instruction": "mov ecx, edi"
+    },
+    {
+      "address": "0xffffffff8154d244",
+      "bytes": "89c2",
+      "instruction": "mov edx, eax"
+    },
+    {
+      "address": "0xffffffff8154d246",
+      "bytes": "0f30",
+      "instruction": "wrmsr"
+    },
+    {
+      "address": "0xffffffff8154d248",
+      "bytes": "b001",
+      "instruction": "mov al, 1"
+    },
+    {
+      "address": "0xffffffff8154d24a",
+      "bytes": "0fa2",
+      "instruction": "cpuid"
+    },
+    {
+      "address": "0xffffffff8154d24c",
+      "bytes": "89f9",
+      "instruction": "mov ecx, edi"
+    },
+    {
+      "address": "0xffffffff8154d24e",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0xffffffff8154d250",
+      "bytes": "41899424b4000000",
+      "instruction": "mov dword ptr [r12 + 0xb4], edx"
+    },
+    {
+      "address": "0xffffffff8154d31a",
+      "bytes": "b9a0010000",
+      "instruction": "mov ecx, 0x1a0"
+    },
+    {
+      "address": "0xffffffff8154d31f",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0xffffffff8154d321",
+      "bytes": "a801",
+      "instruction": "test al, 1"
+    }
+  ],
+  "amd_bsp_prefix": [
+    {
+      "address": "0xffffffff8154d885",
+      "bytes": "55",
+      "instruction": "push rbp"
+    },
+    {
+      "address": "0xffffffff8154d886",
+      "bytes": "4889e5",
+      "instruction": "mov rbp, rsp"
+    },
+    {
+      "address": "0xffffffff8154d889",
+      "bytes": "53",
+      "instruction": "push rbx"
+    },
+    {
+      "address": "0xffffffff8154d88a",
+      "bytes": "488b471c",
+      "instruction": "mov rax, qword ptr [rdi + 0x1c]"
+    },
+    {
+      "address": "0xffffffff8154d88e",
+      "bytes": "4889fb",
+      "instruction": "mov rbx, rdi"
+    },
+    {
+      "address": "0xffffffff8154d891",
+      "bytes": "48c1e828",
+      "instruction": "shr rax, 0x28"
+    },
+    {
+      "address": "0xffffffff8154d895",
+      "bytes": "a801",
+      "instruction": "test al, 1"
+    },
+    {
+      "address": "0xffffffff8154d897",
+      "bytes": "7429",
+      "instruction": "je 0xffffffff8154d8c2"
+    },
+    {
+      "address": "0xffffffff8154d899",
+      "bytes": "803f10",
+      "instruction": "cmp byte ptr [rdi], 0x10"
+    },
+    {
+      "address": "0xffffffff8154d89c",
+      "bytes": "7708",
+      "instruction": "ja 0xffffffff8154d8a6"
+    },
+    {
+      "address": "0xffffffff8154d89e",
+      "bytes": "7522",
+      "instruction": "jne 0xffffffff8154d8c2"
+    },
+    {
+      "address": "0xffffffff8154d8a0",
+      "bytes": "807f0201",
+      "instruction": "cmp byte ptr [rdi + 2], 1"
+    },
+    {
+      "address": "0xffffffff8154d8a4",
+      "bytes": "761c",
+      "instruction": "jbe 0xffffffff8154d8c2"
+    },
+    {
+      "address": "0xffffffff8154d8a6",
+      "bytes": "b9150001c0",
+      "instruction": "mov ecx, 0xc0010015"
+    },
+    {
+      "address": "0xffffffff8154d8ab",
+      "bytes": "0f32",
+      "instruction": "rdmsr"
+    },
+    {
+      "address": "0xffffffff8154d8ad",
+      "bytes": "a900000001",
+      "instruction": "test eax, 0x1000000"
+    }
+  ],
+  "intel_contract": [
+    "MISC_ENABLE read and conditional CPUID-limit clear",
+    "BIOS_SIGN_ID zero write, CPUID leaf 1, revision readback",
+    "MISC_ENABLE fast-string bit read controls kernel feature policy"
+  ],
+  "limits": [
+    "No complete Intel CPUID/MSR profile",
+    "No target reset or microcode revision selected",
+    "No original Intel callback execution or guest boot demonstrated"
+  ],
+  "artifacts": {
+    "images/link-kern-b-vmlinuz": "c774d88b666f65c9bb4e3076069eaddea70438cfaa1aee87c57cd5e67169e105",
+    "downloads/link-cpu-descriptor.h": "2c1dcab4234676f1cd210e61766a492affad60c99a30f54a70c2edf26eb1dd7f",
+    "downloads/link-cpu-intel.c": "f049b62bbfe94196493fbdd18af13e8fd40f5616e066efb4bb4b982648db49c7",
+    "downloads/link-cpu-amd.c": "db213ca1629d0152c3ed1065a64a24f94b0d8754d0a7d1ad1536ca5e1a4cd8ab"
+  }
+}

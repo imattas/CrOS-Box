@@ -69,3 +69,47 @@ marker in `logs/native-suite-link-live-cpuid.log` (status in the adjacent
 `.exit`). The joined provenance audit then passed against the suite's final
 executable and fresh diagnostic output. This establishes the attribution,
 not a working Intel profile, Link storage integration or root mount.
+
+## Original Intel dispatch and compiled requirements
+
+`python vmm/tools/audit_link_cpu_dispatch.py` locates both vendor descriptors
+and their registration pointers in the original stripped kernel. It derives
+the 64-bit structure offsets from the pinned kernel `cpu.h` layout and checks
+the descriptor strings, vendor IDs and callback addresses. This supplies
+binary attribution without assuming a symbol table exists.
+
+| Original descriptor | Intel | AMD |
+| --- | --- | --- |
+| Address | FFFFFFFF817EEFC0h | FFFFFFFF817F00C0h |
+| Early callback | FFFFFFFF8154D1B0h | FFFFFFFF8154D902h |
+| BSP callback | Null | FFFFFFFF8154D885h |
+| Registration pointer | FFFFFFFF81967440h | FFFFFFFF81967448h |
+
+The observed HWCR instruction at FFFFFFFF8154D8ABh lies in the AMD BSP
+callback. Its original prefix tests constant-TSC and family/model before
+loading C0010015h into ECX and executing RDMSR. The Intel descriptor does not
+select that callback.
+
+The original Intel early callback independently establishes these operations:
+
+| Requirement | Original instruction address |
+| --- | --- |
+| Read IA32_MISC_ENABLE (1A0h) | FFFFFFFF8154D1CCh |
+| Conditionally clear its CPUID-limit bit and refresh capabilities | WRMSR at FFFFFFFF8154D1EEh; CPUID at FFFFFFFF8154D1F4h |
+| Write zero to IA32_BIOS_SIGN_ID (8Bh) | FFFFFFFF8154D246h |
+| Execute CPUID leaf 1 | FFFFFFFF8154D24Ah |
+| Read BIOS-signature result and store EDX as microcode revision | FFFFFFFF8154D24Eh / FFFFFFFF8154D250h |
+| Read MISC_ENABLE again and test fast-string bit 0 | FFFFFFFF8154D31Fh / FFFFFFFF8154D321h |
+
+The existing `intel_misc` component implements only CPUID-limit transitions
+from an explicitly supplied snapshot. It is not a complete MISC_ENABLE owner,
+and no BIOS-signature lifecycle owner is currently attached to the WHP kernel
+path. A successful write acknowledgement at 8Bh alone would not satisfy the
+compiled write/CPUID/read sequence. A borrowed microcode revision also would
+not prove the backend implements that CPU's behavior.
+
+`link-cpu-dispatch-evidence.json` records the checked original bytes and source
+hashes. The focused audit passed. This update changes no runtime behavior and
+does not execute the Intel callback; the full suite was not rerun. The next
+profile implementation must account for these operations and its advertised
+features together, before attempting original-kernel AHCI discovery.
