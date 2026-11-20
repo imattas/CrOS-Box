@@ -38,6 +38,7 @@ def main():
              'vmm/tests/test_ahci_power.c', 'vmm/build/test-ahci-power.exe',
              'logs/native-suite-ahci-power.log', 'logs/native-suite-ahci-power.exit',
              'logs/ahci-power-validation.json',
+             'logs/native-suite-ahci-pme.log', 'logs/native-suite-ahci-pme.exit',
              'downloads/openvmm-vp.rs', 'downloads/openvmm-lib.rs',
              'downloads/openvmm-regs.rs', 'downloads/openvmm-x86defs.rs', 'downloads/openvmm-commit.json',
              'docs/link-flex-published-candidate.json',

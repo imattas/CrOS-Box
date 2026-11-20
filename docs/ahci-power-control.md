@@ -3,8 +3,9 @@
 The PCI adapter has an opt-in `ahci_pci_bind_power` binding. It exposes only
 PMCS at configuration offsets 74h–75h, with byte/word access. Construction starts
 in D0; NSFRST reads one, and D3hot reads power-state value three. The PM
-capability header, capability-list discovery, PME enable/wake events, D3cold,
-and system/bus reset are still unsupported. This is not a complete Intel PCI
+capability header, capability-list discovery, physical wake sources/routing,
+D3cold, and system/bus reset are still unsupported. PME state requires the
+separate wake binding described below. This is not a complete Intel PCI
 personality and must not be advertised as one.
 
 The source is Intel 326776-003 sections 5.16.9.2.3 and 14.1.29 (PDF pages
@@ -34,8 +35,8 @@ power transition remains committed and the delivery fault latches; the write
 returns `DELIVERY_FAILED`. No interrupt success is fabricated. Configuration,
 DMA bases, device state, and PHY generation are retained rather than reset.
 
-PME enable writes stop unsupported. PMES is initially zero and its W1C write
-can clear an already-zero value; no wake source is implemented. Unsupported
+Without a wake binding, PME enable writes stop unsupported. PMES is initially
+zero and its W1C write can clear an already-zero value. Unsupported
 power states, widths, reserved fields, and unaligned accesses stop explicitly.
 NSFRST is read-only one. These stops describe implementation limits, not an
 assertion that physical hardware rejects identical software accesses.
@@ -53,3 +54,35 @@ Windows suite completed with exit 0 and its final success marker in
 `logs/native-suite-ahci-power.log`; the adjacent `.exit` records completion.
 `logs/ahci-power-validation.json` pins sources, executable and validation logs.
 The suite includes the original installed-system and Link diagnostic regressions.
+
+## Optional PME latch and request
+
+`ahci_pci_bind_wake` adds the non-IDE PMCS wake-state contract before PCI
+programming. It does not create a physical wake source or publish a capability
+header. The platform owner must supply a qualified D3hot wake event through
+`ahci_pci_wake_event` and separately route the request returned by
+`ahci_pci_pme`. Neither operation changes the controller's power state or
+generates an AHCI MSI/INTx. D0 events and events without a binding are rejected
+without mutation. The source is Intel 326776-003 section 14.1.29: status latches
+on a wake request, and status together with PME enable produces the PME request.
+
+PMES latches even with PMEE clear. PMEE masks the request without clearing
+status; enabling it with pending status exposes the request. D0 resume retains
+both bits. Software clears PMES with W1C. Only bytes actually written contribute
+to that clear: a low-byte power write cannot accidentally clear status from the
+high byte's merged readback. Invalid writes are rejected before changing either
+bit or the power state. HBA reset does not modify this PCI-owned context;
+SCC/IDE changes and bus/system reset remain outside the implemented subset.
+
+The expanded power regression checks masked and repeated wake events, enable
+and disable with pending status, byte-write isolation, invalid-write atomicity,
+D0 retention, W1C, and separation from the normal AHCI interrupt path. It failed
+against the implementation without the new API, then passed after implementation.
+This is register/device-model evidence; no physical wake routing, system resume,
+or original-driver integration has been demonstrated.
+
+Read-only review found no actionable defects. The full Windows suite completed
+with exit 0 and its final success marker in `logs/native-suite-ahci-pme.log`;
+the adjacent `.exit` records completion. This run includes the expanded PME
+tests. Earlier `ahci-power-validation.json` describes the pre-PME implementation;
+the current reproducibility manifest hashes the new source, executable and log.

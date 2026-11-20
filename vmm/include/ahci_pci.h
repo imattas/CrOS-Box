@@ -16,19 +16,28 @@ struct ahci_pci {
     ahci_pci_msi_sink msi_sink;void *msi_context;
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
     bool power_bound,d3hot;
+    bool wake_bound,pme_enable,pme_status;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t base);
 /* Bind before programming PCI command/IRQ state, with all PHYs bound. PMCS
- * supports D0/D3hot and NSFRST=1, not a discoverable PM capability. PME enable,
- * wake events, D3cold and bus/system reset remain unsupported. D3 entry needs
+ * supports D0/D3hot and NSFRST=1, not a discoverable PM capability. PME needs
+ * separate wake binding; D3cold and bus/system reset remain unsupported. D3 entry needs
  * stopped engines, no transfer/reset work, and every PHY disabled via DET=4.
  * Owner must route guest accesses and DMA scheduling through this wrapper;
  * direct HBA operations bypass its power gates. PHYs must remain disabled
  * until the guest resumes D0 and explicitly restarts them. No ATA standby
  * command, device power removal, or implicit reset is synthesized. */
 bool ahci_pci_bind_power(struct ahci_pci *);
+/* Optional non-IDE PMCS wake-latch contract, bound before PCI programming.
+ * Owner supplies only qualified D3hot wake events, then routes the PME level
+ * separately from AHCI MSI/INTx. No physical wake source, routing, or system
+ * resume is synthesized here. SCC/IDE transitions are outside this subset.
+ * PMES latches even when masked; PMEE gates PME. W1C, not D0/HR, clears PMES. */
+bool ahci_pci_bind_wake(struct ahci_pci *);
+bool ahci_pci_wake_event(struct ahci_pci *);
+bool ahci_pci_pme(const struct ahci_pci *);
 /* Bind once before IRQ enables/status. PCI/HBA/IRQ/context must remain stable
  * and serialized. Sink validates/routes the raw message and returns delivery
  * acceptance; it must not re-enter or mutate devices. No fallback/retry on

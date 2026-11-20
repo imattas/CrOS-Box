@@ -28,6 +28,22 @@ bool ahci_pci_bind_power(struct ahci_pci *p){
 static bool power_access(unsigned offset,unsigned width){
     return (width==1 || width==2) && !(offset&(width-1)) && offset>=0x74 && offset<=0x76-width;
 }
+bool ahci_pci_bind_wake(struct ahci_pci *p){
+    if(!valid(p) || !p->power_bound || p->wake_bound || p->d3hot || p->command ||
+       p->msi_enable || p->msi_failed || p->hba->reset_requested ||
+       p->hba->interrupt_enable || p->hba->irq->status)return false;
+    p->wake_bound=true;return true;
+}
+bool ahci_pci_wake_event(struct ahci_pci *p){
+    if(!valid(p) || !p->power_bound || !p->wake_bound || !p->d3hot || p->msi_failed)return false;
+    p->pme_status=true;return true;
+}
+bool ahci_pci_pme(const struct ahci_pci *p){
+    return valid(p) && p->power_bound && p->wake_bound && p->pme_enable && p->pme_status;
+}
+static uint32_t power_value(const struct ahci_pci *p){
+    return (p->d3hot?11u:8u)|(p->pme_enable?0x100u:0)|(p->pme_status?0x8000u:0);
+}
 static bool power_quiescent(const struct ahci_hba *h){
     if(h->reset_requested || !h->phy_bound)return false;
     for(unsigned i=0;i<32;i++)if(h->ports[i]){
@@ -42,13 +58,16 @@ static bool power_quiescent(const struct ahci_hba *h){
 static enum ahci_pci_status power_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     uint32_t mask=width==1?255u:65535u,shift=(offset-0x74)*8;
     if(value&~mask)return AHCI_PCI_UNSUPPORTED;
-    uint32_t next=((p->d3hot?11u:8u)&~(mask<<shift))|(value<<shift);
-    /* NSFRST is RO one. PMES is W1C, initially zero; wake sources/PMEE are
-     * not modeled, so enabling PME is an explicit stop, not a no-op. */
-    if((next&~UINT32_C(0x800b)) || (next&3)==1 || (next&3)==2)return AHCI_PCI_UNSUPPORTED;
+    uint32_t written=value<<shift,next=(power_value(p)&~(mask<<shift))|written;
+    /* W1C uses only actually written lanes, not merged readback: a low-byte
+     * power-state write must not clear a status bit retained in the high byte. */
+    if((next&~UINT32_C(0x810b)) || (next&3)==1 || (next&3)==2 ||
+       ((next&0x100) && !p->wake_bound))return AHCI_PCI_UNSUPPORTED;
     bool d3=(next&3)==3;
     if(d3 && !p->d3hot && !power_quiescent(p->hba))return AHCI_PCI_UNSUPPORTED;
     bool resume=p->d3hot && !d3;p->d3hot=d3;
+    p->pme_enable=(next&0x100)!=0;
+    if(written&0x8000)p->pme_status=false;
     /* Intel 326776-003 5.16.9.2.3: pending interrupt may assert at D0.
      * INTx follows the level query; MSI needs one explicit resume event.
      * A failed delivery latches after the committed power transition. */
@@ -96,7 +115,7 @@ static bool command_access(unsigned offset,unsigned width){
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
     if(p->power_bound && power_access(offset,width))return (struct ahci_pci_read){AHCI_PCI_OK,
-        ((p->d3hot?11u:8u)>>((offset-0x74)*8))&(width==1?255u:65535u)};
+        (power_value(p)>>((offset-0x74)*8))&(width==1?255u:65535u)};
     if(p->msi_sink && msi_access(offset,width)){
         uint32_t value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)msi_byte(p,offset+i)<<(8*i);
         return (struct ahci_pci_read){AHCI_PCI_OK,value};
