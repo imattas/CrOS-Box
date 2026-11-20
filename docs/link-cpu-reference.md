@@ -81,3 +81,40 @@ capabilities and the interpreter's supported operations. It must not advertise
 completed execution support merely because a source-backed bit value is known.
 No runtime CPU/device code changed for this audit; the RTC full-suite result
 remains the latest device regression result.
+
+## Native Windows dynamic-state probe
+
+`whp_cpuid_state_probe.c` executes synthetic 32-bit guest MOV CR4 and CPUID
+instructions, without CPUID overrides. It uses one VP with x87/SSE/AVX state
+and clears CET feature exposure, as the existing restricted-XSAVE test does.
+Without the matching feature-bank configuration, WHvSetupPartition rejected
+the initial probe with C0350005h; that failed setup was not a CPUID observation.
+
+With the consistent configuration, guest CR4 transitions 600h → 40600h → 600h
+produced CPUID.1 ECX values 76D82203h → 7ED82203h → 76D82203h. The probe checks
+that only bit 27 changes, that XSAVE remains exposed, and that actual CR4
+readback agrees with the executed write. It compares all four guest output
+registers with WHvGetVirtualProcessorCpuidOutput queried in the same state.
+All three samples agreed, including input ECX=1Bh, matching the firmware's
+current input. These are native AMD-backed WHP observations (EAX=00A60F12h),
+not Intel values to copy into Link.
+
+Reproduce from the repository root:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_cpuid_state_probe.c -lwinhvplatform -o vmm/build/whp-cpuid-state-probe.exe
+if ($LASTEXITCODE -ne 0) { throw 'CPUID state probe build failed' }
+python -c "import subprocess; subprocess.run(['vmm/build/whp-cpuid-state-probe.exe'],check=True,timeout=15)"
+```
+
+`logs/whp-cpuid-state-probe.json` preserves all samples, arguments, timestamp,
+source/executable/output hashes and exit status. Exit zero verifies the guest
+state transitions; API agreement is a separately recorded observation, not a
+condition hidden by substituting API values for actual guest results. Exceptions
+are intercepted and treated as failure; no RIP skip or fabricated CPUID output
+is used. Partition teardown occurs on both success and failure.
+
+This establishes a dynamic-state mechanism for a future WHP profile. It does
+not change the software firmware interpreter, solve Intel MSR state ownership,
+or advance the original Link bootblock. No production device code changed and
+the full Windows device suite was not rerun for this isolated diagnostic.

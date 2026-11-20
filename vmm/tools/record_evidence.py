@@ -22,6 +22,8 @@ def main():
              'vmm/build/test-intel-spi-clock.exe', 'docs/link-spi-clock-inventory.json',
              'docs/link-rtc-contract-inventory.json',
              'vmm/tools/audit_link_leaf1.py', 'docs/link-leaf1-audit.json',
+             'vmm/tools/whp_cpuid_state_probe.c', 'vmm/build/whp-cpuid-state-probe.exe',
+             'logs/whp-cpuid-state-probe.json', 'logs/whp-cpuid-state-probe.log',
              'downloads/intel-325383-cpuid.pdf', 'downloads/intel-link-cpuid-leaf1-source.txt',
              'vmm/include/intel_rtc_ram.h', 'vmm/tests/test_intel_rtc_ram.c',
              'vmm/build/test-intel-rtc-ram.exe',
