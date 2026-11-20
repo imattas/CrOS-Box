@@ -5,8 +5,8 @@
 #include "pci_memory_bar.h"
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
  * Supports command MSE/BME/ID, optional IOSE, and 32-bit non-prefetchable BAR5.
- * Optional MSI register subset at 80h; status, identity, capability-list
- * discovery remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
+ * Optional MSI register subset at 80h and documented capability metadata;
+ * status, identity and unknown FLR capability bits remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
  * Config supports byte/word command and byte/word/dword BAR accesses; MMIO
  * supports the HBA's DWORD subset. Bus owner handles collisions and no-decode.
  * Borrowed HBA and bindings stay serialized/stable. BME fall preflights all
@@ -19,10 +19,18 @@ struct ahci_pci {
     bool power_bound,d3hot;
     bool wake_bound,pme_enable,pme_status;
     struct pch_sata_ports pcs;uint64_t retry_interval;
+    bool capabilities_bound,sata_next_written;uint8_t sata_next,flr_id;
     bool io_bound;uint16_t io_base,io_index;
 };
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
+/* Optional documented non-IDE capability metadata. Bind after power, wake,
+ * I/O window and MSI, before programming. Owner supplies a coherent fixed GCS
+ * snapshot; bit 12 selects AF/vendor format. Dynamic GCS/IDE changes unsupported.
+ * SATA NEXT is write-once, including same-value writes, and survives AHCI HR.
+ * Unknown B3 flags/version remain unsupported, including crossing reads.
+ * This is a partial discovery contract, not a complete PCI hardware profile. */
+bool ahci_pci_bind_capabilities(struct ahci_pci *,uint32_t gcs);
 /* Optional non-IDE PCS handoff at 92h. Intel 326776-003 14.1.35 requires
  * firmware to enable supported ports before AHCI OS handoff. Bind before PCI
  * programming, with all PHYs bound and engines quiescent; allowed must match
@@ -58,7 +66,7 @@ struct ahci_pci_read ahci_pci_io_read(struct ahci_pci *,uint16_t port,unsigned w
 enum ahci_pci_status ahci_pci_io_write(struct ahci_pci *,uint32_t active_links,
     uint16_t port,unsigned width,uint32_t value);
 /* Bind before programming PCI command/IRQ state, with all PHYs bound. PMCS
- * supports D0/D3hot and NSFRST=1, not a discoverable PM capability. PME needs
+ * supports D0/D3hot and NSFRST=1; metadata needs separate capability binding. PME needs
  * separate wake binding; D3cold and bus/system reset remain unsupported. D3 entry needs
  * stopped engines, no transfer/reset work, and every PHY disabled via DET=4.
  * Owner must route guest accesses and DMA scheduling through this wrapper;

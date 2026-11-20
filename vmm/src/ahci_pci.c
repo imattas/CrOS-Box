@@ -81,6 +81,38 @@ static enum ahci_pci_status pcs_write(struct ahci_pci *p,unsigned offset,unsigne
     if(next.retry_enabled!=p->pcs.retry_enabled && !retry_quiescent(p->hba))return AHCI_PCI_UNSUPPORTED;
     p->pcs=next;return AHCI_PCI_OK;
 }
+bool ahci_pci_bind_capabilities(struct ahci_pci *p,uint32_t gcs){
+    if(!valid(p) || p->capabilities_bound || !p->power_bound || !p->wake_bound ||
+       !p->io_bound || !p->msi_sink || p->command || p->msi_enable || p->msi_failed ||
+       p->d3hot || p->hba->reset_requested || p->hba->interrupt_enable || p->hba->irq->status)return false;
+    p->capabilities_bound=true;p->sata_next=0xb0;p->sata_next_written=false;
+    p->flr_id=(gcs&0x1000)?9:0x13;return true;
+}
+static bool capability_access(unsigned offset,unsigned width){
+    if((width!=1 && width!=2 && width!=4) || (offset&(width-1)))return false;
+    if(offset==0x34 && width==1)return true;
+    return (offset>=0x70 && offset<0x74 && width<=0x74-offset) ||
+        (offset>=0xa8 && offset<0xb0 && width<=0xb0-offset) ||
+        (offset>=0xb0 && offset<0xb3 && width<=0xb3-offset);
+}
+static uint8_t capability_byte(const struct ahci_pci *p,unsigned offset){
+    switch(offset){
+    case 0x34:return 0x80;
+    case 0x70:return 1;case 0x71:return 0xa8;
+    case 0x72:return 3;case 0x73:return 0x40;
+    case 0xa8:return 0x12;case 0xa9:return p->sata_next;case 0xaa:return 0x10;
+    case 0xac:return 0x48;
+    case 0xb0:return p->flr_id;case 0xb2:return 6;
+    default:return 0; /* Only the explicitly supported fields reach here. */
+    }
+}
+static enum ahci_pci_status capability_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
+    if(width<4 && value>>(width*8))return AHCI_PCI_UNSUPPORTED;
+    if(offset<=0xa9 && offset+width>0xa9 && !p->sata_next_written){
+        p->sata_next=(uint8_t)(value>>((0xa9-offset)*8));p->sata_next_written=true;
+    }
+    return AHCI_PCI_OK;
+}
 static bool io_bar_access(unsigned offset,unsigned width){
     return (width==1 || width==2 || width==4) && !(offset&(width-1)) &&
         offset>=0x20 && offset<0x24 && width<=0x24-offset;
@@ -180,6 +212,10 @@ static bool command_access(unsigned offset,unsigned width){
 }
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *p,unsigned offset,unsigned width){
     if(!valid(p))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
+    if(p->capabilities_bound && capability_access(offset,width)){
+        uint32_t value=0;for(unsigned i=0;i<width;i++)value|=(uint32_t)capability_byte(p,offset+i)<<(i*8);
+        return (struct ahci_pci_read){AHCI_PCI_OK,value};
+    }
     if(p->pcs.initialized && pcs_access(offset,width)){
         uint16_t word;if(!pch_sata_ports_read(&p->pcs,&word))return (struct ahci_pci_read){AHCI_PCI_INVALID,0};
         return (struct ahci_pci_read){AHCI_PCI_OK,(word>>((offset-0x92)*8))&(width==1?255u:65535u)};
@@ -220,6 +256,7 @@ static bool stop_all(struct ahci_hba *h){
 enum ahci_pci_status ahci_pci_config_write(struct ahci_pci *p,unsigned offset,unsigned width,uint32_t value){
     if(!valid(p))return AHCI_PCI_INVALID;
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
+    if(p->capabilities_bound && capability_access(offset,width))return capability_write(p,offset,width,value);
     if(p->pcs.initialized && pcs_access(offset,width))return pcs_write(p,offset,width,value);
     if(p->io_bound && io_bar_access(offset,width)){
         uint32_t mask=width==4?UINT32_MAX:(UINT32_C(1)<<(width*8))-1;

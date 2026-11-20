@@ -22,6 +22,13 @@
       "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/ata/libahci.c",
       "bytes": 61090,
       "sha256": "ca321ecf158424510c39ec3e06ec7032e8f6893bc222d357b24af1426d35bf22"
+    },
+    {
+      "local_path": "downloads/link-pci-sysfs.c",
+      "repository_path": "drivers/pci/pci-sysfs.c",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/drivers/pci/pci-sysfs.c",
+      "bytes": 37693,
+      "sha256": "3aa491970ae3ba26f5fd626c3f4857fb987b11a981a58e75bd8e2ed139a5b878"
     }
   ],
   "findings": [
@@ -71,9 +78,20 @@
         "wait 100 ms"
       ],
       "note": "Separate generic reset API; existence does not show invocation during AHCI probe."
+    },
+    {
+      "function": "pci_create_capabilities_sysfs",
+      "file": "drivers/pci/pci-sysfs.c",
+      "sequence": [
+        "pci_probe_reset_function(dev)",
+        "pci_dev_reset(dev, 1)",
+        "__pci_dev_reset: device-specific reset, PCIe FLR, then AF FLR unless an earlier method returns other than -ENOTTY",
+        "pci_af_flr reads PCI_AF_CAP before returning for probe=1"
+      ],
+      "note": "Reset capability discovery can read unknown B3 for standard AF ID 0x13 without performing an actual reset. Vendor ID 0x09 is not found as AF. This is a source path, not a guest trace or exhaustive callback audit."
     }
   ],
-  "priority_decision": "Do not make full FLR implementation an assumed prerequisite for first AHCI driver discovery. Preserve unsupported FLR explicitly; finish coherent PCI discovery/PCS routing and resolve the observed pre-storage CPU stop. Do not remove or misreport board capabilities to evade FLR.",
+  "priority_decision": "Full FLR execution is not proven necessary for first AHCI probe, but PCI sysfs reset-capability discovery can read the unknown AF capability byte. Preserve that explicit stop; do not hide or invent capabilities. Resolve the observed pre-storage CPU stop and complete the PCI profile before claiming driver integration.",
   "limits": [
     "No claim that every platform callback, fixup, resume or error path avoids FLR.",
     "No Link AHCI driver execution, disk discovery, or root mount demonstrated."
