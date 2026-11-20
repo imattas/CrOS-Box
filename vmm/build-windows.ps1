@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_me_segment.c -o build/test-intel-me-segment.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel ME segment build failed' }
+    & ./build/test-intel-me-segment.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Intel ME segment tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_dram_view.c src/boot.c -o build/test-intel-dram-view.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel DRAM view build failed' }
     & ./build/test-intel-dram-view.exe

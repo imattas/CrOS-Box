@@ -1,19 +1,20 @@
 #ifndef CROS_BOX_INTEL_DRAM_VIEW_H
 #define CROS_BOX_INTEL_DRAM_VIEW_H
 #include "intel_dram_boundaries.h"
+#include "intel_me_segment.h"
 #include "crosvm.h"
 /* Normal-DRAM view, Intel 326769-004 sections 2.3.4.4-5.
  * Not a complete address-space router: callers handle MMIO, PAM, SMRAM,
  * caching and faults separately. NULL means unsupported/not permitted, never
  * an invitation to retry the same address against flat RAM.
  * Backing bytes are indexed by physical DRAM address (before reclaim).
- * ME size must be decoded by its owner. allow is mandatory and must check
+ * ME exclusion is decoded from the current MESEG register owner. allow must check
  * the whole transaction's board/initiator-specific permissions/reservations.
  * The bank, backing and policy must remain stable throughout this call. */
 struct intel_dram_view {
     const struct intel_dram_boundaries *boundaries;
     struct guest_memory *backing;
-    uint64_t me_stolen_size;
+    const struct intel_me_segment *me;
     bool (*allow)(void *,uint64_t logical,uint64_t physical,size_t,bool write);
     void *context;
 };
@@ -28,9 +29,10 @@ static inline void *intel_dram_ptr(const struct intel_dram_view *v,uint64_t addr
     uint64_t touud=b->value[3]&UINT64_C(0x7ffff00000);
     uint64_t base=b->value[0]&UINT64_C(0xffff00000);
     uint64_t limit=b->value[1]&UINT64_C(0xffff00000);
-    if(!tom || tom>v->backing->size || (v->me_stolen_size&0xfffff) ||
-       v->me_stolen_size>=tom)return NULL;
-    uint64_t usable=tom-v->me_stolen_size;
+    uint64_t me_size;
+    if(!tom || tom>v->backing->size || !intel_me_stolen_size(v->me,tom,&me_size) ||
+       me_size>=tom)return NULL;
+    uint64_t usable=tom-me_size;
     uint64_t low_top=usable<four_gb?usable:four_gb;
     if(!tolud || tolud>low_top)return NULL;
     bool reclaim=base<=limit;

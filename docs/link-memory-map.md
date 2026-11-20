@@ -95,8 +95,8 @@ pages are pinned by the static audit. Reclaim subtracts REMAPBASE and adds
 TOLUD; it preserves the low twenty address bits. REMAPLIMIT includes the last
 MiB, whereas TOUUD is exclusive.
 
-The view takes an explicitly supplied ME stolen size and validates the
-supported memory layout against TOM and the backing allocation. A changed
+The view requires an MESEG register owner and derives its exclusion on every
+access, validating the supported layout against TOM and the backing allocation. A changed
 bank is re-evaluated on every access. The low MMIO hole, high gaps, ME storage,
 out-of-bounds backing and inconsistent reclaim window sizes cannot return a
 pointer. Transfers spanning discontinuous direct/reclaimed backing are
@@ -125,3 +125,35 @@ also passed with exit 0 and its final success marker in
 `logs/native-suite-intel-dram-view.log`; the adjacent `.exit` records status,
 and the wrapper was confirmed terminal. This validates regressions, not Link
 firmware boot or kernel storage discovery.
+
+## ME reservation owner
+
+`intel_me_segment.h` implements D0:F0 MESEG_BASE (70h–77h) and MESEG_MASK
+(78h–7Fh) from Intel 326769-004 sections 2.5.19–20, pages 61–62. Page 23
+establishes that ME storage is carved out of TOM and is inaccessible to host
+processor accesses. The extract is pinned in the static audit.
+
+The registers preserve byte/word/DWORD lanes, mask reserved bits, and model
+the documented Uncore reset values. MASK bit 11 enables the reservation;
+MASK bit 10 locks both registers, including enable and the lock itself. A
+write setting the lock commits that write's fields; later writes are dropped.
+Both registers have explicitly documented TXT locking. Reset is an explicit
+Uncore event, not an assumed consequence of an arbitrary VM or device reset.
+
+MEMASK defines which address bits must match MEBASE. The decoder accepts the
+documented power-of-two MiB reservations and verifies that the effective
+matched interval ends at TOM. Base bits not selected by the mask are ignored
+for comparison. Noncontiguous masks and placements that do not end at TOM
+remain unsupported; they do not expose storage as ordinary RAM. Disabled ME
+reservation yields zero excluded bytes. A missing owner rejects access.
+
+This replaces the DRAM view's manually supplied size. Integration tests program
+the registers, exercise low/high physical memory and reclaim, and show that
+locking the reservation prevents a later disable write from exposing its bytes.
+This models reservation state, not execution of ME firmware or its communication
+interfaces. The original firmware runner and WHP backend are still not attached.
+
+Focused register and backing-view tests passed. The full Windows suite passed
+with exit 0 and the final success marker in `logs/native-suite-intel-me.log`;
+the adjacent `.exit` records status and its wrapper was confirmed terminal.
+No Link boot, storage discovery or firmware handoff is inferred from this run.
