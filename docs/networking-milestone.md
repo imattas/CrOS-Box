@@ -233,3 +233,33 @@ Validation on 2026-11-20: full native Windows suite exited 0 and printed its
 final success message (`logs/native-suite-e1000-bus.log` and `.exit`). Both
 original serial-login paths, GPU/firmware explicit stops and existing regressions
 passed. The new bus adapter remains unattached to the production WHP machine.
+
+## PCI discovery metadata
+
+The bus adapter now implements class-code byte/word reads, cache-line and
+latency programming, read-only header/BIST fields, unused 32-bit-layout BARs,
+82540EM CIS, and interrupt-line metadata. Interrupt Line does not deliver or
+reroute an interrupt. Metadata starts at a software-selected zero configuration;
+this is not a hardware-reset implementation.
+
+Evidence: Intel 317453006EN section 4.1, tables 4-1/4-2 and the field descriptions
+on printed pages 73 and 77. Source:
+https://www.intel.com/content/dam/doc/manual/pci-pci-x-family-gbe-controllers-software-dev-manual.pdf
+Cache-size units are DWORDs; supported nonzero sizes are 4, 8, 16 and 32.
+The manual describes unsupported sizes' transaction effects without clearly
+specifying their register readback. Those writes explicitly reject atomically.
+Latency's low two bits read zero. Fixed header/BIST and interrupt metadata fields
+retain their values across writes. Tests exhaust all 256 byte values for cache
+size and latency, plus combined-write rejection and partial-access boundaries.
+
+Revision ID, status, flash, capabilities and device reset remain unimplemented.
+A DWORD read including revision still rejects; the adapter is not yet attached
+to WHP or sufficient for original-driver enumeration. No original-guest network
+evidence or GPU progress is claimed. Next: establish the revision-specific PCI
+profile and power/reset contracts before attaching the device for probing.
+
+Validation on 2026-11-20: the full native Windows suite exited 0 with its final
+success message (`logs/native-suite-e1000-header.log` and `.exit`). Both
+`cros-box-installed-tpm.log` and `fresh-20261117-regression-boot.log` contain
+`localhost login:` from this run. Existing GPU/firmware stop regressions passed.
+These are baseline compatibility results, not original-driver NIC integration.

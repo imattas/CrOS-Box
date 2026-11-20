@@ -20,9 +20,13 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     uint32_t value;unsigned base;
     if(field(a,n,0,4)) {base=0;value=b->identity.ids.vendor|((uint32_t)b->identity.ids.device<<16);}
     else if(field(a,n,4,2)) {base=4;value=b->command;}
+    else if(field(a,n,9,3)) {base=9;value=0x020000;}
+    else if(field(a,n,12,4)) {base=12;value=b->cache_line|((uint32_t)b->latency<<8);}
     else if(field(a,n,0x10,4))return pci_memory_bar_read(&b->registers,a-0x10,n,v);
     else if(field(a,n,0x18,4)) {base=0x18;value=b->io_base|1;}
+    else if(field(a,n,0x1c,16)) {base=a;value=0;} /* Unused BARs and 82540EM CIS. */
     else if(field(a,n,0x2c,4)) {base=0x2c;value=b->identity.ids.subvendor|((uint32_t)b->identity.ids.subsystem<<16);}
+    else if(field(a,n,0x3c,4)) {base=0x3c;value=0x00ff0100|b->interrupt_line;}
     else return false;
     *v=(value>>(8*(a-base)))&mask(n);return true;
 }
@@ -37,6 +41,23 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     if(field(a,n,0x18,4)) {
         unsigned shift=8*(a-0x18);
         b->io_base=((b->io_base&~(mask(n)<<shift))|(v<<shift))&~7u;return true;
+    }
+    if(field(a,n,12,4)) {
+        unsigned shift=8*(a-12);
+        uint32_t old=b->cache_line|((uint32_t)b->latency<<8);
+        uint32_t next=(old&~(mask(n)<<shift))|(v<<shift);
+        uint8_t cache=(uint8_t)next;
+        /* Manual specifies transaction treatment of unsupported sizes, not
+         * their register readback. Reject before changing either field. */
+        if(cache!=0 && cache!=4 && cache!=8 && cache!=16 && cache!=32)return false;
+        b->cache_line=cache;
+        b->latency=(uint8_t)(next>>8)&0xfc;
+        return true; /* Header type and unsupported PCI BIST remain read-only zero. */
+    }
+    if(field(a,n,0x1c,16))return true; /* Documented unimplemented BARs/CIS. */
+    if(field(a,n,0x3c,4)) {
+        if(a==0x3c)b->interrupt_line=(uint8_t)v;
+        return true; /* Pin, minimum grant and maximum latency are read-only. */
     }
     return false;
 }

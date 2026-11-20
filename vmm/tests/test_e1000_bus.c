@@ -11,6 +11,39 @@ int main(void) {
     uint32_t v=99;
     assert(e1000_bus_config_read(&b,0,4,&v) && v==0x100e8086);
     assert(e1000_bus_mmio_read(&b,0xd2000010,4,&v)==E1000_BUS_NO_DECODE && v==0x100e8086);
+    assert(e1000_bus_config_read(&b,9,1,&v) && v==0);
+    assert(e1000_bus_config_read(&b,10,2,&v) && v==0x0200);
+    v=99;assert(!e1000_bus_config_read(&b,8,4,&v) && v==99); /* Revision still unknown. */
+    assert(e1000_bus_config_read(&b,12,4,&v) && v==0);
+    assert(e1000_bus_config_write(&b,12,4,0xfffffd10));
+    assert(e1000_bus_config_read(&b,12,4,&v) && v==0xfc10);
+    /* Invalid cache-size readback is not assumed; latency low bits are absent. */
+    for(unsigned i=0;i<256;i++) {
+        assert(e1000_bus_config_read(&b,12,4,&v));uint32_t previous=v;
+        bool supported=i==0 || i==4 || i==8 || i==16 || i==32;
+        assert(e1000_bus_config_write(&b,12,1,i)==supported);
+        assert(e1000_bus_config_read(&b,12,4,&v));
+        assert(v==(supported?((previous&~255u)|i):previous));
+        assert(e1000_bus_config_write(&b,13,1,i));
+        assert(e1000_bus_config_read(&b,13,1,&v) && v==(i&0xfc));
+    }
+    assert(e1000_bus_config_read(&b,12,4,&v));uint32_t previous=v;
+    assert(!e1000_bus_config_write(&b,12,4,0xffff0003));
+    assert(e1000_bus_config_read(&b,12,4,&v) && v==previous);
+    assert(e1000_bus_config_write(&b,14,2,0xffff));
+    assert(e1000_bus_config_read(&b,14,2,&v) && v==0); /* RO, not a BIST launch. */
+    assert(e1000_bus_config_read(&b,0x3c,4,&v) && v==0x00ff0100);
+    assert(e1000_bus_config_write(&b,0x3c,4,0xaabbcc0b));
+    assert(e1000_bus_config_read(&b,0x3c,4,&v) && v==0x00ff010b);
+    assert(!level); /* Interrupt Line is metadata, not an interrupt request. */
+    for(unsigned a=0x1c;a<=0x28;a+=4) {
+        assert(e1000_bus_config_write(&b,a,4,0xffffffff));
+        assert(e1000_bus_config_read(&b,a,4,&v) && v==0);
+    }
+    v=99;assert(!e1000_bus_config_read(&b,13,2,&v) && v==99);
+    assert(!e1000_bus_config_write(&b,13,2,0));
+    assert(!e1000_bus_config_write(&b,12,1,256));
+    assert(!e1000_bus_config_read(&b,0x14,4,&v)); /* Flash not made absent. */
     assert(e1000_bus_config_write(&b,0x10,4,0xffffffff));
     assert(e1000_bus_config_read(&b,0x10,4,&v) && v==0xfffe0000);
     assert(e1000_bus_config_write(&b,0x10,4,0xd2000000));

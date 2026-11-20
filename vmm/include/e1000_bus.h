@@ -14,6 +14,9 @@ struct e1000_bus {
     struct pci_memory_bar registers;
     uint32_t io_base,io_address;
     uint16_t command;
+    /* Initial software configuration is zero; this is not a PCI reset model.
+     * Interrupt Line is routing metadata, never a request to assert an IRQ. */
+    uint8_t cache_line,latency,interrupt_line;
 };
 enum e1000_bus_result {E1000_BUS_OK,E1000_BUS_NO_DECODE,E1000_BUS_UNSUPPORTED};
 bool e1000_bus_init(struct e1000_bus *,struct e1000_eecd *,struct e1000_interrupt *,
