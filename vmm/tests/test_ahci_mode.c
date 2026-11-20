@@ -32,7 +32,8 @@ int main(void){
     assert(ahci_pci_config_write(&pci,4,2,6)==AHCI_PCI_OK);
     assert(ahci_pci_config_write(&pci,0x84,4,0xfee00000)==AHCI_PCI_OK);
     assert(ahci_pci_config_write(&pci,0x88,2,0x40)==AHCI_PCI_OK);
-    assert(ahci_pci_config_write(&pci,0x82,2,1)==AHCI_PCI_OK);
+    assert(ahci_pci_config_write(&pci,0x82,2,1)==AHCI_PCI_UNSUPPORTED);
+    assert(!pci.msi_enable);
 #define WR(a,v) assert(ahci_pci_mmio_write(&pci,1,UINT64_C(0xd0000000)+(a),4,v)==AHCI_PCI_OK)
     assert(rd(&h,4)==0);
     assert(ahci_hba_read(&h,0,4).status==AHCI_ENGINE_UNSUPPORTED);
@@ -43,13 +44,20 @@ int main(void){
     assert(!ahci_hba_interrupt(&h,&host));
     assert(ahci_hba_write(&h,&host,4,2,0)==AHCI_ENGINE_UNSUPPORTED);
     WR(4,0x80000000);assert(rd(&h,4)==0x80000000);
+    assert(ahci_pci_config_write(&pci,0x82,2,1)==AHCI_PCI_OK);
+    struct ahci_hba msi_before=h;
+    assert(ahci_pci_mmio_write(&pci,1,0xd0000004,4,0)==AHCI_PCI_UNSUPPORTED);
+    assert(!memcmp(&msi_before,&h,sizeof h) && pci.msi_enable);
     assert((rd(&h,0)&0x40000)==0); /* Switchable, not AHCI-only. */
     WR(0x100,0x400);WR(0x108,0x800);WR(0x118,0x10);
     struct ahci_hba before=h;struct ahci_receive old_rx=rx;
     assert(ahci_hba_write(&h,&host,4,4,0)==AHCI_ENGINE_UNSUPPORTED);
     assert(!memcmp(&before,&h,sizeof h) && !memcmp(&old_rx,&rx,sizeof rx));
-    WR(0x118,0);WR(4,0);assert(rd(&h,4)==0); /* Quiescent disable. */
+    WR(0x118,0);
+    assert(ahci_pci_config_write(&pci,0x82,2,0)==AHCI_PCI_OK);
+    WR(4,0);assert(rd(&h,4)==0); /* Quiescent disable with MSI off. */
     WR(4,0x80000002);assert(rd(&h,4)==0x80000002);
+    assert(ahci_pci_config_write(&pci,0x82,2,1)==AHCI_PCI_OK);
     WR(0x114,1);rx.interrupt_status=1;ahci_interrupt_sync(&irq);
     assert(messages==1 && !ahci_pci_msi_failed(&pci));
     before=h;old_rx=rx;
@@ -57,6 +65,7 @@ int main(void){
     assert(!memcmp(&before,&h,sizeof h) && !memcmp(&old_rx,&rx,sizeof rx));
     WR(0x110,1);WR(8,0xffffffff);
     WR(4,0x80000003);assert(rd(&h,4)==1); /* HR resets AE and IE. */
+    assert(pci.msi_enable); /* HR leaves PCI configuration intact. */
     assert(rx.command_list==0x400 && rx.fis_base==0x800);
     before=h;
     assert(ahci_hba_write(&h,&host,4,4,0x80000000)==AHCI_ENGINE_UNSUPPORTED);

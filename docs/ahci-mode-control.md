@@ -51,3 +51,28 @@ The expanded test was then rebuilt and passed separately, recorded in
 between those runs. `logs/ahci-mode-validation.json` pins the final source,
 test executable and evidence hashes. None of these results establishes Link
 driver binding, disk discovery, a root mount, or a firmware handoff.
+
+## MSI prerequisite correction
+
+Intel 326776-003 sections 14.1.30–14.1.31 (pages 583–584) explicitly require
+software to disable MSI before legacy operation. The initial switchable test
+incorrectly enabled MSI while AE was zero and allowed quiescent disable with
+MSI still enabled. The PCI wrapper now rejects a new MSI enable when AE is
+zero and rejects voluntary AE clearing when MSI remains enabled. Both stops
+occur before mutation. These are unsupported model transitions, not a claim
+that physical hardware faults on software violating its programming rules.
+
+HR remains a distinct operation: it clears AE and IE but preserves PCI MSI
+configuration. The regression verifies this and the subsequent absence of MSI
+delivery during disabled reset progress. Existing AHCI-only behavior is
+unchanged. Guest mode-register accesses must use the PCI wrapper; direct HBA
+calls have no PCI state and cannot enforce the MSI prerequisite.
+
+The new initial-enable assertion failed before the correction and passed
+afterward. Read-only review found no actionable defects in the guards or
+their reset exception. Earlier validation artifacts above describe the initial
+mode implementation; the correction is validated separately.
+
+The correction's full Windows suite completed with exit 0 and the final success
+marker in `logs/native-suite-ahci-msi-mode.log`, with its exit recorded in the
+adjacent `.exit`. This run includes the updated mode regression.

@@ -32,7 +32,10 @@ bool ahci_pci_init(struct ahci_pci *,struct ahci_hba *,uint64_t size,uint64_t ba
  * pending IS, unmasking pending IS, and live message edits stop unsupported.
  * An MSI event with BME clear latches a fault; deferred-message handling is
  * not modeled. This is an explicit stop, not a hardware fault claim.
- * PCI MSI state survives AHCI HR; cold/bus reset and D3 are not implemented. */
+ * Enabling MSI with AE=0, or voluntarily clearing AE while MSI is enabled,
+ * stops unsupported. PCI MSI state survives AHCI HR; cold/bus reset and D3
+ * are not implemented. Guest GHC accesses must go through this PCI wrapper
+ * to enforce the cross-device MSI/mode preconditions. */
 bool ahci_pci_bind_msi(struct ahci_pci *,ahci_pci_msi_sink,void *context);
 bool ahci_pci_msi_failed(const struct ahci_pci *);
 struct ahci_pci_read ahci_pci_config_read(struct ahci_pci *,unsigned offset,unsigned width);

@@ -33,6 +33,7 @@ def main():
              'logs/native-suite-ahci-mode.log', 'logs/native-suite-ahci-mode.exit',
              'logs/ahci-mode-expanded.log', 'logs/ahci-mode-expanded.exit',
              'logs/ahci-mode-validation.json',
+             'logs/native-suite-ahci-msi-mode.log', 'logs/native-suite-ahci-msi-mode.exit',
              'downloads/openvmm-vp.rs', 'downloads/openvmm-lib.rs',
              'downloads/openvmm-regs.rs', 'downloads/openvmm-x86defs.rs', 'downloads/openvmm-commit.json',
              'docs/link-flex-published-candidate.json',

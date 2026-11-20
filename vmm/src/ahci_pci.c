@@ -39,6 +39,10 @@ static enum ahci_pci_status msi_write(struct ahci_pci *p,unsigned offset,unsigne
         else if(at>=0x88){unsigned shift=(at-0x88)*8;data=(uint16_t)((data&~(255u<<shift))|(b<<shift));}
     }
     address&=~3u;
+    /* Intel 326776-003 14.1.30-31: MSI must not be enabled in legacy
+     * operation. HR can clear AE while preserving an already-enabled MSI
+     * configuration; that distinct reset path remains valid. */
+    if(enable && !p->msi_enable && !p->hba->ahci_enabled)return AHCI_PCI_UNSUPPORTED;
     if(enable!=p->msi_enable && p->hba->irq->status)return AHCI_PCI_UNSUPPORTED;
     if(p->msi_enable && (address!=p->msi_address || data!=p->msi_data))return AHCI_PCI_UNSUPPORTED;
     p->msi_address=address;p->msi_data=data;p->msi_enable=enable;return AHCI_PCI_OK;
@@ -115,6 +119,10 @@ enum ahci_pci_status ahci_pci_mmio_write(struct ahci_pci *p,uint32_t links,uint6
     if(p->msi_failed)return AHCI_PCI_DELIVERY_FAILED;
     uint64_t offset;
     if(!pci_memory_bar_translate(&p->abar,(p->command&2)!=0,address,width,&offset))return AHCI_PCI_NO_DECODE;
+    /* Software must disable MSI before voluntarily leaving AHCI mode.
+     * HR is a separate lifecycle operation and preserves PCI state. */
+    if(offset==4 && width==4 && p->msi_enable && !p->hba->ahci_only &&
+       p->hba->ahci_enabled && !(value&UINT32_C(0x80000001)))return AHCI_PCI_UNSUPPORTED;
     if(offset==4 && width==4 && p->msi_enable && !p->hba->interrupt_enable &&
        (value&2) && !(value&1) && p->hba->irq->status)return AHCI_PCI_UNSUPPORTED;
     struct ahci_hba_host g=host(p,links);
