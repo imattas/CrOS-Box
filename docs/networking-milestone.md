@@ -407,3 +407,34 @@ recorded SHA-256 hashes. The full Windows suite exited 0 with its final success
 message (`logs/native-suite-e1000-rev02-io.log` and `.exit`). Both original
 ChromeOS serial-login tests passed; STRAP0/ASF01 explicit-stop tests passed.
 No original-driver NIC probe or traffic test was performed.
+
+## Capability links and conventional-PCI command state
+
+The partial adapter exposes Cap_Ptr at `0x34`, PM identification at `0xDC`,
+and PCI-X identification/command at `0xE4`. PM links to PCI-X; PCI-X links to
+MSI at `0xF0` unless EEPROM word `0x0F` disables MSI, in which case it ends
+the list. No PCI-X operational mode is introduced. Its command field stores
+the documented seven bits, starts with ERO set, and rejects reserved-bit writes
+atomically. Capability ID/next fields remain read-only.
+
+Evidence: Intel 317453006EN sections 4.1.1.1-3 and 6.3.3.1-3, plus the physical
+reports recorded above. Section 4.1.1 explicitly distinguishes visible registers
+in conventional PCI from behavior that only applies during PCI-X transactions.
+The PM-disabled EEPROM configuration exposes its documented PMC fields,
+including the EEPROM-selected PME clock bit. PM-enabled PMC reads remain
+unsupported pending explicit auxiliary-power state. PMCSR, PCI-X status and MSI
+registers remain unsupported; capability links are not proof these engines work.
+
+Tests cover all 128 implemented command combinations, partial writes, read-only
+metadata, both EEPROM MSI settings, PM capability gating, invalid operations and
+isolation from PCI bus mastering/interrupt state. The adapter is still not a
+complete enumeratable PCI function and remains unattached to the guest.
+
+Validation on 2026-11-20: the focused bus test passed, then the complete native
+Windows suite exited 0 with its final success message
+(`logs/native-suite-e1000-cap-links.log` and `.exit`). Both original ChromeOS
+serial-login paths reached `localhost login:`. Existing STRAP0 and ASF01
+explicit-stop regressions remain passing. No original guest exercised this NIC;
+these changes establish component behavior only. The next dependency is the
+remaining PCI status/power-management contract before MAC/PHY reset and guest
+driver discovery can be supported coherently.

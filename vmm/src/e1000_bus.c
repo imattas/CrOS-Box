@@ -19,6 +19,7 @@ bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interr
        next.identity.ids.device!=0x100e)return false;
     if(!pci_memory_bar_init(&next.flash,0x10000ULL<<((next.identity.init2>>9)&3),0,false,false))return false;
     e1000_filter_power_on(&next.filters);
+    next.pcix_command=2; /* Intel 317453 4.1.1.3: ERO initially set. */
     next.eeprom=e;next.interrupt=irq;next.io_base=io;*b=next;return true;
 }
 bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v) {
@@ -37,7 +38,17 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     else if(field(a,n,0x1c,16)) {base=a;value=0;} /* Unused BARs and 82540EM CIS. */
     else if(field(a,n,0x2c,4)) {base=0x2c;value=b->identity.ids.subvendor|((uint32_t)b->identity.ids.subsystem<<16);}
     else if(field(a,n,0x30,4)) {base=0x30;value=(b->identity.init3&8)?0:(b->rom_base|b->rom_enabled);}
+    else if(field(a,n,0x34,1)) {base=0x34;value=0xdc;}
     else if(field(a,n,0x3c,4)) {base=0x3c;value=0x00ff0100|b->interrupt_line;}
+    else if(field(a,n,0xdc,2)) {base=0xdc;value=0xe401;}
+    else if(field(a,n,0xdc,4)) {
+        /* PM enabled requires an explicit AUX_POWER/PME model. Do not infer it. */
+        if(b->identity.init1&8)return false;
+        base=0xdc;value=0xe401|((0x22u|((b->identity.init1&4u)<<1))<<16);
+    }
+    else if(field(a,n,0xe4,4)) {
+        base=0xe4;value=7|((b->identity.init2&0x80)?0:0xf000)|((uint32_t)b->pcix_command<<16);
+    }
     else return false;
     *v=(value>>(8*(a-base)))&mask(n);return true;
 }
@@ -78,6 +89,15 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     if(field(a,n,0x3c,4)) {
         if(a==0x3c)b->interrupt_line=(uint8_t)v;
         return true; /* Pin, minimum grant and maximum latency are read-only. */
+    }
+    if(field(a,n,0x34,1) || field(a,n,0xdc,4))return true; /* Read-only capability metadata. */
+    if(field(a,n,0xe4,4)) {
+        unsigned shift=8*(a-0xe4);
+        uint32_t old=(uint32_t)b->pcix_command<<16;
+        uint32_t next=(old&~(mask(n)<<shift))|(v<<shift);
+        uint32_t command=next>>16;
+        if(command&~0x7fu)return false;
+        b->pcix_command=(uint16_t)command;return true;
     }
     return false;
 }

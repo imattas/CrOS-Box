@@ -16,6 +16,23 @@ int main(void) {
     assert(e1000_bus_config_read(&b,8,4,&v) && v==0x02000002);
     assert(e1000_bus_config_read(&b,8,1,&v) && v==2);
     assert(e1000_bus_config_read(&b,8,2,&v) && v==2);
+    assert(e1000_bus_config_read(&b,0x34,1,&v) && v==0xdc);
+    assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x0022e401);
+    assert(e1000_bus_config_read(&b,0xe4,4,&v) && v==0x00020007);
+    for(unsigned command=0;command<128;command++) {
+        assert(e1000_bus_config_write(&b,0xe4,4,(command<<16)|0xffff));
+        assert(e1000_bus_config_read(&b,0xe4,4,&v) && v==((command<<16)|7));
+    }
+    assert(!e1000_bus_config_write(&b,0xe6,2,0x80));
+    assert(e1000_bus_config_read(&b,0xe6,2,&v) && v==127);
+    assert(e1000_bus_config_write(&b,0xe7,1,0));
+    assert(e1000_bus_config_write(&b,0xe6,1,2));
+    assert(e1000_bus_config_write(&b,0xdc,4,0xffffffff));
+    assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x0022e401);
+    v=99;assert(!e1000_bus_config_read(&b,0xe8,4,&v) && v==99);
+    assert(!e1000_bus_config_read(&b,0xe0,4,&v) && v==99);
+    assert(!e1000_bus_config_write(&b,0xe0,2,3));
+    assert(b.command==0 && !level && !e1000_bus_master(&b));
     assert(e1000_bus_config_read(&b,12,4,&v) && v==0);
     assert(e1000_bus_config_write(&b,12,4,0xfffffd10));
     assert(e1000_bus_config_read(&b,12,4,&v) && v==0xfc10);
@@ -136,6 +153,18 @@ int main(void) {
         assert(e1000_bus_config_write(&b,0x14,4,0));
         assert(e1000_bus_config_write(&b,0x30,4,1));
         assert(e1000_bus_mmio_read(&b,0,4,&v)==E1000_BUS_NO_DECODE);
+    }
+    for(unsigned pm=0;pm<2;pm++)for(unsigned msi=0;msi<2;msi++) {
+        words[10]=(uint16_t)(0x6004|(pm<<3));words[15]=(uint16_t)(msi?0:0x80);
+        assert(e1000_eecd_init(&e,words,64,true));
+        assert(e1000_interrupt_init(&intr,0,irq,&level));
+        assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
+        assert(e1000_bus_config_read(&b,0xdc,2,&v) && v==0xe401);
+        assert(e1000_bus_config_read(&b,0xe4,2,&v) && v==(msi?0xf007:7));
+        v=99;
+        if(pm)assert(!e1000_bus_config_read(&b,0xdc,4,&v) && v==99);
+        else assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x002ae401);
+        assert(!e1000_bus_config_read(&b,0xf0,4,&v)); /* MSI engine still absent. */
     }
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }

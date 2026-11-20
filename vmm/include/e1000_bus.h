@@ -21,6 +21,7 @@ struct e1000_bus {
     struct e1000_filter filters;
     uint32_t io_base,io_address;
     uint16_t command;
+    uint16_t pcix_command; /* Conventional PCI: visible storage, no PCI-X engine. */
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;
