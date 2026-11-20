@@ -66,3 +66,41 @@ values or state transitions across AMD and Intel profiles.
 Until such evidence is available, STRAP0 remains unknown and its explicit stop
 remains enabled. The existing serial-login baseline is a separate demonstrated
 configuration and does not depend on promoting the experimental GPU profile.
+
+## Reproducible reference inventory
+
+Run from the repository root:
+
+```powershell
+.venv-tools/Scripts/python.exe vmm/tests/test_gumboz_evidence_inventory.py
+.venv-tools/Scripts/python.exe vmm/tools/inventory_gumboz_evidence.py > logs/gumboz-evidence-inventory.json
+```
+
+The inventory embeds the current hardware-reference profile, its SHA-256, source
+URLs, expected and actual artifact hashes, and every profile field still marked
+unknown. It verifies the optional source archive separately. Output is stable
+for identical inputs and contains no copied firmware or source-document bodies.
+It does not download references or read physical hardware. The original raw
+artifacts must remain available separately for independent examination.
+
+Exit 0 means all listed artifacts match their supplied hashes; exit 1 means an
+artifact is missing or mismatched; exit 2 means invalid input or a read failure.
+Hashes establish consistency with the manifest, not source authenticity or
+hardware applicability. The report never authorizes an executable GPU profile,
+even when all profile fields have values. Admission still requires the review
+above. Paths outside the supplied repository root are rejected.
+
+Validation on 2026-11-20: six bookkeeping/CLI tests pass, covering integrity,
+missing/mismatched artifacts, separate archive verification, non-promotion of
+filled values, invalid input/paths, exit codes and deterministic output. The
+current inventory verifies all six archived artifacts from five sources.
+No new matching-board observation was acquired. Exact STRAP0, PCI revision,
+subsystem identity, UMA configuration and executed ROM pairing remain unresolved.
+
+This tooling-only change does not alter a virtual device or guest software;
+the Windows/serial-login suite was not rerun for it. It provides neither new
+guest-integration evidence nor additional graphics functionality. The next
+graphics dependency remains a traceable matching-board observation with the
+identity, boot phase and methodology specified above, or authoritative
+documentation establishing those exact contracts. Existing unrelated device
+engineering can proceed independently.
