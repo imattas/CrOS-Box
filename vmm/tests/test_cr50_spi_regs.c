@@ -50,7 +50,7 @@ int main(void) {
         assert(!cr50_spi_regs_write(&r,bad[i],b,4));
     }
     assert(!cr50_spi_regs_read(&r,8,b,1));assert(!cr50_spi_regs_write(&r,8,b,1));
-    assert(!cr50_spi_regs_read(&r,0x24,b,64));assert(!cr50_spi_regs_write(&r,0x24,b,63));
+    assert(!cr50_spi_regs_read(&r,0x24,b,64));assert(!cr50_spi_regs_write(&r,0x24,b,65));
     assert(!cr50_spi_regs_read(&r,0,NULL,1));assert(!cr50_spi_regs_write(&r,0,NULL,1));
     assert(!memcmp(&d,&old,sizeof d));assert(!memcmp(&r,&saved,sizeof r));
     b[0]=0x40;transfer(&s,false,0x18,b,1);transfer(&s,false,0x18,b,1);
@@ -69,5 +69,26 @@ int main(void) {
         if(fail){assert(d.fault);assert(!cr50_spi_regs_read(&r,0,b,1));}
         else assert(!memcmp(&d,&old,sizeof d));
     }
+    cr50_init(&d,NULL,NULL);cr50_spi_regs_init(&r,&d);
+    transfer(&s,true,0x14,b,4);assert(!memcmp(b,"\x15\x06\0\x30",4));
+    transfer(&s,true,0xf04,b,1);assert(b[0]==0);
+    transfer(&s,true,0x18,b,4);assert(!memcmp(b,"\x80\x3f\0\4",4)&&!d.locality);
+    b[0]=2;transfer(&s,false,0,b,1);b[0]=0x40;transfer(&s,false,0x18,b,1);
+    /* Full 2048-byte command accumulated through maximum-size SPI writes. */
+    memset(b,0x5a,64);memcpy(b,"\x80\1\0\0\x08\0\0\0\1\x7a",10);
+    transfer(&s,false,0x24,b,63);assert(d.command_size==63);
+    transfer(&s,false,0x24,b,1);assert(d.command_size==64);
+    for(unsigned i=1;i<32;i++)transfer(&s,false,0x24,b,64);
+    assert(d.command_size==2048);old=d;
+    assert(!cr50_spi_regs_write(&r,0x24,b,1));assert(!memcmp(&d,&old,sizeof d));
+    transfer(&s,true,0x18,b,1);assert(!(b[0]&8));
+    /* Wider register backend must not enlarge the I2C transport frame. */
+    cr50_init(&d,NULL,NULL);uint8_t use=2,ready[4]={0x40};
+    assert(cr50_write(&d,0,&use,1));assert(cr50_write(&d,1,ready,4));
+    struct cr50_i2c i2c;cr50_i2c_init(&i2c,&d,NULL,NULL);
+    assert(cr50_i2c_begin(&i2c,false));assert(cr50_i2c_put(&i2c,5));
+    memset(b,0,64);memcpy(b,"\x80\1\0\0\x08\0",6);
+    for(unsigned i=0;i<62;i++)assert(cr50_i2c_put(&i2c,b[i]));
+    assert(!cr50_i2c_put(&i2c,0));assert(cr50_i2c_end(&i2c));assert(d.command_size==62);
     puts("Cr50 SPI register snapshot, TIS FIFO effects and explicit bounds passed");
 }

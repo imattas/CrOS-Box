@@ -76,6 +76,27 @@
       "fifo_bytes": "01801a2800",
       "write_cursor": 5,
       "tx_buffer_after_release": "01801a2800"
+    },
+    {
+      "register": "0x14",
+      "length": 4,
+      "fifo_bytes": "0115060030",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "0115060030"
+    },
+    {
+      "register": "0xf04",
+      "length": 1,
+      "fifo_bytes": "0100",
+      "write_cursor": 2,
+      "tx_buffer_after_release": "0100060030"
+    },
+    {
+      "register": "0x18",
+      "length": 4,
+      "fifo_bytes": "01803f0004",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01803f0004"
     }
   ],
   "write_samples": [
@@ -102,6 +123,29 @@
       "tx_buffer_65_bytes_unchanged": true,
       "register_write_stack_stores": 11,
       "register_write_nonstack_stores": 0
+    }
+  ],
+  "fifo_write_samples": [
+    {
+      "length": 62,
+      "state": 2,
+      "write_index": 62,
+      "payload_sha256": "6f077ac7150ea75faac93555531b08fbe2e88e643d10fc54fea09561948b5fa8",
+      "expect_more_data": true
+    },
+    {
+      "length": 63,
+      "state": 2,
+      "write_index": 63,
+      "payload_sha256": "a35973335b120a7e0ce81d2a208a2f8accbef738633ef6f0f73a87eac8f3c777",
+      "expect_more_data": true
+    },
+    {
+      "length": 64,
+      "state": 2,
+      "write_index": 64,
+      "payload_sha256": "0b67dde9c4b7b79d4531a95b7b7dca00e52b5a1dcc81c0f4617e3f706ec99bc1",
+      "expect_more_data": true
     }
   ]
 }

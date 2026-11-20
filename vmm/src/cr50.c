@@ -29,8 +29,8 @@ bool cr50_read(struct cr50 *d,uint8_t reg,void *buffer,size_t size) {
     uint8_t *b=buffer;
     if(reg==0 && size==1){b[0]=0x80|(d->locality?0x20:0);return true;}
     if(reg==6 && size==4){le32(b,0x00281ae0);return true;}
-    if(!d->locality)return false;
     if(reg==1 && size==4){le32(b,status(d));return true;}
+    if(!d->locality)return false;
     if(reg==5 && d->state==CR50_RESPONSE && size && size<=63 && size<=d->response_size-d->response_pos) {
         memcpy(b,d->response+d->response_pos,size);d->response_pos+=size;
         if(d->response_pos==d->response_size)d->ready_bit=false;
@@ -65,7 +65,9 @@ bool cr50_write(struct cr50 *d,uint8_t reg,const void *buffer,size_t size) {
         d->response_size=response_size;d->response_pos=0;d->state=CR50_RESPONSE;
         return true;
     }
-    if(reg==5 && size && size<=62 && (d->state==CR50_READY || d->state==CR50_RECEIVING)) {
+    /* SPI framing supports 64-byte writes. I2C's selector + payload frame
+     * limit belongs to cr50_i2c_put(), not the common register state machine. */
+    if(reg==5 && size && size<=64 && (d->state==CR50_READY || d->state==CR50_RECEIVING)) {
         if(size>sizeof d->command-d->command_size)return false;
         size_t count=d->command_size+size;
         memcpy(d->command+d->command_size,b,size);

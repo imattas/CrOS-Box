@@ -50,7 +50,7 @@ def run():
     def hook(machine, address, size, context):
         nonlocal returned, in_register_write
         if address == 0x6f22c:
-            in_register_write = True
+            in_register_write = machine.reg_read(UC_ARM_REG_R0) == 8
         elif address == 0x6f2a2:
             in_register_write = False  # default-path tail call to logging
         if address == STOP:
@@ -137,13 +137,35 @@ def run():
 
     for payload in (bytes(4), bytes.fromhex('0f000000'), bytes.fromhex('ffffffff')):
         write_interrupt_enable(payload)
+    read(0x14, 4, bytes.fromhex('15060030'))
+    read(0xf04, 1, bytes.fromhex('00'))
+    # Probe-time STS read with locality unowned, using explicit initial state.
+    uc.mem_write(0x147c8, bytes.fromhex('803f0004'))
+    read(0x18, 4, bytes.fromhex('803f0004'))
+    fifo_samples = []
+    for length in (62, 63, 64):
+        # Independent ready-state fixtures; no command engine is invoked.
+        uc.mem_write(0x147b8, struct.pack('<III', 1, 0, 0))
+        payload = bytes.fromhex('8001000008000000017a') + bytes(range(length - 10))
+        header = bytes([length - 1, 0xd4, 0, 0x24])
+        uc.mem_write(0x1f000, header)
+        call(0x61920, (0x1f000, 4, 0))
+        uc.mem_write(0x1f000, b'\x00' + payload)
+        call(0x61920, (0x1f000, length + 1, 1))
+        state, read_index, write_index = struct.unpack('<III', uc.mem_read(0x147b8, 12))
+        assert state == 2 and read_index == 0 and write_index == length
+        assert bytes(uc.mem_read(0x147cc, length)) == payload
+        assert struct.unpack('<I', uc.mem_read(0x147c8, 4))[0] & 8
+        fifo_samples.append({'length': length, 'state': state, 'write_index': write_index,
+                             'payload_sha256': hashlib.sha256(payload).hexdigest(),
+                             'expect_more_data': True})
     return {'scope': __doc__, 'payload_sha256': SHA256,
             'unicorn_version': unicorn.__version__, 'flash_base': hex(FLASH),
             'fixture': {'initial_tx_buffer': '99a1b2c3d4',
                         'access_register': '80', 'spp_registers': 'zero except cursors written by original code'},
             'intercepted_calls': {hex(k): v for k, v in HOOKS.items()},
             'observed_hook_names': sorted(set(hooks_seen)), 'samples': samples,
-            'write_samples': writes}
+            'write_samples': writes, 'fifo_write_samples': fifo_samples}
 
 
 if __name__ == '__main__':

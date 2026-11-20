@@ -17,6 +17,11 @@ bool cr50_spi_regs_read(void *context,uint32_t address,uint8_t *out,size_t size)
     uint8_t data[64];bool ok=false;
     switch(address) {
     case 0: if(size==1)ok=cr50_read(r->device,0,data,1);break;
+    /* Original production routine 0x6dd90 and public IF_CAPABILITY_REG /
+     * CR50_RID agree; verified by original-instruction SPI FIFO publication. */
+    case 0x14:
+        if(size==4){memcpy(data,"\x15\x06\0\x30",4);ok=true;}break;
+    case 0xf04: if(size==1){data[0]=0;ok=true;}break;
     case 0x18:
         if(size==1 || size==4)ok=cr50_read(r->device,1,data,4);
         break;
@@ -41,7 +46,7 @@ bool cr50_spi_regs_write(void *context,uint32_t address,const uint8_t *data,size
     case 0x18:
         if(size!=1 && size!=4)return false;
         memcpy(status,data,size);data=status;size=4;selector=1;break;
-    case 0x24: if(size>62)return false;selector=5;break;
+    case 0x24: if(size>64)return false;selector=5;break;
     default:return false;
     }
     /* The existing engine mutates a staging buffer before rejecting malformed

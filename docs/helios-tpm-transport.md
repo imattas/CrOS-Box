@@ -279,3 +279,43 @@ preserved installations reached `localhost login:` in fresh logs. The suite
 included the new adapter test, existing TPM tests, and STRAP0/ASF01 stop checks.
 These original-guest results preserve the Gumboz baseline; they do not exercise
 the new SPI backend or demonstrate Hatch TPM availability.
+
+## SPI widths and probe-register follow-up
+
+The original-instruction harness now also verifies capability 0x14 returning
+`15 06 00 30`, revision 0xf04 returning `00`, and four-byte STS returning
+`80 3f 00 04` before locality acquisition, with the latter status explicitly
+seeded in its RAM fixture. These reads execute the original dispatch and SPI
+FIFO-publication instructions. Independent ready-state fixtures then receive
+62-, 63- and 64-byte writes through the original SPI handler. All three produce
+the exact command bytes, the expected write index, receiving state and EXPECT
+bit for an incomplete 2048-byte command. The record contains eleven reads,
+three INT_ENABLE writes and three FIFO writes; a second run reproduced it.
+
+The common register backend now accepts FIFO writes up to 64 bytes. The I2C
+transport retains its independent selector-plus-payload frame limit; this does
+not enlarge its 62-byte payload. The SPI adapter supports four-byte capability
+and one-byte revision reads with the observed values. Common status reads no
+longer require locality ownership, matching the original register-read path.
+Writes and FIFO consumption retain their existing ownership checks.
+
+The extended adapter regression initially failed at the missing probe register
+access. It now verifies the new reads, a full 2048-byte command assembled with
+63/1/64-byte SPI writes, exact capacity and rejected overflow without mutation,
+EXPECT clearing when the complete command is received, and the I2C bus rejecting
+a 63rd payload byte. Existing common Cr50 tests also pass. This supersedes the
+62-byte SPI-write restriction and pre-locality status limitation described in
+the earlier checkpoint above. SPI FIFO reads remain limited to the advertised
+63-byte burst, and firmware-version handling remains unsupported.
+
+No guest has exercised this SPI adapter yet. The next integration gates are a
+real TPM-engine transaction through SPI, explicit firmware-version/reset policy,
+and the Intel GSPI/ACPI/IRQ path. Those are required before claiming the original
+Hatch driver initializes its TPM. Graphics and the complete boot chain remain
+independent incomplete milestones.
+
+Validation completed: `logs/native-suite-cr50-spi-widths.log` ends with the full
+native Windows success message, with process exit 0 and `.exit` value 0. Both
+preserved original installations reached `localhost login:` in fresh logs.
+STRAP0/ASF01 explicit stops and the shared TPM regressions remain passing.
+These runs do not constitute original-guest use of the new SPI backend.
