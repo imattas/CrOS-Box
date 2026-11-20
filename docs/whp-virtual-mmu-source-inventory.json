@@ -1,0 +1,15 @@
+{
+  "source_url": "https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/tlfs/virtual-mmu",
+  "retrieved_utc": "2026-11-20T03:55:48.152762+00:00",
+  "artifact": "downloads/microsoft-tlfs-virtual-mmu.html",
+  "sha256": "71970c4a6f28098559d5af4862cd89b350d4427530d3fcaed4e589a4504d9608",
+  "bytes": 56129,
+  "scope": "Published Hyper-V virtual MMU contract, not a physical HWCR measurement",
+  "finding": "INVD is virtualized to act like WBINVD, with unspecified differences; not exact hardware cache equivalence",
+  "remaining": [
+    "Exact cache effects and implementation qualifications",
+    "TSC/P0 relationship",
+    "Stepping applicability",
+    "Other HWCR field behavior and write lifecycle"
+  ]
+}

@@ -529,3 +529,45 @@ was not rerun for this isolated probe; `native-suite-ahci-pci-receive` at
 `81a2bbb` remains the latest complete device-model validation. The hardware
 identity search produced no new authoritative stepping-to-B1 mapping, and
 no such mapping was inferred from motherboard screenshots.
+
+## Current storage boundary and published cache contract
+
+On 2026-11-20 UTC, the unchanged original kernel was rerun at source HEAD
+`ac13c4d`, using the preserved diagnostic command with a 12-second guest limit
+and a 25-second host timeout. `logs/link-storage-boundary-current.json` records
+the exact arguments, executable/kernel/log hashes and result. The stopped stack
+again contains `00000000c0010015` and `ffffffff8154d8ab`. This is consistent
+with the previously diagnosed HWCR fault, not a newly intercepted exception.
+The process exited 0 at its deadline. No disk was attached, the original `%U`
+placeholder remains unresolved, and the runtime has no AHCI attachment. All
+three storage gates remain unobserved. The separate original-loader regression
+also passed (one test); its success means decompression and kernel entry only.
+
+Microsoft's [Virtual MMU contract](https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/tlfs/virtual-mmu)
+provides new published evidence for the cache dependency: Hyper-V virtualizes
+INVD to behave like WBINVD, but qualifies this with unspecified differences.
+It therefore supports a conversion contract, not exact physical cache effects.
+The same document makes support for cache-disable and non-leaf page-table cache
+controls implementation-dependent. Neither instruction completion nor this
+qualified contract establishes every memory/cache effect required by HWCR.
+`whp-virtual-mmu-source-inventory.json` pins the retrieved page's hash and URL.
+
+The remaining CPU evidence must be considered by behavior, not solved by copying
+the manual's reset constant:
+
+| Dependency | Evidence | Remaining limit |
+| --- | --- | --- |
+| INVD conversion (bit 4) | Published Hyper-V conversion contract; native instruction acceptance | Exact conversion qualifications/cache effects |
+| TSC selection (bit 24) | Native RDTSC agrees with the reported partition clock over a short interval | Relationship to P0 and power-state transitions |
+| CPUID faulting (bit 35) | Native CPUID executes at CPL3; CLI control faults | Writable fault-control implementation |
+| MONITOR/MWAIT controls (bits 9/10) | Native feature bits absent and tested instructions fault | Consistent control state and changes |
+| SMM, counter, IO-fault and other controls | AMD register definitions | Corresponding backend behavior and lifecycle |
+| Source applicability | Family/model match | Independent stepping-2 to B1 mapping |
+
+No runtime MSR value or write handler was added. A coherent CPU path and runtime
+PCI/AHCI attachment are both prerequisites for an original-driver transaction
+capture; the ATA component tests cannot substitute for either. Once those are
+available, record driver binding, IDENTIFY, and GPT reads separately before
+attempting the original installer/root mount. The full Windows suite was not
+rerun for this evidence-only update; the verified exit-0 result remains
+`logs/native-suite-ahci-pci-receive.log` at `81a2bbb`.
