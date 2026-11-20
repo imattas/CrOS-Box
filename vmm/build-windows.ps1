@@ -328,6 +328,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT window build failed' }
     & ./build/test-ivb-gtt-window.exe
     if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT window tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ivb_gtt_bus.c src/ivb_gtt_bus.c src/pci_memory_bar.c src/ivb_gtt_window.c src/ivb_gtt.c src/boot.c -o build/test-ivb-gtt-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT bus build failed' }
+    & ./build/test-ivb-gtt-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT bus tests failed' }
     & python tests/test_ivb_original_pte.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Ivy Bridge PTE encoding check failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_checksum.c src/e1000_checksum.c src/e1000_receive.c src/e1000_filter.c src/e1000_rx_dma.c src/boot.c -o build/test-e1000-checksum.exe

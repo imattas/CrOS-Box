@@ -181,3 +181,44 @@ Validation: the full native Windows suite completed with process exit 0 and
 the full-suite success message. Both preserved original ChromeOS installations
 produced fresh `localhost login:` prompts; the suite retained the STRAP0 and
 ASF01 stop tests. No Google image, firmware or guest binary was changed.
+
+## GTT PCI decode path (2026-11-20)
+
+`ivb_gtt_bus` connects PCI configuration writes to the GTT window. It owns only
+PCICMD2 and GTTMMADR, not a complete PCI function. Configuration reset applies
+the documented defaults to those registers alone; GSM remains owned separately,
+so this is not a whole-device FLR/retention claim.
+
+The [Ivy Bridge PCI PRM, sections 1.3 and 1.10](https://cdrdv2-public.intel.com/690914/ivb-ihd-os-vol3-part2.pdf)
+defines command writable bits 10, 2, 1, 0; MAE controls memory response. BAR0 is
+a 4 MiB, 64-bit non-prefetchable BAR. Bits 63:39 are reserved RW and must be
+zero for addressing. The model preserves their readback during sizing but
+rejects memory decoding when they are nonzero. This avoids truncating an
+unsupported address into a valid one. BAR relocation changes routing without
+changing the private table. Owner-established power, device enable, GSM layout
+and address-routing checks remain mandatory in addition to command.MAE.
+
+The mandatory `test_ivb_gtt_bus.c` covers sizing, byte writes, relocation,
+memory-disable and platform gates, the last supported 39-bit address, invalid
+accesses, command masks, and configuration reset. A PTE written through the
+configured BAR drives a real RAM transfer through the existing GGTT component.
+The test failed at the initially missing configuration read before implementation.
+This is host component integration, not an original guest i915 probe.
+
+The full mapping sequence still stops at flush offset 0x101008. The original
+driver source establishes a write of 1 and a subsequent posting read, but not
+all hardware readback or completion semantics. Reviewing the accessible
+[Ivy Bridge GT Interface PRM](https://www.x.org/docs/intel/IVB/IHD_OS_Vol1_Part6.pdf)
+contents did not establish that register's contract; subsequent full-text
+queries failed at the document host. A [Broadwell PCI PRM](https://www.x.org/docs/intel/BDW/intel-gfx-prm-osrc-bdw-vol12-pcie_config_registers_0.pdf)
+defines a register at that address, but is not evidence of Ivy Bridge behavior;
+its zero readback has not been copied into this model. No new guest, DRM or
+graphical-login claim follows from this work. Next integration dependencies
+remain a complete consistent Intel PCI function and matching flush evidence,
+alongside the independently blocked Link CPU path.
+
+Validation completed: `logs/native-suite-ivb-gtt-bus.log` ends with the full
+native Windows success message; the process exited 0 and its `.exit` file is
+0. Both preserved original ChromeOS installations reached `localhost login:`
+in fresh logs. STRAP0 and ASF01 stop checks remain passing. Guest software and
+firmware were not modified.
