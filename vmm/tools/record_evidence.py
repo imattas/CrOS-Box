@@ -137,6 +137,7 @@ def main():
              'vmm/include/sata_phy.h', 'vmm/src/sata_phy.c', 'vmm/tests/test_sata_phy.c',
              'vmm/build/test-sata-phy.exe', 'logs/native-suite-sata-phy.log',
              'logs/native-suite-sata-phy.exit',
+             'logs/native-suite-sata-held-reset.log', 'logs/native-suite-sata-held-reset.exit',
              'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
              'logs/native-suite-ahci-link-events.log', 'logs/native-suite-ahci-link-events.exit',
              'logs/native-suite-ahci-hr.log', 'logs/native-suite-ahci-hr.exit',

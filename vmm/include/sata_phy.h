@@ -24,6 +24,10 @@ enum sata_phy_result { SATA_PHY_REJECTED,SATA_PHY_UNSUPPORTED,SATA_PHY_WAIT,
  * the handshake epoch; stale work cannot affect the new exchange. */
 bool sata_phy_init(struct sata_phy *,uint64_t now);
 bool sata_phy_restart(struct sata_phy *,uint64_t now);
+/* Hold/release a currently transmitting RESET exchange at its span boundary.
+ * The owner must restart first to assert a new reset after negotiation began.
+ * This does not reset the ATA device or implement PxSCTL register semantics. */
+bool sata_phy_hold_reset(struct sata_phy *,uint64_t generation,bool asserted);
 bool sata_phy_ready(const struct sata_phy *);
 /* Pure AHCI-compatible observation: DET=1 after observed COMINIT, DET=3,
  * SPD=Gen1 and IPM=active only after both endpoints negotiate. No register

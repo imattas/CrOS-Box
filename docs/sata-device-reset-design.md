@@ -342,3 +342,44 @@ This later revision is a research reference, not evidence that Link implements
 SATA 3.5. No production source changed and no suite was rerun for this source
 acquisition. Use this preserved complete document for subsequent PHY/reset
 research instead of repeating failed website fetches.
+
+
+## Continuous held COMRESET prerequisite (2026-11-19)
+
+The handshake and PHY now expose generation-checked reset-level controls at
+serialized span boundaries. They apply only while a RESET train is still
+transmitting; later reassertion requires the owner to restart the exchange.
+The setter changes no modeled time, receiver history or generation. Restart
+clears the hold state and invalidates old requests.
+
+SATA 3.0 Gold section 7.5.1.2 (preserved text around line 12589, pages 312-313)
+permits uninterrupted COMRESET while reset is asserted. Table 51 requires
+at least six bursts and a multiple of six. At each held six-burst boundary,
+the implementation uses the ordinary 480-UI idle interval instead of the
+finite generator's negating gap. It wraps the transmitter position without
+resetting the receiver. On release, the current group finishes and the final
+quiet interval permits observed negation before COMINIT. This differs from
+concatenating finite trains, which would repeatedly negate detection.
+The later [published SATA 3.5 specification](https://sata-io.org/system/files/specifications/SerialATA_Revision_3_5_Gold.pdf)
+also describes sustained COMRESET in section 7.7.1.3; no newer protocol feature
+is imported into the Gen1 model.
+
+Tests cover 36 release positions, continuous detector assertion across group
+boundaries, exact time, no clocking by control writes, missing-wire failure,
+stale requests, completed-train rejection, restart and overflow atomicity.
+The PHY test holds two groups without readiness, then releases and completes
+the ordinary timed reset/ALIGN negotiation. Existing finite reset timing is
+unchanged. Read-only review found no actionable defect.
+
+This is a prerequisite for port-control reset, not its integration. The future
+PxSCTL owner must coordinate the ATA held-reset state, cancel stale commands,
+apply the port-specific register reset domain and use actual PHY release to
+permit diagnostics. This change does not select the reset-response interrupt
+bit, implement hotplug or introduce MMIO handling. Arbitrary signal-loss
+recovery remains outside the existing serialized handshake model.
+
+Final validation: full native Windows suite exit 0, with its final success
+marker preserved in `logs/native-suite-sata-held-reset.log` / `.exit`.
+Implementation and tests were unchanged during the run. This remains
+component evidence; original Link driver discovery and root mounting are
+not established.

@@ -14,12 +14,18 @@ struct sata_handshake {
     uint64_t generation,time;
     enum sata_handshake_phase phase;
     unsigned span;
-    bool initialized,qualified;
+    bool initialized,qualified,reset_held;
     struct sata_oob_rx receiver;
 };
 /* Storage must be zero-initialized; restart invalidates earlier work. */
 bool sata_handshake_init(struct sata_handshake *,uint64_t now);
 bool sata_handshake_restart(struct sata_handshake *,uint64_t now);
+/* Serialized reset-level control at a span boundary, only while RESET is
+ * still transmitting. Assert before stepping a new/restarted exchange to hold
+ * COMRESET. Release finishes the current six-burst group and final quiet.
+ * No time advances, receiver state resets or new generation is implied.
+ * Reassertion after transmission requires restart, not reuse of a finished train. */
+bool sata_handshake_hold_reset(struct sata_handshake *,uint64_t generation,bool asserted);
 /* One timed transmitter span per call. This advances modeled time, unlike a
  * register read or observation. Only actual receiver qualification followed
  * by negation allows the next peer transmission. Failure to qualify waits;
@@ -27,7 +33,7 @@ bool sata_handshake_restart(struct sata_handshake *,uint64_t now);
  * service this digital clock; the code does not wait on wall-clock time.
  * On NEEDS_ALIGN, no time advances: the next PHY owner must immediately begin
  * data signaling within the post-COMWAKE timing window. No ready state exists.
- * There is no asynchronous COMINIT, held reset, calibration, speed negotiation,
+ * There is no asynchronous COMINIT, calibration, speed negotiation,
  * power management, symbol encoding or electrical model in this owner yet. */
 enum sata_handshake_result sata_handshake_step(struct sata_handshake *,uint64_t generation,bool delivered);
 #endif

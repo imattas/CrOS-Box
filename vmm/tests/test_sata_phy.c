@@ -8,6 +8,23 @@ static void oob(struct sata_phy *p){
     assert(!sata_phy_ready(p) && p->time==24684);
 }
 int main(void){
+    struct sata_phy held={0};assert(sata_phy_init(&held,0));
+    assert(sata_phy_hold_reset(&held,1,true));
+    for(unsigned i=0;i<24;i++){
+        assert(sata_phy_step(&held,1,3)==SATA_PHY_PROGRESS);
+        uint32_t status=~0u;assert(sata_phy_status(&held,&status) && status==0);
+        assert(!sata_phy_ready(&held) && !held.host_tx.active && !held.device_tx.active);
+    }
+    struct sata_phy held_before=held;
+    assert(!sata_phy_hold_reset(&held,2,false));assert(!memcmp(&held,&held_before,sizeof held));
+    assert(sata_phy_hold_reset(&held,1,false));assert(held.time==15360);
+    for(unsigned i=0;i<55;i++)assert(sata_phy_step(&held,1,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
+    assert(held.time==15360+25244 && sata_phy_ready(&held));
+    held_before=held;assert(!sata_phy_hold_reset(&held,1,true));
+    assert(!memcmp(&held,&held_before,sizeof held));
+    assert(sata_phy_restart(&held,held.time));assert(!held.handshake.reset_held);
+    assert(sata_phy_hold_reset(&held,held.handshake.generation,true));
+    assert(sata_phy_restart(&held,held.time));assert(!held.handshake.reset_held);
     struct sata_phy p={0};oob(&p);
     for(unsigned i=0;i<7;i++){
         assert(sata_phy_step(&p,1,3)==(i==6?SATA_PHY_READY:SATA_PHY_PROGRESS));

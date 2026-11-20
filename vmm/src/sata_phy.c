@@ -18,6 +18,9 @@ bool sata_phy_restart(struct sata_phy *p,uint64_t now){
     if(!sata_handshake_restart(&next.handshake,now))return false;
     *p=next;return true;
 }
+bool sata_phy_hold_reset(struct sata_phy *p,uint64_t generation,bool asserted){
+    return valid(p) && sata_handshake_hold_reset(&p->handshake,generation,asserted);
+}
 bool sata_phy_ready(const struct sata_phy *p){
     return valid(p) && p->handshake.phase==SATA_HANDSHAKE_NEEDS_ALIGN &&
         p->host_ready && p->device_ready;

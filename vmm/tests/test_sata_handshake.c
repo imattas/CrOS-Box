@@ -51,6 +51,52 @@ int main(void){
         saved=mid;assert(sata_handshake_step(&mid,old,true)==SATA_HANDSHAKE_REJECTED);
         assert(!memcmp(&saved,&mid,sizeof mid));
     }
+    /* Held COMRESET has no negating gap at each six-burst boundary.
+     * Release at every possible span boundary finishes a multiple of six. */
+    for(unsigned release=0;release<36;release++){
+        struct sata_handshake held={0};assert(sata_handshake_init(&held,0));
+        assert(sata_handshake_hold_reset(&held,1,true));
+        for(unsigned i=0;i<release;i++){
+            assert(sata_handshake_step(&held,1,true)==SATA_HANDSHAKE_ADVANCED);
+            assert(held.phase==SATA_HANDSHAKE_RESET);
+            if(i>=7)assert(held.receiver.detected);
+            assert(held.time==(uint64_t)((i+1)/2)*1280+((i+1)%2)*320);
+        }
+        uint64_t release_time=held.time;
+        assert(sata_handshake_hold_reset(&held,1,false));
+        assert(held.time==release_time); /* A control write cannot clock the wire. */
+        unsigned remaining=12-(release%12);
+        for(unsigned i=0;i<remaining;i++){
+            assert(sata_handshake_step(&held,1,true)==SATA_HANDSHAKE_ADVANCED);
+            assert(held.phase==(i+1==remaining?SATA_HANDSHAKE_INIT:SATA_HANDSHAKE_RESET));
+        }
+        assert(held.time==(uint64_t)((release/12)+1)*7680+616);
+        saved=held;assert(!sata_handshake_hold_reset(&held,1,true));
+        assert(!memcmp(&saved,&held,sizeof held));
+        for(unsigned i=0;i<36;i++)assert(sata_handshake_step(&held,1,true)==SATA_HANDSHAKE_ADVANCED);
+        assert(held.phase==SATA_HANDSHAKE_NEEDS_ALIGN);
+    }
+    struct sata_handshake held={0};assert(sata_handshake_init(&held,0));
+    assert(sata_handshake_hold_reset(&held,1,true));saved=held;
+    assert(!sata_handshake_hold_reset(&held,2,false));assert(!memcmp(&saved,&held,sizeof held));
+    for(unsigned i=0;i<36;i++)assert(sata_handshake_step(&held,1,false)==SATA_HANDSHAKE_ADVANCED);
+    assert(!held.qualified && !held.receiver.detected && held.phase==SATA_HANDSHAKE_RESET);
+    assert(sata_handshake_hold_reset(&held,1,false));
+    for(unsigned i=0;i<12;i++)assert(sata_handshake_step(&held,1,false)==SATA_HANDSHAKE_ADVANCED);
+    assert(sata_handshake_step(&held,1,true)==SATA_HANDSHAKE_WAIT);
+    saved=held;assert(!sata_handshake_hold_reset(&held,1,true));
+    assert(!memcmp(&saved,&held,sizeof held));
+    assert(sata_handshake_restart(&held,held.time));assert(!held.reset_held);
+    assert(sata_handshake_hold_reset(&held,held.generation,true));
+    assert(sata_handshake_restart(&held,held.time));assert(!held.reset_held);
+    struct sata_handshake held_overflow={0};
+    assert(sata_handshake_init(&held_overflow,UINT64_MAX-8000));
+    assert(sata_handshake_hold_reset(&held_overflow,1,true));
+    for(unsigned i=0;i<13;i++)assert(sata_handshake_step(&held_overflow,1,true)==SATA_HANDSHAKE_ADVANCED);
+    assert(held_overflow.time==UINT64_MAX && held_overflow.reset_held);
+    saved=held_overflow;
+    assert(sata_handshake_step(&held_overflow,1,true)==SATA_HANDSHAKE_REJECTED);
+    assert(!memcmp(&saved,&held_overflow,sizeof saved));
     h.generation=UINT64_MAX;saved=h;
     assert(!sata_handshake_restart(&h,h.time));
     assert(!memcmp(&saved,&h,sizeof h));

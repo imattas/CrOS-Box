@@ -1253,3 +1253,26 @@ Read-only review found no actionable defects. Full native Windows validation
 completed with exit 0 and the final success marker in
 `logs/native-suite-ahci-discovery.log` / `.exit`. Source and tests stayed
 unchanged during the run; original Link L1/L2/L3 remain unachieved.
+
+
+## Held port-reset signaling prerequisite
+
+The finite OOB generator cannot be repeatedly restarted to model held PxSCTL
+reset: its final quiet would negate COMRESET between groups. Added a held
+reset level to the handshake, preserving receiver state and ordinary idle
+spacing across six-burst boundaries. Release finishes a complete group and
+actual negation; a PHY API exposes this control without clocking the wire or
+resetting ATA state. The future port-reset owner still needs to compose those
+lifecycles; no guest port-control register was enabled in this step.
+
+Tests first failed to compile for each missing API. The implemented focused
+handshake and PHY tests passed, including every release position over three
+groups, missing-wire/stale/reset/overflow checks and eventual negotiated link.
+Read-only review found no actionable defects. Full Windows validation started
+after final source/test changes, with implementation frozen during the run.
+
+Final validation: full native Windows suite exit 0, with its final success
+marker preserved in `logs/native-suite-sata-held-reset.log` / `.exit`.
+Implementation and tests were unchanged during the run. This remains
+component evidence; original Link driver discovery and root mounting are
+not established.
