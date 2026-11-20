@@ -65,6 +65,7 @@ struct ahci_issue_result ahci_issue_step(struct ahci_issue *q,const struct ahci_
         ahci_nondata(&next,d,m,&command,q->generation,d->generation):
         command.command==0xc8?ahci_dma_read28(&next,d,m,q->generation,d->generation):
         command.command==0xca?ahci_dma_write28(&next,d,m,q->generation,d->generation):
+        command.command==0x3d?ahci_dma_write_fua(&next,d,m,q->generation,d->generation):
         command.command==0x35?ahci_dma_write(&next,d,m,q->generation,d->generation):
         command.command==0x24?ahci_pio_read(&next,d,m,q->generation,d->generation):
         command.command==0x34?ahci_pio_write(&next,d,m,q->generation,d->generation):

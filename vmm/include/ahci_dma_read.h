@@ -22,6 +22,10 @@ enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *,struct ata_device 
  * already have happened. No rollback or hardware power-loss guarantee. */
 enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
+/* WRITE DMA FUA EXT: backend write and flush are required before completion.
+ * Host filesystem/device durability is the persistence boundary of this VM. */
+enum ahci_dma_read_status ahci_dma_write_fua(struct ahci_receive *,struct ata_device *,
+    struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);
 /* Non-EXT DMA: eight-bit count (zero=256), low 24 LBA bits plus DEVICE[3:0]. */
 enum ahci_dma_read_status ahci_dma_read28(struct ahci_receive *,struct ata_device *,
     struct guest_memory *,uint64_t receiver_generation,uint64_t device_generation);

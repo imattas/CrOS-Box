@@ -7,7 +7,7 @@ static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
     bool legacy=opcode==0xc8 || opcode==0xca;
-    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca;
+    bool write_data=opcode==0x35 || opcode==0x34 || opcode==0xca || opcode==0x3d;
     if(!p || !d || !m || !m->data)return AHCI_DMA_READ_REJECTED;
     if(pg!=p->generation || dg!=d->generation || !d->available || d->phase!=ATA_DEVICE_IDLE)
         return AHCI_DMA_READ_NOT_READY;
@@ -103,6 +103,8 @@ enum ahci_dma_read_status ahci_dma_read(struct ahci_receive *p,struct ata_device
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x25);}
 enum ahci_dma_read_status ahci_dma_write(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x35);}
+enum ahci_dma_read_status ahci_dma_write_fua(struct ahci_receive *p,struct ata_device *d,
+    struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0x3d);}
 
 enum ahci_dma_read_status ahci_dma_read28(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg){return transfer(p,d,m,pg,dg,0xc8);}

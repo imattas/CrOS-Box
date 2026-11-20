@@ -13,8 +13,9 @@ struct ata_disk_result ata_disk_execute(const struct disk_backend *disk,
     }
     bool verify=r->command==0x40 || r->command==0x42;
     bool legacy=r->command==0x40 || r->command==0xc8 || r->command==0xca;
-    if(r->command!=0x25 && r->command!=0x35 && !legacy && !verify)return fail(ATA_DISK_UNSUPPORTED);
-    bool write_data=r->command==0x35 || r->command==0xca;
+    if(r->command!=0x25 && r->command!=0x35 && r->command!=0x3d && !legacy && !verify)
+        return fail(ATA_DISK_UNSUPPORTED);
+    bool write_data=r->command==0x35 || r->command==0xca || r->command==0x3d;
     if(write_data!=r->host_to_device)return fail(ATA_DISK_INVALID);
     if(legacy && r->sector_count>255)return fail(ATA_DISK_INVALID);
     uint32_t sectors=r->sector_count?r->sector_count:(legacy?256:65536);
@@ -40,6 +41,8 @@ struct ata_disk_result ata_disk_execute(const struct disk_backend *disk,
     enum ata_disk_status status=ATA_DISK_OK;
     if(write_data) {
         if(!ahci_prdt_read(plan,0,buffer,bytes))status=ATA_DISK_INVALID;
+        /* All writes use this write-through backend. In particular, FUA 3Dh
+         * must not report completion if the host persistence request fails. */
         else if(!disk_backend_write(disk,r->lba*512,buffer,bytes) ||
                 !disk_backend_flush(disk))status=ATA_DISK_IO;
     } else {

@@ -4,6 +4,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+/* Compile an additional executor instance with only its flush dependency
+ * replaced. Real file writes and PRDT reads remain in use. This permits a
+ * flush-after-write failure without adding fault hooks to production code. */
+static unsigned flush_calls;
+static bool reject_flush(const struct disk_backend *disk){(void)disk;flush_calls++;return false;}
+#define ata_disk_execute ata_disk_execute_flush_probe
+#define disk_backend_flush reject_flush
+#include "../src/ata_disk.c"
+#undef disk_backend_flush
+#undef ata_disk_execute
 static void p32(uint8_t *p,uint32_t v){memcpy(p,&v,4);}
 static void verify_zero_count(void){
     FILE *f=tmpfile();assert(f);
@@ -64,6 +74,13 @@ int main(void){
     assert(result.status==ATA_DISK_OK && result.bytes_completed==512);
     assert(disk_backend_read(&disk,0,diskdata,1024));
     assert(diskdata[0]==0x31 && diskdata[511]==0x31 && diskdata[512]==0xa9 && diskdata[1023]==0xa9);
+    memset(mem.data+0x3000,0xb6,512);r=(struct ata_disk_request){0x3d,0,1,true};
+    result=ata_disk_execute_flush_probe(&disk,&r,&plan);
+    assert(flush_calls==1 && result.status==ATA_DISK_IO && result.bytes_completed==0);
+    assert(disk_backend_read(&disk,0,diskdata,512));
+    for(unsigned i=0;i<512;i++)assert(diskdata[i]==0xb6); /* Write happened; completion must still fail. */
+    result=ata_disk_execute(&disk,&r,&plan);
+    assert(result.status==ATA_DISK_OK && result.bytes_completed==512);
     r=(struct ata_disk_request){0xea,0,0,false};
     assert(ata_disk_execute(&disk,&r,NULL).status==ATA_DISK_OK);
     r.command=0xe7;assert(ata_disk_execute(&disk,&r,NULL).status==ATA_DISK_OK);

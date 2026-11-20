@@ -213,6 +213,23 @@ int main(void){
     assert(disk_backend_read(&disk,0,disk_after,512));
     for(unsigned i=0;i<512;i++)assert(disk_after[i]==0x5e && m.data[0x4000+i]==0x5e);
     memcpy(&prdbc,m.data+0x404,4);assert(prdbc==512 && rx[0].interrupt_status==0x21 && !rx[0].ci);
+    /* FUA must traverse actual write/flush before completion; stale status
+     * from the preceding write cannot satisfy these cleared-cause checks. */
+    MM(0x110,0x21);MM(8,1);m.data[0x3002]=0x3d;
+    memset(m.data+0x4000,0x67,512);put32(m.data+0x404,0xdeadbeef);MM(0x138,1);
+    d[0].disk.fd=-1;memcpy(snapshot,m.data,sizeof snapshot);write_before=rx[0];
+    write_result=ahci_pci_step(&pci,3,0);
+    assert(write_result.status==AHCI_ISSUE_STOP && write_result.dispatch==AHCI_DMA_READ_BACKEND_ERROR);
+    assert(!memcmp(snapshot,m.data,sizeof snapshot) && !memcmp(&rx[0],&write_before,sizeof write_before));
+    assert(!ahci_pci_interrupt(&pci));d[0].disk.fd=disk.fd;
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
+    assert(disk_backend_read(&disk,0,disk_after,512));
+    for(unsigned i=0;i<512;i++)assert(disk_after[i]==0x67);
+    memcpy(&prdbc,m.data+0x404,4);assert(prdbc==512 && rx[0].interrupt_status==0x21 && !rx[0].ci);
+    assert(!memcmp(m.data+0x840,completion,20));
+    /* Restore the payload expected by the later PIO read check. */
+    memset(m.data+0x4000,0x5e,512);MM(0x138,1);
+    assert(ahci_pci_step(&pci,3,0).status==AHCI_ISSUE_COMPLETE);
     for(unsigned ext=0;ext<2;ext++){
         MM(0x110,0x21);MM(8,1);put32(m.data+0x400,5);put32(m.data+0x404,0xdeadbeef);
         m.data[0x3002]=ext?0xea:0xe7;m.data[0x3007]=m.data[0x300c]=0;MM(0x138,1);

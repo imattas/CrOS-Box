@@ -1,5 +1,37 @@
 # ATA discovery capability contract — unfinished
 
+## WRITE DMA FUA EXT
+
+The pinned ACS-3 revision 5 section 4.4 includes WRITE DMA FUA EXT (3Dh) in
+the required 48-bit command set. Section 7.60 requires persistence before
+command completion. The scheduler and shared DMA dispatcher now route 3Dh
+through the same 48-bit address/count validation and W=1 checks as WRITE DMA
+EXT. The file-backed executor writes and requests a backend flush before
+reporting success. It does not implement a separate volatile device cache.
+
+The persistence boundary is the host filesystem/device flush contract
+(`_commit` on Windows, `fsync` on POSIX). This is not a physical power-loss
+test or proof that the host's hardware honors every flush. A failed write or
+flush yields an explicit backend stop without guest completion; already
+written media bytes are not rolled back. ATA error-FIS mapping is still absent.
+
+The PCI test clears old interrupt causes, submits 3Dh, verifies failed backend
+isolation, then verifies changed file bytes, PRDBC, CI retirement and normal
+FIS/interrupt publication. A test-only second compilation of the executor
+replaces only the flush call: the actual file write succeeds, the injected
+flush fails, and the executor returns IO with zero completed bytes. This checks
+failure after a media change without adding fault hooks to production code.
+The ordinary executor is then checked with a real successful flush.
+
+Initial PCI assertions failed on the unsupported opcode; focused tests pass
+after implementation. This supplies one prerequisite for future IDENTIFY
+reporting, not the complete 48-bit feature set or original Link disk discovery.
+
+Independent review found no actionable issue. Full native Windows validation
+passed with exit 0 in `logs/native-suite-ahci-fua.log` and `.exit`, using the
+final implementation and tests. The existing original-image regressions stayed
+enabled; no production code changed during the run.
+
 ## Original Link small-request DMA dependency
 
 The pinned `downloads/link-drivers-ata-libata-core.c` selects LBA28 in

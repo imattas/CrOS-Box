@@ -869,3 +869,12 @@ Read-only review found no correctness issue, and full native Windows suite
 passed exit 0 in native-suite-ahci-dma28. This resolves a source-established
 driver dependency; IDENTIFY, CPU initialization and original Link L1/L2/L3 are
 still unfinished.
+
+WRITE DMA FUA EXT 3Dh now traverses the 48-bit DMA write/flush path before
+completion, as required by ACS-3 4.4/7.60. PCI tests verify actual changed media,
+completion and failed-backend isolation. A test-only executor instantiation
+injects flush failure after a real write and verifies IO/zero completion despite
+changed media. Initial unsupported-opcode assertion failed; focused tests and
+full native Windows suite passed (native-suite-ahci-fua, exit 0). Review found
+no actionable issue. Durability is bounded by host flush semantics, not a
+physical power-loss guarantee. IDENTIFY and original Link boot remain incomplete.
