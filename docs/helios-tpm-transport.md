@@ -156,3 +156,47 @@ buffer data. Keep the SPI endpoint unsupported at this register until then.
 This follow-up changes no device model. Payload hashes, literal-reference
 arithmetic and full decoding of the recorded instruction ranges were checked;
 no new guest run or full Windows suite was performed.
+
+### Controlled execution of the original SPI caller
+
+`vmm/tools/trace_hatch_cr50_spi.py` executes the hash-pinned production payload's
+original receive handler, register-read routine and cycle-reset routine under
+Unicorn 2.1.4. It maps the first firmware copy at 0x40000, RAM and a bounded SPP
+fixture. It intercepts only diagnostic logging and sleep-accounting callees;
+the register dispatch, snapshot buffer and FIFO-copy instructions execute from
+the original bytes. The script refuses an unexpected payload hash and bounds
+each call to 100000 instructions. It does not patch firmware or run in WHP.
+
+The inferred receive handler at 0x61920 calls the register reader at 0x6dd90,
+with destination 0x18ff6, then publishes a ready byte and payload into the SPP
+TX FIFO. Original cycle reset at 0x618f0 resets framing but preserves that buffer.
+The controlled observations are:
+
+| Sequence | Published bytes (ready marker followed by payload) |
+| --- | --- |
+| Read INT_ENABLE after seeded buffer | `01 a1 b2 c3 d4` |
+| Read DID/VID | `01 e0 1a 28 00` |
+| Read INT_ENABLE again | `01 e0 1a 28 00` |
+| Read one byte of ACCESS | `01 80` |
+| Read INT_ENABLE again | `01 80 1a 28 00` |
+
+The read cursor, initial RAM, peripheral space and initial buffer are explicitly
+controlled fixtures. The original code advances the TX write cursor by exactly
+the number of published bytes. Assertions check FIFO contents and buffer
+preservation on CS release. This supports retained-byte semantics for the
+specific tested INT_ENABLE reads; it does not justify fabricating a constant
+zero register or accepting every unknown operation.
+
+The [execution record](hatch-cr50-spi-execution.json) includes hook identities,
+payload hash, fixture state and all samples. Reproduce with
+`.venv-tools/Scripts/python.exe vmm/tools/trace_hatch_cr50_spi.py` after installing
+the analysis-only dependency `unicorn==2.1.4` and extracting the original payload
+as `downloads/hatch-cr50.bin.prod`. No firmware binaries are committed.
+
+This is original-instruction evidence with controlled peripheral values, not a
+physical wire trace, complete GSC execution or original ChromeOS integration.
+The next backend change must explicitly preserve SPI buffer lifetime, establish
+INT_ENABLE write behavior, and distinguish the ready pulse from TPM command
+completion. No native device behavior changed in this investigation, so the
+full Windows suite was not rerun; its last complete pass remains
+`logs/native-suite-cr50-spi.log`.

@@ -1,0 +1,109 @@
+"""Execute pinned original Cr50 routines in an isolated instruction harness.
+
+Requires unicorn 2.1.4 in the analysis environment. This is not a VMM backend,
+physical device trace, complete firmware boot, or TPM implementation. No guest
+bytes are patched. Logging and sleep accounting callees are intercepted; SPP
+registers are a fixed test fixture, not a validated peripheral emulator.
+"""
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+import unicorn
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE
+from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
+                              UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC)
+
+ROOT = Path(__file__).resolve().parents[2]
+PAYLOAD = ROOT / 'downloads/hatch-cr50.bin.prod'
+SHA256 = '5eba08822d3afcfa8920a61ec4d5d06dddcc1f1637e8781ed96d8755f358d5ec'
+FLASH = 0x40000
+STOP = 0x2f000
+SPP = 0x40510000
+FIFO = 0x40511000
+TXBUF = 0x18ff5
+# Identified from the original call sites and corresponding public source.
+# None of these hooks supplies a TPM register value or edits the TX buffer.
+HOOKS = {0x641a4: 'diagnostic logging', 0x609c6: 'sleep deadline accounting',
+         0x4ec3c: 'enable sleep mask', 0x4ed44: 'disable sleep mask'}
+
+
+def run():
+    raw = PAYLOAD.read_bytes()
+    if len(raw) != 524288 or hashlib.sha256(raw).hexdigest() != SHA256:
+        raise ValueError('Unexpected production payload; refuse address-based execution')
+    # Check the diagnostic string reference and SPI TX-buffer literal.
+    assert struct.unpack_from('<I', raw, 0x2df0c)[0] == 0x7c004
+    assert raw[0x3c004:0x3c004 + 16] == b'tpm_register_get'
+    assert struct.unpack_from('<I', raw, 0x21ad8)[0] == TXBUF
+    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+    uc.mem_map(FLASH, len(raw))
+    uc.mem_write(FLASH, raw)
+    uc.mem_map(0x10000, 0x20000)
+    uc.mem_map(SPP, 0x2000)
+    hooks_seen = []
+    returned = False
+
+    def hook(machine, address, size, context):
+        nonlocal returned
+        if address == STOP:
+            returned = True
+            machine.emu_stop()
+        elif address in HOOKS:
+            hooks_seen.append(HOOKS[address])
+            machine.reg_write(UC_ARM_REG_PC, machine.reg_read(UC_ARM_REG_LR))
+
+    uc.hook_add(UC_HOOK_CODE, hook)
+
+    def call(address, args=()):
+        nonlocal returned
+        returned = False
+        for reg, value in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2), args):
+            uc.reg_write(reg, value)
+        uc.reg_write(UC_ARM_REG_SP, 0x2e000)
+        uc.reg_write(UC_ARM_REG_LR, STOP | 1)
+        uc.emu_start(address | 1, 0, count=100000)
+        if not returned:
+            raise RuntimeError('Original routine did not return within instruction bound')
+
+    # Distinct initial bytes make a forced zero return or stale-data result visible.
+    uc.mem_write(TXBUF, b'\x99\xa1\xb2\xc3\xd4')
+    uc.mem_write(0x147c4, b'\x80')  # explicit fixture: valid, unowned ACCESS
+    call(0x618f0)  # original init_new_cycle
+    assert bytes(uc.mem_read(TXBUF, 5)) == b'\x99\xa1\xb2\xc3\xd4'
+    samples = []
+
+    def read(address, length, expected):
+        uc.mem_write(SPP + 0x30, struct.pack('<I', 0))  # TX read cursor
+        uc.mem_write(SPP + 0x34, struct.pack('<I', 0))  # TX write cursor
+        uc.mem_write(FIFO, b'\xcc' * 16)
+        header = bytes([0x80 | (length - 1), 0xd4, address >> 8, address & 255])
+        uc.mem_write(0x1f000, header)
+        call(0x61920, (0x1f000, 4, 0))  # original receive handler
+        published = bytes(uc.mem_read(FIFO, length + 1))
+        cursor = struct.unpack('<I', uc.mem_read(SPP + 0x34, 4))[0]
+        assert cursor == length + 1
+        assert published == b'\x01' + expected, (hex(address), published.hex())
+        snapshot = bytes(uc.mem_read(TXBUF, 5))
+        call(0x61920, (0x1f000, 0, 1))  # CS release, original cycle reset
+        assert bytes(uc.mem_read(TXBUF, 5)) == snapshot
+        samples.append({'register': hex(address), 'length': length,
+                        'fifo_bytes': published.hex(), 'write_cursor': cursor,
+                        'tx_buffer_after_release': snapshot.hex()})
+
+    read(0x08, 4, bytes.fromhex('a1b2c3d4'))
+    read(0xf00, 4, bytes.fromhex('e01a2800'))
+    read(0x08, 4, bytes.fromhex('e01a2800'))
+    read(0x00, 1, bytes.fromhex('80'))
+    read(0x08, 4, bytes.fromhex('801a2800'))
+    return {'scope': __doc__, 'payload_sha256': SHA256,
+            'unicorn_version': unicorn.__version__, 'flash_base': hex(FLASH),
+            'fixture': {'initial_tx_buffer': '99a1b2c3d4',
+                        'access_register': '80', 'spp_registers': 'zero except cursors written by original code'},
+            'intercepted_calls': {hex(k): v for k, v in HOOKS.items()},
+            'observed_hook_names': sorted(set(hooks_seen)), 'samples': samples}
+
+
+if __name__ == '__main__':
+    print(json.dumps(run(), indent=2))

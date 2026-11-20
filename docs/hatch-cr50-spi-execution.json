@@ -1,0 +1,60 @@
+{
+  "scope": "Execute pinned original Cr50 routines in an isolated instruction harness.\n\nRequires unicorn 2.1.4 in the analysis environment. This is not a VMM backend,\nphysical device trace, complete firmware boot, or TPM implementation. No guest\nbytes are patched. Logging and sleep accounting callees are intercepted; SPP\nregisters are a fixed test fixture, not a validated peripheral emulator.\n",
+  "payload_sha256": "5eba08822d3afcfa8920a61ec4d5d06dddcc1f1637e8781ed96d8755f358d5ec",
+  "unicorn_version": "2.1.4",
+  "flash_base": "0x40000",
+  "fixture": {
+    "initial_tx_buffer": "99a1b2c3d4",
+    "access_register": "80",
+    "spp_registers": "zero except cursors written by original code"
+  },
+  "intercepted_calls": {
+    "0x641a4": "diagnostic logging",
+    "0x609c6": "sleep deadline accounting",
+    "0x4ec3c": "enable sleep mask",
+    "0x4ed44": "disable sleep mask"
+  },
+  "observed_hook_names": [
+    "diagnostic logging",
+    "disable sleep mask",
+    "enable sleep mask",
+    "sleep deadline accounting"
+  ],
+  "samples": [
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01a1b2c3d4",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01a1b2c3d4"
+    },
+    {
+      "register": "0xf00",
+      "length": 4,
+      "fifo_bytes": "01e01a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01e01a2800"
+    },
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01e01a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01e01a2800"
+    },
+    {
+      "register": "0x0",
+      "length": 1,
+      "fifo_bytes": "0180",
+      "write_cursor": 2,
+      "tx_buffer_after_release": "01801a2800"
+    },
+    {
+      "register": "0x8",
+      "length": 4,
+      "fifo_bytes": "01801a2800",
+      "write_cursor": 5,
+      "tx_buffer_after_release": "01801a2800"
+    }
+  ]
+}
