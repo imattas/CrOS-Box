@@ -740,3 +740,22 @@ Both the existing default Link loader regression and the new diagnostic passed.
 Read-only code review found no actionable defects. The suite confirms existing
 regressions remain passing; it does not establish a Link root mount, desktop,
 or original firmware handoff.
+
+### Published WHP implementation policy audit
+
+Microsoft OpenVMM was inspected at immutable commit
+`5cf28492b31b760fbbcbb6640dbe2c402bd411ee`. Its
+[WHP MSR handler](https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs)
+includes `X86X_AMD_MSR_HW_CFG` in an AMD-compatible read arm that returns zero
+and a write arm that returns success without retaining the value. Its
+[register definition](https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs)
+maps that symbol to `c0010015`. Unhandled accesses otherwise inject a general
+protection fault.
+
+This is evidence of another VMM's compatibility policy, not a WHP guarantee of
+physical HWCR contents or field effects. It supplies no model of the writable
+register's lifecycle. Copying that behavior would violate this project's
+no-fake-success requirement, so the direct stop remains. Exact retrieved source
+hashes and this decision are in `whp-hwcr-implementation-audit.json`. The source
+audit changed no device behavior and required no new full-suite run. It does not
+advance Link boot or establish any storage gate.

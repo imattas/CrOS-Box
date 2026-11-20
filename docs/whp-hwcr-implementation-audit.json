@@ -1,0 +1,31 @@
+{
+  "scope": "Published WHP implementation policy audit; not hardware register evidence",
+  "timestamp_utc": "2026-11-20T08:03:02.712433+00:00",
+  "repository": "https://github.com/microsoft/openvmm",
+  "revision": "5cf28492b31b760fbbcbb6640dbe2c402bd411ee",
+  "sources": {
+    "msr_handler": "https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs",
+    "definition": "https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs"
+  },
+  "artifacts": {
+    "downloads/openvmm-tree.json": "e8e15f1a745fb7bd53e0d4e662c953413984a2740269524650b5ef5bd12822f2",
+    "downloads/openvmm-vp.rs": "cb3bb0f5174cf95deb8d30edd762e76da73d93bf1318aa61313edd9fbf0bff5d",
+    "downloads/openvmm-lib.rs": "32c83b45ac889ac3eaaf1cb718fc6a4d5287701deebf9c0eefa7a85259cd338e",
+    "downloads/openvmm-regs.rs": "ebee847f5bbd9fbdcc77b5c1c46be6bd9401f6fdd7a8059de05b88549c224db3",
+    "downloads/openvmm-x86defs.rs": "3b3fc0b9fd075f637fd949ff77855cc96375d018213ac8945f4663fc2188556f",
+    "downloads/openvmm-commit.json": "7631e26643ba8daf7710502a7d0e70c144a61e73b2437033b169e3b6c03b95af"
+  },
+  "findings": [
+    "X86X_AMD_MSR_HW_CFG is defined as 0xc0010015",
+    "The AMD-compatible read match arm includes HW_CFG and returns Ok(0)",
+    "The AMD-compatible write match arm includes HW_CFG and returns Ok(()) without storing the value",
+    "The general unknown-MSR handler injects GP when the access is not handled"
+  ],
+  "decision": "Do not copy this compatibility stub into CrOS-Box: it does not establish register field semantics or persistence. Existing direct-stop behavior remains.",
+  "remaining": [
+    "A coherent virtual CPU contract implementing reported HWCR field effects",
+    "Separate PCI-visible AHCI runtime attachment before original-driver storage transactions"
+  ],
+  "validation": "Source inspection only; no device changes or new guest boot progress",
+  "commit_tree": "e0231cd4a24d0820d7b9b0fa06fb983363bc9a91"
+}
