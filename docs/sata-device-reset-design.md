@@ -321,3 +321,24 @@ successful `native-suite-ata-comreset` run and `ata-comreset-focused` test
 predate the nIEN/SRST refinement and are intermediate evidence only. Read-only
 review found no actionable issue in either reviewed iteration. Original-image
 regressions remained enabled; no Link storage-discovery gate was crossed.
+# Additional official source: SATA 3.5
+
+The complete [SATA 3.5 Gold specification](https://sata-io.org/system/files/specifications/SerialATA_Revision_3_5_Gold.pdf)
+was retrieved successfully using curl_cffi with its Chrome TLS profile and
+normal certificate verification. The prior failed download attempts remain
+historical evidence, not the current source-availability status. The PDF is
+10,627,220 bytes, 910 pages, dated July 1, 2020; SHA-256 and extracted-text hash
+are in `ata-reset-source-inventory.json`.
+
+Sections 11.2 (pages 575-577) and 11.4 (pages 584-586) confirm the reset,
+diagnostics and signature-transmission sequence. Their signature tables do
+not settle the ordinary disk endpoint's reset-response I bit. Section 16.5.3
+(page 844) explicitly suppresses a reset interrupt for a **Port Multiplier
+control port**; this is not sufficient to select an ordinary disk's I bit.
+Parallel ATA INTRQ rules likewise do not independently establish that serial
+endpoint contract. The model therefore retains the explicit unknown policy.
+
+This later revision is a research reference, not evidence that Link implements
+SATA 3.5. No production source changed and no suite was rerun for this source
+acquisition. Use this preserved complete document for subsequent PHY/reset
+research instead of repeating failed website fetches.

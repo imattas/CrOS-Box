@@ -138,5 +138,24 @@
     "r7_entry": "The only returned r7 record has text/html MIME type, not a downloaded final draft. No PDF content or reset rule inferred from it.",
     "ast2": "Official di535r2 file returned HTTP 403. No account or outreach.",
     "outcome": "No established interrupt policy. Keep AHCI_RESET_INTERRUPT_UNKNOWN explicit; do not repeat these same source checks without new evidence."
+  },
+  "sata35_retrieval_2026_11_19": {
+    "url": "https://sata-io.org/system/files/specifications/SerialATA_Revision_3_5_Gold.pdf",
+    "path": "downloads/sata-3.5-gold.pdf",
+    "bytes": 10627220,
+    "sha256": "60717e93139eac94756a514b8ec2e7f27f346a19fd2505049666bee870789fdf",
+    "pdf_pages": 910,
+    "document": "Serial ATA Revision 3.5 Gold",
+    "date": "2020-07-01",
+    "hosting": "Original SATA-IO host",
+    "retrieval": "HTTP 200 with curl_cffi Chrome TLS profile; certificate verification enabled",
+    "scope": "Later SATA revision reference, not proof of physical Link SATA revision",
+    "references": [
+      "11.2, pages 575-577: hardware reset lifecycle and signature",
+      "11.4, pages 584-586: software reset lifecycle and signature",
+      "16.5.3, page 844: no reset interrupt applies to Port Multiplier control port, not established here for disk endpoint"
+    ],
+    "text_sha256": "918d29ff4e493b9fbd8abf771f83bf3cc589915d9e342b715eb5d636f93a7181",
+    "outcome": "Previously unavailable complete source acquired. Reviewed reset passages do not establish the ordinary disk reset-response I bit. No runtime value selected."
   }
 }

@@ -126,6 +126,7 @@ def main():
              'logs/link-root-binding.json', 'logs/link-root-binding-tests.log',
              'logs/native-suite-ahci-reset-policy.log', 'logs/native-suite-ahci-reset-policy.exit',
              'docs/link-installer-source-inventory.json',
+             'downloads/sata-3.5-gold.pdf', 'downloads/sata-3.5-gold.txt',
              'logs/link-original-chromeos-install', 'logs/link-original-write_gpt.sh',
              'logs/link-original-chromeos-common.sh', 'logs/link-original-postinst',
              'logs/link-original-chromeos-postinst', 'logs/link-original-cros_installer',
