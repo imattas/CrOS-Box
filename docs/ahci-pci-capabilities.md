@@ -59,7 +59,8 @@ stops, atomic rejection, first-write byte/word/DWORD behavior, same-value
 latching, and retention through a guest GHC.HR write. It is registered in the
 native Windows regression suite.
 
-Identity/status and the complete board profile remain unfinished. The WHP
+Identity and the complete board profile remain unfinished. The bound PCI
+Status subset is documented in [ahci-pci-status.md](ahci-pci-status.md). The WHP
 Link boot still stops at the earlier unsupported AMD HWCR MSR access before
 storage discovery. No original Link AHCI bind, disk/GPT read, or root mount
 is demonstrated by these component tests.

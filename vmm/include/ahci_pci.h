@@ -6,14 +6,14 @@
 /* Partial PCI adapter, not an enumeratable identity/profile or bus attachment.
  * Supports command MSE/BME/ID, optional IOSE, and 32-bit non-prefetchable BAR5.
  * Optional MSI register subset at 80h and documented capability metadata;
- * status, identity and unknown FLR capability bits remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
+ * identity and unknown FLR capability bits remain explicit stops. Optional PMCS D0/D3hot subset at 74h.
  * Config supports byte/word command and byte/word/dword BAR accesses; MMIO
  * supports the HBA's DWORD subset. Bus owner handles collisions and no-decode.
  * Borrowed HBA and bindings stay serialized/stable. BME fall preflights all
  * engine stops before committing anything; unsupported drains stop atomically. */
 typedef bool (*ahci_pci_msi_sink)(void *,uint32_t address,uint16_t data);
 struct ahci_pci {
-    struct ahci_hba *hba;struct pci_memory_bar abar;uint16_t command;
+    struct ahci_hba *hba;struct pci_memory_bar abar;uint16_t command,status_errors;
     ahci_pci_msi_sink msi_sink;void *msi_context;
     uint32_t msi_address;uint16_t msi_data;bool msi_enable,msi_failed;
     bool power_bound,d3hot;
@@ -22,6 +22,12 @@ struct ahci_pci {
     bool capabilities_bound,sata_next_written;uint8_t sata_next,flr_id;
     bool io_bound;uint16_t io_base,io_index;
 };
+/* Bound capability metadata enables PCISTS. Owner reports actual PCI interface
+ * parity/master-abort events only; ATA errors and unsupported emulator accesses
+ * are not PCI errors. Parity-response command bit 6 and DPED event semantics
+ * remain unsupported. AHCI HR retains PCI error latches; full reset is separate. */
+enum ahci_pci_error { AHCI_PCI_PARITY_ERROR,AHCI_PCI_MASTER_ABORT };
+bool ahci_pci_report_error(struct ahci_pci *,enum ahci_pci_error);
 enum ahci_pci_status { AHCI_PCI_OK,AHCI_PCI_NO_DECODE,AHCI_PCI_UNSUPPORTED,AHCI_PCI_INVALID,AHCI_PCI_DELIVERY_FAILED };
 struct ahci_pci_read { enum ahci_pci_status status;uint32_t value; };
 /* Optional documented non-IDE capability metadata. Bind after power, wake,
