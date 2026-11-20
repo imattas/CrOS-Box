@@ -1,0 +1,53 @@
+{
+  "scope": "MSI PCI configuration lifecycle source audit; no runtime or original guest execution",
+  "kernel_commit": "4e8877d9fb53d62ccb8f1be73f3d11452f6fb495",
+  "ahci_revision": "1.3.1",
+  "ahci_extracted_pdf_pages": [
+    20,
+    21,
+    26,
+    115
+  ],
+  "intel_datasheet": "326776-003, sections14.1.30-33, PDFpages583-585",
+  "contracts": [
+    "MSI 80h identity7005h;82h control single32-bit message;84h address;88h data",
+    "AHCI HR preserves PCI configuration; resets GHC.IE and IS",
+    "Original kernel disables MSI, programs message, disables INTx, enables MSI",
+    "Original ahci_init_controller clears port and global causes before enabling GHC.IE"
+  ],
+  "unresolved": [
+    "Message generation on enabling MSI or GHC.IE with existing pending IS",
+    "Full PCI identity and power-management lifecycle",
+    "Production controller attachment and original Link kernel CPU prerequisite"
+  ],
+  "artifacts": {
+    "downloads/intel-ahci-1.3.1.pdf": {
+      "bytes": 1705346,
+      "sha256": "3bbd4b7fc7dbef60948f3e56575d860ffc02a4d3571a20cd757aa2b22fa8e56a"
+    },
+    "downloads\\intel-ahci-1.3.1-msi-reset.txt": {
+      "bytes": 13413,
+      "sha256": "8c41a51d337214bc10066e3bbd67be5d35fbdda9b4a201f50a6d1d919f5798a9"
+    },
+    "downloads/intel-326776-003.pdf": {
+      "bytes": 8288335,
+      "sha256": "558cbf7e82b9f5ae2dfd366ce9e26b1edb646bc93e3a102be4a6d3799e60fded"
+    },
+    "downloads/intel-326776-003-sata-config.txt": {
+      "bytes": 43741,
+      "sha256": "21e71ff73346b17c24017f07d4160a622d5fe94eccc2ef0540e55396c68055f1"
+    },
+    "downloads/link-pci-msi.c": {
+      "bytes": 26334,
+      "sha256": "dce492b9d706b1ed6e1ab77505dcf860edd9c3d6edc40c2d64d55f56568f3a89"
+    },
+    "downloads/link-ahci.c": {
+      "bytes": 42782,
+      "sha256": "bd80d4ed50f14cca43c922500a35d4d1041cdcebf9cbdce6b04ca42b7cfa1b74"
+    },
+    "downloads/link-libahci.c": {
+      "bytes": 61090,
+      "sha256": "ca321ecf158424510c39ec3e06ec7032e8f6893bc222d357b24af1426d35bf22"
+    }
+  }
+}

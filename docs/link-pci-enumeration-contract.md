@@ -205,3 +205,39 @@ Windows suite completed with exit 0 and its final success marker in
 confirmed terminal. The log records checkpoint 6 with count 5 and the passing
 bounded missing-EOI control. Probe and suite sources stayed unchanged during
 the run. L1/L2/L3 remain unproven.
+
+## PCI MSI configuration lifecycle: original-source ordering
+
+The source audit in `link-msi-lifecycle-inventory.json` fixes the next integration
+contract to Intel 326776-003 sections 14.1.30-33 and AHCI 1.3.1 section 10.4.3.
+The Intel MSI capability is at 80h (read-only 7005h), control at 82h, 32-bit
+address at 84h and 16-bit data at 88h. Control supports one 32-bit message;
+MME is read-only zero, and no per-vector masking capability is advertised.
+Address bits 1:0 are reserved; the remaining address bits and all data bits
+are software-programmable. Unsupported routing must fail at delivery, not
+silently alter register readback into a supported destination/vector.
+
+The pinned original `msi_capability_init` disables MSI before setup. Its
+`__write_msi_msg` programs the control word, address DWORD and data word for
+this 32-bit format. On success it disables INTx, then enables MSI. Thus PCI
+CMD.ID cannot be reused as an MSI gate. `ahci_init_controller` subsequently
+initializes each port, clears SError and port interrupt status, acknowledges
+the global port bit, and finally sets GHC.IE. This is source ordering, not an
+observed transaction trace or proof that every initialization path is quiet.
+
+AHCI HBA reset must preserve PCI MSI enable/address/data: section 10.4.3
+explicitly preserves configuration space while resetting GHC.IE and IS.
+Consequently PCI MSI configuration belongs outside the HBA reset domain.
+An IS RESET notification is not a request to erase that configuration.
+
+The next integration should attach configuration and message routing at the
+PCI owner, retain IS transitions at the shared interrupt owner, and derive
+GHC.IE from the HBA. Validate original-source programming order, partial-width
+config access, read-only fields, INTx exclusion in MSI mode, HR preservation,
+and successful guest-handler delivery from an actual AHCI completion.
+Do not expose an enumeratable capability until routing errors are propagated
+and pending-status behavior on enable/mode changes is resolved. The sources
+inspected here do not explicitly settle that latter behavior; no guessed
+pending-message policy was implemented. The local specification extraction
+and original source hashes are pinned in the inventory. No production code
+changed and no new full suite or Link discovery result is claimed.
