@@ -84,3 +84,41 @@ Subsequent implementation: [IH transport](ih-transport.md) now supplies ordered
 bus-DMA publication and real WHP interrupt delivery through an explicitly bound
 SDMA TRAP backend. It leaves the controller lifecycle questions above open;
 its synthetic guest test is not original AMDGPU integration.
+
+## Published SDMA defaults versus the diagnostic queue
+
+Further inspection located the matching kernel's
+[`sdma0_4_1_default.h`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/sdma0/sdma0_4_1_default.h),
+SHA-256 `f43a6afd6d3ae92ade71dfb85c9aa188de2ad93cf75c1e4030fb9a818c245b7f`.
+The original `sdma_v4_0.c` includes this default header alongside the 4.2
+offset/mask headers. It publishes:
+
+| Register | Published default | Relevant interpretation |
+| --- | --- | --- |
+| SDMA0_CNTL | `0x00000002` | TRAP_ENABLE clear; UTC_L1_ENABLE set |
+| SDMA0_F32_CNTL | `0x00000001` | Matches the halted diagnostic starting state |
+| SDMA0_GFX_RB_CNTL | `0x00040000` | Ring disabled; RPTR_WRITEBACK_TIMER field equals 4 |
+
+These are source-defined defaults, not a readout of firmware-initialized Gumboz
+hardware. The diagnostic `amd_sdma_queue_init` sets its control word to zero
+and accepts only its documented implemented fields. Its documentation already
+disclaims physical reset equivalence. Replacing that value with `0x00040000`
+without implementing the timer would expose behavior the model does not have.
+Similarly, returning SDMA0_CNTL=2 without accounting for its cache-control field
+would not establish a faithful controller. The default header narrows initial
+value research; it does not by itself define every reset, cache or timer effect.
+
+The matching original IH driver programs these separate `IH_RB_CNTL` masks:
+RB_ENABLE `0x1`, RB_GPU_TS_ENABLE `0x80`, WPTR_OVERFLOW_ENABLE `0x10000`,
+ENABLE_INTR `0x20000`, RPTR_REARM `0x200000`, OVERFLOW_CLEAR `0x80000000`.
+Source: `osssys_4_0_sh_mask.h` at the same kernel revision, SHA-256
+`9f996a052720a34d5d4d8e06cdc17c72190ed6443c159bbae78fd3879d964c6e`.
+Those field definitions establish where control state is encoded, not the
+pending-event transitions previously listed. No applicable IH default header
+was established by this inspection; the attempted `osssys_4_0_default.h` path
+does not exist at the pinned revision.
+
+No runtime state or guest behavior changed in this inspection. The next binding
+must distinguish explicit diagnostic configuration from physical reset and
+firmware handoff state, and implement the effects of every accepted control
+field. Unsupported timer/cache/rearm behavior must remain explicit.
