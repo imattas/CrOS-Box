@@ -844,3 +844,40 @@ installations reached `localhost login:`. STRAP0 and ASF01 explicit-stop
 regressions remain passing. No original guest has exercised the NIC or this
 DMA operation; networking, DRM availability and graphical login remain
 undemonstrated.
+
+## Packet checksum from prepared bytes
+
+`e1000_packet_checksum()` computes the one's-complement packet checksum from
+the decoded 8-bit PCSS offset. Input must already reflect configured stripping:
+removed VLAN/FCS bytes are excluded, retained bytes are included. It uses
+explicit network-octet pairing, an odd trailing byte padded with zero, and
+bounded end-around carry. It does not zero any existing checksum field.
+
+Evidence: Intel 317453006EN sections 3.2.9 and 13.4.47 define the post-stripping
+PCSS byte stream; [RFC 1071 sections 1-3](https://www.rfc-editor.org/rfc/rfc1071.txt)
+define one's-complement checksum arithmetic and the published sum DDF2 vector
+(complemented result 220D). PCSS outside its 8-bit range or at/beyond the packet
+end is explicitly unsupported, with unchanged output. No undocumented empty
+range result is supplied.
+
+The mandatory host test covers the published vector, odd data/offsets, every
+PCSS value, zero and carry-heavy buffers, invalid inputs, and retained suffix
+bytes. A composition test strips a VLAN header, computes the resulting packet
+checksum and verifies it in the first descriptor after real guest-RAM DMA.
+Other ingress metadata in that test remains synthetic fixture input.
+
+This calculation does not determine IP/TCP/UDP validity, set IPCS/TCPCS or
+IPE/TCPE, verify the Ethernet CRC, or implement the RXCSUM register. The pinned
+original `e1000_rx_checksum()` relies on status/error flags and does not use its
+packet-checksum argument; passing this component test cannot prove successful
+original-driver offload behavior. Next: actual IP/transport parsing and
+checksum flags, followed by lifecycle/interrupt integration. PHY admission,
+STRAP0 and ASF01 remain unresolved; the NIC is still unattached to WHP.
+
+Validation on 2026-11-20: focused checksum/composition tests and the complete
+native Windows suite passed. The process and
+`logs/native-suite-e1000-packet-checksum.exit` returned 0, and the matching log
+contains the final compatibility success message. Both preserved original
+ChromeOS installations reached `localhost login:`. STRAP0/ASF01 stop tests
+remain passing. No original guest exercised this checksum path; networking
+and graphical ChromeOS are not newly demonstrated.
