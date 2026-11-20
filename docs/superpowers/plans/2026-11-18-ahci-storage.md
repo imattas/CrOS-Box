@@ -897,3 +897,33 @@ on a copied selected device state. The new completion assertion failed before
 implementation. Review found no correctness issues; the full Windows suite
 passed exit 0 in native-suite-ahci-reset-policy. This does not implement GHC.HR,
 IDENTIFY, production AHCI attachment or original Link discovery.
+
+## Next integration prerequisite: link state and capability ownership
+
+AHCI 1.3.1 section 3.1.1 defines CAP.ISS=0 as reserved, not "unreported".
+Therefore deriving a CAP word solely from current port/slot counts and S64A
+would still misrepresent the unfinished link capability. Keep CAP unsupported
+until a modeled link supplies a supported generation. Do not populate PxSSTS
+from a constant ready value or infer link establishment from ATA diagnostics.
+
+The newly preserved SATA 3.5 Figure 259 (pages 454-457) defines the host
+initialization sequence. An implementation needs separate reset assertion,
+qualified COMINIT assertion/negation, optional calibration, COMWAKE transmission
+and detection, ALIGN acquisition, speed adjustment, and synchronization before
+HR_Ready. In particular HR_SendAlign requires three consecutive non-ALIGN
+primitives; arbitrary stepping or elapsed time alone must not create readiness.
+HR_AwaitAlign has an explicit timeout (32,768 Gen1 Dwords) that restarts reset.
+COMRESET requires at least six bursts in multiples of six; lower-layer event
+qualification cannot be silently replaced by a fabricated completion flag.
+
+Keep the digital PHY/link model separate from ATA reset diagnostics and AHCI
+receive publication. Define virtual-time units and qualified OOB/primitive
+inputs explicitly; test held reset, missing peer, interrupted synchronization,
+timeout/restart and stale-generation events. Only a completed modeled exchange
+may supply the active-link gate. Capability reporting then derives speed limits
+from that same model, while PxSSTS reports the actual negotiated state.
+
+This is the next implementation dependency, not an implemented PHY, new
+capability advertisement or original-driver result. SATA 3.5 is a reference;
+cross-check the chosen virtual profile against the preserved SATA 3.0 contract
+before runtime attachment. No device behavior changed in this investigation.
