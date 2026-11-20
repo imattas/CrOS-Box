@@ -185,6 +185,18 @@ int main(void){
     assert(ahci_hba_write(&h,&host,0x118,4,0x80000016)==AHCI_ENGINE_UNSUPPORTED);
     assert(rd(&h,0x118)==6); /* Unsupported Partial cannot enable FRE. */
     assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0 && rd(&h,0x10a8)==0);
+    /* Fixed virtual register-layout revision, not an observed HM75 version. */
+    assert(rd(&h,0x10)==0x10301 && rd(&h,0x24)==0);
+    struct ahci_hba discovery_before=h;
+    WR(0x10,0xffffffff);WR(0x24,0xffffffff);
+    assert(rd(&h,0x10)==0x10301 && rd(&h,0x24)==0);
+    assert(!memcmp(&h,&discovery_before,sizeof h));
+    assert(ahci_hba_read(&h,0x10,2).status==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_read(&h,0x24,8).status==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x11,4,0)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_write(&h,&host,0x24,1,0)==AHCI_ENGINE_UNSUPPORTED);
+    assert(ahci_hba_read(&h,0x28,4).status==AHCI_ENGINE_UNSUPPORTED);
+
     WR(0,UINT32_MAX);WR(0x128,UINT32_MAX);assert(rd(&h,0)==0x14801f && rd(&h,0x128)==0);
     phys[1].handshake.generation=h.phy_generation[31]=UINT64_MAX;
     struct sata_phy phy_before[2];memcpy(phy_before,phys,sizeof phys);
@@ -241,7 +253,9 @@ int main(void){
     rx[0].generation++;eng[0].issue.generation++;
     assert(!ahci_hba_reset_step(&h) && rd(&h,4)==0x80000001);
     rx[0].generation--;eng[0].issue.generation--;
+    assert(rd(&h,0x10)==0x10301 && rd(&h,0x24)==0); /* HR pending. */
     assert(ahci_hba_reset_step(&h));assert(rd(&h,4)==0x80000000);
+    assert(rd(&h,0x10)==0x10301 && rd(&h,0x24)==0);
     assert(rd(&h,0x118)==6 && rd(&h,0x1098)==6);
     assert(!ahci_hba_reset_step(&h));
     for(unsigned n=0;n<2;n++){

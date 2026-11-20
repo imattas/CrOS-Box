@@ -80,6 +80,11 @@ struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned 
         (h->interrupt_enable?2u:0)|(h->reset_requested?1u:0)};
     case 8:return (struct ahci_port_read){AHCI_ENGINE_OK,h->irq->status};
     case 12:return (struct ahci_port_read){AHCI_ENGINE_OK,h->irq->implemented};
+    case 0x10:case 0x24:
+        /* AHCI 1.3.1 3.1.5/3.1.10: fixed virtual layout revision, optional
+         * extended capabilities absent. Not a physical HM75 register dump. */
+        return (struct ahci_port_read){h->phy_bound?AHCI_ENGINE_OK:AHCI_ENGINE_UNSUPPORTED,
+            h->phy_bound && offset==0x10?UINT32_C(0x10301):0};
     default:break;
     }
     struct ahci_port *p=port_at(h,offset);
@@ -138,7 +143,8 @@ enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_
     if(width!=4 || (offset&3))return AHCI_ENGINE_UNSUPPORTED;
     if(h->reset_requested && offset!=4)return AHCI_ENGINE_UNSUPPORTED;
     switch(offset){
-    case 0:return h->phy_bound?AHCI_ENGINE_OK:AHCI_ENGINE_UNSUPPORTED;
+    case 0:case 0x10:case 0x24: /* Bound CAP/VS/CAP2 are read-only. */
+        return h->phy_bound?AHCI_ENGINE_OK:AHCI_ENGINE_UNSUPPORTED;
     case 4:
         /* MRSM is RO zero in this pin-only subset; AE is RO one. */
         if(value&~UINT32_C(0x80000007))return AHCI_ENGINE_UNSUPPORTED;

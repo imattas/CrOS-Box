@@ -140,6 +140,7 @@ def main():
              'logs/native-suite-ahci-phy.log', 'logs/native-suite-ahci-phy.exit',
              'logs/native-suite-ahci-link-events.log', 'logs/native-suite-ahci-link-events.exit',
              'logs/native-suite-ahci-hr.log', 'logs/native-suite-ahci-hr.exit',
+             'logs/native-suite-ahci-discovery.log', 'logs/native-suite-ahci-discovery.exit',
              'logs/native-suite-ahci-power-up.log', 'logs/native-suite-ahci-power-up.exit',
              'vmm/tests/test_ata_identify.c', 'vmm/build/test-ata-identify.exe',
              'vmm/tests/test_ahci_identify.c', 'vmm/build/test-ahci-identify.exe',

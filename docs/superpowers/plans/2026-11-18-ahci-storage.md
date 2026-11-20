@@ -1231,3 +1231,25 @@ its final success marker in `logs/native-suite-ata-identify.log` / `.exit`.
 This includes both new permanent tests and the retained original-guest
 regressions. Implementation and tests were unchanged during the run.
 No Link AHCI driver binding, disk discovery or root mount is established.
+
+
+## Initial discovery-register sequence
+
+After state-derived IDENTIFY, inspect the original libahci discovery sequence
+before adding more commands. CAP and PI exist, but its unconditional VS read
+was unsupported; version 1.2+ also requires CAP2. Implemented the fixed 1.3.1
+development-layout version and no optional extended capabilities, through the
+existing PHY-bound profile only. No physical HM75 identity or complete
+compliance is claimed. Test read-only behavior, access validation and reset
+retention, then replay the pinned driver read order through PCI.
+
+The new HBA assertion failed on the unsupported VS read before implementation.
+After implementation the HBA and PCI focused tests passed. Full native Windows
+validation was started with source and tests frozen; review runs read-only.
+The CPU contract, production attachment, port control and reset-response policy
+remain required before original Link AHCI driver discovery can be demonstrated.
+
+Read-only review found no actionable defects. Full native Windows validation
+completed with exit 0 and the final success marker in
+`logs/native-suite-ahci-discovery.log` / `.exit`. Source and tests stayed
+unchanged during the run; original Link L1/L2/L3 remain unachieved.

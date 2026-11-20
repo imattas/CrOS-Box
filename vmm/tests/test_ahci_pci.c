@@ -48,6 +48,20 @@ int main(void){
             (i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
     }
     assert(ahci_hba_bind_phys(&h,phy_bindings));
+    /* Pinned libahci ahci_save_initial_config read order and CAP2 gate.
+     * Source replay only: these instructions are not the original kernel. */
+    uint32_t initial_cap=ahci_pci_mmio_read(&pci,0xd1000000,4).value;
+    uint32_t initial_pi=ahci_pci_mmio_read(&pci,0xd100000c,4).value;
+    struct ahci_pci_read version=ahci_pci_mmio_read(&pci,0xd1000010,4);
+    assert(version.status==AHCI_PCI_OK && version.value==0x10301);
+    assert((version.value>>16)>1 || ((version.value>>16)==1 && (version.value&0xffff)>=0x200));
+    struct ahci_pci_read cap2=ahci_pci_mmio_read(&pci,0xd1000024,4);
+    assert(cap2.status==AHCI_PCI_OK && cap2.value==0);
+    assert(initial_cap==0x148001 && initial_pi==3);
+    MM(0x10,0);MM(0x24,0xffffffff);
+    assert(ahci_pci_mmio_read(&pci,0xd1000010,4).value==version.value);
+    assert(ahci_pci_mmio_read(&pci,0xd1000024,4).value==cap2.value);
+
     assert(ahci_pci_mmio_read(&pci,0xd1000000,4).value==0x148001);
     assert(ahci_pci_mmio_read(&pci,0xd1000128,4).value==0x113);
     assert(ahci_pci_mmio_read(&pci,0xd10001a8,4).value==0x113);

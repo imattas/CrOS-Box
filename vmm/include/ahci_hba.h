@@ -3,8 +3,9 @@
 #include "ahci_port.h"
 #include "sata_phy.h"
 /* Internal AHCI-only global/register router, not a complete hardware profile.
- * CAP/PxSSTS/HR require explicit PHY binding; VS/CAP2 and production PCI
- * attachment remain unsupported. GHC.AE is RO one
+ * CAP/PxSSTS/HR/VS/CAP2 require explicit PHY binding. VS selects the 1.3.1
+ * layout; CAP2 advertises no optional extensions. Production PCI attachment
+ * remains unsupported. GHC.AE is RO one
  * for this explicit subset; do not attach it as a legacy-capable HM75 profile.
  * Borrowed bindings are immutable and serialized. Sources synchronize IRQ
  * state after events; reads never advance devices or complete commands. */

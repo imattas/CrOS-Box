@@ -4,6 +4,38 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Initial capability discovery (2026-11-19)
+
+The PHY-bound virtual HBA now exposes VS=00010301h at offset 10h and CAP2=0
+at offset 24h. These are read-only, remain stable across controller reset,
+and do not advance the PHY or ATA device. Unbound fixtures retain explicit
+unsupported responses. Invalid widths/alignment still reject. Pending HR
+retains the existing restriction on register writes other than GHC.
+
+The selected layout follows [AHCI 1.3.1 sections 3.1.5.6 and 3.1.10](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/serial-ata-ahci-spec-rev1-3-1.pdf).
+CAP2 advertises no BIOS/OS ownership handoff, NVMHCI, automatic partial-to-slumber
+transition, or device-sleep extension. BOHC remains unimplemented. This is the
+development target's version encoding, not a measured HM75 register value or
+proof that all mandatory requirements have been implemented. In particular,
+PxSCTL and the complete platform/PCI profile are still missing.
+
+The PCI test replays the read order and version gate in the pinned original
+`link-libahci.c:ahci_save_initial_config`: CAP, PI, VS, then CAP2 for version
+1.2 or later. It checks the values and read-only behavior through the adapter.
+The HBA test covers invalid accesses and version/capability retention with
+HR pending and after its scheduled completion. These are host-side source
+replays, not execution of Google's driver, and establish none of L1/L2/L3.
+
+The reset-response I-bit investigation produced no new evidence; retain the
+explicit UNKNOWN policy described in `sata-device-reset-design.md`. Do not
+repeat its exhausted draft searches as though they were new research.
+
+Validation: read-only review found no actionable defects. The full native
+Windows suite completed with exit 0 and the final success marker in
+`logs/native-suite-ahci-discovery.log` / `.exit`. Implementation and tests
+were unchanged during that run. This does not establish original Link driver
+binding, disk discovery or root mounting.
+
 ## Original-driver port power-up operation (2026-11-19)
 
 Pinned `downloads/link-libahci.c` lines 651-667 (`ahci_power_up`) unconditionally
