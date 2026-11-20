@@ -1,0 +1,20 @@
+{
+  "source": {
+    "document": "Intel253667-060US,September2016",
+    "url": "https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-2b-manual.pdf",
+    "printed_page": "4-22",
+    "pdf_page_one_based": 24,
+    "pdf_sha256": "036ae35aec4da9dd54ba3b683547f09963f69609a3b98eae15586a692c4cd3d2",
+    "extract": "downloads/intel-mfence.txt",
+    "extract_sha256": "f7bcccaf36797b5500f5866a70c3f394cf2223ecc28a562b7fb5355193929f36"
+  },
+  "instruction_encodings": "0f ae f0 through 0f ae f7",
+  "contract": "Prior loads and stores reach modeled global visibility before later memory accesses. Backend rejection is atomic. No cache flush or instruction-stream serialization.",
+  "fixture_argument": "Single-thread synchronous ROM/APIC reads and synchronous PIO; no mutable memory stores, DMA, deferred or speculative transactions. This reasoning must be revisited when extending devices.",
+  "limits": [
+    "No memory_fence binding added to AMD platform",
+    "No hardware timing or multi-CPU memory-ordering claim",
+    "No clock value supplied to advance RDTSC"
+  ],
+  "report": "logs/link-firmware-mfence.json"
+}

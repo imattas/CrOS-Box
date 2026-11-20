@@ -29,6 +29,14 @@ static bool read_msr(void *context,uint32_t index,uint64_t *value){
     printf("RDMSR index=%08x accepted=%u\n",index,ok);
     return ok;
 }
+static bool memory_fence(void *context){
+    (void)context;
+    /* This single-thread fixture has no RAM stores, DMA, posted MMIO writes,
+     * speculative loads or deferred transactions. ROM/APIC reads and accepted
+     * PIO complete synchronously. No cache writeback/invalidation is performed.
+     * Revisit this contract when adding mutable memory or asynchronous devices. */
+    return true;
+}
 int main(int argc,char **argv){
     setvbuf(stdout,NULL,_IONBF,0);if(argc!=2)return 2;
     struct fixture f={0};intel_apic_reset_init(&f.apic,0,true);f.rom=malloc(0x800000);if(!f.rom)return 1;
@@ -36,7 +44,7 @@ int main(int argc,char **argv){
     size_t count=fread(f.rom,1,0x800000,file);int extra=fgetc(file);bool bad=ferror(file)!=0;fclose(file);
     if(count!=0x800000 || extra!=EOF || bad){free(f.rom);return 1;}
     struct x86_fw_cpu cpu;x86_fw_reset(&cpu,0xffff0000);
-    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr};
+    struct x86_fw_bus bus={.context=&f,.read=read_rom,.out=output,.in=input,.rdmsr=read_msr,.memory_fence=memory_fence};
     puts("Original Link software CPU fixture; BSP ID0 APIC reset subset; no board CPUID/clock model");
     int result=1;
     for(unsigned step=0;step<256;step++){

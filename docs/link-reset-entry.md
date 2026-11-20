@@ -342,3 +342,42 @@ all-regressions-passed marker (`logs/native-suite-intel-apic-reset.log` and
 `.exit`). This includes the new Intel reset-state tests and preserves the
 existing AMD/device/guest regressions. It does not certify interrupt delivery,
 Link storage discovery, a firmware stage transition or Verified Boot.
+
+## MFENCE backend contract
+
+The interpreter now recognizes MFENCE encodings 0F AE F0 through F7 and
+requires a separate `memory_fence` callback. A missing or rejecting callback
+stops without committing CPU state. The callback must make prior loads/stores
+globally visible within the modeled system before later memory accesses.
+It must not mutate state on rejection. This is distinct from the existing
+load-only fence and from cache writeback/invalidation. Intel253667-060US
+page 4-22 is pinned in `link-mfence-inventory.json`.
+
+The Link reset fixture binds this callback because all its accepted ROM/APIC
+reads and PIO operations complete synchronously in one thread. It has no RAM
+write callback, posted memory stores, DMA, speculative accesses or deferred
+transactions. Under those constraints there is no pending memory work for
+the fence to complete. Adding mutable memory or asynchronous devices requires
+revisiting this proof; a constant-success callback must not be copied into
+a backend with pending transactions. The AMD platform has not been bound
+to this callback. No instruction-stream serialization or physical cache
+flushing is claimed.
+
+The permanent test uses a backend with an actual queued store: a subsequent
+data read cannot succeed until the fence makes that store visible. It covers
+all eight encodings, missing/refusing callbacks with unchanged CPU/backend
+state, preserved registers/flags, and absence of cache-flush callbacks. It
+failed before implementation and passed afterward; existing LFENCE tests
+also passed.
+
+Original Link firmware now passes MFENCE and stops at fffffa5b (RDTSC), with
+CPU state unchanged on that unsupported step. The runner still supplies no
+clock backend. `logs/link-firmware-mfence.json` records the exact invocation
+and hashes; the original AP hash remained unchanged. This is not a stage
+transition or a complete Intel CPU/platform profile.
+
+The full native Windows suite completed with exit 0 and its final pass marker
+(`logs/native-suite-firmware-mfence.log` and `.exit`). Independent review
+found no actionable issues. The passing suite validates this instruction/backend
+contract and existing regressions; it does not establish a clock model, complete
+firmware execution or a graphical desktop.

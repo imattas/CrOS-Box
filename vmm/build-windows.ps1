@@ -225,6 +225,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware SETcc test build failed' }
     & ./build/test-firmware-setcc.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware SETcc tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_mfence.c src/x86_firmware.c -o build/test-firmware-mfence.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware MFENCE test build failed' }
+    & ./build/test-firmware-mfence.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware MFENCE tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_fence.c src/x86_firmware.c -o build/test-firmware-fence.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware fence test build failed' }
     & ./build/test-firmware-fence.exe
