@@ -61,7 +61,7 @@ bool ahci_hba_reset_registers(struct ahci_hba *h){
         h->irq->ports[i].enable=0;
         h->serr[i]=0;h->sctl[i]=0;
     }
-    h->irq->status=0;h->interrupt_enable=false;return true;
+    ahci_interrupt_reset_global(h->irq);h->interrupt_enable=false;return true;
 }
 struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned width){
     if(!valid(h))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};

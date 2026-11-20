@@ -140,3 +140,34 @@ vmm/build/probe-ahci-interrupt-transitions.exe`, then run the executable.
 Compilation and execution exited 0; output is in
 `logs/ahci-interrupt-transitions.log`. This probe generates no MSI and executes
 no original guest. Production code is unchanged; no full suite was rerun.
+
+## IS transition notifications
+
+`ahci_interrupt_observe` now binds one synchronous observer before port enables
+or global status become active. The observer receives the old/new IS values
+and a SYNC, ACK or RESET reason after the status commit. No-op updates produce
+no notification. Binding survives HBA reset, whose global status clear now
+uses the same owner. Existing pin-state semantics remain unchanged.
+
+The observer is not a delivery acknowledgment. Its owner must manage errors,
+MSI/GHC masking, mode changes, message state and eventual delivery. Callbacks
+must not re-enter or mutate the controller; their context must remain valid.
+No PCI capability or production delivery route has been attached.
+
+Permanent interrupt tests verify that an actual successful D2H publication
+precedes the first transition; failed DMA produces none. They also check
+1->0->1 acknowledgment/reassertion, 1->3->2 while pin output stays asserted,
+no-op suppression and reset notification. The tests initially failed to compile
+before the observer API existed, then passed with the implementation. Read-only
+review found no actionable issues.
+
+The updated host probe records all seven transitions, including the internal
+clear/reassert pair, in `logs/ahci-interrupt-observer.log`. Compilation and
+execution exited 0. This supersedes the earlier final-snapshot-only probe;
+it still does not generate MSI messages or execute the original Link driver.
+
+Validation: the full native Windows suite rebuilt and tested this change and
+completed with exit 0 in `logs/native-suite-ahci-interrupt-observer.log` /
+`.exit`, including its final success marker. Wrapper process 14104 was confirmed
+terminal. This is component and existing-regression evidence; Link controller
+binding, disk discovery and root mounting remain unproven.
