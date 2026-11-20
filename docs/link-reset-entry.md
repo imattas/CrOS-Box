@@ -547,3 +547,39 @@ The full native Windows suite completed with exit 0 and the final pass marker
 in `logs/native-suite-link-rcba.log`, with the exit code in the adjacent `.exit`
 file. This verifies the added decoding regression and preserved compatibility
 checks, not GCS semantics, a bootblock handoff, or a complete Link platform.
+
+### Published evidence for the No Reboot strap
+
+The preserved physical Link kernel log supplies a useful behavioral observation:
+lines 650-653 report vendor-support=0, a version-2 Panther Point TCO watchdog,
+and successful initialization. The logged kernel is Fedora
+3.17.7-300.fc21.x86_64. Its exact-version source RPM was obtained from the official
+Koji package archive. Both watchdog sources extracted from its Linux 3.17 base
+archive match the stable 3.17.7 sources byte for byte. Neither the decompressed
+stable patch nor any of the 74 Fedora patches references either driver filename;
+the package spec contains no iTCO-specific modification. Artifact URLs and
+hashes are recorded in `link-noreboot-evidence.json`.
+
+The version-2 driver's initialization clears GCS bit 5 and reads it back. If
+it remains set, initialization fails when the vendor check is enabled. Vendor
+mode 0 enables that check; only mode 1, for an old Supermicro board, bypasses it.
+Intel's GCS definition says that software cannot clear this bit when the SPKR
+No Reboot strap is high. Thus the recorded Link unit supports the inference
+that this strap is low, conditional on the logged driver following the audited
+source. This is behavioral evidence, not a raw GCS register readout.
+
+Crucially, initialization then sets NR again to prevent unwanted watchdog
+reboots. The matching published coreboot early-init source also sets NR later.
+An observation of NR=1 after boot would therefore not contradict a low reset
+strap. Neither write alone establishes the strap level.
+
+The source RPM was pinned by SHA-256 after retrieval over official Koji HTTPS;
+no independent RPM-signature verification or full Fedora rebuild was performed.
+The physical log uses a different firmware revision from the original recovery
+AP image and does not identify every board revision. This evidence does not
+establish all Link variants, the Boot BIOS Strap field, a complete GCS value,
+or functioning TCO reset/SMI delivery. It narrows the profile work needed for
+the GCS model without supplying a speculative value to the guest.
+
+No emulator behavior changed in this source audit. The existing explicit GCS
+stop remains; no full Windows suite was rerun for this evidence-only update.

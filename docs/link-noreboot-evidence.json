@@ -1,0 +1,461 @@
+{
+  "scope": "Published Link watchdog behavior constrains GCS No Reboot strap; inference, not a register dump",
+  "timestamp_utc": "2026-11-20T06:36:28.015085+00:00",
+  "physical_observation": {
+    "provenance": "docs/link-pci-evidence.json",
+    "kernel": "3.17.7-300.fc21.x86_64",
+    "firmware": "4.0-6588-g4acd8ea-dirty",
+    "board": "GOOGLE Link/Link",
+    "log": {
+      "path": "downloads/link-board-status-2014-kernel_log.txt",
+      "bytes": 54829,
+      "sha256": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302"
+    },
+    "lines": [
+      650,
+      651,
+      652,
+      653
+    ],
+    "vendor_support": 0,
+    "tco_version": 2,
+    "initialized": true
+  },
+  "fedora_source": {
+    "url": "https://kojipkgs.fedoraproject.org/packages/kernel/3.17.7/300.fc21/src/kernel-3.17.7-300.fc21.src.rpm",
+    "rpm": {
+      "path": "downloads/kernel-3.17.7-300.fc21.src.rpm",
+      "bytes": 80957039,
+      "sha256": "2a579862bba50e80c604d008ec0262e079dc08af7e00c52124c587ef717aa9d1"
+    },
+    "spec": {
+      "path": "downloads/link-fedora-3.17.7-srpm/kernel.spec",
+      "bytes": 113852,
+      "sha256": "0bb321cab13097b3e87e8a017719366e1f5ac1624530896aafc0411e2ad2280c"
+    },
+    "base_archive": {
+      "path": "downloads/link-fedora-3.17.7-srpm/linux-3.17.tar.xz",
+      "bytes": 80333152,
+      "sha256": "f5153ec93c5fcd41b247950e6a9bcbc63fa87beafd112c133a622439a0f76251"
+    },
+    "stable_patch": {
+      "path": "downloads/link-fedora-3.17.7-srpm/patch-3.17.7.xz",
+      "bytes": 256268,
+      "sha256": "8f0b8a6ab33f425f0c428e76f9a1d6bc084a5a8d1e069b146d67bccbced3aefc"
+    },
+    "drivers": [
+      {
+        "path": "downloads/link-fedora-source-iTCO_wdt.c",
+        "bytes": 18130,
+        "sha256": "9f6cfa60b3995d6da0cbe8c2bd2c552912807b91b6356b72ff2a47581937932f"
+      },
+      {
+        "path": "downloads/link-fedora-source-iTCO_vendor_support.c",
+        "bytes": 11089,
+        "sha256": "51fd3209aebdfd9f8558cb400e005f65319e3b2fbd69626367a96e1dd8b6dfb5"
+      }
+    ],
+    "patches": [
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/acpi-Ignore-acpi_rsdp-kernel-parameter-when-module-l.patch",
+        "bytes": 1051,
+        "sha256": "bd790e8268bba16a305b8a52667c0e7be0896b740e534de367f9598f3fd3d39d"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/ACPI-Limit-access-to-custom_method.patch",
+        "bytes": 994,
+        "sha256": "95537f04f5601ea330b342644e10abd0b43921af58c8d9b8dd5b2d211e541856"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Add-an-EFI-signature-blob-parser-and-key-loader.patch",
+        "bytes": 5347,
+        "sha256": "8cbdb2de6fd35ddedcd4ee29ca77bd9d475e181e4a171a1b34436456636d389f"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Add-EFI-signature-data-types.patch",
+        "bytes": 1563,
+        "sha256": "7d035374e41de1e9baf561cbef0959fd7d871d8807e331df7d1a5c25a29e6f88"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Add-option-to-automatically-enforce-module-signature.patch",
+        "bytes": 5632,
+        "sha256": "07b6ca927b7149616b2575017aff0672358f17f211a0069c39ea6c75c3618ca9"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Add-secure_modules-call.patch",
+        "bytes": 1682,
+        "sha256": "11260f964912ab413868042c57d69f07f4698ed47ece98f1bbf9b4abf90c7862"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Add-sysrq-option-to-disable-secure-boot-mode.patch",
+        "bytes": 7865,
+        "sha256": "357b69575cf0352ff231aa5f5a4684e90cd3493dbd67d902274ae9829663df98"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-am335x-bone-common-add-uart2_pins-uart4_pins.patch",
+        "bytes": 1266,
+        "sha256": "debc230df90085222a8c2ace21d72ea2024e042dc2479d250e5261ded86b639c"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-am335x-bone-common-enable-and-use-i2c2.patch",
+        "bytes": 1622,
+        "sha256": "f7016a97ea925aaa85743d5a7a6000265ccacccce14a6c1d7c89c779ce59bf0d"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-am335x-bone-common-setup-default-pinmux-http.patch",
+        "bytes": 3766,
+        "sha256": "733ee78e5d01d47dfac0e8471df3472d5e274bdb3d09ff0cd844f53f224e92a1"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-am335x-boneblack-add-cpu0-opp-points.patch",
+        "bytes": 1007,
+        "sha256": "11810a33ed6ad14e559e4b3cc7c6a8a596dad79f632a17b6515f549a88525bef"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-am335x-boneblack-lcdc-add-panel-info.patch",
+        "bytes": 1004,
+        "sha256": "182783d5e71c06064423f6392b7ce63d5731fa4f3ca045f0e4bf8ef2b221dcc8"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-dts-sun7i-bananapi.patch",
+        "bytes": 5034,
+        "sha256": "e35fd42e40d2cdcd116fac536267fa6e12be97af4e5331803ad356f161a1a995"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-highbank-l2-reverts.patch",
+        "bytes": 1865,
+        "sha256": "91e6d992b4551d6466d960b0fea9a5b41111bf797b9cf68c36db2f6e5ceeeeba"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm-i.MX6-Utilite-device-dtb.patch",
+        "bytes": 1645,
+        "sha256": "b971178e05811cbb871786119acbbc932dc4d8f740b60ca99ac1d2a6467bd676"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/ARM-tegra-usb-no-reset.patch",
+        "bytes": 955,
+        "sha256": "4fa0bc4d9965eba9c0f05d9dccc484aee5577d9a0cb924ddcf9bcda1d563e1ba"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm64-fix-xgene_enet_process_ring.patch",
+        "bytes": 321,
+        "sha256": "9a51003c8856f703704ca496fd609bd4d3443e40a3cc81a3b042be4234a550d2"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm64-force-serial-to-be-active-consdev.patch",
+        "bytes": 3073,
+        "sha256": "80eae7bd77a5a7b7f00fada9debefc2c43d15fa0f1d6969f149a74fde6a63c65"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/arm64-vgic-error-to-info.patch",
+        "bytes": 1422,
+        "sha256": "c781c7d45fa5fc9f7ed251e06067fef6528d8c5b3d53709d756002ca577deacc"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/asus-nb-wmi-Add-wapf4-quirk-for-the-X550VB.patch",
+        "bytes": 1073,
+        "sha256": "74676189aeabbfc1e0c46283b127f08e1f68f5ddf3d915aedfab2d639fa2d743"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/asus-wmi-Restrict-debugfs-interface-when-module-load.patch",
+        "bytes": 1611,
+        "sha256": "d3d1a00e7289f41da8be3dcd6477a7bd4992c6b20ffb5f98d5a3816a56d3bdde"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/ath9k-rx-dma-stop-check.patch",
+        "bytes": 1255,
+        "sha256": "e674a4945439166d12182dcfd751e08a00d05b507f15aef815957fdb4e0b415a"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/cfg80211-don-t-WARN-about-two-consecutive-Country-IE.patch",
+        "bytes": 1285,
+        "sha256": "7eda8272f4ff2679484df281c44616fb069d6761f4d5a00595fc3e2f7fca0c5d"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/compile-fixes.patch",
+        "bytes": 222,
+        "sha256": "165314ff4b685a7261ecf2d1dd7dffbcd142c6da7b859ae80009634aab6b108d"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/crash-driver.patch",
+        "bytes": 13264,
+        "sha256": "614bbb09a2e79a87e05a745163c2cc94fe7b0d32be06501a3557b4fed3c07229"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/criu-no-expert.patch",
+        "bytes": 920,
+        "sha256": "113771e1c583fd13f7531e326ee7d84e3ddab2832f98fba2c5d754f80e71216f"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/deal-with-deadlock-in-d_walk.patch",
+        "bytes": 2380,
+        "sha256": "a83aa404691c2b61e23588631872cb675188c3c7949672ec5607b89776c4bdac"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/die-floppy-die.patch",
+        "bytes": 795,
+        "sha256": "110500d7d623f5c29923652131310a812f0018c41855bdc31b4b8185cb5b0793"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/disable-i8042-check-on-apple-mac.patch",
+        "bytes": 1553,
+        "sha256": "00a4b5aa9fa12b85335b0a09c2c0e60eeb0019979a69dd57b1a5cb663222d7a7"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/disable-libdw-unwind-on-non-x86.patch",
+        "bytes": 661,
+        "sha256": "0443789b6de37af24cfb5b684d4fcc1b81e4b52cc56221bf37ec5583096e2ffd"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/drm-i915-Don-t-WARN-in-edp_panel_vdd_off.patch",
+        "bytes": 922,
+        "sha256": "9f700034879a58706fc98b1835a68af9069082e2a41f72d2f6e38c6a39fa398b"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/drm-i915-hush-check-crtc-state.patch",
+        "bytes": 1206,
+        "sha256": "592a4b9eae682674a52823ce3f666dad17cebac79c59735653e5351b7568d273"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/efi-Add-EFI_SECURE_BOOT-bit.patch",
+        "bytes": 1300,
+        "sha256": "72bda168dfcf5816b874dcfd50d238b3359e9c8196c9e42e79dc1bda4302e949"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/efi-Disable-secure-boot-if-shim-is-in-insecure-mode.patch",
+        "bytes": 1731,
+        "sha256": "c392f344d1f56835b9c962d520d3ad528b1333138ac3250f616bbdb99a30024f"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/efi-Make-EFI_SECURE_BOOT_SIG_ENFORCE-depend-on-EFI.patch",
+        "bytes": 847,
+        "sha256": "c08e16cc8c4ef4d6bd2d2b2ccc9da5663dcada2c86e01c6e8aad8da27bbf7696"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/hibernate-Disable-in-a-signed-modules-environment.patch",
+        "bytes": 1103,
+        "sha256": "ebe0ce60fc4146472b2f527cc5f57e120dc3a9d10c35759ee19c965f05d3e346"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/hibernate-freeze-filesystems.patch",
+        "bytes": 7149,
+        "sha256": "0d6ca54a5a29987e6fde22eb1202d475ef35f533908cc2353f28601db036ed31"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/HID-add-support-for-MS-Surface-Pro-3-Type-Cover.patch",
+        "bytes": 4068,
+        "sha256": "2c4dc9d23602e05b97b869e0f688fd7262325d7e02eb4535336df56eb0b685ae"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/HID-wacom-Add-support-for-the-Cintiq-Companion.patch",
+        "bytes": 1816,
+        "sha256": "3622290ce1560eca7193ed6642ea6067bf8bb0cb91c567c42e6210ee97bd8a21"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/input-kill-stupid-messages.patch",
+        "bytes": 1040,
+        "sha256": "3a4473a6f7ea1fe936a71f3296cca2799cccaabca0ce5e6ffd5f1c361ae33928"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/input-silence-i8042-noise.patch",
+        "bytes": 2198,
+        "sha256": "f5d16747a74574c8e2550ef4acc072937da26bd26cdc1f497c052bf25013a67f"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Kbuild-Add-an-option-to-enable-GCC-VTA.patch",
+        "bytes": 3681,
+        "sha256": "8c4f459202f589e057524c79a09690dd043f04d1475fd63752bb0378ab9056aa"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/kbuild-AFTER_LINK.patch",
+        "bytes": 4654,
+        "sha256": "a6daf4b0a4d13bd92ee755a81a809da37202e0e2ab0354ae05ceeaf0c7c321f5"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/kernel-arm64.patch",
+        "bytes": 330582,
+        "sha256": "3450d17ee9254873fe6535c54459d2183fe49fbbb5fe92b0b4cfe2de00a3310b"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/kexec-Disable-at-runtime-if-the-kernel-enforces-modu.patch",
+        "bytes": 1206,
+        "sha256": "983c612a6f66e7069dcc6fed42638fb42d37418df6819596708e55dbb59524c8"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/KEYS-Add-a-system-blacklist-keyring.patch",
+        "bytes": 3760,
+        "sha256": "800016082fe5dc85f7dc75291f88f07b249291aef98e4bc27e6ed8b0ebe4bb36"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/lib-cpumask-Make-CPUMASK_OFFSTACK-usable-without-deb.patch",
+        "bytes": 1196,
+        "sha256": "de905f0b260ba4623d859afafdcbfd30184d73b26f87e8cc965890147777b0a7"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/lis3-improve-handling-of-null-rate.patch",
+        "bytes": 2652,
+        "sha256": "a84d4cfca59fe5842c607c8e25276ecbc372ff60225f650f73f8630853d75f1a"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/MODSIGN-Import-certificates-from-UEFI-Secure-Boot.patch",
+        "bytes": 6016,
+        "sha256": "471bf9e458538a689302e63eb77ae6ea3aeb9d91b0dfbd3f9f27ec5f411a8405"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/MODSIGN-Support-not-importing-certs-from-db.patch",
+        "bytes": 2544,
+        "sha256": "4160c014a8088781483b82911f7e39746e59196c32a507de278b63c9280e5583"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/move-d_rcu-from-overlapping-d_child-to-overlapping-d.patch",
+        "bytes": 28126,
+        "sha256": "da06e720d3ddb68119d54aed307139ba469b70833a3a2b4f71725cbb7accd7ce"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/no-pcspkr-modalias.patch",
+        "bytes": 730,
+        "sha256": "01ea48ba457a539c1f2bcf5c01d0dbd8ccec9062873433a7fac773da5928f38e"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/PCI-Lock-down-BAR-access-when-module-security-is-ena.patch",
+        "bytes": 3492,
+        "sha256": "b884e83410a75a36ce44cb57bd5da64bdf280e045ce8dfea2f82b0c778d4e9b7"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/perf-install-trace-event-plugins.patch",
+        "bytes": 742,
+        "sha256": "3053470f8693bc6b4a389146b10ded3877f165172cfa715647acb101f85b8515"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/pinctrl-pinctrl-single-must-be-initialized-early.patch",
+        "bytes": 1118,
+        "sha256": "e29fcbdb0a11862f1e04dde03ebc4184ea64ab57f44cf6ca9392a1a4fe686627"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/powerpc-powernv-force-all-CPUs-to-be-bootable.patch",
+        "bytes": 1512,
+        "sha256": "a527bc6806c5a21766c4885ebdf3223ed059e773773f01892323217c88e3fa87"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/ppc64-fixtools.patch",
+        "bytes": 729,
+        "sha256": "66641c7d86a3f0746cfabf62aef4886f93bad802dfdbc20e175224301dfb4eb9"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/psmouse-Add-psmouse_matches_pnp_id-helper-function.patch",
+        "bytes": 3568,
+        "sha256": "aebcb5c0099c8b86cb472bd7696f37f0adc0788c6cf7f0f19c05b690d6b136ca"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/psmouse-Add-support-for-detecting-FocalTech-PS-2-tou.patch",
+        "bytes": 5045,
+        "sha256": "5ca7f9a2aa4b294344d7c5652f1065ee5473369762238378220a3bc546275a1c"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Restrict-dev-mem-and-dev-kmem-when-module-loading-is.patch",
+        "bytes": 1252,
+        "sha256": "a45bb01246bfcf62d5637bbf5fac0c555a00f3b577b27a0546150c6629cbd4e6"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/Revert-Revert-ACPI-video-change-acpi-video-brightnes.patch",
+        "bytes": 1491,
+        "sha256": "e73051d00d8bc2dfc3608e8e3c88a7492f8a6bb6f89ee30f54a3c55e538bfa02"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/samsung-laptop-Add-broken-acpi-video-quirk-for-NC210.patch",
+        "bytes": 1162,
+        "sha256": "8b8ab6b7d82d2eab1abf145b2459bfd5e1bcc3c62807f4e975a289d23a4af31a"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/scsi-sd_revalidate_disk-prevent-NULL-ptr-deref.patch",
+        "bytes": 1080,
+        "sha256": "30f9d049b192b1f809c354821e65358b2850da1b067366cbb8ab3137e745a4ca"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/silence-fbcon-logo.patch",
+        "bytes": 1490,
+        "sha256": "8883ec325ee3fd82007ef469c46dd42f18eb0fe5f35f570b478ce311dcceca69"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/uas-Add-US_FL_NO_ATA_1X-for-Seagate-devices-with-usb.patch",
+        "bytes": 1198,
+        "sha256": "4d348e79589ddc15705192fcc0026ddb341e044f7a9801b149e26bce7527bcd2"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/uas-Add-US_FL_NO_REPORT_OPCODES-for-JMicron-JMS566-w.patch",
+        "bytes": 1140,
+        "sha256": "d2996860241d6de463cf34f53bee719012119a6fd526b190efa3f89404a59aed"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/upstream-reverts.patch",
+        "bytes": 4,
+        "sha256": "aaf215657c1641b3e65abc4a8aa222131edbb86b8e67d208ba6c8aa9041735c3"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/watchdog-Disable-watchdog-on-virtual-machines.patch",
+        "bytes": 2066,
+        "sha256": "2ff8f8de454afd8e0936640ac53153cdd2dacf348f4cd096947ca179caa21225"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/weird-root-dentry-name-debug.patch",
+        "bytes": 691,
+        "sha256": "686437a9ac6f4f6c2ff95fdbe5cb5bc32b32f71d5215be7287d9e8abfaa8c77a"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/x86-kvm-Clear-paravirt_enabled-on-KVM-guests-for-esp.patch",
+        "bytes": 2445,
+        "sha256": "8ea838ca73e10b2a40322a63c4ccd7fb8da20b90daffc968374c446cfa6d03ac"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/x86-Lock-down-IO-port-access-when-module-security-is.patch",
+        "bytes": 2153,
+        "sha256": "24a5c8a37c52ed8923b594e4231dc2ddd7b00fcbaf73aaa19a143d9e3530c342"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/x86-Restrict-MSR-access-when-module-loading-is-restr.patch",
+        "bytes": 1181,
+        "sha256": "699296f6e6905b17437da6d316a6c40538118310ca94a33e44ef1c1ac5c5debf"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/x86-tls-Validate-TLS-entries-to-protect-espfix.patch",
+        "bytes": 2245,
+        "sha256": "cc450d03f761862f5f351d0c64a5d656ed923bf57446d887cce051cdf9e05f0f"
+      },
+      {
+        "path": "downloads/link-fedora-3.17.7-srpm/xhci-Add-broken-streams-quirk-for-Fresco-Logic-FL100.patch",
+        "bytes": 1827,
+        "sha256": "ab799dc9767d5d2380178b258836c20b8482c4948e03300cbb6b5d99d5c8a9e1"
+      }
+    ],
+    "audit": "Extracted driver sources exactly match stable v3.17.7 files. All 74 Fedora .patch files and decompressed stable patch contain no references to either driver filename. Spec contains no iTCO reference.",
+    "limits": "Fetched from official Koji HTTPS; SHA-256 pins bytes, not an independently verified RPM signature. No full Fedora rebuild or binary/source identity proof."
+  },
+  "upstream_comparison": [
+    {
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v3.17.7/drivers/watchdog/iTCO_wdt.c",
+      "path": "downloads/link-watchdog-3.17.7-iTCO_wdt.c",
+      "bytes": 18130,
+      "sha256": "9f6cfa60b3995d6da0cbe8c2bd2c552912807b91b6356b72ff2a47581937932f"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/gregkh/linux/v3.17.7/drivers/watchdog/iTCO_vendor_support.c",
+      "path": "downloads/link-watchdog-3.17.7-iTCO_vendor_support.c",
+      "bytes": 11089,
+      "sha256": "51fd3209aebdfd9f8558cb400e005f65319e3b2fbd69626367a96e1dd8b6dfb5"
+    }
+  ],
+  "inference_chain": [
+    "Published Link log reports vendor-support=0, version2 TCO discovery and successful initialization.",
+    "Version2 initialization calls iTCO_wdt_unset_NO_REBOOT_bit, clears GCS bit5, then reads it back.",
+    "Failure prevents initialization unless vendor check is disabled. Vendor0 returns1; only SUPERMICRO_OLD_BOARD=1 bypasses this check.",
+    "Intel 326776-003 section10.1.43 says a high SPKR No Reboot strap cannot be overridden by software.",
+    "Therefore the recorded unit supports a low No Reboot strap, conditional on the logged driver following the audited source."
+  ],
+  "important_distinctions": [
+    "Successful driver initialization does not mean current NR=0: driver sets NR again after the check.",
+    "Original published coreboot early_init.c also sets NR later; neither later write determines its reset strap.",
+    "Does not establish the full GCS value, boot BIOS straps, every Link hardware revision, TCO timing or reset delivery.",
+    "The observed firmware differs from the recovery AP firmware. The strap inference concerns physical input behavior, not an exact firmware state snapshot."
+  ],
+  "emulator_change": "None; current original-firmware stop at GCS remains."
+}
