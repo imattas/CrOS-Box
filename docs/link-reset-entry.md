@@ -106,3 +106,39 @@ regressions. Passing it does not establish Link storage discovery, desktop
 operation or firmware Verified Boot. Review found no implementation correctness
 issues; the stop test observes the pre-handler RIP and transaction sequence,
 not a separate final VP-register readback.
+
+## LPC and SPI data needed after the current stop
+
+Static decoding of the pinned original AP bytes at fffffa8b-fffffab9 shows
+a byte read of BIOS_CNTL at fffffa99, followed by `(old & 0xf3) | 0x08` and a
+byte write at fffffab9. With the documented initial 20h, this produces 28h.
+It changes only the SPI read configuration field; it does not request a BIOS
+write-enable or lock transition. This is static evidence, not an executed
+transaction. Following instructions program RCBA to fed1c001 and access GCS
+at fed1f410 before selecting component descriptor DWORD zero through FDOC.
+
+The original AP contains descriptor signature 0ff0a55a at file offset 10h.
+The pinned Link-era ifdtool layout decodes FLMAP0=02040003, component base 30h,
+and FLCOMP=49300024. Its write/erase selector is 1 (33 MHz). Independently
+running that published ifdtool with `-d` agrees with the read-only Python
+decoder. These are properties of the preserved firmware image, not physical
+frequency measurements. Intel 326776-003 sections 22.1.23-24, pages 886-887,
+define FDOC selection and FDOD data: selecting 1000h requests component DWORD
+zero. Returning this data requires a descriptor-mode controller initialized
+from the same image. A hardcoded success response is not a controller model.
+
+Run `python vmm/tools/inspect_link_spi_descriptor.py` to reproduce the pinned
+image decode. Empty, truncated and modified-image inputs were verified to
+fail. `docs/link-spi-descriptor-inventory.json` records source revisions,
+hashes, original instruction interval, the independent tool run and limits.
+The published ifdtool C/header files were compiled unchanged with a separate
+Windows constructor calling `_set_fmode(_O_BINARY)`; without it, Windows text
+mode causes a short read. The adapter changes host file handling only.
+
+The existing immutable-ROM read-ahead model is not yet wired into this WHP
+probe. Its host/USB enable bits also do not directly represent Intel's three
+valid cache/prefetch modes. Before accepting BIOS_CNTL writes, provide the
+corresponding ROM access behavior and preserve the security-control state;
+unsupported security transitions must remain explicit. The runtime stop is
+still fffffa94. No device code changed in this follow-up source audit, and
+the full-suite result remains the preceding scratchpad run.

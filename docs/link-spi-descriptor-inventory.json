@@ -1,0 +1,76 @@
+{
+  "scope": "Original-image SPI descriptor evidence; no new guest execution",
+  "timestamp_utc": "2026-11-20T05:34:26.639067+00:00",
+  "sources": [
+    {
+      "revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/util/ifdtool/ifdtool.c",
+      "local_path": "downloads/link-published-ifdtool-ifdtool.c",
+      "sha256": "b93c67d41f8b68bc5f17b4f1bb7f011032a1e6668cbaef7be67997d6428efe91"
+    },
+    {
+      "revision": "4bef46f6aa2be4e5ede97541673685ff6e1c3795",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/util/ifdtool/ifdtool.h",
+      "local_path": "downloads/link-published-ifdtool-ifdtool.h",
+      "sha256": "7425c4f8a88026249891155eb9f69a4ea64549102946e2db7b25dc495e26861e"
+    }
+  ],
+  "datasheet": {
+    "document": "Intel 326776-003",
+    "sections": [
+      "22.1.23",
+      "22.1.24"
+    ],
+    "pages": [
+      886,
+      887
+    ],
+    "extract": "downloads/intel-326776-003-descriptor-observability.txt",
+    "extract_sha256": "872e7f7d616dfbcee85cde643ff40827b07ac7e11990b043f5dab120e1f57bf4"
+  },
+  "decoded": {
+    "scope": "Static original-image data, not observed guest SPI execution",
+    "ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
+    "signature_offset": "0x10",
+    "flmap0": "0x02040003",
+    "component_base": "0x30",
+    "flcomp": "0x49300024",
+    "write_erase_selector": 1,
+    "write_erase_mhz": 33,
+    "expected_fdoc": "0x00001000",
+    "expected_fdod": "0x49300024",
+    "limits": [
+      "Requires descriptor-mode controller initialization from this image",
+      "No physical clock timing or SPI transaction is demonstrated"
+    ]
+  },
+  "independent_ifdtool_check": {
+    "command": [
+      "vmm/build/link-ifdtool.exe",
+      "-d",
+      "images/link-stock-ap.bin"
+    ],
+    "exit_code": 0,
+    "executable_sha256": "f58701487c72fc21739ae7ee180ee89baffc6e52a521bd3af2b572b3f2018c05",
+    "log": "logs/link-original-ifdtool-dump.log",
+    "log_sha256": "a097e877a311713ab0302cfc92f745c1d12508fa28678bfaafc696574c7e83ad",
+    "host_adapter": "logs/link-ifdtool-source/windows_binary_mode.c",
+    "host_adapter_sha256": "07dd71d742d38b313554dda066d6fa24a667d8721937fa9934ecc133eaecf890",
+    "host_adapter_reason": "Unmodified POSIX ifdtool opens without O_BINARY. A separately linked constructor sets Windows default file mode to binary; no guest or ifdtool source patches."
+  },
+  "original_bios_control_code": {
+    "start": "0xfffffa8b",
+    "end_exclusive": "0xfffffaba",
+    "bytes_sha256": "6f8d45028de022e634022b333dab903d925c6d4cfba7aa275f67fce0836d5c5a",
+    "read_rip": "0xfffffa99",
+    "write_rip": "0xfffffab9",
+    "transformation": "(old_byte & 0xf3) | 0x08",
+    "from_documented_default": "0x20 -> 0x28"
+  },
+  "limits": [
+    "Static instruction decoding is not an executed LPC transaction",
+    "Firmware next sets RCBA to 0xfed1c001 before accessing FDOC/FDOD",
+    "Descriptor-mode loading must be implemented before reporting FDOD data",
+    "No cache, flash protection, or physical frequency behavior implemented"
+  ]
+}
