@@ -1,0 +1,54 @@
+{
+  "scope": "Pinned public branch source and original kernel source; not a reproducible mapping to the extracted AP firmware binary or physical hardware measurements",
+  "coreboot_ref": {
+    "ref": "refs/heads/firmware-hatch-12672.B",
+    "commit": "f9e2befdbe719d212ef5d174ea2bcdcd01370dad"
+  },
+  "sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/mainboard/google/hatch/variants/helios/overridetree.cb",
+      "sha256": "4e3d002f8cd71a0035980cf993720c39e265801dee3fda89df58dfdc6c9b6573"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/mainboard/google/hatch/variants/baseboard/devicetree.cb",
+      "sha256": "c8f91986d16a76bf72ae56c8701c2fc1ac8cf99a4f93415d1b9a9ce775ff9536"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/mainboard/google/hatch/Kconfig",
+      "sha256": "be08fe4007e255412a4e044884e2bb39168f78f4ad1dd6749aa62970362540b8"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/mainboard/google/hatch/variants/baseboard/include/baseboard/gpio.h",
+      "sha256": "f839e699778f0ff502278e1fa80b85c00e6b7bbebca91249a16fcf28648c2b20"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/char/tpm/tpm_tis_spi_main.c",
+      "sha256": "8eba9e4341ca5fff7051363b57105de507eb21ad19270214a1ce056653ed0934"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/char/tpm/tpm_tis_spi_cr50.c",
+      "sha256": "3024b861e0c13f43b0a61826f2777cfaded00f2153195064e174f3c839837764"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx-pci.c",
+      "sha256": "9f25581411ef3ba19778438bfe96d4dcb5b2729838f1d12e5dd9e6ce2eda3abc"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/soc/intel/cannonlake/include/soc/gpio_defs.h",
+      "sha256": "1caa912f381d2961eb30d50bc6250c7778b245dbf3de28eb4a1ed18a822269b9"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/mfd/intel-lpss-pci.c",
+      "sha256": "1ec23d5524740c31a0d8d72cf1c05c2bbeccd59f88f75ca2507a69a31d970d63"
+    }
+  ],
+  "findings": {
+    "controller": "GSPI0 at PCI 00:1e.2; SPI chip select 0",
+    "compatible": "google,cr50 via ACPI_DT_NAMESPACE_HID",
+    "irq": "ACPI_IRQ_EDGE_LOW(GPP_C21_IRQ); pinned gpio_defs.h defines GPP_C21_IRQ as 0x5d",
+    "distinct_gpe": "Kconfig TPM_TIS_ACPI_INTERRUPT is 53 (GPE0_DW1_21); do not conflate with IRQ 0x5d",
+    "helios_spi_config": "gspi[0] speed_mhz=1 early_init=1; SPI0/SPI1 PCI mode",
+    "kernel_config": "TCG_TIS_SPI, TCG_TIS_SPI_CR50, SPI_PXA2XX, SPI_PXA2XX_PCI, MFD_INTEL_LPSS and MFD_INTEL_LPSS_PCI enabled",
+    "unresolved": "Exact LPSS PCI identity/revision, register reset state, firmware binary/source match, IRQ polarity path and complete TPM register semantics"
+  }
+}

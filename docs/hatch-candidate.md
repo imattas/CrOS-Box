@@ -223,5 +223,8 @@ register values or proof that this firmware executes on CrOS-Box.
 
 Next platform work must establish the matching Intel TPM transport and interrupt
 provider from original board sources, then implement and test that contract.
+The [Helios transport investigation](helios-tpm-transport.md) establishes that
+the public board source uses GSPI0, rather than the current AMD I2C/GPIO wiring,
+and records the remaining source-to-binary and controller-model dependencies.
 No Intel GPU was attached in these probes. No new device-model changes or full
 Windows regression run accompany this diagnostic-only update.
