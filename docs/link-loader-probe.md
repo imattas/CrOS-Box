@@ -571,3 +571,37 @@ available, record driver binding, IDENTIFY, and GPT reads separately before
 attempting the original installer/root mount. The full Windows suite was not
 rerun for this evidence-only update; the verified exit-0 result remains
 `logs/native-suite-ahci-pci-receive.log` at `81a2bbb`.
+
+### Native P-state reads (2026-11-20 UTC)
+
+The next experiment tested whether native WHP exposes a P0 definition that
+could constrain the unresolved HWCR/TSC relationship. AMD 56713 revision 3.05,
+pages 208-210, defines C0010061h (current limit), C0010062h (control),
+C0010063h (status), and C0010064h-C001006Bh (P0-P7 definitions). These are
+product/state-dependent definitions; no reset constant was inferred.
+
+`whp_msr_behavior_probe --pstate-read` executes only RDMSR followed by HLT in
+each fresh VP. It uses the existing exception observation path, with no MSR
+exit bitmap, supplied values, power-control writes, guest images or disks.
+Every one of the eleven reads produced #GP(0) at RIP 0. The output's zero
+EAX/EDX values are fault-time register contents, **not MSR read results**.
+`logs/whp-pstate-read.json` records exact output, source/executable hashes,
+arguments and time. This rules out these native reads in the tested partition
+configuration as a way to derive P0; it does not prove that every WHP
+configuration has the same behavior or establish a virtual P-state model.
+
+Reproduce with:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_behavior_probe.c -lwinhvplatform -o vmm/build/whp-msr-behavior-probe.exe
+if ($LASTEXITCODE -ne 0) { throw 'MSR probe compilation failed' }
+python -c "import subprocess; subprocess.run(['vmm/build/whp-msr-behavior-probe.exe','--pstate-read'],check=True,timeout=15)"
+```
+
+Exit zero means the exits were classified, not that the MSRs were readable.
+The no-argument probe retained all 22 prior cases. Invalid and extra arguments
+returned 2 without executing a probe. The initial mode-specific assertion
+failed before implementation (22 default cases instead of 11 reads); after
+implementation, exact address/order/read-only checks passed. The full Windows
+suite was not rerun because production device code did not change. No original
+Link boot progress or storage milestone is claimed.

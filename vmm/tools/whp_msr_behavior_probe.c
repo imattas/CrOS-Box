@@ -80,7 +80,22 @@ done:
     if(r.partition && FAILED(WHvDeletePartition(r.partition)))status=1;
     VirtualFree(ram,0,MEM_RELEASE);return status;
 }
-int main(void) {
+int main(int argc,char **argv) {
+    setvbuf(stdout,NULL,_IONBF,0);
+    if(argc==2 && !strcmp(argv[1],"--pstate-read")) {
+        /* AMD 56713 rev 3.05, pp. 208-210: current limit, control, status,
+         * and P0-P7 definitions. Observe native reads only. In particular,
+         * do not reuse the default mode's zero writes on power controls.
+         * Completion classifies the transport; it does not prove P0/TSC
+         * consistency or applicability of this manual to the host stepping. */
+        for(uint32_t index=0xc0010061;index<=0xc001006b;index++)
+            if(probe(index,0,false))return 1;
+        return 0;
+    }
+    if(argc!=1) {
+        fputs("Usage: whp-msr-behavior-probe [--pstate-read]\n",stderr);
+        return 2;
+    }
     const uint32_t indices[]={0x1a0,0x8b,0xc0010015,0xdeadbeef};
     for(unsigned mode=0;mode<2;mode++) {
         for(unsigned i=0;i<4;i++)for(unsigned op=0;op<2;op++)
