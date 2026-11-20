@@ -33,6 +33,7 @@ prelude = r'''
 #include "e1000_filter.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 typedef uint32_t u32;
 typedef uint16_t u16;
 typedef uint8_t u8;
@@ -65,6 +66,9 @@ int main(int argc,char **argv) {
     bool matched=false;u32 value;
     assert(e1000_filter_exact(&filters,hw.mac_addr,hw.mac_addr,&matched));
     if(!matched)return 1;
+    struct e1000_address_control control={0};
+    u8 frame[14]={0};memcpy(frame,hw.mac_addr,6);
+    assert(e1000_filter_address(&filters,&control,frame,sizeof frame,&matched) && matched);
     for(unsigned i=1;i<15;i++) {
         assert(e1000_filter_read(&filters,0x5400+8*i,4,&value) && value==0);
         assert(e1000_filter_read(&filters,0x5404+8*i,4,&value) && value==0);
@@ -72,6 +76,7 @@ int main(int argc,char **argv) {
     assert(e1000_filter_read(&filters,0x5478,4,&value) && value==0x76543210);
     e1000_filter_reset(&filters);
     assert(e1000_filter_exact(&filters,hw.mac_addr,hw.mac_addr,&matched) && !matched);
+    assert(e1000_filter_address(&filters,&control,frame,sizeof frame,&matched) && !matched);
     e1000_init_rx_addrs(&hw);
     assert(e1000_filter_exact(&filters,hw.mac_addr,hw.mac_addr,&matched) && matched);
     /* Exhaust every bit combination that can affect any of the four hashes. */
@@ -82,11 +87,15 @@ int main(int argc,char **argv) {
         assert(index<4096);
         assert(e1000_filter_write(&filters,0x5200+(index/32)*4,4,1u<<(index%32)));
         assert(e1000_filter_multicast_lookup(&filters,multicast,mode,&matched) && matched);
+        control.multicast_mode=mode;memcpy(frame,multicast,6);
+        assert(e1000_filter_address(&filters,&control,frame,sizeof frame,&matched) && matched);
         assert(e1000_filter_write(&filters,0x5200+(index/32)*4,4,~(1u<<(index%32))));
         assert(e1000_filter_multicast_lookup(&filters,multicast,mode,&matched) && !matched);
+        assert(e1000_filter_address(&filters,&control,frame,sizeof frame,&matched) && !matched);
     }
     puts("Original e1000 address initialization, exact match and reset/reprogram oracle passed");
     puts("Original multicast hash: all 262144 mode/address combinations matched table lookup");
+    puts("Address-stage decisions agree with original-programmed RAR and multicast hash selection");
     e1000_clear_vfta(&hw);
     for(unsigned id=0;id<4096;id++) {
         assert(e1000_filter_vlan_lookup(&filters,id,&matched) && !matched);

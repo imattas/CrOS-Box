@@ -70,3 +70,21 @@ bool e1000_filter_vlan_lookup(const struct e1000_filter *f,unsigned vid,bool *ma
     if(!f || vid>=4096)return false;
     return lookup(f->vfta,f->vfta_known,vid,match);
 }
+bool e1000_filter_address(const struct e1000_filter *f,
+                          const struct e1000_address_control *c,
+                          const uint8_t *header,size_t length,bool *match) {
+    if(!f || !c || !header || !match || length<14 || c->multicast_mode>=4)
+        return false;
+    /* Intel 317453006EN sections 3.2.1, 13.4.22 and 13.5.1:
+     * broadcast can still pass exact/MTA filtering when BAM is clear. */
+    bool group=(header[0]&1)!=0,broadcast=true;
+    for(unsigned i=0;i<6;i++)broadcast&=header[i]==0xff;
+    if((group && c->multicast_promiscuous) ||
+       (!group && c->unicast_promiscuous) || (broadcast && c->broadcast_accept)) {
+        *match=true;return true;
+    }
+    bool exact;
+    if(!e1000_filter_exact(f,header,header+6,&exact))return false;
+    if(exact || !group) {*match=exact;return true;}
+    return e1000_filter_multicast_lookup(f,header,c->multicast_mode,match);
+}

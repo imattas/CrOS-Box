@@ -702,3 +702,47 @@ source locators and diff whitespace were checked; the Windows suite and guest
 boots were not rerun. No device behavior, guest integration, GPU evidence or
 graphics milestone changed. The Gumboz intake requirements remain in
 `gumboz-evidence-intake.md`; neither NIC lead addresses STRAP0 or ASF01.
+
+## Receive address-stage decision
+
+`e1000_filter_address()` combines existing RAR/MTA state with explicitly
+supplied, decoded UPE, MPE, BAM and MO controls. It consumes an Ethernet header
+starting at the destination address. Exact destination/source selection,
+unicast/multicast promiscuity, broadcast acceptance and multicast fallback now
+produce a known address-stage decision. With BAM clear, broadcast can still
+match the perfect or imperfect filter. Unicast does not consult MTA.
+
+Evidence: Intel 317453006EN sections 3.2.1, 13.4.22 (UPE/MPE/BAM/MO) and
+13.5.1-3. The implementation reuses the original-source-checked table helpers.
+Short headers, invalid controls, null arguments and required unknown table
+state reject without changing output or filter storage. A sufficient
+promiscuous/BAM decision does not require reading unused tables. Powered reset
+continues to clear RAR validity while retaining MTA contents.
+
+This is an address predicate, not whole-frame acceptance: receive enable,
+VLAN, errors, MAC control frames, manageability, FIFO capacity, descriptor DMA
+and completion interrupts remain separate work. No whole RCTL register is
+accepted or silently masked by this API. Its controls must eventually come
+from a modeled controller, not invented guest configuration. No PHY identity,
+link negotiation, guest memory or guest software is changed.
+
+The mandatory `test_e1000_address_filter.c` checks all enable combinations,
+exact/source matches, all multicast modes, unknown state, broadcast fallback,
+reset and invalid inputs. The pinned-source host harness now checks the new
+predicate after original RAR programming/reset and all 262144 original-driver
+multicast hash cases, retaining the incorrect-byte-order negative control.
+These are component tests; no original guest has exercised this NIC.
+
+Next: implement the remaining receive pipeline and descriptor ownership/DMA
+contract independently, while keeping probe/reset and PHY identity admission
+as explicit prerequisites for attaching the NIC to WHP. Completing an address
+decision does not establish networking or advance the GPU evidence boundary.
+
+Validation on 2026-11-20: focused tests and the extended pinned-source host
+harness passed. The complete native Windows suite exited 0 and printed its
+final success message (`logs/native-suite-e1000-address-stage.log` and `.exit`).
+Both preserved original ChromeOS serial-login paths reached `localhost login:`;
+the second test boots the separate preserved installation, not a new install.
+STRAP0/ASF01 explicit-stop regressions remain passing. No original guest
+exercised the new address-stage API, and no network traffic, DRM device or
+graphical login was demonstrated.
