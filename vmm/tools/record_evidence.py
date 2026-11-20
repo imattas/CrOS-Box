@@ -15,6 +15,8 @@ def digest(path):
 
 def main():
     paths = ['vmm/tools/audit_link_dpr.py', 'docs/link-dpr-evidence.json',
+             'downloads/intel-txt-315168-017-7.pdf', 'logs/intel-txt-dpr-page110.png',
+             'downloads/coreboot-dpr-history-ede87184.json', 'downloads/coreboot-dpr-history-68ff3372.json',
              'downloads/coreboot-dpr-romstage.c', 'downloads/coreboot-dpr-memmap.c',
              'downloads/coreboot-dpr-host-bridge.h', 'downloads/coreboot-dpr-txt-register.h',
              'downloads/link-published-raminit.c', 'downloads/link-published-raminit.h',

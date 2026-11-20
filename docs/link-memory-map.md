@@ -452,3 +452,20 @@ returning a convenient zero would not establish its intended protection.
 Validation: source hashes and original DPR instruction bytes passed the
 focused audit. No device behavior changed; the full suite was not rerun for
 this evidence update.
+
+The DPR source history now includes two published test reports. The
+[memory-map change](https://github.com/coreboot/coreboot/commit/ede87184f8a3f21926ae3458418ec225052e07a3)
+records Debian boot logs with TSEG at 80000000h and a 3 MiB DPR beginning at
+7FD00000h. The [initialization change](https://github.com/coreboot/coreboot/commit/68ff33720a234d72e1b7152512198165e2cfc8e5)
+reports TXT/QubesOS/TBoot operation and recovery from forced shutdown or power
+removal on a Dell OptiPlex 9010. These are author-reported tests preserved with
+their changes, not reproduced measurements, Link traces or DMA-isolation tests.
+
+[Intel's TXT guide, revision 017.7](https://cdrdv2-public.intel.com/315168/315168_TXT_MLE_DG_rev_017_7.pdf)
+adds a necessary interface distinction: its TXT.DPR table describes MMIO
+offset 330h with bits 3:1 reserved, whereas the chipset PCI interface has
+EPM/PRS fields. Its note about later SGX platforms moving DPR to uncore points
+back to platform datasheets; it is not evidence that Link has that later
+configuration. The guide and commit records are hash-pinned by the audit.
+They improve provenance without resolving the remaining chipset lifecycle
+questions. The focused audit passed; the explicit DPR stop remains unchanged.

@@ -6,6 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REV = '5e26df13aa2d58d9ec9d3cd667e9d62c86fc3f37'
 PINS = {
+    'downloads/intel-txt-315168-017-7.pdf': '074afd202020162d3f132e3f2badb31b41b372cf81abb299fae4b543d642c662',
+    'downloads/coreboot-dpr-history-ede87184.json': '8d2bf3a5ded8960f2f8ac459bb6cf12fe4637ecac67688ed9e92867446025293',
+    'downloads/coreboot-dpr-history-68ff3372.json': '62c540c25269f8bfb38e757cda58a97e736c980292946fd043a855f26cfb551b',
     'downloads/intel-326769-004.pdf': 'd44d50387302718a8b01ad6b2a2b6913b6351e9c8eebb093c644a247d023a00a',
     'logs/link-original-coreboot_ram.bin': 'eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88',
     'downloads/coreboot-dpr-romstage.c': '87ed21f2125f5314207c17fd53f14e8c9f8e7839a05b5d1c0301f4f3c264b022',
@@ -26,6 +29,11 @@ def main():
     expected = bytes.fromhex('a15c0000f083c801a35c0000f0')
     if stage[0x3a98b:0x3a998] != expected:
         raise ValueError('Original DPR finalizer bytes changed')
+    memory_history = json.loads((ROOT/'downloads/coreboot-dpr-history-ede87184.json').read_text())
+    boot_history = json.loads((ROOT/'downloads/coreboot-dpr-history-68ff3372.json').read_text())
+    if ('DPR base 0x7fd00000 size 3M' not in memory_history['message'] or
+            'Dell OptiPlex 9010' not in boot_history['message']):
+        raise ValueError('Published hardware-test evidence changed')
     paths = ['src/northbridge/intel/sandybridge/romstage.c',
              'src/northbridge/intel/sandybridge/memmap.c',
              'src/northbridge/intel/sandybridge/registers/host_bridge.h',
@@ -54,6 +62,21 @@ def main():
                 'Usable-memory calculation subtracts DPR size when EPM is set',
             ],
             'limit': 'Newer board-generation-specific software evidence; not the original Link firmware revision or a hardware observation',
+        },
+        'published_test_history': {
+            'memory_commit': memory_history['sha'], 'memory_url': memory_history['url'],
+            'memory_observation': {'tseg_base': '0x80000000', 'dpr_base': '0x7fd00000', 'dpr_size_mib': 3},
+            'boot_commit': boot_history['sha'], 'boot_url': boot_history['url'],
+            'boot_observation': 'Author reports Dell OptiPlex 9010 TXT boot with QubesOS/TBoot and recovery after forced power-button shutdown or power removal',
+            'limit': 'Published author reports, not reproduced here; not Link measurements, register traces, or proof of DMA isolation/PRS timing',
+        },
+        'txt_guide': {
+            'document': '315168-017 revision 017.7, October 2025',
+            'url': 'https://cdrdv2-public.intel.com/315168/315168_TXT_MLE_DG_rev_017_7.pdf',
+            'pages': [21, 109, 110],
+            'register': 'TXT MMIO offset 0x330, not the chipset PCI register at 0x5c',
+            'field_distinction': 'TXT.DPR bits 3:1 are reserved; do not transplant the PCI EPM/PRS fields',
+            'applicability_note': 'Guide describes migration to uncore PCI DPR on SGX platforms and refers back to platform datasheets; this does not establish Link behavior',
         },
         'remaining_requirements': [
             'Resolve lock and field applicability against the target processor/profile',
