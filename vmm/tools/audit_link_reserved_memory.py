@@ -4,6 +4,7 @@ Static evidence only: neither a register readback nor original guest execution.
 """
 import hashlib
 import json
+import struct
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 from audit_link_memory_map import ROOT, PINS
 
@@ -11,10 +12,15 @@ EXTRACT = 'downloads/intel-326769-004-reservations.txt'
 EXTRACT_SHA = '897a2417802cfb42fa018735a83ec6aa7c56fb98c1d182a0e9bdf4fa5e5c36ad'
 FINALIZE = 'downloads/link-published-sandybridge-finalize.c'
 FINALIZE_SHA = '250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219'
+DISPATCH_PINS = {
+    'downloads/link-published-pch-smihandler.c': 'a42350a9985a545c8995965a5b0733b2ddf34290ca9cb38d61253172b0ee904c',
+    'downloads/link-published-mainboard-smi.c': 'd3aeea4da6515dd422ab76daa70e378006a8455a78bb1998556b49b298297376',
+    'downloads/link-published-mainboard.c': 'a2c3d22285d60cb124ebc1c1b33ae50826f1f40a515c5f24cca368e76de7d479',
+}
 
 
 def main():
-    pins = {**PINS, EXTRACT: EXTRACT_SHA, FINALIZE: FINALIZE_SHA}
+    pins = {**PINS, EXTRACT: EXTRACT_SHA, FINALIZE: FINALIZE_SHA, **DISPATCH_PINS}
     for name, expected in pins.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
             raise ValueError('Evidence changed: ' + name)
@@ -56,10 +62,55 @@ def main():
                                ('mov', f'{memory}, {register}')])
     if [(i.mnemonic, i.op_str) for i in locks] != expected_locks or sum(i.size for i in locks) != 0x91:
         raise ValueError('Original lock sequence changed')
+    dispatch = list(Cs(CS_ARCH_X86, CS_MODE_32).disasm(stage[0x3a8c8:0x3a979], 0x13a8c8))
+    dispatch_decoded = {i.address: (i.mnemonic, i.op_str) for i in dispatch}
+    dispatch_required = {
+        0x13a8c9: ('call', '0x13cc07'),
+        0x13a8ce: ('add', 'ebx, 0x43e6'),
+        0x13a8d8: ('mov', 'al, byte ptr [esp + 0x10]'),
+        0x13a8dc: ('cmp', 'al, 0xcb'),
+        0x13a8de: ('je', '0x13a8ee'),
+        0x13a8ee: ('cmp', 'dword ptr [ebx - 0x3f8], 0'),
+        0x13a8f5: ('je', '0x13a909'),
+        0x13a907: ('jmp', '0x13a96e'),
+        0x13a909: ('call', '0x13ac6c'),
+        0x13a90e: ('call', '0x13aaf8'),
+        0x13a913: ('call', '0x13a97c'),
+        0x13a918: ('call', '0x1376c1'),
+        0x13a91d: ('mov', 'dword ptr [ebx - 0x3f8], 1'),
+    }
+    if sum(i.size for i in dispatch) != 0xb1 or any(dispatch_decoded.get(a) != v for a, v in dispatch_required.items()):
+        raise ValueError('Original finalization dispatch changed')
+    # NOP padding then a standard PIC thunk loads the caller's return address.
+    if stage[0x3cc07:0x3cc13] != b'\x90' * 8 + b'\x8b\x1c\x24\xc3':
+        raise ValueError('Original PIC thunk changed')
+    guard_offset = 0x3a8ce + 0x43e6 - 0x3f8
+    if struct.unpack_from('<I', stage, guard_offset)[0] != 0:
+        raise ValueError('Initial finalization guard changed')
+    if stage[0x1404e:0x14053] != bytes.fromhex('b0cbe6b2c3'):
+        raise ValueError('Original APMC trigger bytes changed')
     mib = 1024 * 1024
     result = {
         'scope': 'Static original arithmetic versus Intel register contract; no emulation or observed board values',
         'original_function': '0x101635 domain set_resources',
+        'finalization_dispatch': {
+            'stage_image_offset': '0x3a8c8',
+            'command': '0xcb', 'initial_guard': 0, 'guard_stage_offset': hex(guard_offset),
+            'behavior': 'Nonzero guard skips finalizers; zero guard calls four routines then stores 1',
+            'call_targets_as_stage_addresses': ['0x13ac6c', '0x13aaf8', '0x13a97c', '0x1376c1'],
+            'published_call_order': ['intel_me_finalize_smm', 'intel_pch_finalize_smm', 'intel_sandybridge_finalize_smm', 'intel_model_206ax_finalize_smm'],
+            'identity_limit': 'Order matches published source; only northbridge target independently matched to the audited lock sequence',
+            'verified_instructions': [{'stage_image_address': hex(i.address), 'bytes': i.bytes.hex(),
+                                       'instruction': i.mnemonic + ' ' + i.op_str}
+                                      for i in dispatch if i.address in dispatch_required],
+            'trigger': {'stage_image_offset': '0x1404e', 'bytes': 'b0cbe6b2c3',
+                        'instructions': ['mov al, 0xcb', 'out 0xb2, al', 'ret'],
+                        'published_context': 'mainboard_suspend_resume; not evidence of cold-boot invocation'},
+            'published_pch_dispatch': 'Reads APM_CNT, relocates mainboard callback with tseg_relocate, invokes callback with command',
+            'source_urls': ['https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/' + p for p in [
+                'src/southbridge/intel/bd82x6x/smihandler.c', 'src/mainboard/google/link/mainboard_smi.c', 'src/mainboard/google/link/mainboard.c']],
+            'unproven': ['Original SMI delivery', 'SMM relocation and runtime address', 'Cold-boot invocation order', 'Successful finalizer execution and RSM'],
+        },
         'lock_sequence': {
             'stage_image_offset': '0x3a97c',
             'runtime_entry_or_order_proven': False,

@@ -188,8 +188,8 @@ at expanded-stage offset 3A97Ch. It matches the pinned published
 `intel_sandybridge_finalize_smm` source: GGC, DPR, ME, REMAPBASE/LIMIT, TOM,
 TOUUD, BDSM, BGSM, TSEGMB and TOLUD. ME uses bit 10; the other listed locks use
 bit 0. The source revision differs from the original image. The stored-code
-location is not asserted to be its runtime SMM entry address, and neither
-relocation nor the ordering of the original callers has been demonstrated.
+location is not asserted to be its runtime SMM entry address. Relocation and
+cold-boot dispatch remain unproven; the guarded caller is audited below.
 
 Intel's pages 19–23 also prohibit replacing the DRAM permission callback with
 one universal reserved-range filter. CPU TSEG protection depends on SMRR and
@@ -201,3 +201,34 @@ inputs must be represented before the corresponding accesses are authorized.
 Validation: the focused static audit passed. No device behavior changed in
 this audit, so the full suite was not rerun. This establishes requirements for
 integration, not another guest-boot milestone.
+
+## Finalization command and guard
+
+The same static audit now verifies the original callback stored at expanded
+stage offset 3A8C8h. It compares its command argument with CBh and checks a
+PIC-relative guard. A nonzero guard skips finalizers; a zero guard reaches four
+calls, including the independently matched northbridge lock routine, before
+storing 1. The PIC thunk and address arithmetic place the initially zero guard
+at stage offset 3E8BCh. These are image-relative observations, not asserted
+runtime SMM addresses.
+
+Published Link `mainboard_smi_apmc` corroborates the command and guard. Its
+call order is ME, PCH, northbridge, then CPU finalization. The other three
+original targets have not independently been identified beyond this ordering
+correspondence. Published PCH code reads APM_CNT, relocates the mainboard
+callback through `tseg_relocate`, and invokes it with the command byte.
+
+Original bytes at stage offset 1404Eh encode `mov al, 0xcb; out 0xb2, al; ret`.
+The published `mainboard_suspend_resume` hook contains that operation. This is
+resume-path evidence; it does not establish that cold boot takes the same path.
+The published files are pinned at revision
+4bef46f6aa2be4e5ede97541673685ff6e1c3795, which differs from the original image.
+
+The next cold-boot trace must locate the command issuer in the original boot
+chain and establish SMI delivery, SMM relocation/state, finalizer execution and
+return. Merely accepting a port B2 write, pre-setting the guard, or host-locking
+the register banks would not demonstrate those operations. The guarded static
+path also means that a repeated command need not repeat all hardware writes.
+
+Validation: the expanded focused audit passed. No device behavior changed and
+the full suite was not rerun for this static evidence update.

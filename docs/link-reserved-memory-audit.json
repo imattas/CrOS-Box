@@ -1,6 +1,115 @@
 {
   "scope": "Static original arithmetic versus Intel register contract; no emulation or observed board values",
   "original_function": "0x101635 domain set_resources",
+  "finalization_dispatch": {
+    "stage_image_offset": "0x3a8c8",
+    "command": "0xcb",
+    "initial_guard": 0,
+    "guard_stage_offset": "0x3e8bc",
+    "behavior": "Nonzero guard skips finalizers; zero guard calls four routines then stores 1",
+    "call_targets_as_stage_addresses": [
+      "0x13ac6c",
+      "0x13aaf8",
+      "0x13a97c",
+      "0x1376c1"
+    ],
+    "published_call_order": [
+      "intel_me_finalize_smm",
+      "intel_pch_finalize_smm",
+      "intel_sandybridge_finalize_smm",
+      "intel_model_206ax_finalize_smm"
+    ],
+    "identity_limit": "Order matches published source; only northbridge target independently matched to the audited lock sequence",
+    "verified_instructions": [
+      {
+        "stage_image_address": "0x13a8c9",
+        "bytes": "e839230000",
+        "instruction": "call 0x13cc07"
+      },
+      {
+        "stage_image_address": "0x13a8ce",
+        "bytes": "81c3e6430000",
+        "instruction": "add ebx, 0x43e6"
+      },
+      {
+        "stage_image_address": "0x13a8d8",
+        "bytes": "8a442410",
+        "instruction": "mov al, byte ptr [esp + 0x10]"
+      },
+      {
+        "stage_image_address": "0x13a8dc",
+        "bytes": "3ccb",
+        "instruction": "cmp al, 0xcb"
+      },
+      {
+        "stage_image_address": "0x13a8de",
+        "bytes": "740e",
+        "instruction": "je 0x13a8ee"
+      },
+      {
+        "stage_image_address": "0x13a8ee",
+        "bytes": "83bb08fcffff00",
+        "instruction": "cmp dword ptr [ebx - 0x3f8], 0"
+      },
+      {
+        "stage_image_address": "0x13a8f5",
+        "bytes": "7412",
+        "instruction": "je 0x13a909"
+      },
+      {
+        "stage_image_address": "0x13a907",
+        "bytes": "eb65",
+        "instruction": "jmp 0x13a96e"
+      },
+      {
+        "stage_image_address": "0x13a909",
+        "bytes": "e85e030000",
+        "instruction": "call 0x13ac6c"
+      },
+      {
+        "stage_image_address": "0x13a90e",
+        "bytes": "e8e5010000",
+        "instruction": "call 0x13aaf8"
+      },
+      {
+        "stage_image_address": "0x13a913",
+        "bytes": "e864000000",
+        "instruction": "call 0x13a97c"
+      },
+      {
+        "stage_image_address": "0x13a918",
+        "bytes": "e8a4cdffff",
+        "instruction": "call 0x1376c1"
+      },
+      {
+        "stage_image_address": "0x13a91d",
+        "bytes": "c78308fcffff01000000",
+        "instruction": "mov dword ptr [ebx - 0x3f8], 1"
+      }
+    ],
+    "trigger": {
+      "stage_image_offset": "0x1404e",
+      "bytes": "b0cbe6b2c3",
+      "instructions": [
+        "mov al, 0xcb",
+        "out 0xb2, al",
+        "ret"
+      ],
+      "published_context": "mainboard_suspend_resume; not evidence of cold-boot invocation"
+    },
+    "published_pch_dispatch": "Reads APM_CNT, relocates mainboard callback with tseg_relocate, invokes callback with command",
+    "source_urls": [
+      "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/southbridge/intel/bd82x6x/smihandler.c",
+      "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/mainboard/google/link/mainboard_smi.c",
+      "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/4bef46f6aa2be4e5ede97541673685ff6e1c3795/src/mainboard/google/link/mainboard.c"
+    ],
+    "unproven": [
+      "Original SMI delivery",
+      "SMM relocation and runtime address",
+      "Cold-boot invocation order",
+      "Successful finalizer execution and RSM"
+    ]
+  },
   "lock_sequence": {
     "stage_image_offset": "0x3a97c",
     "runtime_entry_or_order_proven": false,
@@ -334,6 +443,9 @@
     "downloads/link-board-status-2014-kernel_log.txt": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302",
     "logs/link-original-coreboot_ram.bin": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
     "downloads/intel-326769-004-reservations.txt": "897a2417802cfb42fa018735a83ec6aa7c56fb98c1d182a0e9bdf4fa5e5c36ad",
-    "downloads/link-published-sandybridge-finalize.c": "250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219"
+    "downloads/link-published-sandybridge-finalize.c": "250122d721b9b768236b4e74c5cd88a6cb1df460ddf57d8014e3f6a5eabb7219",
+    "downloads/link-published-pch-smihandler.c": "a42350a9985a545c8995965a5b0733b2ddf34290ca9cb38d61253172b0ee904c",
+    "downloads/link-published-mainboard-smi.c": "d3aeea4da6515dd422ab76daa70e378006a8455a78bb1998556b49b298297376",
+    "downloads/link-published-mainboard.c": "a2c3d22285d60cb124ebc1c1b33ae50826f1f40a515c5f24cca368e76de7d479"
   }
 }
