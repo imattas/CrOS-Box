@@ -191,12 +191,18 @@ int main(void){
     for(unsigned i=0;i<32767;i++)assert(ahci_hba_phy_step(&h,0,1)==SATA_PHY_PROGRESS);
     memcpy(phy_before,phys,sizeof phys);memcpy(dev_before,dev,sizeof dev);
     memcpy(saved_rx,rx,sizeof rx);memcpy(saved_eng,eng,sizeof eng);
+    saved_hba=h;
     assert(ahci_hba_phy_step(&h,0,1)==SATA_PHY_UNSUPPORTED);
     assert(!memcmp(phys,phy_before,sizeof phys) && !memcmp(dev,dev_before,sizeof dev));
     assert(!memcmp(rx,saved_rx,sizeof rx) && !memcmp(eng,saved_eng,sizeof eng));
+    assert(!memcmp(&h,&saved_hba,sizeof h));
     assert(ahci_hba_comreset_begin(&h));
     for(unsigned n=0;n<2;n++){
         unsigned port=n?31:0;uint32_t base=n?0x1080:0x100;
+        WR(base+0x14,0x400040);WR(4,2);
+        assert(rd(&h,base+0x30)==0 && rd(&h,base+0x20)==0x7f);
+        assert(ahci_hba_read(&h,base+0x30,2).status==AHCI_ENGINE_UNSUPPORTED);
+        assert(ahci_hba_write(&h,&host,base+0x30,2,UINT32_MAX)==AHCI_ENGINE_UNSUPPORTED);
         assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
         for(unsigned i=0;i<55;i++){
             assert(ahci_hba_phy_step(&h,port,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
@@ -206,10 +212,26 @@ int main(void){
                 assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_WAIT);
                 assert(dev[n].phase==ATA_DEVICE_DIAGNOSTICS);
             }
-            if(i==19)assert(rd(&h,base+0x28)==1);
+            if(i==19){
+                assert(rd(&h,base+0x28)==1 && rd(&h,base+0x20)==0xff);
+                assert(rd(&h,base+0x30)==0x4000000 && (rd(&h,base+0x10)&0x40));
+                WR(base+0x30,0x10000);assert(rd(&h,base+0x30)==0x4000000);
+                assert(rd(&h,8)&(UINT32_C(1)<<port));
+                WR(base+0x10,0x40);assert(rd(&h,base+0x10)&0x40);
+                WR(base+0x30,0x4000000);assert(!(rd(&h,base+0x10)&0x40));
+                assert(rd(&h,8)&(UINT32_C(1)<<port));
+                WR(8,UINT32_C(1)<<port);
+                assert(!(rd(&h,8)&(UINT32_C(1)<<port)));
+            }
+            if(i>19)assert(!(rd(&h,base+0x30)&0x4000000)); /* No poll/step relatch. */
             if(i<54)assert(rd(&h,base+0x28)!=0x113);
         }
         assert(rd(&h,base+0x28)==0x113);
+        assert(rd(&h,base+0x30)==0x10000 && (rd(&h,base+0x10)&0x400000));
+        WR(base+0x10,0x400000);assert(rd(&h,base+0x10)&0x400000);
+        WR(base+0x30,0x10000);assert(!(rd(&h,base+0x10)&0x400000));
+        assert(rd(&h,8)&(UINT32_C(1)<<port));
+        WR(8,UINT32_C(1)<<port);assert(!(rd(&h,8)&(UINT32_C(1)<<port)));
         host.active_links=0; /* Derived link state, not the external mask. */
         assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
         assert(ahci_hba_reset_progress(&h,&host,port,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_NEEDS_INTERRUPT);

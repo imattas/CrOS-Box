@@ -1093,3 +1093,35 @@ remain a coverage gap. These results do not demonstrate original Link
 driver binding, disk discovery, or root mounting. The production harness's
 missing AHCI attachment and the recorded early CPU/MSR fault remain separate
 prerequisites to collecting the original driver's first AHCI transactions.
+
+## Connect negotiated link events to taskfile and interrupts
+
+Source audit of original `link-libahci.c` confirms that initial configuration
+reads HOST_VERSION and controller reset polls HOST_RESET. Those are still
+unsupported. Before exposing the reset lifecycle, connect the existing
+COMINIT/PhyRdy events to their required taskfile and interrupt effects:
+AHCI 1.3.1 sections 5.3.2.4 and 7.3 require busy status on COMINIT, SError
+DIAG.X/DIAG.N and the corresponding PCS/PRCS reflections. Use the existing
+interrupt owner and preserve separate port/global acknowledgments.
+
+The new regression initially failed because PxSERR was unsupported. The
+implementation now reports the two modeled event sources through bound
+PxSERR, selects the permitted FFh COMINIT status, and synchronizes IRQ state
+after actual events. Tests cover both ports, unrelated-bit acknowledgment,
+read-only PxIS reflections, global latch acknowledgment, invalid widths,
+no repeated event from later negotiation steps and atomic retry rejection.
+The full native Windows suite passed with exit 0 and its final success marker
+in `logs/native-suite-ahci-link-events.log` / `.exit`. Read-only review found
+no correctness defects. Its requested test-only addition explicitly checks
+that global IS remains latched after SError acknowledgment; the rebuilt
+focused HBA test passed in `logs/ahci-link-events-reviewed.log`. Production
+implementation remained unchanged throughout and after the full run.
+
+Next reset integration must preserve the distinction in AHCI 1.3.1
+5.2.2.1 and 5.3.2.1-2: H:Init resets controller state and clears HR;
+P:Init then initializes the port and transmits COMRESET. Do not conflate
+controller reset completion with later disk diagnostic-response delivery.
+HR writes, scheduled progress, cancellation and preserved DMA bases need
+their own integration coverage before the unsupported guest-facing reset
+path is enabled. The unresolved device reset-response interrupt policy
+remains explicit and must not be fabricated to finish this sequence.

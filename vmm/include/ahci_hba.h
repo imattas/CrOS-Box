@@ -11,6 +11,7 @@
 struct ahci_hba {
     struct ahci_interrupt *irq;struct ahci_port *ports[32];bool interrupt_enable;
     bool phy_bound;struct sata_phy *phys[32];uint64_t phy_generation[32];
+    uint32_t serr[32]; /* Bound PHY events: DIAG.X and DIAG.N, W1C. */
 };
 struct ahci_hba_host { uint32_t active_links;bool bus_master,pci_interrupt_disabled; };
 bool ahci_hba_init(struct ahci_hba *,struct ahci_interrupt *,struct ahci_port *const ports[32]);

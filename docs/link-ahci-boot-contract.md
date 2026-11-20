@@ -4,6 +4,37 @@ Status: source-derived requirements, not implemented controller behavior or a
 successful Link boot. Original guest files remain unchanged. The ATA transfer
 executor at `5338c91` does not implement the discovery path described here.
 
+## Bound PHY connection events (2026-11-19)
+
+The bound HBA now derives CAP and PxSSTS from its virtual Gen1 profile and
+digital PHY. Original Link `ahci_save_initial_config` also reads HOST_VERSION,
+and `ahci_reset_controller` requests/polls HOST_RESET; those guest-facing
+interfaces remain unsupported. Returning a version or clearing HR alone
+would not establish the complete discovery/reset contract.
+
+The next implemented connection is AHCI 1.3.1 sections 5.3.2.4 and 7.3:
+qualified COMINIT changes PxTFD.STS to FFh (one of the two permitted values),
+sets PxSERR.DIAG.X and its directly reflected PxIS.PCS; negotiated PhyRdy
+sets PxSERR.DIAG.N and PxIS.PRCS. The existing interrupt owner latches enabled
+causes at global IS. Bound PxSERR DWORD accesses expose these events; writes
+clear selected bits. PxIS writes cannot clear PCS/PRCS, and clearing PxSERR
+does not clear the independent global IS latch. Register reads advance no
+state. Controller-register reset clears these event latches together with
+the existing port and interrupt reset state.
+
+This implements events from the currently supported explicit reset exchange.
+Unsolicited COMINIT, general hotplug, link-loss recovery, other SError event
+producers and a production controller event loop remain unfinished. No error
+event is generated merely to make a driver proceed. PHY retry rejection
+preserves HBA event state as well as PHY, ATA and receiver state. The original
+Link CPU prerequisite and missing AHCI attachment still prevent collecting
+original-driver transactions; no L1/L2/L3 result is claimed.
+
+Validation: full native Windows suite exit 0 in
+`logs/native-suite-ahci-link-events.log` / `.exit`; stronger post-review
+global-latch assertions passed separately in `logs/ahci-link-events-reviewed.log`
+with production implementation unchanged.
+
 ## Partial PCI adapter (2026-11-19)
 
 `ahci_pci` connects the internal register router to a relocatable 32-bit,

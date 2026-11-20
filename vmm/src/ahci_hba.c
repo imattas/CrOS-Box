@@ -59,6 +59,7 @@ bool ahci_hba_reset_registers(struct ahci_hba *h){
         struct ahci_receive *r=e->issue.receiver;
         *r=receivers[i];engines[i].issue.receiver=r;*e=engines[i];
         h->irq->ports[i].enable=0;
+        h->serr[i]=0;
     }
     h->irq->status=0;h->interrupt_enable=false;return true;
 }
@@ -86,6 +87,8 @@ struct ahci_port_read ahci_hba_read(struct ahci_hba *h,uint32_t offset,unsigned 
         uint32_t status;if(!sata_phy_status(h->phys[p->index],&status))return (struct ahci_port_read){AHCI_ENGINE_INVALID,0};
         return (struct ahci_port_read){AHCI_ENGINE_OK,status};
     }
+    if(h->phy_bound && (offset-0x100)%0x80==0x30)
+        return (struct ahci_port_read){AHCI_ENGINE_OK,h->serr[p->index]};
     return ahci_port_read(p,(offset-0x100)%0x80,width);
 }
 static struct ahci_engine_host gates(const struct ahci_hba *h,const struct ahci_hba_host *host,unsigned port){
@@ -131,6 +134,16 @@ enum ahci_engine_status ahci_hba_write(struct ahci_hba *h,const struct ahci_hba_
     struct ahci_port *p=port_at(h,offset);
     if(!p)return AHCI_ENGINE_UNSUPPORTED;
     if(h->phy_bound && (offset-0x100)%0x80==0x28)return AHCI_ENGINE_OK;
+    if(h->phy_bound && (offset-0x100)%0x80==0x30){
+        /* PCS/PRCS directly reflect SError X/N; PxIS writes cannot clear them.
+         * Preserve the global latch until its own W1C acknowledgment. */
+        ahci_interrupt_sync(h->irq);
+        h->serr[p->index]&=~value;
+        uint32_t *is=h->irq->ports[p->index].status;
+        if(!(h->serr[p->index]&UINT32_C(0x4000000)))*is&=~UINT32_C(0x40);
+        if(!(h->serr[p->index]&UINT32_C(0x10000)))*is&=~UINT32_C(0x400000);
+        ahci_interrupt_sync(h->irq);return AHCI_ENGINE_OK;
+    }
     struct ahci_engine_host g=gates(h,host,p->index);
     return ahci_port_write(p,&g,(offset-0x100)%0x80,width,value);
 }
@@ -146,6 +159,8 @@ enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *h,unsigned port,unsigned
     if(e->reset_receiver_generation!=e->issue.receiver->generation ||
        e->reset_device_generation!=e->device->generation)return SATA_PHY_REJECTED;
     struct sata_phy phy=*h->phys[port];struct ata_device device=*e->device;
+    uint32_t old_status,new_status;
+    if(!sata_phy_status(&phy,&old_status))return SATA_PHY_REJECTED;
     enum sata_handshake_phase before=phy.handshake.phase;
     enum sata_phy_result result=sata_phy_step(&phy,h->phy_generation[port],delivered);
     /* A retry needs a new port/device reset domain, not a silent PHY-only reset. */
@@ -156,7 +171,19 @@ enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *h,unsigned port,unsigned
         if(!ahci_engine_comreset_release(&engine,e->reset_receiver_generation,e->reset_device_generation))
             return SATA_PHY_REJECTED;
     }
-    *h->phys[port]=phy;*e->device=device;return result;
+    if(!sata_phy_status(&phy,&new_status))return SATA_PHY_REJECTED;
+    *h->phys[port]=phy;*e->device=device;
+    /* AHCI 1.3.1 5.3.2.4 and 7.3: a qualified COMINIT makes the
+     * taskfile busy; connection and PhyRdy events latch independently. */
+    uint32_t *is=h->irq->ports[port].status;
+    if((old_status&15)==0 && (new_status&15)==1){
+        e->issue.receiver->tfd=(e->issue.receiver->tfd&~UINT32_C(0xff))|0xff;
+        h->serr[port]|=UINT32_C(0x4000000);*is|=UINT32_C(0x40);
+    }
+    if((old_status==0x113)!=(new_status==0x113)){
+        h->serr[port]|=UINT32_C(0x10000);*is|=UINT32_C(0x400000);
+    }
+    ahci_interrupt_sync(h->irq);return result;
 }
 enum ahci_reset_progress ahci_hba_reset_progress(struct ahci_hba *h,const struct ahci_hba_host *host,
     unsigned port,enum ahci_reset_interrupt interrupt){
