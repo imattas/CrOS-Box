@@ -145,11 +145,30 @@ static enum ahci_engine_status scontrol(struct ahci_hba *h,unsigned port,uint32_
     struct ahci_engine *e=h->ports[port]->engine;struct ahci_receive *r=e->issue.receiver;
     value&=0xfff; /* Upper fields are RO zero. */
     unsigned det=value&15,old=h->sctl[port]&15;
-    if(e->start || e->command_running || det>1 || ((value>>4)&15)>3 || (value>>8)>7)
+    if(e->start || e->command_running || (det>1 && det!=4) || ((value>>4)&15)>3 || (value>>8)>7)
         return AHCI_ENGINE_UNSUPPORTED;
     if(e->reset_pending && (e->reset_receiver_generation!=r->generation ||
         e->reset_device_generation!=e->device->generation))return AHCI_ENGINE_INVALID;
-    if(det==1 && old!=1){
+    /* DET=0 after offline needs asynchronous re-enable/detection behavior,
+     * which is not this model's explicit COMRESET restart path. */
+    if(old==4 && det==0)return AHCI_ENGINE_UNSUPPORTED;
+    if(det==4 && old!=4){
+        /* Only a quiescent port can relinquish its transport here. In-flight
+         * reset negation, FIS draining and command abort are separate owners;
+         * do not silently discard them or change the ATA device's state. */
+        if(e->reset_pending || e->device->phase==ATA_DEVICE_HARD_RESET_ASSERTED ||
+           e->device->phase==ATA_DEVICE_RESET_ASSERTED ||
+           r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile)
+            return AHCI_ENGINE_UNSUPPORTED;
+        if(r->generation==UINT64_MAX)return AHCI_ENGINE_INVALID;
+        struct sata_phy phy=*h->phys[port];struct ahci_receive receive=*r;uint32_t status;
+        if(!sata_phy_status(&phy,&status) ||
+           !sata_phy_offline(&phy,h->phy_generation[port],phy.time) ||
+           !ahci_receive_invalidate(&receive,receive.generation+1))return AHCI_ENGINE_INVALID;
+        *r=receive;*h->phys[port]=phy;e->issue.generation=r->generation;
+        h->phy_generation[port]=phy.handshake.generation;
+        if(status==0x113){h->serr[port]|=0x10000;r->interrupt_status|=0x400000;}
+    }else if(det==1 && old!=1){
         if(r->ci || r->slot!=32 || r->pending || r->pio_active || r->fatal_taskfile)
             return AHCI_ENGINE_UNSUPPORTED;
         if(r->generation==UINT64_MAX)return AHCI_ENGINE_INVALID;
@@ -231,6 +250,7 @@ struct ahci_issue_result ahci_hba_step(struct ahci_hba *h,const struct ahci_hba_
 enum sata_phy_result ahci_hba_phy_step(struct ahci_hba *h,unsigned port,unsigned delivered){
     if(!valid(h) || !h->phy_bound || port>=32 || !h->ports[port])return SATA_PHY_REJECTED;
     if(h->reset_requested)return SATA_PHY_WAIT;
+    if(h->phys[port]->offline)return delivered<=3?SATA_PHY_WAIT:SATA_PHY_REJECTED;
     struct ahci_engine *e=h->ports[port]->engine;
     if(!e->reset_pending || !e->reset_hardware || e->start)return SATA_PHY_UNSUPPORTED;
     if(e->reset_receiver_generation!=e->issue.receiver->generation ||

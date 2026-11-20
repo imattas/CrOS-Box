@@ -4,6 +4,56 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Quiescent SControl offline integration (2026-11-20 UTC)
+
+The HBA now accepts DET=4 through the existing PCI/MMIO adapter for a stopped,
+quiescent port. This connects the host-PHY operation below to the speed-change
+prefix in the pinned original `sata_link_hardreset` source. The register and PHY
+basis is SATA 3.0 sections 4.1.84/14.1.1/14.1.3 and AHCI 1.3.1 section 3.3.11;
+PhyRdy-change reporting uses the existing SError.N/PxIS.PRCS owner.
+
+Entry preflights private PHY/receiver copies, advances both cancellation
+generations, and preserves the ATA device, taskfile, signature, DMA bases, FRE,
+interrupt enables and other ports. A previously ready link going offline sets
+SError.N and its reflected PRCS cause. Repeated DET=4 can update speed/power
+restrictions without restarting the PHY. Register reads do not advance time.
+Offline scheduler calls wait, and the existing active-link gate prevents I/O.
+
+DET=4 to DET=1 enters the real held-COMRESET path; DET=1 to DET=0 then releases
+that exchange. The combined test now exercises 304h -> 314h -> 311h -> 310h,
+negotiation, diagnostics, SRST, IDENTIFY and an actual backend read. All four
+reset-response I-bit fixture combinations remain covered; UNKNOWN still stops.
+These are host-issued PCI/MMIO operations, not original-kernel instructions.
+
+Offline requests with ST/CR set, pending reset, queued commands, active receive
+work or fatal taskfile work remain unsupported without mutation. Direct
+DET=4 to DET=0 remains unsupported: asynchronous re-enable/detection is not
+implemented by silently starting COMRESET. Therefore this change is not a full
+offline/recovery implementation or a guarantee that the original driver's
+eventual runtime sequence is supported.
+
+The new sequence initially failed at its first DET=4 write. After implementation,
+the test's expected command-step result was corrected from IDLE to WAIT to match
+the existing stopped/link-inactive gate. Focused HBA and reset-chain tests then
+passed, including overflow/failure atomicity, other-port preservation, and
+SError-owned interrupt acknowledgment. Original Link L1/L2/L3 remain unproven.
+
+Review identified asserted SRST as another unfinished reset: its command can
+retire before negation, leaving `reset_pending` false. The guard now rejects
+`ATA_DEVICE_RESET_ASSERTED` explicitly. A separate regression trajectory sends
+the SRST FIS, clears ST, and verifies DET=4 rejection without device/receiver/PHY
+mutation. This failed before the guard and passed afterward. The ordinary
+SRST-negation/IDENTIFY/read trajectory remains separately exercised; the test
+does not pretend that this stopped SRST state can restart the engine normally.
+Follow-up review found no further actionable issues.
+
+Final validation: `logs/native-suite-ahci-offline-final.log` / `.exit` records
+full native Windows suite exit 0 and the final success marker; wrapper 10184
+was confirmed terminal. This run rebuilt and tested the reviewed SRST fix.
+The earlier passing `native-suite-ahci-offline` run used the pre-fix build
+and is not the final validation result. The runs were serialized. No source
+or test changes occurred during the final run.
+
 ## Internal host-PHY offline lifecycle (2026-11-20 UTC)
 
 The original driver's speed-reconfiguration path can request DET=4 before

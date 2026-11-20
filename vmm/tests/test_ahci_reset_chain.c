@@ -14,7 +14,7 @@ static void command(struct guest_memory *m,uint8_t op,bool control,bool asserted
     f[7]=control?0:0x40;f[12]=control?0:1;f[15]=asserted?4:0;
     if(!control){put32(f+128,0x2000);put32(f+140,511);}
 }
-static void run(bool hard_i,bool soft_i){
+static void run(bool hard_i,bool soft_i,bool srst_offline){
     FILE *file=tmpfile();assert(file);uint8_t media[512];memset(media,0x39,512);
     assert(fwrite(media,1,512,file)==512 && !fflush(file));
     struct disk_backend disk={fileno(file),512,true};struct ata_device d;
@@ -32,12 +32,26 @@ static void run(bool hard_i,bool soft_i){
     struct ahci_hba_host host={0,true,false};
 #define MM(o,v) assert(ahci_pci_mmio_write(&pci,0,UINT64_C(0xd0000000)+(o),4,v)==AHCI_PCI_OK)
     MM(0x100,0x400);MM(0x108,0x800);MM(0x118,0x10);MM(0x114,1);MM(4,2);
+    /* Original speed-change prefix: offline, then program speed/COMRESET.
+     * No ATA state or diagnostic result may be manufactured by going offline. */
+    struct ata_device offline_device=d;uint64_t offline_epoch=r.generation;
+    MM(0x12c,0x304);
+    assert(ahci_pci_mmio_read(&pci,0xd0000128,4).value==4);
+    assert(r.generation==offline_epoch+1 && !memcmp(&offline_device,&d,sizeof d));
+    assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_WAIT);
+    assert(ahci_pci_step(&pci,0,0).status==AHCI_ISSUE_WAIT);
+    assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_IDLE);
+    struct sata_phy offline_phy=phy;struct ahci_receive offline_rx=r;
+    MM(0x12c,0x314); /* Same offline state with a Gen1 ceiling. */
+    assert(!memcmp(&offline_phy,&phy,sizeof phy) && !memcmp(&offline_rx,&r,sizeof r));
+    assert(ahci_pci_mmio_write(&pci,0,0xd000012c,4,0x310)==AHCI_PCI_UNSUPPORTED);
+    assert(ahci_pci_mmio_read(&pci,0xd000012c,4).value==0x314);
     /* Original hardreset's default-speed SControl sequence, with real clocked
      * COMRESET. The host fixture, not original driver instructions, issues it. */
-    MM(0x12c,0x301);
+    MM(0x12c,0x311);
     for(unsigned i=0;i<4704;i++)assert(ahci_hba_phy_step(&h,0,3)==SATA_PHY_PROGRESS);
     assert(phy.time>=3000000 && !d.available);
-    MM(0x12c,0x300);
+    MM(0x12c,0x310);
     for(unsigned i=0;i<55;i++)assert(ahci_hba_phy_step(&h,0,3)==(i==54?SATA_PHY_READY:SATA_PHY_PROGRESS));
     MM(0x130,UINT32_MAX);MM(0x110,UINT32_MAX);MM(8,1);
     assert(ahci_hba_reset_progress(&h,&host,0,AHCI_RESET_INTERRUPT_UNKNOWN)==AHCI_RESET_DIAGNOSED);
@@ -72,6 +86,15 @@ static void run(bool hard_i,bool soft_i){
     command(&m,0,true,true);MM(0x138,1);
     assert(ahci_pci_step(&pci,0,0).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
     assert(d.phase==ATA_DEVICE_RESET_ASSERTED && !d.available && !r.ci && !(r.tfd&0x80));
+    if(srst_offline){
+        MM(0x118,0x10); /* Separate stopped-SRST rejection trajectory. */
+        struct ata_device asserted_device=d;struct ahci_receive asserted_rx=r;
+        struct sata_phy asserted_phy=phy;
+        assert(ahci_pci_mmio_write(&pci,0,0xd000012c,4,0x314)==AHCI_PCI_UNSUPPORTED);
+        assert(!memcmp(&asserted_device,&d,sizeof d) && !memcmp(&asserted_rx,&r,sizeof r));
+        assert(!memcmp(&asserted_phy,&phy,sizeof phy));
+        free(m.data);fclose(file);return;
+    }
     uint64_t srst_epoch=d.generation;
     command(&m,0,true,false);MM(0x138,1);
     assert(ahci_pci_step(&pci,0,0).status==AHCI_ISSUE_CONTROL_TRANSMITTED);
@@ -101,7 +124,9 @@ static void run(bool hard_i,bool soft_i){
 #undef MM
 }
 int main(void){
-    for(unsigned hi=0;hi<2;hi++)for(unsigned si=0;si<2;si++)run(hi!=0,si!=0);
+    for(unsigned hi=0;hi<2;hi++)for(unsigned si=0;si<2;si++){
+        run(hi!=0,si!=0,false);run(hi!=0,si!=0,true);
+    }
     puts("AHCI reset chain: COMRESET, explicit I fixtures, SRST, IDENTIFY and actual read passed");
     return 0;
 }
