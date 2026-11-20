@@ -107,3 +107,23 @@ Independent review found no correctness blockers. The full Windows suite
 completed with exit 0 and its final success marker in
 `logs/native-suite-intel-soft-reset.log`; the adjacent `.exit` records the
 terminal result. This does not prove a completed firmware reset or handoff.
+
+## Published MSR example: provenance and arithmetic check
+
+The [U-Boot MSR command documentation](https://docs.u-boot.org/en/latest/usage/cmd/msr.html)
+contains an example reading 194h. Its introduction is pinned at U-Boot commit
+`c4e582654a94fc085196464ebe409ce7f89739f6`; source and decoded fields are in
+`link-flex-published-candidate.json`. The example shows 0000000000011200h:
+ratio bits 15:8 are 18, bit 16 is set, and bit 20 is clear. The accompanying
+comment says both enable and lock are set, so the number and comment disagree.
+
+Neither the example nor the introduction commit message identifies a board,
+CPU stepping or reset phase. The displayed number may be an actual runtime
+observation; the mismatch does not prove it invalid. It nevertheless cannot
+establish Link's cold-entry register value or a set lock bit. No emulator state
+is initialized from it. This candidate closes neither the reset-value question
+nor the complete write/lock/reset contract.
+
+The focused original-firmware checkpoint regression passed again at the
+existing unsupported read. This was an evidence audit only, with no runtime
+code changes and no new full-suite run.

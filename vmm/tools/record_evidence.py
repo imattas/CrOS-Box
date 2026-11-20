@@ -23,6 +23,8 @@ def main():
              'docs/link-rtc-contract-inventory.json',
              'vmm/include/link_target_cpuid.h', 'vmm/tests/test_link_target_cpuid.c',
              'docs/link-flex-ratio.md', 'docs/link-flex-ratio-contract.json',
+             'docs/link-flex-published-candidate.json',
+             'downloads/link-flex-uboot-msr.rst', 'downloads/link-flex-uboot-doc-history.json',
              'vmm/include/intel_soft_reset.h', 'vmm/tests/test_intel_soft_reset.c',
              'vmm/build/test-intel-soft-reset.exe',
              'logs/native-suite-intel-soft-reset.log', 'logs/native-suite-intel-soft-reset.exit',

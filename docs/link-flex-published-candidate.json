@@ -1,0 +1,26 @@
+{
+  "scope": "Published candidate evidence audit, not a runtime reset profile",
+  "source": {
+    "url": "https://raw.githubusercontent.com/u-boot/u-boot/c4e582654a94fc085196464ebe409ce7f89739f6/doc/usage/cmd/msr.rst",
+    "commit": "c4e582654a94fc085196464ebe409ce7f89739f6",
+    "path": "downloads\\link-flex-uboot-msr.rst",
+    "sha256": "abdb56777b95fb4234dfc4e8d829b4a922bcc59687fbd140542ec530a68de2a4"
+  },
+  "value": "0000000000011200",
+  "decoded": {
+    "ratio": 18,
+    "enable": true,
+    "lock": false
+  },
+  "source_comment_claims_lock_set": true,
+  "arithmetic_matches_comment": false,
+  "hardware_identity": "not specified by this example or its introduction commit message",
+  "reset_phase": "not specified; interactive command example cannot establish cold-entry state",
+  "decision": "Do not use as Link reset initialization or evidence that lock bit20 is set",
+  "remaining_requirements": [
+    "Applicable full MSR194 initial state",
+    "Read/write/lock behavior for selected CPU",
+    "Processor strap delivery and reset domains",
+    "TSC pre/post-reset coupling"
+  ]
+}
