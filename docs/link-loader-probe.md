@@ -60,6 +60,33 @@ evidence establishes transport availability only. No HWCR handler, CPUID
 override or new Link boot result was added by this audit. Full regressions
 remain those of f4b9875; this documentation-only audit requires no device run.
 
+### WHP clock observation
+
+`vmm/tools/whp_tsc_probe.c` queries the documented
+[capability API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetcapability)
+and [partition-property API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetpartitionproperty)
+for ProcessorClockFrequency. Both return 4,192,040,625 Hz on this run. The
+standalone probe then executes native guest RDTSC followed by HLT twice, with
+100 ms of host sleep between observations. Each run is bracketed by QPC;
+both exits must be HLT at the exact end of the three-byte instruction stream.
+No guest timestamp is supplied or replaced by the probe.
+
+The observed TSC delta was 425,878,530 ticks. QPC bracketing gives a rate
+interval of approximately 4,190,534,072–4,192,555,501 Hz, containing the reported
+partition rate. The bounds retain VM entry/exit uncertainty. This is a short
+consistency observation, not independent frequency calibration: QPC can itself
+be backed by TSC, and this test establishes neither behavior across migration
+or power changes nor the guest P0 relationship. It does not authorize copying
+the physical HWCR register or establish all effects of its documented reset state.
+
+Reproduce by compiling with `clang -std=c17 -O2 -Wall -Wextra -Werror
+vmm/tools/whp_tsc_probe.c -lwinhvplatform -o vmm/build/whp-tsc-probe.exe`, then
+run with an external ten-second timeout. Logs are `logs/whp-tsc-probe.log`
+and `.exit` (0). Exit zero means the observation completed; an out-of-bounds
+property is reported rather than hidden or reclassified as matching. This
+standalone tool changes no production device or original guest; no full suite
+was rerun and no Link storage gate was crossed.
+
 ## Recheck after PIO output integration
 
 At source commit `bd76e51`, the same bounded original-kernel diagnostic again
