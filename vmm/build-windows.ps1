@@ -2,6 +2,12 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_common.c src/virtio_common.c src/virtio_split.c -o build/test-virtio-common.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration build failed' }
+    & ./build/test-virtio-common.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration tests failed' }
+    & python tools/check_virtio_pci_source.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO PCI source contract failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_split.c src/virtio_split.c -o build/test-virtio-split.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO split queue build failed' }
     & ./build/test-virtio-split.exe

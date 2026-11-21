@@ -114,6 +114,10 @@ now provides validated scatter/gather requests, response DMA and used-ring
 publication with notification suppression. It is not yet attached through PCI
 and is not evidence of original-driver graphics initialization.
 
+The [common configuration component](virtio-common-config.md) adds feature/status
+negotiation, two-queue lifecycle, reset, and INTx cause/acknowledgement state.
+PCI attachment, actual interrupt routing, GPU commands and scanout remain next.
+
 From the repository root:
 
 ```powershell
