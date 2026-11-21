@@ -14,4 +14,6 @@ bool firmware_rom_frid(const void *rom,size_t size,char out[64]);
  * The PCI window starts at 2 GiB; caller must allocate at most 2 GiB RAM.
  * FWID remains the development loader; this is not physical Eve emulation. */
 int firmware_prepare_eve_userspace(struct guest_memory *,bool,const char frid[64]);
+/* Append opt-in virtual GOOG0004 LPC discovery; rejects repeated attachment. */
+int firmware_add_ec_probe(struct guest_memory *);
 #endif

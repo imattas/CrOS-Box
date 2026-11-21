@@ -45,5 +45,14 @@ int main(void) {
     assert(!memcmp(saved,m.data+0xf0000,sizeof saved));
     struct guest_memory small={m.data,0xf2000};assert(firmware_prepare_eve_userspace(&small,true,id)<0);
     assert(!firmware_prepare(&m));assert(!memcmp(original,m.data+0xf0000,sizeof original));
+    assert(firmware_add_ec_probe(&small)<0);
+    assert(!firmware_add_ec_probe(&m));
+    assert(has(m.data+0xf1500,256,"GOOG0004"));
+    unsigned rn;memcpy(&rn,m.data+0xf1104,4);assert(rn==44);
+    unsigned addr;memcpy(&addr,m.data+0xf1128,4);assert(addr==0xf1500);
+    for(unsigned t=0;t<2;t++) {unsigned off=t?0xf1500:0xf1100,n,cs=0;memcpy(&n,m.data+off+4,4);assert(n<256);for(unsigned i=0;i<n;i++)cs+=m.data[off+i];assert(!(cs&255));}
+    memcpy(saved,m.data+0xf0000,sizeof saved);
+    assert(firmware_add_ec_probe(&m)<0&&!memcmp(saved,m.data+0xf0000,sizeof saved));
+    assert(!firmware_prepare(&m));assert(!memcmp(original,m.data+0xf0000,sizeof original));
     free(m.data);puts("ROM identity bounds, ambiguity, invalid input, ACPI publication and default restoration passed");
 }

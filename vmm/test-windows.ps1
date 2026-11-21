@@ -163,6 +163,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original EC packet differential tests failed' }
     & python vmm/tests/test_eve_ec_inventory.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC inventory tests failed' }
+    & python vmm/tests/test_ec_lpc_original.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC LPC negotiation regression failed' }
     & python vmm/tests/test_ec_read_commands.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC read-command tests failed' }
     & python vmm/tests/test_eve_keyboard.py

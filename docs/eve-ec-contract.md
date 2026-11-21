@@ -132,3 +132,7 @@ the distinction between protected storage and active executable ranges.
 The [read-command backend](eve-ec-read-commands.md) subsequently implements
 HELLO, protocol information and real bounded flash reads. It remains separate
 from LPC routing and does not expose a guest EC yet.
+
+The subsequent [opt-in LPC probe](eve-ec-lpc.md) connects that backend to WHP and
+establishes original-kernel protocol negotiation, stopping explicitly at the
+unimplemented separate PD query. It does not yet expose a usable EC device.

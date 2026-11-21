@@ -25,6 +25,8 @@
 #include "virtio_gpu_control.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
+#include "ec_lpc.h"
+#include "ec_read_commands.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -33,6 +35,10 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 #include <share.h>
 
 struct machine {
+    uint8_t *ec_flash;
+    struct ec_lpc ec;
+    struct ec_read_backend ec_backend;
+    unsigned ec_logs;
     bool ps2_enabled;
     struct ps2_keyboard keyboard;
     bool debug_stack;
@@ -83,6 +89,18 @@ struct machine {
     struct spi_nor nor;
     uint8_t fch_pm_index;
 };
+static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
+    struct machine *m=ctx;
+    if(!m->ec_flash||offset>EVE_EC_FLASH_SIZE||size>EVE_EC_FLASH_SIZE-offset)return false;
+    memcpy(out,m->ec_flash+offset,size);return true;
+}
+static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
+    struct machine *m=ctx;
+    bool ok=ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
+    fprintf(stderr,"EC LPC command=0x%04x version=%u request=%zu %s",cmd,version,n,ok?"response prepared":"unsupported");
+    if(ok)fprintf(stderr," result=%u response=%zu",reply->result,reply->size);
+    fprintf(stderr,"\n");return ok;
+}
 static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
     struct machine *m=ctx;(void)write;return a<=m->memory.size && n<=m->memory.size-a;
 }
@@ -269,6 +287,12 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
     if(m->gpu_probe && io->Port>=0x3b0 && io->Port<=0x3df) {
         fprintf(stderr,"GPU probe legacy VGA I/O unsupported at 0x%x\n",io->Port);
         return E_INVALIDARG;
+    }
+    if(m->ec_flash&&((io->Port>=0x200&&io->Port<0x208)||(io->Port>=0x800&&io->Port<0xa00))) {
+        uint8_t value=0;bool ok=io->AccessSize==1&&(io->Direction?
+            ec_lpc_write(&m->ec,io->Port,(uint8_t)io->Data):ec_lpc_read(&m->ec,io->Port,&value));
+        if(m->ec_logs++<128||!ok)fprintf(stderr,"EC LPC %s port=0x%x width=%u value=0x%x %s\n",io->Direction?"write":"read",io->Port,io->AccessSize,io->Direction?io->Data:value,ok?"":"unsupported");
+        if(!io->Direction&&ok)io->Data=value;return ok?S_OK:E_INVALIDARG;
     }
     if(m->ps2_enabled&&(io->Port==0x60||io->Port==0x64)) {
         uint8_t value=0;bool ok=io->AccessSize==1&&(io->Direction?
@@ -457,6 +481,7 @@ int main(int argc,char **argv) {
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false;
+    const char *ec_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -466,6 +491,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
+        else if(!strcmp(argv[i],"--ec-lpc-probe")&&i+1<argc)ec_path=argv[++i];
         else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
@@ -499,6 +525,7 @@ int main(int argc,char **argv) {
         }
         else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--ps2-keyboard] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
+    if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
     bool noaux_on=noaux&&(noaux==command||noaux[-1]==' ')&&(!noaux[noaux_len]||noaux[noaux_len]==' ');
     if(m.ps2_enabled&&(!m.display_requested||!noaux_on)){fprintf(stderr,"PS/2 keyboard requires --display and explicit i8042.noaux kernel option\n");return 2;}
@@ -650,6 +677,16 @@ int main(int argc,char **argv) {
         nvme_init(&m.target,&m.memory,m.target_fd,(uint64_t)st.st_size,target_irq,&m);
         m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=13;
     }
+    if(ec_path) {
+        FILE *ec_file=fopen(ec_path,"rb");
+        if(!ec_file){fprintf(stderr,"EC image open failed\n");goto cleanup;}
+        m.ec_flash=malloc(EVE_EC_FLASH_SIZE);
+        bool valid=m.ec_flash&&fread(m.ec_flash,1,EVE_EC_FLASH_SIZE,ec_file)==EVE_EC_FLASH_SIZE&&fgetc(ec_file)==EOF&&!ferror(ec_file);
+        fclose(ec_file);
+        if(!valid){fprintf(stderr,"EC image must contain exactly 512 KiB\n");goto cleanup;}
+        m.ec_backend=(struct ec_read_backend){ec_flash_read,&m};ec_lpc_init(&m.ec,ec_dispatch,&m);
+        fprintf(stderr,"Opt-in virtual EC LPC probe: read-only image; no EC firmware execution or update support\n");
+    }
 boot_again:
     if(bootblock) {
         /* Gumboz BIOS directory type 0x62: 64 KiB at 0x02030000.
@@ -681,6 +718,7 @@ boot_again:
         if(eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):firmware_prepare_profile(&m.memory,m.tpm_polling)) {
             fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;
         }
+        if(ec_path&&firmware_add_ec_probe(&m.memory)){fprintf(stderr,"EC probe ACPI attachment failed\n");goto cleanup;}
         if(eve_profile)fprintf(stderr,"CrOS-Box virtual Eve userspace profile: attached ROM RO_FRID=%s; FWID remains development loader; no physical Eve or Google firmware execution claim\n",rom_frid);
     }
 #define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
@@ -771,6 +809,7 @@ boot_again:
         }
         input(&m);
         legacy_tick(&m.legacy,now_ns());
+        if(m.ec_flash&&!ec_lpc_step(&m.ec)){fprintf(stderr,"EC LPC pending command unsupported; no completion published\n");goto cleanup;}
         if(m.ps2_enabled){bool bat=m.keyboard.bat_pending;
             if(!ps2_keyboard_tick(&m.keyboard,now_ns())){fprintf(stderr,"PS/2 timer/queue transition unsupported\n");goto cleanup;}
             if(bat&&!m.keyboard.bat_pending)fprintf(stderr,"PS/2 timed BAT completed\n");
@@ -877,6 +916,7 @@ boot_again:
     }
     if(m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
         if(m.gpu_probe){fprintf(stderr,"GPU probe hardware reset unsupported\n");goto cleanup;}
+        if(m.ec_flash){fprintf(stderr,"EC LPC warm platform reset unsupported\n");goto cleanup;}
         if(m.virtio_probe){fprintf(stderr,"VirtIO GPU probe platform reset unsupported\n");goto cleanup;}
         if(!kernel && !bootblock){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
         /* Stop cancellation before deleting the partition it accesses. Keep the
@@ -963,6 +1003,7 @@ cleanup:
             (unsigned long long)m.spi.commands,(unsigned long long)m.spi.errors,m.flash_file?"persistent":"read-only");
         VirtualFree(m.flash,0,MEM_RELEASE);
     }
+    free(m.ec_flash);
     if(m.flash_file)CloseHandle(m.flash_file);
     if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
