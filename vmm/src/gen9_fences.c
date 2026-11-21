@@ -33,3 +33,23 @@ bool gen9_fences_untiled(const struct gen9_fences *f,uint64_t a,size_t n) {
     for(unsigned i=0;i<32;i++)if(!valid(f->value[i]) || intersects(f->value[i],a,a+n))return false;
     return true;
 }
+bool gen9_fences_translate(const struct gen9_fences *f,uint64_t a,uint64_t *out) {
+    if(!f || !out || a>=UINT64_C(0x100000000))return false;
+    uintptr_t p=(uintptr_t)out,q=(uintptr_t)f;
+    if(p<=q?q-p<sizeof *out:p-q<sizeof *f)return false;
+    uint64_t match=0;
+    for(unsigned i=0;i<32;i++) {
+        uint64_t v=f->value[i];if(!valid(v))return false;
+        if(intersects(v,a,a+1)){if(match)return false;match=v;}
+    }
+    if(!match){*out=a;return true;}
+    uint64_t base=match&0xfffff000,end=((match>>32)&0xfffff000)+4096;
+    uint64_t pitch=(((match>>32)&0x7ff)+1)*128;
+    uint64_t relative=a-base,y=relative/pitch,x=relative%pitch;
+    uint64_t height=(match&2)?32:8,width=(match&2)?128:512;
+    uint64_t offset=(y/height)*pitch*height+(x/width)*4096;
+    x%=width;y%=height;
+    offset+=(match&2)?(x/16)*512+y*16+x%16:y*512+x;
+    if(offset>=end-base)return false;
+    *out=base+offset;return true;
+}

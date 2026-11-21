@@ -35,8 +35,9 @@ be serialized. A full reset clears all fields; a graphics reset retains them.
 
 The GMADR adapter now takes a fence-bank pointer instead of an `untiled`
 boolean. It checks the entire normalized graphics-address interval before any
-GGTT translation or RAM copy. Any intersection with an enabled fence is an
-explicit unsupported tiled request. It also rejects malformed state, absent
+GGTT translation or RAM copy. The initial implementation rejected all fenced
+requests; [X/Y translation](gen9-tiled-aperture.md) now handles supported ranges.
+It also rejects malformed state, absent
 bank pointers and host buffers/RAM overlapping the bank itself. Known unfenced
 requests continue through the existing protected GGTT transfer path.
 
@@ -63,7 +64,6 @@ and reached login. STRAP0/ASF01 explicit-stop tests remain passing. Log hashes
 are in the evidence JSON. No Intel GPU is attached to the original guest;
 this is component/source integration, not guest i915 initialization.
 
-Next: implement evidence-backed tiled address conversion or keep those accesses
-explicitly unsupported while connecting the linear path to a coherent PCI and
+Next: connect the implemented linear/X/Y paths to a coherent PCI and
 memory platform. Full hardware reset sequencing, TXT, asynchronous flushes,
 swizzling, display, rendering and original-guest GPU initialization remain work.

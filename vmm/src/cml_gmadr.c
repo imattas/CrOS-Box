@@ -37,6 +37,9 @@ bool cml_gmadr_transfer(struct cml_gmadr *b,bool enabled,bool ready,const struct
        overlaps(m->data,m->size,fences,sizeof *fences))return false;
     uint64_t offset;
     if(!pci_memory_bar_translate(&b->bar,enabled,a,n,&offset))return false;
-    if(!gen9_fences_untiled(fences,offset,n))return false;
-    return gen9_gtt_window_transfer(b->window,m,offset,p,n,w,allow,context);
+    if(gen9_fences_untiled(fences,offset,n))
+        return gen9_gtt_window_transfer(b->window,m,offset,p,n,w,allow,context);
+    uint64_t addresses[4096];
+    for(size_t i=0;i<n;i++)if(!gen9_fences_translate(fences,offset+i,&addresses[i]))return false;
+    return gen9_gtt_window_scatter(b->window,m,addresses,p,n,w,allow,context);
 }

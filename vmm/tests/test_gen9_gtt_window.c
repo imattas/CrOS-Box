@@ -42,6 +42,26 @@ int main(void) {
         assert(!memcmp(ram+0x3000,bytes,4));
         deny=true;assert(!gen9_gtt_window_transfer(g,&m,0,out,4,false,allow,NULL));deny=false;
         assert(out[0]==9 && out[3]==9);
+        uint64_t addresses[]={0,4096,17,4097};
+        assert(gen9_gtt_window_scatter(g,&m,addresses,bytes,4,true,allow,NULL));
+        assert(ram[0x3000]==1 && ram[0x1000]==2 && ram[0x3011]==3 && ram[0x1001]==4);
+        uint8_t gathered[4]={0};
+        assert(gen9_gtt_window_scatter(g,&m,addresses,gathered,4,false,allow,NULL));
+        assert(!memcmp(gathered,bytes,4));
+        addresses[3]=UINT64_MAX;
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,out,4,false,allow,NULL));
+        assert(out[0]==9 && out[3]==9);
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,bytes,4,true,allow,NULL));
+        addresses[3]=4097;
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,addresses,4,false,allow,NULL));
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,ram,4,false,allow,NULL));
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,g,4,false,allow,NULL));
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,out,0,false,allow,NULL));
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,out,4097,false,allow,NULL));
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,out,4,false,NULL,NULL));
+        addresses[3]=8192; /* unknown third PTE */
+        assert(!gen9_gtt_window_scatter(g,&m,addresses,out,4,false,allow,NULL));
+        assert(out[0]==9 && out[3]==9);
         value=0;assert(gen9_gtt_window_access(g,0x800000,8,true,&value));
         assert(gen9_gtt_window_access(g,0x800000,8,false,&readback) && readback==0);
         assert(!gen9_gtt_window_transfer(g,&m,0,out,4,false,allow,NULL));

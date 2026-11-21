@@ -16,9 +16,9 @@ The canonical low-five-bit values 0, 1, 3, 7, 15 and 31 select 128, 256, 512,
 The Intel Gen9 Memory Views PRM, printed pages 3–6, describes normalizing
 external aperture addresses to zero-based graphics addresses, applying tiling
 where applicable and translating through the GTT. The current adapter handles
-only requests established as untiled by the current modeled fence bank.
-The [fence model](gen9-fence-model.md) now supplies that check; the former
-caller-provided `untiled` boolean has been removed.
+linear requests and, subsequently, [Gen9 X/Y tiled requests](gen9-tiled-aperture.md).
+The [fence model](gen9-fence-model.md) supplies the actual range and format;
+the former caller-provided `untiled` boolean has been removed.
 
 Pinned Hatch `intel_ggtt.c` at `a4b7ca125cbd` obtains the aperture resource in
 `gen8_gmch_probe` and limits mappable size to the available GGTT in
@@ -48,7 +48,7 @@ preconditions, not substitute hardware register values.
 
 ## Explicitly incomplete
 
-Live MSAC changes, TXT locking, noncanonical encoding coercion, tiled conversion,
+Live MSAC changes, TXT locking, noncanonical encoding coercion, W/Yf/Ys tiling,
 peer DMA, physical GSM aliasing, hardware faults, caches, resets and PCI-function
 attachment remain unsupported. Init is object lifecycle, not GPU reset.
 The current guest has no attached Intel GPU, so no new guest probe is justified

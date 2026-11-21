@@ -43,3 +43,22 @@ bool gen9_gtt_window_transfer(struct gen9_gtt_window *g,struct guest_memory *m,u
     if(!known(g,first) || !known(g,last))return false;
     return gen9_gtt_transfer(m,g->pte,g->count,a,p,n,w,f,c);
 }
+bool gen9_gtt_window_scatter(struct gen9_gtt_window *g,struct guest_memory *m,
+                            const uint64_t *addresses,void *p,size_t n,bool w,
+                            gen9_gtt_allow allow,void *context) {
+    if(!g || !m || !m->data || !addresses || !p || !n || n>4096 || !allow)return false;
+    if(overlaps(p,n,g,sizeof *g) || overlaps(m->data,m->size,g,sizeof *g) ||
+       overlaps(p,n,m->data,m->size) || overlaps(addresses,n*8,m->data,m->size) ||
+       overlaps(addresses,n*8,g,sizeof *g) || overlaps(addresses,n*8,p,n))return false;
+    uint8_t *plan[4096];
+    for(size_t i=0;i<n;i++) {
+        uint64_t a=addresses[i],physical;
+        if(a>=(uint64_t)g->count*4096 || !known(g,(size_t)(a>>12)) ||
+           !gen9_gtt_decode(g->pte[a>>12],(unsigned)(a&4095),&physical))return false;
+        plan[i]=guest_ptr(m,physical,1);
+        if(!plan[i] || !allow(context,physical,1,w))return false;
+    }
+    uint8_t *host=p;
+    for(size_t i=0;i<n;i++)if(w)*plan[i]=host[i];else host[i]=*plan[i];
+    return true;
+}

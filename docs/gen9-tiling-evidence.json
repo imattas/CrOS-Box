@@ -1,0 +1,38 @@
+{
+  "scope": "Compare fence address translation with unchanged pinned Hatch i915 selftest code.\nHost source oracle only, not guest execution or a physical GPU trace.",
+  "revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "i915_gem_mman-selftest.c": "585dd988d9ad8017591c9209920970454b04fd587a49fb09e845a2cf44760d42",
+    "uapi-i915_drm.h": "439b0ed38f6946c361fe65f0bcc4d0dce499fd46bd89e3cc09833a13e6ce5abb"
+  },
+  "cases_passed": 1087578,
+  "negative_control": "one-bit oracle corruption rejected",
+  "source_urls": {
+    "selftest": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gem/selftests/i915_gem_mman.c",
+    "swizzle": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_ggtt_fencing.c",
+    "prm": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf"
+  },
+  "swizzle_source_sha256": "0a07888fef7f120628b0cc84bc1786c8c370510faa4b0b55d6466531a5e9f2de",
+  "prm_sha256": "8b15ca979b4f356888dd0b4b46482cd05457949974c1dde1abd6914f911fd8e0",
+  "prm_printed_pages": [
+    9,
+    10,
+    11,
+    12,
+    13,
+    17,
+    18
+  ],
+  "validation": {
+    "date": "2026-11-20",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "logs": {
+      "logs/native-suite-gen9-tiling.log": "f082c19e567e715ae8942aa868cf6a9faa8f8aa5bcac37e9f95ed83eef5770a6",
+      "logs/cros-box-installed-tpm.log": "97839f86db4fcd8c9e65fa431a9c77b9e3b0e6b146ec793b1475dadd7a3c29c0",
+      "logs/fresh-20261117-regression-boot.log": "198974b2c86c13b5b72356d690b5324a0251e74a09e9c60365d9cce71036005b",
+      "logs/reserved-top-regression.log": "1f05e2dd8c7b01d1792898bcf7395a9907a55c22c6bb8cbec361d3a6d8ff4aef"
+    },
+    "guest_scope": "Gumboz baseline and reservation regressions only; no Intel GPU attached"
+  }
+}

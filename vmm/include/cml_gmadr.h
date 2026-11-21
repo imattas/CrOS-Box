@@ -13,9 +13,8 @@ struct cml_gmadr {
 bool cml_gmadr_init(struct cml_gmadr *,struct gen9_gtt_window *,uint8_t msac);
 /* GMADR 0x18..1f, aligned byte/word/dword; MSAC 0x62 byte read only. */
 bool cml_gmadr_config(struct cml_gmadr *,unsigned,unsigned,bool,uint32_t *);
-/* Serialized linear CPU aperture access. Actual fence state must exclude the
- * entire request. Owner proves platform ready, RAM/routing nonconflicting and
- * cache/TLB ordering satisfied; fenced/tiled requests remain unsupported.
+/* Serialized CPU aperture access, including Gen9 X/Y fence translation.
+ * Owner proves platform ready, RAM/routing nonconflicting and cache/TLB ordering.
  * Mandatory side-effect-free policy approves each translated physical span.
  * No implicit enable, fence defaults, peer DMA, or GPU completion. */
 bool cml_gmadr_transfer(struct cml_gmadr *,bool enabled,bool ready,const struct gen9_fences *,

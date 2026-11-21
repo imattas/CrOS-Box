@@ -48,5 +48,24 @@ int main(void) {
     assert(!gen9_fences_access(&f,true,0x100000,4,false,NULL));
     assert(!gen9_fences_access(&f,true,0x100000,4,false,(uint32_t *)&f));
     f.value[0]=5;assert(!gen9_fences_untiled(&f,0,1));
+    uint64_t translated=77;
+    assert(!gen9_fences_translate(&f,0,&translated) && translated==77);
+    gen9_fences_reset(&f,true);
+    assert(gen9_fences_translate(&f,123,&translated) && translated==123);
+    hi=0x3007;lo=1; /* X, 1024-byte pitch, four pages */
+    assert(gen9_fences_access(&f,true,0x100004,4,true,&hi));
+    assert(gen9_fences_access(&f,true,0x100000,4,true,&lo));
+    assert(gen9_fences_translate(&f,512,&translated) && translated==4096);
+    assert(gen9_fences_translate(&f,1024,&translated) && translated==512);
+    assert(gen9_fences_translate(&f,8192,&translated) && translated==8192);
+    gen9_fences_reset(&f,true);hi=0x1001;lo=3; /* Y, 256-byte pitch */
+    assert(gen9_fences_access(&f,true,0x100004,4,true,&hi));
+    assert(gen9_fences_access(&f,true,0x100000,4,true,&lo));
+    assert(gen9_fences_translate(&f,16,&translated) && translated==512);
+    assert(gen9_fences_translate(&f,128,&translated) && translated==4096);
+    assert(gen9_fences_translate(&f,256,&translated) && translated==16);
+    assert(!gen9_fences_translate(&f,UINT64_C(0x100000000),&translated));
+    assert(!gen9_fences_translate(&f,0,NULL));
+    assert(!gen9_fences_translate(&f,0,&f.value[0]));
     puts("Gen9 fence dword transitions, bounds, quiescence and reset lifecycle passed");
 }

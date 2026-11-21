@@ -19,4 +19,9 @@ bool gen9_gtt_window_access(struct gen9_gtt_window *,uint64_t offset,
  * before using this internal transfer operation. Not an ungated CPU BAR. */
 bool gen9_gtt_window_transfer(struct gen9_gtt_window *,struct guest_memory *,
                              uint64_t,void *,size_t,bool,gen9_gtt_allow,void *);
+/* One graphics address per byte, 1..4096 bytes. Preflight all mappings and
+ * policy checks before copying; allows detiled noncontiguous access.
+ * Addresses, output, window and RAM must not alias. Calls stay serialized. */
+bool gen9_gtt_window_scatter(struct gen9_gtt_window *,struct guest_memory *,
+                            const uint64_t *,void *,size_t,bool,gen9_gtt_allow,void *);
 #endif
