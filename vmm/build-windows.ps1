@@ -348,7 +348,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus build failed' }
     & ./build/test-cml-gtt-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gmadr.c src/cml_gmadr.c src/gen9_gtt_window.c src/gen9_gtt.c src/pci_memory_bar.c src/boot.c -o build/test-cml-gmadr.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_gen9_fences.c src/gen9_fences.c -o build/test-gen9-fences.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen9 fence build failed' }
+    & ./build/test-gen9-fences.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen9 fence tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gmadr.c src/cml_gmadr.c src/gen9_fences.c src/gen9_gtt_window.c src/gen9_gtt.c src/pci_memory_bar.c src/boot.c -o build/test-cml-gmadr.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR build failed' }
     & ./build/test-cml-gmadr.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR tests failed' }

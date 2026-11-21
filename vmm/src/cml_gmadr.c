@@ -28,13 +28,15 @@ bool cml_gmadr_config(struct cml_gmadr *b,unsigned o,unsigned n,bool w,uint32_t 
     return w?pci_memory_bar_write(&b->bar,o-0x18,n,*v):
              pci_memory_bar_read(&b->bar,o-0x18,n,v);
 }
-bool cml_gmadr_transfer(struct cml_gmadr *b,bool enabled,bool ready,bool untiled,
+bool cml_gmadr_transfer(struct cml_gmadr *b,bool enabled,bool ready,const struct gen9_fences *fences,
                        struct guest_memory *m,uint64_t a,void *p,size_t n,bool w,
                        gen9_gtt_allow allow,void *context) {
-    if(!valid(b) || !ready || !untiled || (b->bar.base>>39) || !m || !m->data ||
+    if(!valid(b) || !ready || !fences || (b->bar.base>>39) || !m || !m->data ||
        !p || !n || n>4096 || !allow || overlaps(p,n,b,sizeof *b) ||
-       overlaps(m->data,m->size,b,sizeof *b))return false;
+       overlaps(m->data,m->size,b,sizeof *b) || overlaps(p,n,fences,sizeof *fences) ||
+       overlaps(m->data,m->size,fences,sizeof *fences))return false;
     uint64_t offset;
     if(!pci_memory_bar_translate(&b->bar,enabled,a,n,&offset))return false;
+    if(!gen9_fences_untiled(fences,offset,n))return false;
     return gen9_gtt_window_transfer(b->window,m,offset,p,n,w,allow,context);
 }

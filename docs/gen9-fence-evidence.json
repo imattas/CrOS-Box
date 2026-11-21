@@ -1,0 +1,54 @@
+{
+  "scope": "Gen9 fence component and original-source execution, not guest GPU initialization",
+  "register_reference": {
+    "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part1.pdf",
+    "sha256": "c6fcd0256fe9dcc51695d68e7a12e19a87e17b40004ff23277f1a452caa72faf",
+    "printed_pages": [
+      765,
+      766,
+      767,
+      768
+    ],
+    "pdf_pages_one_based": [
+      793,
+      794,
+      795,
+      796
+    ]
+  },
+  "original_source_execution": {
+    "scope": "Execute unchanged pinned i915 fence programming against recording services.\n\nThis proves driver transactions, not register reset/readback, detiling or guest GPU behavior.",
+    "revision": "a4b7ca125cbd",
+    "source_sha256": {
+      "intel_ggtt_fencing.c": "0a07888fef7f120628b0cc84bc1786c8c370510faa4b0b55d6466531a5e9f2de",
+      "intel_ggtt_fencing.h": "eeb1f6e039066badb1c0f3b4ee532010fb35f2db41d6270d6ae2cf7c106524b6",
+      "i915_reg.h": "9f7a8fdae0a6d81e6eb88a8202d484c4056c211abd4811d2c9c4e7d50601efd4",
+      "uapi-i915_drm.h": "439b0ed38f6946c361fe65f0bcc4d0dce499fd46bd89e3cc09833a13e6ce5abb"
+    },
+    "cases_passed": 1536,
+    "device_model": true,
+    "negative_controls": [
+      "misaligned stride rejected",
+      "dropped disable write detected"
+    ],
+    "transaction_order": [
+      "write low=0",
+      "posting read low",
+      "write high",
+      "write low",
+      "posting read low"
+    ]
+  },
+  "validation": {
+    "date": "2026-11-20",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "logs": {
+      "logs/native-suite-gen9-fences.log": "d334681a0ecdc1a15adf16ce5a4fc93d4185024b15c199377fb67ea134ef1d22",
+      "logs/cros-box-installed-tpm.log": "e23ead7e8a4c740efb34ebaecc59dd7791a9563442c215e5b877a0a275c951fa",
+      "logs/fresh-20261117-regression-boot.log": "e78da72efeb898d1c7c963d2ffef1f3e943e867959e30d721bfd1a36f83d9c9f",
+      "logs/reserved-top-regression.log": "af9d0c4c0ccafbe554229fcc9eda8bef4fefa68264bd5a208856faf1ddc10928"
+    },
+    "guest_scope": "Gumboz baseline and reservation regressions only; no Intel GPU attached"
+  }
+}

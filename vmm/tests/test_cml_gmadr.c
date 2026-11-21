@@ -8,6 +8,7 @@ static bool allow(void *c,uint64_t a,size_t n,bool w) {
 int main(void) {
     struct gen9_gtt_window *g=gen9_gtt_window_create(8388608);assert(g);
     struct cml_gmadr b;uint32_t v;
+    struct gen9_fences fences;gen9_fences_reset(&fences,true);
     const unsigned enc[]={0,1,3,7,15,31};
     for(unsigned i=0;i<6;i++) {
         assert(cml_gmadr_init(&b,g,(uint8_t)(enc[i]|0xa0)));
@@ -28,10 +29,18 @@ int main(void) {
     pte=0x5001;assert(gen9_gtt_window_access(g,0x800008,8,true,&pte));
     uint8_t ram[32768]={0},data[4]={1,2,3,4},out[4]={0};
     struct guest_memory m={ram,sizeof ram};
-#define X(en,ready,linear,a,p,n,w,ctx) cml_gmadr_transfer(&b,en,ready,linear,&m,a,p,n,w,allow,ctx)
+#define X(en,ready,linear,a,p,n,w,ctx) cml_gmadr_transfer(&b,en,ready,(linear)?&fences:NULL,&m,a,p,n,w,allow,ctx)
     assert(X(true,true,true,0xd0000ffe,data,4,true,NULL));
     assert(ram[0x2ffe]==1 && ram[0x2fff]==2 && ram[0x5000]==3 && ram[0x5001]==4);
     assert(X(true,true,true,0xd0000ffe,out,4,false,NULL) && !memcmp(out,data,4));
+    v=0x1003;assert(gen9_fences_access(&fences,true,0x100004,4,true,&v));
+    v=0x1001;assert(gen9_fences_access(&fences,true,0x100000,4,true,&v));
+    assert(!X(true,true,true,0xd0000ffe,data,4,true,NULL));
+    assert(X(true,true,true,0xd0000000,data,4,true,NULL));
+    gen9_fences_reset(&fences,false);
+    assert(!X(true,true,true,0xd0000ffe,data,4,true,NULL));
+    v=0;assert(gen9_fences_access(&fences,true,0x100000,4,true,&v));
+    assert(X(true,true,true,0xd0000ffe,out,4,false,NULL));
     uint8_t saved_ram[sizeof ram];memcpy(saved_ram,ram,sizeof ram);
     uint64_t deny=0x5000;data[0]=99;
     assert(!X(true,true,true,0xd0000ffe,data,4,true,&deny));
@@ -81,7 +90,7 @@ int main(void) {
     assert(!X(true,true,true,UINT64_MAX,out,4,false,NULL));
     assert(!X(true,true,true,0x200000000ULL,out,0,false,NULL));
     assert(!X(true,true,true,0x200000000ULL,out,4097,false,NULL));
-    assert(!cml_gmadr_transfer(&b,true,true,true,&m,0x200000000ULL,out,4,false,NULL,NULL));
+    assert(!cml_gmadr_transfer(&b,true,true,&fences,&m,0x200000000ULL,out,4,false,NULL,NULL));
     v=UINT32_MAX;assert(cml_gmadr_config(&b,0x1c,4,true,&v));
     assert(cml_gmadr_config(&b,0x1c,4,false,&v) && v==UINT32_MAX);
     assert(!X(true,true,true,0xffffffff00000000ULL,out,4,false,NULL));

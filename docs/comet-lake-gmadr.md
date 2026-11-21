@@ -16,8 +16,9 @@ The canonical low-five-bit values 0, 1, 3, 7, 15 and 31 select 128, 256, 512,
 The Intel Gen9 Memory Views PRM, printed pages 3–6, describes normalizing
 external aperture addresses to zero-based graphics addresses, applying tiling
 where applicable and translating through the GTT. The current adapter handles
-only requests the owner has established are entirely untiled. It does not
-infer fence state from zeroed host memory.
+only requests established as untiled by the current modeled fence bank.
+The [fence model](gen9-fence-model.md) now supplies that check; the former
+caller-provided `untiled` boolean has been removed.
 
 Pinned Hatch `intel_ggtt.c` at `a4b7ca125cbd` obtains the aperture resource in
 `gen8_gmch_probe` and limits mappable size to the available GGTT in
@@ -41,13 +42,13 @@ recorded in `comet-lake-gmadr-evidence.json`.
   high addresses fail without memory or output effects.
 
 Owner calls must be serialized. The owner supplies actual power/readiness,
-PCI memory enable, fence suitability, access policy and completed cache/TLB
-ordering. It must also prevent resource collisions. The booleans are internal
+PCI memory enable, established fence state, access policy and completed cache/TLB
+ordering. It must also prevent resource collisions. Enable/readiness booleans are internal
 preconditions, not substitute hardware register values.
 
 ## Explicitly incomplete
 
-Live MSAC changes, TXT locking, noncanonical encoding coercion, tiling/fences,
+Live MSAC changes, TXT locking, noncanonical encoding coercion, tiled conversion,
 peer DMA, physical GSM aliasing, hardware faults, caches, resets and PCI-function
 attachment remain unsupported. Init is object lifecycle, not GPU reset.
 The current guest has no attached Intel GPU, so no new guest probe is justified

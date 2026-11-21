@@ -21,6 +21,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Original Hatch GGTT insert regression failed' }
     & python vmm/tests/test_cml_original_stolen.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Hatch CML stolen discovery regression failed' }
+    & python vmm/tests/test_original_fence_model.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Hatch fence model regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/link_firmware_cpu.c vmm/src/x86_firmware.c -o vmm/build/link-firmware-cpu.exe
     if ($LASTEXITCODE -ne 0) { throw 'Link software firmware fixture build failed' }
     & python vmm/tests/test_link_firmware_tsc.py

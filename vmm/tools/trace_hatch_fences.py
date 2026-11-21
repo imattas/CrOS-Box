@@ -16,7 +16,7 @@ PINS={
     'uapi-i915_drm.h':'439b0ed38f6946c361fe65f0bcc4d0dce499fd46bd89e3cc09833a13e6ce5abb',
 }
 
-def run():
+def run(model=False):
     sources={}
     for name,pin in PINS.items():
         data=(ROOT/'downloads'/('hatch-'+name)).read_bytes()
@@ -53,15 +53,27 @@ static struct intel_uncore uncore;
 static struct intel_uncore *fence_to_uncore(struct i915_fence_reg *f) {(void)f;return &uncore;}
 struct event {unsigned write,reg,value;};
 static struct event events[5];static unsigned count;static int drop;
+#ifdef DEVICE_MODEL
+#include "gen9_fences.h"
+static struct gen9_fences bank;
+#endif
 static void record(unsigned w,unsigned r,unsigned v) {
  if(count>=5)exit(87);
  events[count++]=(struct event){w,r,v};
 }
 static void intel_uncore_write_fw(struct intel_uncore *u,unsigned r,unsigned v) {
- (void)u;if(drop && count==0){drop=0;return;}record(1,r,v);
+ (void)u;if(drop && count==0){drop=0;return;}
+#ifdef DEVICE_MODEL
+ if(!gen9_fences_access(&bank,true,r,4,true,&v))exit(89);
+#endif
+ record(1,r,v);
 }
 static void intel_uncore_posting_read_fw(struct intel_uncore *u,unsigned r) {
- (void)u;record(0,r,0); /* no fabricated read value is consumed */
+ (void)u;
+#ifdef DEVICE_MODEL
+ uint32_t v;if(!gen9_fences_access(&bank,true,r,4,false,&v))exit(89);
+#endif
+ record(0,r,0); /* caller discards the posting-read value */
 }
 '''
     main=r'''
@@ -74,6 +86,10 @@ int main(int argc,char **argv) {
  const unsigned pitches[]={128,512,262144};
  for(unsigned id=0;id<32;id++)for(unsigned tiling=0;tiling<3;tiling++)
  for(unsigned b=0;b<3;b++)for(unsigned p=0;p<3;p++)for(unsigned pages=1;pages<=2;pages++) {
+#ifdef DEVICE_MODEL
+  if(tiling==1 && pitches[p]%512)continue; /* hardware requires tile-X pitch multiple of 512 */
+  gen9_fences_reset(&bank,true);
+#endif
   struct i915_fence_reg f={id,tiling,pitches[p],bases[b],pages*4096};
   count=0;drop=argc>1 && argv[1][0]=='d';i965_write_fence_reg(&f);
   uint32_t lo=tiling?(uint32_t)f.start+1+(tiling==2?2:0):0;
@@ -83,6 +99,10 @@ int main(int argc,char **argv) {
   if(count!=5)return 87;
   for(unsigned i=0;i<5;i++)if(events[i].write!=expected[i].write ||
      events[i].reg!=expected[i].reg || events[i].value!=expected[i].value)return 87;
+#ifdef DEVICE_MODEL
+  if(bank.value[id]!=(((uint64_t)hi<<32)|lo))return 89;
+  if(gen9_fences_untiled(&bank,f.start,1)!=(tiling==0))return 89;
+#endif
   cases++;
  }
  printf("%u\n",cases);return 0;
@@ -91,15 +111,16 @@ int main(int argc,char **argv) {
     with tempfile.TemporaryDirectory(prefix='cros-fences-') as temp:
         src,exe=Path(temp)/'probe.c',Path(temp)/'probe.exe'
         src.write_text(shim+'\n'.join(definitions)+'\n'+body+main)
-        subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror',str(src),'-o',str(exe)],check=True)
+        args=['-DDEVICE_MODEL','-I'+str(ROOT/'vmm/include'),str(ROOT/'vmm/src/gen9_fences.c')] if model else []
+        subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror',str(src),*args,'-o',str(exe)],check=True)
         result=subprocess.run([str(exe)],check=True,capture_output=True,text=True,timeout=10)
         cases=int(result.stdout.strip())
-        if cases!=1728: raise AssertionError('Missing scenarios')
+        if cases!=(1536 if model else 1728): raise AssertionError('Missing scenarios')
         for arg,expected in [('bad-stride',86),('drop-write',87)]:
             test=subprocess.run([str(exe),arg],capture_output=True,timeout=10)
             if test.returncode!=expected: raise AssertionError((arg,test.returncode))
     return dict(scope=__doc__.strip(),revision='a4b7ca125cbd',source_sha256=PINS,
-                cases_passed=cases,negative_controls=['misaligned stride rejected','dropped disable write detected'],
+                cases_passed=cases,device_model=model,negative_controls=['misaligned stride rejected','dropped disable write detected'],
                 transaction_order=['write low=0','posting read low','write high','write low','posting read low'])
 
 if __name__=='__main__': print(json.dumps(run(),indent=2))

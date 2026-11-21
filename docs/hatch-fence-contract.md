@@ -32,7 +32,7 @@ device model cannot treat only complete 64-bit writes as the supported path.
 The aperture's caller-provided `untiled` precondition must eventually be
 derived from established fence state for the entire request.
 
-## Register-count discrepancy
+## Register-count discrepancy (subsequently resolved)
 
 `intel_ggtt_init_fences` selects 32 fences when an aperture is present and
 graphics version is at least 7, except Valleyview/Cherryview. A vGPU-specific
@@ -44,6 +44,11 @@ FENCE registers. Preserve that mismatch. The source probe exercises IDs 0–31
 as driver expectations; it does not declare the conflicting prose resolved.
 The PRM does establish that external accesses within fenced regions use tiled
 addressing, while internal clients use explicit surface parameters.
+
+The subsequent [register-model investigation](gen9-fence-model.md) found the
+explicit FENCE_0–FENCE_31 table in Volume 2c Part 1, pages 765–768. It agrees
+with the driver and resolves which bank to model; the stale sixteen-register
+prose remains recorded above.
 
 ## Reproduction and results
 
