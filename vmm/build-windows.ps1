@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_pci.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/legacy.c -o build/test-virtio-gpu-pci.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU PCI build failed' }
+    & ./build/test-virtio-gpu-pci.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU PCI tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_common.c src/virtio_common.c src/virtio_split.c -o build/test-virtio-common.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration build failed' }
     & ./build/test-virtio-common.exe
@@ -146,7 +150,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "ata_identify build failed" }
     & ./build/test-ata-identify.exe
     if ($LASTEXITCODE -ne 0) { throw "ata_identify tests failed" }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_disk_backend.c src/disk_backend.c -o build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }

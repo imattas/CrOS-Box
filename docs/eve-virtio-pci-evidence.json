@@ -1,0 +1,23 @@
+{
+  "scope": "Original Eve PCI transport discovery; not virtio_gpu/DRM/desktop success.",
+  "command": [
+    "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+    "--kernel",
+    "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
+    "--disk",
+    "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+    "--append",
+    "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+    "--amd-conservative-cpu",
+    "--virtio-gpu-probe",
+    "--run-seconds",
+    "20"
+  ],
+  "exit_code": 0,
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "kernel_sha256": "fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d",
+  "executable_sha256": "dc8c4f0e52dfffa82c852279195ee7fce03f172a3e659091690b728a151ab83f",
+  "log_sha256": "4c7085b977f8d76ee1c2048e225d0cc0fbc3d382a6d31bfc7c233bda22404d8e",
+  "pci_int_a_no_gsi": true,
+  "driver_ok_observed": false
+}

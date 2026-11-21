@@ -118,6 +118,11 @@ The [common configuration component](virtio-common-config.md) adds feature/statu
 negotiation, two-queue lifecycle, reset, and INTx cause/acknowledgement state.
 PCI attachment, actual interrupt routing, GPU commands and scanout remain next.
 
+The subsequent [PCI discovery probe](virtio-pci-discovery.md) now attaches under
+WHP. Original Eve recovery discovers the PCI function and its built-in
+`virtio-pci` driver reaches ACKNOWLEDGE. The modular GPU driver, ACPI interrupt
+route and all GPU commands remain incomplete; frecon is still headless.
+
 From the repository root:
 
 ```powershell
