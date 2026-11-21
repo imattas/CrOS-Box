@@ -1,0 +1,140 @@
+{
+  "date_utc": "2026-11-21T05:04:31.121804+00:00",
+  "base_commit": "247f23a",
+  "scope": "Original Eve diagnostic modetest and frecon pixels presented in a Windows window; not graphical login or normal startup",
+  "source_hashes": {
+    "vmm/src/win_display.c": "ab7092d65c71e9a1361138f05993e0a21501ad748b2304eb7e6d76c332126c57",
+    "vmm/include/win_display.h": "10b887f44e72756c1cbfaf09445d05d58f92414107416907d663dc50b5230043",
+    "vmm/src/windows.c": "28bbaef14ec3e6fb141601323aa7c454185b6dbb898faa00e0dd80146e9262fa",
+    "vmm/tests/test_win_display.c": "3666571bca32b5880db03057ebf1ca607b22afe753289fdc091d8254967982fd",
+    "vmm/tests/test_eve_display.py": "08f93aa0ffb194615a03e2f00a0dbe99fc6bf8b57c2012ba7b3aabc846e5f448",
+    "vmm/build-windows.ps1": "337b9ce2efebdbfba8a1589d056a760c0216e6c751dc474bcd8777838b57bf12",
+    "vmm/test-windows.ps1": "5593a0e44a095f98d2621a7f671cfd3d2641355c7fa51551d223025dcdfc1fa3"
+  },
+  "executable_sha256": "8334ae922701702ad90e20c54e39d52c23023cf41bad8b78a2ced69d2e0c183e",
+  "observations": {
+    "eve-display": {
+      "scope": "Original Eve modetest pixels in the Windows presenter; not a ChromeOS desktop.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; connector=$(/usr/bin/modetest -M virtio_gpu -c | awk '$3 ~ /^connected$/ {print $1; exit}'); echo CONNECTOR_ID=$connector; { { sleep 15; printf '\\n'; } | /usr/bin/modetest -M virtio_gpu -s ${connector}:1024x768; echo MODETEST_RC=$?; } | while read line; do echo $line; done; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "25",
+        "--display"
+      ],
+      "exit_code": 0,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "log_sha256": "2501460cc641e8499c6d2c6e652fd96658b3c3390dd2fbdcbf3317fa889cf62b",
+      "screenshot_sha256": "622ceee54cfcd16d5efe6deea0336005933f3fc39dacbd92de61a7a2c464ef88"
+    },
+    "eve-frecon-display": {
+      "scope": "Original frecon rendering diagnostic text; no login or input forwarding",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; mkdir -p /run/frecon /dev/pts; mount -t devpts devpts /dev/pts; /sbin/modprobe virtio_gpu; echo MODPROBE_RC=$?; /sbin/frecon --enable-vts --no-login & sleep 1; if test -L /run/frecon/vt1; then echo FRECON_READY; sleep 3; echo ORIGINAL_FRECON_DIAGNOSTIC >/run/frecon/vt1; echo WRITE_RC=$?; fi; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "12",
+        "--display"
+      ],
+      "exit_code": 0,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "log_sha256": "a9e8ed3fb8c92a61a46bb75600d4000463eed4f5ab7ff9c87a83a8f40ed80de7",
+      "screenshot_sha256": "9b51a7f0eaba47e48f588be4395efa56aae0fcdc593982844e3923bd636c0e7e"
+    }
+  },
+  "native_validation": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs\\native-suite-win-display-final.log",
+    "log_sha256": "fc27c59726ca8d624b48be166bb77352c5a0ff19f86523a85ceea5aa17b87009",
+    "gumboz_baselines": [
+      {
+        "log": "logs\\cros-box-installed-tpm.log",
+        "sha256": "2a7a1ddc117a6853777a6e9c2d511956cd71053afdbb9fd3046abc3e5fa7c2e5"
+      },
+      {
+        "log": "logs\\fresh-20261117-regression-boot.log",
+        "sha256": "34255797386a80cba798dd73983274c7214f903b0cbd1df98c28178ee70865fc"
+      }
+    ]
+  },
+  "mutations": [
+    {
+      "mutation": "swap-red-blue",
+      "compile_exit": 0,
+      "test_exit": 3221226505,
+      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file vmm/tests/test_win_display.c, line 20\r\n"
+    },
+    {
+      "mutation": "invert-height",
+      "compile_exit": 0,
+      "test_exit": 3221226505,
+      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file vmm/tests/test_win_display.c, line 20\r\n"
+    }
+  ],
+  "static_analysis_diagnostics": 0,
+  "original_frecon": {
+    "path": "/sbin/frecon",
+    "sha256": "a648d6fda9322cefbb3e4751c5a4303d242aecd8d85c325d69fc9bce61fda3ad",
+    "size": 92032,
+    "option_strings": [
+      "splash-only",
+      "enable-vts",
+      "daemon",
+      "no-login",
+      "enable-osc"
+    ]
+  },
+  "earlier_resolution_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; mkdir -p /run/frecon; /sbin/modprobe virtio_gpu; echo MODPROBE_RC=$?; /sbin/frecon --print-resolution; echo FRECON_RC=$?; ls /run/frecon; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "10",
+      "--display"
+    ],
+    "exit_code": 0,
+    "log_sha256": "1a44fabcf0cf1bbd1d7284dc9bb221c61859c856d9f65591e9f44d462bf6df9d"
+  },
+  "failed_missing_devpts_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; mkdir -p /run/frecon; /sbin/modprobe virtio_gpu; echo MODPROBE_RC=$?; /sbin/frecon --enable-vts --no-login --daemon; echo FRECON_RC=$?; ls -l /run/frecon; echo CROSBOX_ORIGINAL_FRECON_RENDER >/run/frecon/vt1; echo WRITE_RC=$?; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "10",
+      "--display"
+    ],
+    "exit_code": 0,
+    "log_sha256": "66657fd56b9d5daa5e17b0ec4212dabea1b0e4f83d86ebda2738f8b994a8daf6"
+  }
+}

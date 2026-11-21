@@ -1,5 +1,9 @@
 # VirtIO 2D control commands and original Eve DRM initialization
 
+This records the initial control milestone. The subsequent opt-in
+[Windows presenter](windows-scanout.md) displays original modetest pixels;
+the historical headless observations below retain their original scope.
+
 `--virtio-gpu-2d` connects the 2D resource core to the native Windows WHP PCI
 transport. It is an experimental opt-in mode. `--virtio-gpu-probe` retains the
 previous first-command stop and is mutually exclusive with the 2D mode.

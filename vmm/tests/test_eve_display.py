@@ -1,0 +1,124 @@
+"""Original Eve modetest pixels in the Windows presenter; not a ChromeOS desktop."""
+import ctypes as C
+from ctypes import wintypes as W
+import hashlib,json,subprocess,time,unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+class Display(unittest.TestCase):
+    def test_original_frecon(self):
+        record=json.loads((ROOT/'docs/virtio-control-evidence.json').read_text())['original_guest_modeset_regression']
+        cmd=record['command'].copy();cmd[0]=str(ROOT/'vmm/build/cros-box.exe')
+        for flag in ('--kernel','--disk'):cmd[cmd.index(flag)+1]=str(ROOT/'images'/Path(cmd[cmd.index(flag)+1]).name)
+        a=cmd.index('--append')+1
+        script=('exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; '
+            'mount -t tmpfs tmpfs /run; mkdir -p /run/frecon /dev/pts; mount -t devpts devpts /dev/pts; '
+            '/sbin/modprobe virtio_gpu; echo MODPROBE_RC=$?; /sbin/frecon --enable-vts --no-login & '
+            'sleep 1; if test -L /run/frecon/vt1; then echo FRECON_READY; sleep 3; '
+            'echo ORIGINAL_FRECON_DIAGNOSTIC >/run/frecon/vt1; echo WRITE_RC=$?; fi; sleep 60')
+        cmd[a]=cmd[a].split('init=/bin/sh')[0]+'init=/bin/sh -- -c "'+script+'"'
+        cmd[cmd.index('--run-seconds')+1]='12';cmd+=['--display']
+        def sha(p):
+            with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+        sources=[Path(cmd[cmd.index(f)+1]) for f in ('--kernel','--disk')]
+        before=list(map(sha,sources));self.assertEqual(before,[record['kernel_sha256'],record['image_sha256']])
+        log=ROOT/'logs/eve-frecon-display.log';screenshot=ROOT/'logs/eve-frecon-display.bmp'
+        with log.open('wb') as out:
+            p=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,cwd=ROOT)
+            try:
+                deadline=time.monotonic()+10
+                while time.monotonic()<deadline and p.poll() is None:
+                    if b'] FRECON_READY' in log.read_bytes():break
+                    time.sleep(.1)
+                self.assertIn(b'] FRECON_READY',log.read_bytes())
+                blank=capture(p.pid)
+                while time.monotonic()<deadline and p.poll() is None:
+                    raw=log.read_bytes()
+                    if b'] WRITE_RC=0' in raw and raw.count(b'Windows scanout presented')>=3:break
+                    time.sleep(.1)
+                self.assertIn(b'] WRITE_RC=0',log.read_bytes())
+                data=capture(p.pid);self.assertNotEqual(data,blank)
+                self.assertGreater(sum(data[(y*1024+x)*4]>0 for y in range(16) for x in range(240)),100)
+                self.assertFalse(any(data[1024*32*4:]))
+                import struct
+                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,len(data),0,0,0,0)
+                screenshot.write_bytes(header+data)
+                self.assertEqual(p.wait(timeout=20),0)
+            finally:
+                if p.poll() is None:p.kill();p.wait()
+        raw=log.read_bytes();self.assertIn(b'Frecon using drm driver virtio_gpu',raw)
+        for bad in (b'GPU command rejected',b'Could not create splash term',b'Failed to open pty',b'Kernel panic'):self.assertNotIn(bad,raw)
+        self.assertEqual(before,list(map(sha,sources)))
+        (ROOT/'logs/eve-frecon-display.json').write_text(json.dumps(dict(scope='Original frecon rendering diagnostic text; no login or input forwarding',
+            command=cmd,exit_code=p.returncode,kernel_sha256=before[0],image_sha256=before[1],log_sha256=sha(log),screenshot_sha256=sha(screenshot)),indent=2)+'\n')
+    def test_scope(self):
+        for args in ([],['--kernel','missing'],['--self-test','--virtio-gpu-2d']):
+            p=subprocess.run([str(ROOT/'vmm/build/cros-box.exe'),'--display',*args],capture_output=True,timeout=5)
+            self.assertEqual(p.returncode,2)
+            self.assertIn(b'Display requires --virtio-gpu-2d kernel boot',p.stderr)
+    def test_original_pixels(self):
+        record=json.loads((ROOT/'docs/virtio-control-evidence.json').read_text())['original_guest_modeset_regression']
+        cmd=record['command'].copy();cmd[0]=str(ROOT/'vmm/build/cros-box.exe')
+        for flag in ('--kernel','--disk'):cmd[cmd.index(flag)+1]=str(ROOT/'images'/Path(cmd[cmd.index(flag)+1]).name)
+        a=cmd.index('--append')+1
+        cmd[a]=cmd[a].replace("printf '\\n' |", "{ sleep 15; printf '\\n'; } |")
+        cmd+=['--display']
+        log=ROOT/'logs/eve-display.log'; screenshot=ROOT/'logs/eve-display.bmp'
+        def sha(p):
+            with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+        sources=[Path(cmd[cmd.index(f)+1]) for f in ('--kernel','--disk')]
+        before=list(map(sha,sources));self.assertEqual(before,[record['kernel_sha256'],record['image_sha256']])
+        with log.open('wb') as out:
+            p=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,cwd=ROOT)
+            try:
+                deadline=time.monotonic()+20
+                while time.monotonic()<deadline and p.poll() is None:
+                    if b'Windows scanout presented 1024x768' in log.read_bytes():break
+                    time.sleep(.1)
+                self.assertIn(b'Windows scanout presented 1024x768',log.read_bytes())
+                # Capture the actual window through PrintWindow, not device RAM.
+                data=capture(p.pid)
+                import struct
+                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,len(data),0,0,0,0)
+                screenshot.write_bytes(header+data)
+                self.assertGreater(len(set(data[i:i+4] for i in range(0,len(data),4))),4)
+                # Retained original modetest SMPTE pattern: validates channel order
+                # and orientation, not just that a nonempty bitmap was returned.
+                for x,y,bgr in [(70,100,(192,192,192)),(210,100,(0,192,192)),
+                    (350,100,(192,192,0)),(500,100,(0,192,0)),(650,100,(192,0,192)),
+                    (800,100,(0,0,192)),(950,100,(192,0,0)),(210,650,(255,255,255)),
+                    (70,550,(192,0,0))]:
+                    start=(y*1024+x)*4;self.assertEqual(data[start:start+3],bytes(bgr))
+                self.assertEqual(p.wait(timeout=35),0)
+            finally:
+                if p.poll() is None:p.kill();p.wait()
+        raw=log.read_bytes()
+        self.assertIn(b'MODETEST_RC=0',raw);self.assertIn(b'[drm] Initialized virtio_gpu',raw)
+        for bad in (b'GPU command rejected',b'Windows presenter failed',b'Kernel panic'):self.assertNotIn(bad,raw)
+        self.assertEqual(before,list(map(sha,sources)))
+        (ROOT/'logs/eve-display.json').write_text(json.dumps(dict(scope=__doc__,command=cmd,exit_code=p.returncode,
+            kernel_sha256=before[0],image_sha256=before[1],log_sha256=sha(log),screenshot_sha256=sha(screenshot)),indent=2)+'\n')
+def capture(pid):
+    u=C.WinDLL('user32',use_last_error=True);g=C.WinDLL('gdi32',use_last_error=True)
+    u.FindWindowW.argtypes=[W.LPCWSTR,W.LPCWSTR];u.FindWindowW.restype=W.HWND
+    u.GetWindowThreadProcessId.argtypes=[W.HWND,C.POINTER(W.DWORD)]
+    u.GetDC.argtypes=[W.HWND];u.GetDC.restype=W.HDC
+    u.ReleaseDC.argtypes=[W.HWND,W.HDC]
+    u.PrintWindow.argtypes=[W.HWND,W.HDC,W.UINT];u.PrintWindow.restype=W.BOOL
+    g.CreateCompatibleDC.argtypes=[W.HDC];g.CreateCompatibleDC.restype=W.HDC
+    g.CreateDIBSection.argtypes=[W.HDC,C.c_void_p,W.UINT,C.POINTER(C.c_void_p),W.HANDLE,W.DWORD];g.CreateDIBSection.restype=W.HBITMAP
+    g.SelectObject.argtypes=[W.HDC,W.HANDLE];g.SelectObject.restype=W.HANDLE
+    g.DeleteObject.argtypes=[W.HANDLE];g.DeleteDC.argtypes=[W.HDC]
+    w=u.FindWindowW('CrOSBoxScanout',None);assert w
+    owner=W.DWORD();u.GetWindowThreadProcessId(w,C.byref(owner));assert owner.value==pid
+    import struct
+    info=C.create_string_buffer(struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,0,0,0,0,0))
+    screen=u.GetDC(w);dc=g.CreateCompatibleDC(screen);bits=C.c_void_p()
+    bitmap=g.CreateDIBSection(screen,info,0,C.byref(bits),None,0);assert bitmap and bits.value
+    old=g.SelectObject(dc,bitmap)
+    try:
+        assert u.PrintWindow(w,dc,1) # PW_CLIENTONLY marshals drawing across processes
+        g.GdiFlush()
+        return C.string_at(bits,1024*768*4)
+    finally:
+        g.SelectObject(dc,old);g.DeleteObject(bitmap);g.DeleteDC(dc);u.ReleaseDC(w,screen)
+if __name__=='__main__':unittest.main()

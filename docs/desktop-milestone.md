@@ -5,11 +5,16 @@ root filesystem reaching the original graphical login through a compatible
 DRM/KMS device on native Windows WHP. Guest binaries, modules, root contents and
 GPU firmware remain unmodified. This milestone has not been achieved.
 
-On 2026-11-20 the user selected **Intel i915** as the graphics development
+Earlier on 2026-11-20 the user selected **Intel i915** as the graphics development
 direction. The [i915 milestone](i915-milestone.md) records the Link/Ivy Bridge
 target, fresh original-image compatibility evidence and its independent CPU
 limitations. Gumboz remains the working serial-login baseline; historical AMD
 graphics evidence below is retained, not promoted into an Intel implementation.
+
+The subsequent user-selected route is **VirtIO GPU on original Eve ChromeOS**.
+The [Windows presenter](windows-scanout.md) now displays original modetest color
+bars through the unmodified driver. This remains a diagnostic boot; graphical
+login is not achieved. Intel work below is retained as a separate track.
 
 ## Work classification
 

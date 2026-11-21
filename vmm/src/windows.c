@@ -23,6 +23,7 @@
 #include "amd_cpu_policy.h"
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
+#include "win_display.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -35,6 +36,8 @@ struct machine {
     bool gpu_probe;
     bool virtio_probe;
     bool virtio_2d;
+    bool display_requested;
+    struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
     uint64_t virtio_commands;
     bool tpm_polling;
@@ -93,7 +96,19 @@ static bool virtio_backing_dma(void *ctx,uint64_t a,size_t n,bool write) {
     return virtio_gpu_pci_payload_allowed(((struct machine *)ctx)->virtio_gpu,a,n,write);
 }
 static bool virtio_probe_reset(void *ctx) {
-    virtio_gpu_2d_reset(((struct machine *)ctx)->virtio_core);return true;
+    struct machine *m=ctx;
+    virtio_gpu_2d_reset(m->virtio_core);win_display_clear(m->display);return true;
+}
+static bool display_scanout(struct machine *m,uint32_t opcode) {
+    if(!m->display)return true;
+    struct virtio_gpu_frame_info info;
+    if(!virtio_gpu_2d_frame_info(m->virtio_core,&info)){win_display_clear(m->display);return true;}
+    size_t n=(size_t)info.width*info.height*4;void *pixels=malloc(n);if(!pixels)return false;
+    bool ok=virtio_gpu_2d_frame(m->virtio_core,pixels,n)&&
+        win_display_frame(m->display,pixels,n,info.width,info.height,info.format);
+    free(pixels);
+    if(ok&&opcode==0x104)fprintf(stderr,"Windows scanout presented %ux%u format=%u resource=%u\n",info.width,info.height,info.format,info.resource_id);
+    return ok;
 }
 static bool virtio_probe_commands(struct machine *m) {
     int queue;
@@ -109,6 +124,9 @@ static bool virtio_probe_commands(struct machine *m) {
                 fprintf(stderr,"VirtIO GPU command rejected queue=%d opcode=0x%x request=%zu response-capacity=%zu; no completion\n",queue,opcode,bytes,capacity);return false;
             }
             if(++m->virtio_commands<=128)fprintf(stderr,"VirtIO GPU completed queue=%d opcode=0x%x after device operation and DMA preflight\n",queue,opcode);
+            if(opcode>=0x102&&opcode<=0x104&&!display_scanout(m,opcode)) {
+                fprintf(stderr,"Windows presenter failed after completed GPU operation\n");return false;
+            }
             continue;
         }
         fprintf(stderr,"VirtIO GPU unsupported command queue=%d opcode=0x%x request=%zu response-capacity=%zu; no completion\n",queue,opcode,bytes,capacity);
@@ -414,6 +432,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
+        else if(!strcmp(argv[i],"--display"))m.display_requested=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
@@ -444,7 +463,10 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if(m.display_requested&&(!m.virtio_2d||!kernel||bootblock||smoke||probe||m.gpu_probe||virtio_stop)) {
+        fprintf(stderr,"Display requires --virtio-gpu-2d kernel boot\n");return 2;
     }
     if(amd_conservative) {
         if(!kernel || bootblock || smoke || probe) {
@@ -502,7 +524,8 @@ int main(int argc,char **argv) {
         if(m.virtio_2d) {
             m.virtio_core=virtio_gpu_2d_new(m.memory,64u*1024u*1024u,virtio_backing_dma,&m);
             if(!m.virtio_core)goto cleanup;
-            fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, no Windows presenter\n");
+            if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;}
+            fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, presenter=%s\n",m.display?"Windows":"off");
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
@@ -695,6 +718,9 @@ boot_again:
         /* A fast-reset guest can replace the timer before its first tick. */
         if(GetTickCount64()>=m.deadline_ms) {InterlockedExchange(&m.stopping,1);break;}
         m.iterations++;
+        if(m.display&&!win_display_pump(m.display)) {
+            fprintf(stderr,"Windows display closed or failed; stopping VM\n");goto cleanup;
+        }
         input(&m);
         legacy_tick(&m.legacy,now_ns());
         if(legacy_pending(&m.legacy)>=0) {
@@ -888,6 +914,7 @@ cleanup:
     if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
+    win_display_destroy(m.display);
     virtio_gpu_2d_destroy(m.virtio_core);
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
