@@ -1,0 +1,114 @@
+{
+  "base_commit": "93e75ce",
+  "scope": "KBL active-source-row fetch component, no MMIO plane controller or original guest GPU integration",
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "validation_note": "The later-chunk failure regression was expanded during the full suite without changing implementation code; the final focused binary and mutation controls were rerun separately.",
+  "source_comparison": {
+    "kernel": "a4b7ca125cbd",
+    "functions": [
+      "skl_plane_stride_mult",
+      "skl_plane_stride"
+    ],
+    "cases": 512,
+    "kind": "unchanged original functions in host fixtures"
+  },
+  "reference": {
+    "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+    "revision": "1.17",
+    "printed_pages": [
+      "562-569",
+      "593-596",
+      "600-609"
+    ],
+    "pdf_zero_based_page_offset": 27
+  },
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "d976e9c07238ce039c6600b1e48333b5414755f8d052c2dd544af748654160c7",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "82228476d5af373698b20d3764db918f4123c8a6f8b02a41b31e793a8414a555",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "vmm/src/kbl_plane_fetch.c",
+      "sha256": "8502a8fea383e7d72c4bea2ae2bf9f64fb3745eee61e3bd0ae31a51eb9b8770e"
+    },
+    {
+      "path": "vmm/include/kbl_plane_fetch.h",
+      "sha256": "fa3cad419e03a3da280d765036fcc8a851ef8ce5630e51afa880fe91a8b264a5"
+    },
+    {
+      "path": "vmm/tests/test_kbl_plane_fetch.c",
+      "sha256": "07fb67585eaa0d0e009ea015e1835607b0ddd9e0c236f592378d874d5fefd952"
+    },
+    {
+      "path": "vmm/tools/trace_kbl_plane_stride.py",
+      "sha256": "6e4e5797c26c49ce5c513beb3244b3d3ba351ef9fc70c64bd700286eb0781af9"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "73650f5ea7b585ead5700742b22d355bd12c1ae2441a10c662fa6c3cbfc3ac72"
+    },
+    {
+      "path": "downloads/hatch-skl_universal_plane.c",
+      "sha256": "dcbb9ff32102ce3f21032815666b3e8ebaa0e6ca6d1d0b99e83db308168a5d26"
+    },
+    {
+      "path": "downloads/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+      "sha256": "542454f3c013ab291296b9fb26cbc9fe16c465783f7436fe43e728dcde01de8f"
+    },
+    {
+      "path": "logs/kbl-plane-fetch-focused.log",
+      "sha256": "323c96d6c2cf8447b75c98b4eb4925083005350d6fad9d11b60cb43fbd22ed21"
+    },
+    {
+      "path": "logs/kbl-plane-original-stride.log",
+      "sha256": "5f17de22691f1425424fb98a17ccc3aa60f859ad5341b230ca893a07886bbc9e"
+    },
+    {
+      "path": "logs/kbl-plane-mutations.log",
+      "sha256": "9ca4cd85170438e96d823b1e80596e5b45b7ee4457d3afd247d131c3b5906171"
+    },
+    {
+      "path": "logs/kbl-plane-fetch-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "path": "logs/native-suite-kbl-plane-fetch.log",
+      "sha256": "bcdd9ac60dc4b179bcd4883b73be712327e7d75d742a2e4b6a61906927285339"
+    }
+  ],
+  "guest_result": "Existing compatibility paths only; no guest calls this component. No new i915 initialization, Intel DRM or graphical login.",
+  "remaining": [
+    "active-plane latching and pipe timing",
+    "prefetch/padding and DDB",
+    "power/reset/interrupts",
+    "GPU identity and PCI attachment",
+    "GGTT flush",
+    "rendering",
+    "STRAP0",
+    "ASF01",
+    "completed installation",
+    "authentic firmware boot"
+  ]
+}

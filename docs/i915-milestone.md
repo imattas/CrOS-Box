@@ -251,3 +251,12 @@ i915. The separate original Hatch image remains the newer i915 candidate;
 its [platform diagnostics](hatch-candidate.md) now establish verified-root and
 original init execution, with TPM discovery still incomplete. Neither image
 has demonstrated an Intel DRM device or graphical login.
+
+### Independent Kaby Lake source-pixel fetch
+
+The [KBL linear plane component](kbl-plane-fetch.md) now reads actual source
+pixel rows through GGTT mappings and memory policy, using an explicitly active
+configuration snapshot. Original pinned i915 stride functions provide an
+independent encoding comparison. This adds a display data path without claiming
+plane-register latching, physical timing, completed flips or guest initialization.
+It is not wired into a PCI GPU or the Windows presenter.
