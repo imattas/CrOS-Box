@@ -1,0 +1,121 @@
+{
+  "base_commit": "e87ab38",
+  "scope": "Configured progressive DP/eDP timeline from externally supplied pixel-clock ticks; not PLL, startup acknowledgement or guest timing registers",
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "mutation_controls_rejected": [
+    "line_zero_event",
+    "one_tick_late",
+    "no_latch_event",
+    "oversize_tick_acceptance"
+  ],
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "c2ee6225f977bc284ad9522872257e92e17262ce0f64ee709848adebfc7e4b05",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "9f687347b0553247899d7773a992b32e482f9299d95c6e29f71fd261be8129d4",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "references": {
+    "prm_url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+    "revision": "1.17",
+    "printed_pages": [
+      "548-549",
+      "949-951",
+      "958-963",
+      "973-980"
+    ],
+    "source_revision": "a4b7ca125cbd",
+    "source_paths": [
+      "drivers/gpu/drm/i915/display/intel_vblank.c",
+      "drivers/gpu/drm/i915/display/intel_display.c"
+    ],
+    "kind": "Static source and PDF inspection; no original-source execution in this change"
+  },
+  "fixture": {
+    "horizontal_active": 640,
+    "horizontal_total": 800,
+    "hsync_start": 656,
+    "vertical_active": 480,
+    "vertical_total": 525,
+    "vblank_tick": 383856,
+    "frame_ticks": 420000
+  },
+  "artifacts": [
+    {
+      "path": "vmm/src/kbl_vblank_timeline.c",
+      "sha256": "07f65f004d81906924fe34d53a37d5a507a8f6dde3442057906366fff2f0ef68"
+    },
+    {
+      "path": "vmm/include/kbl_vblank_timeline.h",
+      "sha256": "e8b1d95bf2fc1a25af13bbdc84047a119babd2ba0dc5499a8144c6217dce5c7d"
+    },
+    {
+      "path": "vmm/tests/test_kbl_vblank_timeline.c",
+      "sha256": "1935320f8387782e591505cbf23a186f2b005f6627277c0491d9b0324e97a2cd"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "51a7dfefe17ad2ea84402ff5bcda2a2c720affb14c51866072b79dadbbe560d6"
+    },
+    {
+      "path": "downloads/hatch-intel_vblank.c",
+      "sha256": "2d814d9f1a28117f2da278a9ef8f68c268d6a7d186fcf150a915a7635564169a"
+    },
+    {
+      "path": "downloads/hatch-intel_display.c",
+      "sha256": "fcd79f57b701abf39efb98b48fb008fa68f88dac0d945ac3a307052f98e30e3f"
+    },
+    {
+      "path": "downloads/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+      "sha256": "542454f3c013ab291296b9fb26cbc9fe16c465783f7436fe43e728dcde01de8f"
+    },
+    {
+      "path": "logs/kbl-vblank-timeline-focused.log",
+      "sha256": "d2671f3101b4e760d6a97df4c60c46be014b22a9fddc02bce9531dc48e05cd40"
+    },
+    {
+      "path": "logs/kbl-vblank-timeline-mutations.log",
+      "sha256": "be48e70706d9f9d59baa16d1ded52caa8f978179e34d09b44493246670709fc3"
+    },
+    {
+      "path": "logs/kbl-vblank-timeline-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "path": "logs/native-suite-kbl-vblank-timeline.log",
+      "sha256": "9189c664b61e6f045a4c2f314a47e8ba0c50483383daca4cb105b4a010d1731d"
+    }
+  ],
+  "guest_evidence": "Existing suite paths passed. No original guest uses the timeline; no new Intel GPU, i915/DRM or graphical login.",
+  "remaining": [
+    "clock source and startup/routing",
+    "raw scanline and buffered register readback",
+    "prefetch/DDB/interrupts",
+    "GPU identity and PCI integration",
+    "GGTT flush",
+    "rendering",
+    "completed installation",
+    "authentic firmware boot",
+    "STRAP0",
+    "ASF01"
+  ]
+}

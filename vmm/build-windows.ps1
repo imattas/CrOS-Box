@@ -423,6 +423,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus build failed' }
     & ./build/test-e1000-rx-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_vblank_timeline.c src/kbl_vblank_timeline.c src/kbl_plane_latch.c src/kbl_plane_fetch.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-kbl-vblank-timeline.exe
+    if ($LASTEXITCODE -ne 0) { throw 'KBL vblank timeline build failed' }
+    & ./build/test-kbl-vblank-timeline.exe
+    if ($LASTEXITCODE -ne 0) { throw 'KBL vblank timeline tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_plane_latch.c src/kbl_plane_latch.c src/kbl_plane_fetch.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-kbl-plane-latch.exe
     if ($LASTEXITCODE -ne 0) { throw 'KBL plane latch build failed' }
     & ./build/test-kbl-plane-latch.exe

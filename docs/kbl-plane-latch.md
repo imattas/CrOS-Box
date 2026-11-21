@@ -98,3 +98,7 @@ readback, DDB/prefetch and interrupt contracts before exposing a guest plane.
 Coherent GPU identity, GGTT flush, PCI attachment and rendering remain separate
 requirements. These host-state transitions do not establish i915 initialization,
 an Intel DRM device, a working scanout pipeline or ChromeOS graphical login.
+
+Follow-up: [the progressive pixel-clock timeline](kbl-vblank-timeline.md) now
+derives latch events from supplied clock ticks and an active timing snapshot.
+Clock generation/startup and guest-visible timing registers remain unsupported.
