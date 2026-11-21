@@ -106,3 +106,7 @@ a four-byte payload. This supports a mutable-state implementation, not a constan
 reply. It does not prove reset state, event delivery or sysjump persistence.
 The source hashes, handler addresses and observed state addresses are retained
 in the evidence manifest for the next implementation.
+
+The subsequent [stateful event-mask implementation](eve-ec-events.md) supersedes
+the historical 0x008d stop above. The current original-kernel stop is GET_FEATURES
+(0x000d); notification-required transitions remain explicit unsupported work.

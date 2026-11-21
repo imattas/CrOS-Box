@@ -1,4 +1,4 @@
-"""Original Eve LPC protocol negotiation; expected explicit wake-mask stop."""
+"""Original Eve LPC protocol negotiation; expected explicit feature-query stop."""
 from pathlib import Path
 import hashlib,json,subprocess,tempfile,unittest,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -34,7 +34,8 @@ class OriginalLpc(unittest.TestCase):
                 b'command=0x400b version=0 request=0 response prepared result=1 response=0',
                 b'command=0x0008 version=0 request=1 response prepared result=0 response=4',
                 b'command=0x0008 version=0 request=1 response prepared result=3 response=0',
-                b'command=0x008d version=0 request=0 unsupported',b'EC LPC pending command unsupported; no completion published'):
+                b'command=0x008d version=0 request=0 response prepared result=0 response=4',
+                b'command=0x000d version=0 request=0 unsupported',b'EC LPC pending command unsupported; no completion published'):
                 self.assertIn(marker,raw)
             self.assertNotIn(b'Kernel panic',raw)
             self.assertEqual(sha(ec),ec_hash)

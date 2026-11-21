@@ -1,9 +1,11 @@
 #ifndef CROS_BOX_EC_LPC_H
 #define CROS_BOX_EC_LPC_H
 #include "ec_host_packet.h"
+#include "ec_events.h"
 struct ec_lpc {
     uint8_t packet[256], request[256], status, result;
     unsigned phase;
+    const struct ec_events *events; /* Borrowed event-state view, optional. */
     ec_packet_dispatch dispatch;
     void *context;
 };

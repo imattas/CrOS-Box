@@ -44,5 +44,9 @@ int main(void){
   ec_lpc_init(&e,dispatch,&calls);result=i?256:8;submit(&e);assert(ec_lpc_step(&e));saved=e;
   assert(!ec_lpc_step(&e)&&!memcmp(&saved,&e,sizeof e));
  }
+ struct ec_events events={.pending=0x12345678};e.events=&events;
+ for(unsigned i=0;i<4;i++)assert(read(&e,(uint16_t)(0x934+i))==(uint8_t)(events.pending>>(8*i)));
+ events.pending=0x2000;assert(read(&e,0x935)==0x20);
+ assert(!ec_lpc_write(&e,0x934,0));ec_lpc_init(&e,dispatch,&calls);assert(!ec_lpc_read(&e,0x934,&b));
  puts("LPC pending/processing/publication/acknowledgement tests passed");return 0;
 }

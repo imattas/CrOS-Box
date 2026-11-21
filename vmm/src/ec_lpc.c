@@ -19,6 +19,10 @@ bool ec_lpc_read(struct ec_lpc *e, uint16_t port, uint8_t *out) {
         *out = e->packet[port - 0x800];
         return true;
     }
+    if (port >= 0x934 && port < 0x938 && e->events) {
+        *out = (uint8_t)(e->events->pending >> (8 * (port - 0x934)));
+        return true;
+    }
     switch (port) {
     case 0x920: *out = 'E'; return true;
     case 0x921: *out = 'C'; return true;

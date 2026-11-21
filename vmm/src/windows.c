@@ -37,6 +37,7 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 struct machine {
     uint8_t *ec_flash;
     struct ec_lpc ec;
+    struct ec_events ec_events;
     struct ec_read_backend ec_backend;
     unsigned ec_logs;
     bool ps2_enabled;
@@ -96,7 +97,8 @@ static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
 }
 static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
     struct machine *m=ctx;
-    bool ok=ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
+    bool ok=ec_event_command_known(cmd)?ec_event_commands(&m->ec_events,cmd,version,p,n,reply):
+        ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
     fprintf(stderr,"EC LPC command=0x%04x version=%u request=%zu %s",cmd,version,n,ok?"response prepared":"unsupported");
     if(ok)fprintf(stderr," result=%u response=%zu",reply->result,reply->size);
     fprintf(stderr,"\n");return ok;
@@ -685,6 +687,11 @@ int main(int argc,char **argv) {
         fclose(ec_file);
         if(!valid){fprintf(stderr,"EC image must contain exactly 512 KiB\n");goto cleanup;}
         m.ec_backend=(struct ec_read_backend){ec_flash_read,&m};ec_lpc_init(&m.ec,ec_dispatch,&m);
+        ec_events_init(&m.ec_events);
+        /* Original host-command initialization publishes INTERFACE_READY (14).
+         * No other physical board events or restored masks are invented. */
+        if(!ec_events_set_pending(&m.ec_events,1u<<13))goto cleanup;
+        m.ec.events=&m.ec_events;
         fprintf(stderr,"Opt-in virtual EC LPC probe: read-only image; no EC firmware execution or update support\n");
     }
 boot_again:

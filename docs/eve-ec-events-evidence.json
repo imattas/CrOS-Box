@@ -1,0 +1,479 @@
+{
+  "base_commit": "e639a98",
+  "scope": "Mutable EC event masks with notification-required transitions explicitly unsupported; original kernel advances to GET_FEATURES, not complete EC registration or graphical login.",
+  "source_byte_hashes": {
+    "vmm/include/ec_events.h": "661ef558c57a1668bf7c490a9f8a03fdcc18178df13e925d65420b53defb0ca0",
+    "vmm/src/ec_events.c": "447ed6b686ee540cdec581862428fcef3c0b2fcd0431e5f7b7601864bfd245bc",
+    "vmm/include/ec_lpc.h": "e6b914bbfcc12d0bbeab1b71c7e73f31927bbf9ce6f5db597faa80a68ef666cc",
+    "vmm/src/ec_lpc.c": "d107092007e356c1c7013b0a47e36de7af2b8f21dc10f233d13def7a49fa89f9",
+    "vmm/src/windows.c": "86f1399d6d43ac3e713d09885ab318c9c3a6ab3ee0323aae3c2ea08a589adb14",
+    "vmm/tests/test_ec_events.c": "d648d2eb392a6d5adfb939c610c78adc312fab4dcf73a43a5578d0ab9683cdee",
+    "vmm/tests/test_ec_events_original.py": "0c76c4fc92c6ef57f3f98cc8d5bd9e1c8d0f414f3694aea33b42c9aac85602cd",
+    "vmm/tests/test_ec_lpc.c": "85b11309f54814c28b9d46ac3459da84c769fb07a5b47d96d07e82677c2418d6",
+    "vmm/tests/test_ec_lpc_original.py": "1f06bd619de5a6ad412a55bf604f55e0930a2bdbc5d603976ad3521a17ce9f93",
+    "vmm/build-windows.ps1": "1f093a7b33068b268ecc5845d495390f3d3c82c1080067c7cf9731a62c946790",
+    "vmm/test-windows.ps1": "2ac91168c01a963ae0e8df3a0e6feb2deb2172513e4e812042554de3e0f8f14d"
+  },
+  "original_comparison": {
+    "scope": "Compare mutable mask readback with original Eve RO/RW Thumb handlers.",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": "RO",
+        "command": 136,
+        "handler": 269027909,
+        "state_address": 537660828,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      },
+      {
+        "section": "RO",
+        "command": 137,
+        "handler": 269027873,
+        "state_address": 537660832,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      },
+      {
+        "section": "RO",
+        "command": 141,
+        "handler": 269027837,
+        "state_address": 537660836,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "command": 136,
+        "handler": 269031629,
+        "state_address": 537660908,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "command": 137,
+        "handler": 269031593,
+        "state_address": 537660912,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "command": 141,
+        "handler": 269031557,
+        "state_address": 537660916,
+        "cases": [
+          {
+            "mask": 0,
+            "result": 0,
+            "payload": "00000000"
+          },
+          {
+            "mask": 1,
+            "result": 0,
+            "payload": "01000000"
+          },
+          {
+            "mask": 2,
+            "result": 0,
+            "payload": "02000000"
+          },
+          {
+            "mask": 8192,
+            "result": 0,
+            "payload": "00200000"
+          },
+          {
+            "mask": 305419896,
+            "result": 0,
+            "payload": "78563412"
+          },
+          {
+            "mask": 2147483648,
+            "result": 0,
+            "payload": "00000080"
+          },
+          {
+            "mask": 4294967295,
+            "result": 0,
+            "payload": "ffffffff"
+          }
+        ]
+      }
+    ]
+  },
+  "header_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/lpc.h",
+      "sha256": "318efd234cbe10d7b5a5942a0b416ac636b0407e508574045201696cd7af2543",
+      "path": "downloads\\eve-ec-859d2ea99-include_lpc.h"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/lpc.h",
+      "sha256": "318efd234cbe10d7b5a5942a0b416ac636b0407e508574045201696cd7af2543",
+      "path": "downloads\\eve-ec-ba2088ed3-include_lpc.h"
+    }
+  ],
+  "handler_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_event_commands.c",
+      "path": "downloads\\eve-ec-859d2ea99-common_host_event_commands.c",
+      "sha256": "87b092cd31ee9df0fd5ed53c746809cc074cb513818c2db2cc3f144d9561cc0d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_event_commands.c",
+      "path": "downloads\\eve-ec-ba2088ed3-common_host_event_commands.c",
+      "sha256": "87b092cd31ee9df0fd5ed53c746809cc074cb513818c2db2cc3f144d9561cc0d"
+    }
+  ],
+  "other_source_manifests": [
+    "docs/eve-ec-contract-evidence.json",
+    "docs/eve-ec-lpc-evidence.json"
+  ],
+  "mutations": {
+    "constant_mask": {
+      "observed": "0 4 00000000",
+      "expected": "0 4 78563412"
+    },
+    "ignored_notification": {
+      "exit_code": 3221226505,
+      "stderr": "Assertion failed: !ec_event_commands(&e,sets[i],0,ready,4,&r)&&!memcmp(&e,&saved,sizeof e)&&!memcmp(&r,&old,sizeof r), file vmm/tests/test_ec_events.c, line 22\r\n"
+    }
+  },
+  "next_dependency_intake": {
+    "scope": "Original feature-handler output only; not a claim that the virtual EC implements these advertised features.",
+    "rows": [
+      {
+        "section": "RO",
+        "handler": 269031080,
+        "result": 0,
+        "payload": "eafe478300000000",
+        "disassembly": [
+          "100916a8 push {r4, lr}",
+          "100916aa ldr r4, [r0, #0x10]",
+          "100916ac movs r2, #8",
+          "100916ae strh r2, [r0, #0x16]",
+          "100916b0 movs r1, #0",
+          "100916b2 mov r0, r4",
+          "100916b4 bl #0x100985cc",
+          "100916b8 mvn r3, #0x15",
+          "100916bc strb r3, [r4]",
+          "100916be mvn r3, #1",
+          "100916c2 strb r3, [r4, #1]",
+          "100916c4 movs r3, #0x47",
+          "100916c6 strb r3, [r4, #2]",
+          "100916c8 mvn r3, #0x7c",
+          "100916cc strb r3, [r4, #3]",
+          "100916ce movs r0, #0",
+          "100916d0 pop {r4, pc}"
+        ]
+      },
+      {
+        "section": "RW",
+        "handler": 269035188,
+        "result": 0,
+        "payload": "eafe478300000000",
+        "disassembly": [
+          "100926b4 push {r4, lr}",
+          "100926b6 ldr r4, [r0, #0x10]",
+          "100926b8 movs r2, #8",
+          "100926ba strh r2, [r0, #0x16]",
+          "100926bc movs r1, #0",
+          "100926be mov r0, r4",
+          "100926c0 bl #0x10098c4c",
+          "100926c4 mvn r3, #0x15",
+          "100926c8 strb r3, [r4]",
+          "100926ca mvn r3, #1",
+          "100926ce strb r3, [r4, #1]",
+          "100926d0 movs r3, #0x47",
+          "100926d2 strb r3, [r4, #2]",
+          "100926d4 mvn r3, #0x7c",
+          "100926d8 strb r3, [r4, #3]",
+          "100926da movs r0, #0",
+          "100926dc pop {r4, pc}"
+        ]
+      }
+    ]
+  },
+  "clang_analysis": {
+    "exit_code": 0,
+    "path": "logs/ec-events-analysis.plist",
+    "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+  },
+  "validation_status": "Passed: complete native Windows suite exited 0 with final success marker",
+  "date_utc": "2026-11-21T08:40:05.484944+00:00",
+  "native_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs/native-suite-ec-events.log",
+    "log_sha256": "795c4b77179738e2c0fb85ac0f49308976e331186e9ea31c00a7c6cbf402b5ab"
+  },
+  "original_guest": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpqpv19ya9\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "f6b793d81255a699fb46ba2cded9572267a5d2568eb1ea3541f0c2fa7d86b7a9",
+    "retained_log": "logs/eve-ec-lpc-regression.log"
+  },
+  "preserved_serial_login": {
+    "logs/cros-box-installed-tpm.log": {
+      "sha256": "c4320c869861286a3f46ab6c022b5e15f991c3777f23ff3bb93b3e18fd7c1915",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    "logs/fresh-20261117-regression-boot.log": {
+      "sha256": "9eaf91bcc6dbaf1c32a1f33e55c07c4bf71628f4ed46a3eb6ec626b6f25934fd",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  },
+  "console_regression": {
+    "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--target",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+      "--nvram",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "125",
+      "--tpm-state",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+      "--tpm-os-handoff",
+      "--tpm-polling",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--display",
+      "--ps2-keyboard"
+    ],
+    "exit_code": 0,
+    "source_hashes": [
+      "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "log_sha256": "7eb80d6a4ac0d7db50d7092b074d3768c00b197ae6e0c6679a3ac5aa92f92f6e",
+    "screenshots": {
+      "prompt": {
+        "path": "logs\\eve-console-regression-prompt.bmp",
+        "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+      },
+      "typed": {
+        "path": "logs\\eve-console-regression-typed.bmp",
+        "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+      }
+    },
+    "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+  }
+}
