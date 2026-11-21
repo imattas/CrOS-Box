@@ -1,0 +1,87 @@
+{
+  "scope": "Host-side VirtIO 2D resource/scanout component; not connected to guest packets",
+  "sources": [
+    {
+      "file": "eve-virtio_gpu.h",
+      "revision": "ca5ac6161115",
+      "sha256": "cfdb9af2077cd435adc367532bbaff5bcac324bd2ce7d0945ab252bad02d2692"
+    },
+    {
+      "file": "eve-virtgpu_vq.c",
+      "revision": "ca5ac6161115",
+      "sha256": "3f3a3a6188ca5f9eeaf034a251bfac7d06834c1a02b2e9286bc655dcae0dcb34"
+    },
+    {
+      "file": "eve-virtgpu_plane.c",
+      "revision": "ca5ac6161115",
+      "sha256": "395f2885a775a4d2928028be37f4f24829cf28948babf0301d11bcc239963fa1"
+    },
+    {
+      "file": "qemu-v9.2.0-virtio-gpu.c",
+      "revision": "v9.2.0",
+      "sha256": "395ed8e0786fca1ce3b52c6072ae13f3112e0949755b88d3a932d85a8ae066cb"
+    }
+  ],
+  "mutation_controls": [
+    {
+      "mutation": "ignore-source-offset",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: virtio_gpu_2d_pixels(g,1,got,48) && !memcmp(got,expected,48), file vmm/tests/test_virtio_gpu_2d.c, line 41\r\n"
+    },
+    {
+      "mutation": "ignore-dynamic-dma-policy",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: !virtio_gpu_2d_transfer(g,1,all,0), file vmm/tests/test_virtio_gpu_2d.c, line 47\r\n"
+    },
+    {
+      "mutation": "flush-outside-request",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: !frame[i], file vmm/tests/test_virtio_gpu_2d.c, line 54\r\n"
+    }
+  ],
+  "static_analysis": {
+    "command": "clang --analyze -std=c17 -Wall -Wextra -Werror -Ivmm/include vmm/src/virtio_gpu_2d.c -o logs/virtio-gpu-2d-analysis.plist",
+    "exit_code": 0,
+    "diagnostics": 0
+  },
+  "native_validation": {
+    "exit_code": 0,
+    "log": "logs/native-suite-virtio-2d.log",
+    "log_sha256": "77a989a6bbf41119790eec1861410688d5f56467fd95a7591732eb672605f4b5",
+    "gumboz_baselines": [
+      {
+        "log": "cros-box-installed-tpm.log",
+        "sha256": "4a132e33e5f076c9d7297dc41c29feb709f865322002302c25fa407cf6a48fc6"
+      },
+      {
+        "log": "fresh-20261117-regression-boot.log",
+        "sha256": "45cd2b5c9fb23877382329ad6f35ca46b89a866b06ede43597d3601146c454e2"
+      }
+    ]
+  },
+  "original_driver_boundary": {
+    "scope": "Original Eve module-to-first-command diagnostic; not normal boot or GPU completion.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 1,
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "86bccd590dea51f00677c2ec3ff06d4426e87371b4362a6f793f6ed8d2fe3bfb",
+    "log_sha256": "e248e0af61bc852d549b7a22a997a14bcdaede3773ea41a3b99e22af66a7b349"
+  },
+  "final_extended_component_test": {
+    "exit_code": 0,
+    "executable_sha256": "325e9e8f5bd985b4302c1b9da98bb660305cbf38f310d5822537c9b5c9507597"
+  }
+}

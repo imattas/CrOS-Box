@@ -9,6 +9,10 @@ not completed GPU initialization, normal ChromeOS startup or a working display.
 
 ## Exact boundary
 
+The subsequent [2D resource/scanout core](virtio-2d-core.md) implements host-side
+memory effects with component tests. It is not yet connected to this guest
+command path; the explicit first-command stop below remains current.
+
 The retained [evidence manifest](eve-virtio-driver-evidence.json) records original
 image/kernel hashes, exact boot commands, executable hashes, log hashes and the
 failed predecessor experiment. The successful diagnostic observes:
