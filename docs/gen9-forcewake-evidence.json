@@ -1,0 +1,180 @@
+{
+  "scope": "Static source and published documentation; no device implementation or guest execution",
+  "kernel_revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "hatch-i915_driver.c": "4e86e3c3d78b4aaecb5adefdc95a256939122e609118866f93c4e2acdf1fdd99",
+    "hatch-intel_uncore.c": "0e6e2a935497bd2ef27fabb220cb84c50ff6414f34e3c33a19a7ab09e677b6d9",
+    "hatch-intel_gt_regs.h": "d067003e2414640863b0fda6a8654264b4f7682cb71d1093691c756284a87503",
+    "intel-skl-vol13-mmio.pdf": "9b97b9c764c5d084b991c006e155a368ea55b5cde2e131830badb74711c4a67d",
+    "intel-kbl-vol13-mmio.pdf": "1afd17fc655df73e322cdc9ecfd035bc6012c157a8ced7fb2543af0caa603852",
+    "intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part1.pdf": "c6fcd0256fe9dcc51695d68e7a12e19a87e17b40004ff23277f1a452caa72faf"
+  },
+  "gen9_ranges": [
+    {
+      "first": 0,
+      "last": 2815,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 2816,
+      "last": 8191,
+      "domains": "0"
+    },
+    {
+      "first": 8192,
+      "last": 9983,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 9984,
+      "last": 12287,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 12288,
+      "last": 16383,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 16384,
+      "last": 20991,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 20992,
+      "last": 32767,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 32768,
+      "last": 33071,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 33072,
+      "last": 33087,
+      "domains": "FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 33088,
+      "last": 33119,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 33120,
+      "last": 33535,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 33536,
+      "last": 34047,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 34048,
+      "last": 34815,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 34816,
+      "last": 35327,
+      "domains": "FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 35328,
+      "last": 35839,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 35840,
+      "last": 36095,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 36096,
+      "last": 37887,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 37888,
+      "last": 38911,
+      "domains": "FORCEWAKE_RENDER | FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 38912,
+      "last": 45055,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 45056,
+      "last": 46207,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 46208,
+      "last": 53247,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 53248,
+      "last": 55295,
+      "domains": "FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 55296,
+      "last": 57343,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 57344,
+      "last": 59647,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 59648,
+      "last": 73727,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 73728,
+      "last": 81919,
+      "domains": "FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 81920,
+      "last": 106495,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 106496,
+      "last": 125439,
+      "domains": "FORCEWAKE_MEDIA"
+    },
+    {
+      "first": 125440,
+      "last": 148479,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 148480,
+      "last": 149503,
+      "domains": "FORCEWAKE_RENDER"
+    },
+    {
+      "first": 149504,
+      "last": 196607,
+      "domains": "FORCEWAKE_GT"
+    },
+    {
+      "first": 196608,
+      "last": 262143,
+      "domains": "FORCEWAKE_MEDIA"
+    }
+  ],
+  "contiguous_covered_bytes": 262144,
+  "documentation_urls": [
+    "https://cdrdv2-public.intel.com/685894/intel-gfx-prm-osrc-skl-vol13-mmio.pdf",
+    "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol13-mmio.pdf",
+    "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part1.pdf"
+  ]
+}
