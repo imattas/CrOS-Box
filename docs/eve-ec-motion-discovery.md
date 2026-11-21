@@ -66,6 +66,10 @@ Clang static analysis reported no diagnostics for the motion implementation.
 
 ## Next dependency
 
+Subsequent [PD discovery and EC registration work](eve-ec-pd-discovery.md)
+advances beyond this checkpoint's port-count stop. The following records the
+earlier intake boundary.
+
 Derive USB-PD port discovery and its downstream operations from the same pinned
 EC build. Initial bounded execution of both original port-count handlers
 returns the single byte `02`, matching the board's configured port count;

@@ -18,13 +18,19 @@ static int mask_index(uint16_t command,bool *write) {
     default:return -1;
     }
 }
-bool ec_event_command_known(uint16_t command) {bool write;return mask_index(command,&write)>=0;}
+bool ec_event_command_known(uint16_t command) {bool write;return command==0x67||mask_index(command,&write)>=0;}
 bool ec_event_commands(void *context,uint16_t command,uint8_t version,const uint8_t *params,size_t size,struct ec_packet_reply *reply) {
     struct ec_events *e=context;bool write;int index=mask_index(command,&write);
-    if(!e||!reply||index<0||(!params&&size)||size>EC_PACKET_DATA_MAX)return false;
+    if(!e||!reply||(index<0&&command!=0x67)||(!params&&size)||size>EC_PACKET_DATA_MAX)return false;
     struct ec_packet_reply result={0};
     if(version)result.result=6;
-    else if(write) {
+    else if(command==0x67) {
+        /* Original empty scan returns UNAVAILABLE. With Eve's
+         * CONFIG_MKBP_USE_HOST_EVENT, set_host_interrupt(0) has no side effect.
+         * Never discard pending sources or invent their event payloads. */
+        if(e->mkbp_pending)return false;
+        result.result=9;
+    } else if(write) {
         if(size<4)return false;
         struct ec_events next=*e;
         next.mask[index]=params[0]|(uint32_t)params[1]<<8|(uint32_t)params[2]<<16|(uint32_t)params[3]<<24;

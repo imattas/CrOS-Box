@@ -11,10 +11,10 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
     const struct ec_read_backend *backend = context;
     if (!backend || !backend->read || !reply || (!params && size) || size > EC_PACKET_DATA_MAX)
         return false;
-    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 17 && command != 0x400b)
+    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 17 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x400b)
         return false;
     struct ec_packet_reply next = {0};
-    if (command == 0x400b) {
+    if (command == 0x400b || command == 0x105 || command == 0x134 || command == 0xa9) {
         /* Both pinned original RO/RW dispatch tables lack this command;
          * original machine-code lookup returns EC_RES_INVALID_COMMAND. */
         next.result = 1;
@@ -26,7 +26,7 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
         /* Deliberately bounded discovery subset, common to original RO and RW.
          * Other queries remain unsupported, NOT blanket invalid-command replies. */
         switch (target) {
-        case 1: case 11: case 13: case 17: case 0x67: write32(next.data, 1); next.size = 4; break;
+        case 1: case 11: case 13: case 17: case 0x67: case 0x102: write32(next.data, 1); next.size = 4; break;
         case 8: write32(next.data, 3); next.size = 4; break;
         case 0xa9: next.result = 3; break; /* Original lookup: INVALID_PARAM. */
         default: return false;
@@ -35,6 +35,11 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
         if (size < 4) return false; /* Original handler assumes a full parameter block. */
         write32(next.data, read32(params) + UINT32_C(0x01020304));
         next.size = 4;
+    } else if (command == 0x102) {
+        /* Original Eve RO/RW hc_pd_ports: configured port count only, not
+         * connection, power negotiation, charger or battery state. */
+        next.data[0] = 2;
+        next.size = 1;
     } else if (command == 13) {
         /* Identical original RO/RW feature metadata. Native caller binds the
          * EC image before exposing this profile. Unimplemented feature commands

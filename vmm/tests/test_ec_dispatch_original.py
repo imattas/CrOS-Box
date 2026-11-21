@@ -37,7 +37,7 @@ class Dispatch(unittest.TestCase):
     code=raw[section['offset']:section['offset']+0x38000]
     table=code[section['table']-BASE:section['end']-BASE]
     entries=list(struct.iter_unpack('<III',table));self.assertEqual(len(entries),77 if section['name']=='RO' else 78)
-    self.assertEqual(len({c for _,c,_ in entries}),len(entries));self.assertNotIn(0x400b,[c for _,c,_ in entries])
+    self.assertEqual(len({c for _,c,_ in entries}),len(entries));self.assertNotIn(0x400b,[c for _,c,_ in entries]);self.assertNotIn(0x105,[c for _,c,_ in entries]);self.assertNotIn(0x134,[c for _,c,_ in entries]);self.assertNotIn(0xa9,[c for _,c,_ in entries])
     self.assertTrue(all(BASE<=p<BASE+len(code) and p&1 and v for p,c,v in entries))
     self.assertEqual(next(p for p,c,v in entries if c==8),section['versions']|1)
     u=Uc(UC_ARCH_ARM,UC_MODE_THUMB);u.mem_map(BASE,0x38000);u.mem_write(BASE,code);u.mem_protect(BASE,0x38000,UC_PROT_READ|UC_PROT_EXEC);u.mem_map(ARGS,0x10000)
@@ -45,13 +45,13 @@ class Dispatch(unittest.TestCase):
     u.emu_start(section['load_end']|1,section['load_end']+2,count=1)
     self.assertEqual(u.reg_read(UC_ARM_REG_R6),section['end'])
     cases=[]
-    for command,version,target in [(0x400b,v,0) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,13,17,0x67,0xa9)]+[(13,0,0)]:
+    for command,version,target in [(c,v,0) for c in (0x400b,0x105,0x134,0xa9) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,13,17,0x67,0xa9)]+[(13,0,0),(8,1,0x102),(0x102,0,0)]:
      u.mem_write(ARGS,bytes(0x300));u.mem_write(ARGS+4,struct.pack('<HB',command,version));u.mem_write(ARGS+8,struct.pack('<I',ARGS+0x100));u.mem_write(ARGS+16,struct.pack('<I',ARGS+0x200));u.mem_write(ARGS+0x100,struct.pack('<H',target));u.reg_write(UC_ARM_REG_SP,ARGS+0xf000)
-     if command==0x400b:
+     if command in (0x400b,0x105,0x134,0xa9):
       u.reg_write(UC_ARM_REG_R4,ARGS);u.emu_start(section['lookup']|1,section['dispatch_stop'],count=1000)
       self.assertEqual(u.reg_read(UC_ARM_REG_PC),section['dispatch_stop']);result=u.reg_read(UC_ARM_REG_R7);size=0;payload=b''
      else:
-      handler=section['versions'] if command==8 else (next(p for p,c,v in entries if c==13)&~1)
+      handler=section['versions'] if command==8 else (next(p for p,c,v in entries if c==command)&~1)
       u.mem_write(ARGS+0x200,b'\x5a'*8)
       u.reg_write(UC_ARM_REG_R0,ARGS);u.reg_write(UC_ARM_REG_LR,STOP|1);u.emu_start(handler|1,STOP,count=1000)
       self.assertEqual(u.reg_read(UC_ARM_REG_PC),STOP);result=u.reg_read(UC_ARM_REG_R0);size=struct.unpack('<H',u.mem_read(ARGS+22,2))[0];self.assertLessEqual(size,8);payload=bytes(u.mem_read(ARGS+0x200,size))

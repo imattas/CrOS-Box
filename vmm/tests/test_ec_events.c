@@ -32,5 +32,17 @@ int main(void){
  assert(ec_events_set_pending(&e,0));assert(ec_event_commands(&e,0x8e,0,ready,4,&r));
  assert(ec_event_commands(&e,0x8d,0,NULL,0,&r)&&get32(r.data)==0x2000);
  ec_events_init(&e);assert(!e.pending&&!e.mask[0]&&!e.mask[1]&&!e.mask[2]);
+ assert(ec_event_command_known(0x67));
+ assert(ec_events_set_pending(&e,0x2000)); /* Host events are not MKBP events. */
+ for(unsigned v=0;v<256;v++) {
+  assert(ec_event_commands(&e,0x67,(uint8_t)v,NULL,0,&r));
+  assert(r.result==(v?6:9)&&!r.size&&e.pending==0x2000&&!e.mkbp_pending);
+ }
+ for(unsigned bit=0;bit<32;bit++) {
+  e.mkbp_pending=1u<<bit;saved=e;memset(&r,0x5a,sizeof r);old=r;
+  assert(!ec_event_commands(&e,0x67,0,NULL,0,&r));
+  assert(!memcmp(&e,&saved,sizeof e)&&!memcmp(&r,&old,sizeof r));
+ }
+ ec_events_init(&e);assert(!e.mkbp_pending);
  puts("EC real mask storage, cold reset, pending events and notification-required rejection passed");return 0;
 }

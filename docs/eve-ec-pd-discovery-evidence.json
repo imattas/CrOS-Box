@@ -1,0 +1,439 @@
+{
+  "base_commit": "3a5e4eb94beb3d29f38b758e279fa8f0e126ff4d",
+  "scope": "PD port discovery, original absent-command rejections and state-guarded empty MKBP retrieval; original kernel registration message, not proven usable char device or installation.",
+  "source_byte_hashes": {
+    "vmm/include/ec_events.h": "90ae41246e2635f2a59f6f0440a21d81be19dbb079c9660330ea4e61847b5edf",
+    "vmm/src/ec_events.c": "e636695ad06afe10289dcec1f6350b9e733108445ae19cfcc4099290fdcaa74c",
+    "vmm/include/ec_read_commands.h": "2fcd49da57a67d942d4f54348afb50d5c9931dcab05ab98c5a58647d0f9be83e",
+    "vmm/src/ec_read_commands.c": "621ef19396241b1aed358316034efa461dcb192b4ec5f5801fa033c5db5c9f16",
+    "vmm/tests/test_ec_events.c": "adf1ebda2188b59065fd1d9e1cfaede0b1d3954b5fcba417fb038d04d1f35777",
+    "vmm/tests/test_ec_events_original.py": "dd9159697db4148538ed07aa13b44a668d306b8b09c0e41712e6739634123e50",
+    "vmm/tests/test_ec_read_commands.c": "e8304440bedae6bd28c894ddd776a3d51004222043e4e5623f544a93adc0d4b6",
+    "vmm/tests/test_ec_dispatch_original.py": "2a1309790e6daa17ae3f0bb43321e4318a9633ab6d76f9fbab440102aa9443c9",
+    "vmm/tests/test_ec_lpc_original.py": "f3cea21ab66f338785f625183f785e04d1f568864cbca5150bb75d715b5f4608"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/usb_pd_protocol.c",
+      "sha256": "b47775da3863ac6b3587fb8ac3f4fb9b2923ecbe2cbda98ebc9aa9e068cd2bcd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/mkbp_event.c",
+      "sha256": "9a237339fe13cf57a39bb9240fe9d10615e0971cbe01abee2819f8aa26bca9d3"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_command.c",
+      "sha256": "44ba779e3b20924bc2c526fa4ef6da45d8b3019c3207c16e4bed554f1c0f05fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/usb_pd_protocol.c",
+      "sha256": "a88f3a2fe99b82dec7b5ef1919667c0622a2d54020987ac36c7b6098b726f622"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/mkbp_event.c",
+      "sha256": "e7cc63a115815ac434a4e9c86e769584339c48b081d33b34486993e6cecb7735"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_command.c",
+      "sha256": "b5f61454b28a3559c81a086a35dd9089384f63873bff925c28212bfc29fd0e6d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.h",
+      "sha256": "c01576546d48cbedbf38f98ad5aa7397c9a7790d9fec3bddc25df9a67baf32fa"
+    }
+  ],
+  "dispatch_comparison": {
+    "scope": "Execute bounded original Eve Thumb dispatch/lookup code against the C model.\nThis is a host harness, not EC firmware boot or whole-device emulation.\n",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": {
+          "name": "RO",
+          "offset": 64,
+          "table": 269104248,
+          "end": 269105172,
+          "load_end": 269029458,
+          "lookup": 269029708,
+          "dispatch_stop": 269029750,
+          "versions": 269028040
+        },
+        "table_sha256": "370e44c97bfbc2657c4903e47751332547a285873d0861cbfa4ca6db2633c44c",
+        "code_sha256": "ca1d48bb2d86f6c4bc8ad962d119e87dfe87f0bbe8bd5fd7d6daf76e5d8808aa",
+        "cases": [
+          {
+            "command": 261,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 258,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 258,
+            "version": 0,
+            "target": 0,
+            "result": 0,
+            "size": 1,
+            "payload": "02"
+          }
+        ],
+        "entry_count": 77,
+        "relevant_entries": [
+          {
+            "handler": 269058265,
+            "command": 258,
+            "versions": 1
+          }
+        ]
+      },
+      {
+        "section": {
+          "name": "RW",
+          "offset": 262144,
+          "table": 269106108,
+          "end": 269107044,
+          "load_end": 269033406,
+          "lookup": 269033656,
+          "dispatch_stop": 269033698,
+          "versions": 269031760
+        },
+        "table_sha256": "5557964180fd7f377dd05644f8f356e4b2a5286cf3385b4e372168a81c751903",
+        "code_sha256": "9b73538ad8632e923b64c45cdd9d699a7be972db40813142259b43286d286bdd",
+        "cases": [
+          {
+            "command": 261,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 261,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 308,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 169,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 258,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 258,
+            "version": 0,
+            "target": 0,
+            "result": 0,
+            "size": 1,
+            "payload": "02"
+          }
+        ],
+        "entry_count": 78,
+        "relevant_entries": [
+          {
+            "handler": 269059837,
+            "command": 258,
+            "versions": 1
+          }
+        ]
+      }
+    ],
+    "total_comparisons": 66,
+    "full_log_sha256": "502abc3eff39f15fff078247a20ccd99692f048e39b863aafb40708fb0e17571"
+  },
+  "event_comparison": {
+    "scope": "Compare mutable mask readback with original Eve RO/RW Thumb handlers.",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": "RO",
+        "command": 103,
+        "handler": 269095557,
+        "cases": [
+          {
+            "native_host_pending": 0,
+            "mkbp_state": "zero-initialized synthetic RAM",
+            "result": 9,
+            "size": 0
+          },
+          {
+            "native_host_pending": 8192,
+            "mkbp_state": "zero-initialized synthetic RAM",
+            "result": 9,
+            "size": 0
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "command": 103,
+        "handler": 269090609,
+        "cases": [
+          {
+            "native_host_pending": 0,
+            "mkbp_state": "zero-initialized synthetic RAM",
+            "result": 9,
+            "size": 0
+          },
+          {
+            "native_host_pending": 8192,
+            "mkbp_state": "zero-initialized synthetic RAM",
+            "result": 9,
+            "size": 0
+          }
+        ]
+      }
+    ],
+    "total_comparisons": 46,
+    "full_log_sha256": "86b645a3af89723f497702bf6dea886b484616fce308e6c248f5cd4ee39eddbf"
+  },
+  "guest_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpe18zabe1\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "8f66d2aff16a094c2e4d76293735c0ccb2979d1e77c90ae62c79612bb8a8e322"
+  },
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs/native-suite-ec-pd-discovery.log",
+      "log_sha256": "085a5c557bea4bb40d6e65554cfd560f2bb8467be7a913fcbb3d2833741b5fd1",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "static_analysis": "clang --analyze exited 0 for ec_read_commands.c and ec_events.c without diagnostics",
+    "serial_login_paths": [
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "294d9ab0bfc574096c01dd24eee1b410f59e4197aec3cc307a0629e7eb3c5022",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "bcdfcf61ea70a19816308e8e7242ab6fb940b29e30a95a10abc3d3fae609544c",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": "Original visible console and keyboard echo passed in full suite; not graphical login.",
+    "preserved_stops": [
+      "Gumboz STRAP0 0xD10034BC",
+      "Gumboz firmware ASF01 0xFED80901"
+    ]
+  },
+  "next_dependency": "USB_PD_DEV_INFO 0x0112 v0 request size 1. Original hc_remote_pd_dev_info uses per-port dev_id/current_image and conditionally copies hash. Disconnect clears dev_id but does not establish all fields zero; model port lifecycle and response-buffer semantics first."
+}

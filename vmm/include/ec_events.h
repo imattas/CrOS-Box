@@ -4,7 +4,9 @@
 /* Initialized transport scope: SMI, SCI and wake masks, plus pending events.
  * No interrupt, wake output, ACPI command channel or sysjump implementation.
  * Any transition requiring an asserted event output is rejected atomically. */
-struct ec_events { uint32_t mask[3], pending; };
+/* MKBP source bitmap is distinct from LPC host events. No producer, payload
+ * queue or delivery is implemented yet: nonempty retrieval stops explicitly. */
+struct ec_events { uint32_t mask[3], pending, mkbp_pending; };
 /* Cold virtual-device initialization only. Never use for host warm reset. */
 void ec_events_init(struct ec_events *);
 bool ec_events_set_pending(struct ec_events *, uint32_t);
