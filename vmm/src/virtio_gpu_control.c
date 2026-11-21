@@ -3,6 +3,26 @@
 #include <string.h>
 static uint64_t get(const uint8_t *p,unsigned n){uint64_t v=0;for(unsigned i=0;i<n;i++)v|=(uint64_t)p[i]<<(8*i);return v;}
 static void put(uint8_t *p,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)p[i]=(uint8_t)(v>>(8*i));}
+struct cursor_operation {
+    struct virtio_gpu_2d *core;
+    uint32_t opcode,scanout,x,y,id,hot_x,hot_y;
+};
+static bool cursor_apply(void *ctx) {
+    struct cursor_operation *o=ctx;
+    if(o->opcode==0x301)return virtio_gpu_2d_cursor_move(o->core,o->scanout,o->x,o->y);
+    return virtio_gpu_2d_cursor_update(o->core,o->scanout,o->id,o->x,o->y,o->hot_x,o->hot_y);
+}
+bool virtio_gpu_cursor_control(struct virtio_gpu_pci *pci,struct virtio_gpu_2d *core,
+                              const void *request,size_t n) {
+    if(!pci||!core||!request||n!=56)return false;
+    const uint8_t *p=request;
+    uint32_t op=(uint32_t)get(p,4);
+    if((op!=0x300&&op!=0x301)||get(p+4,4)||get(p+16,4)||get(p+20,4)||get(p+36,4))return false;
+    if(op==0x300&&get(p+52,4))return false;
+    struct cursor_operation o={core,op,(uint32_t)get(p+24,4),(uint32_t)get(p+28,4),
+        (uint32_t)get(p+32,4),(uint32_t)get(p+40,4),(uint32_t)get(p+44,4),(uint32_t)get(p+48,4)};
+    return virtio_gpu_pci_finish_apply(pci,1,NULL,0,cursor_apply,&o);
+}
 struct operation {
     struct virtio_gpu_2d *core;
     uint32_t opcode,id,format,w,h,index,count;

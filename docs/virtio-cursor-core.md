@@ -71,3 +71,7 @@ TPM readiness and serial login. Existing STRAP0/ASF01 stop regressions passed.
 The [evidence manifest](virtio-cursor-core-evidence.json) records source hashes,
 the suite hash and preserved copies of both boot logs. No new original-guest
 cursor or graphical-login result exists.
+
+Follow-up: the [cursor queue adapter](virtio-cursor-control.md) now connects
+requests to real transport completion in host tests. It remains separate
+from the live WHP dispatcher pending Windows presentation support.

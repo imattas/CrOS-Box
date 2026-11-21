@@ -12,4 +12,12 @@
  * Cursor, 3D, EDID, blob, context and malformed requests stop explicitly. */
 bool virtio_gpu_control(struct virtio_gpu_pci *,struct virtio_gpu_2d *,unsigned,
     const void *,size_t,uint32_t width,uint32_t height);
+/* Cursorq (queue 1) adapter for original Eve's output-only 56-byte requests.
+ * Publishes zero used bytes after applying the resource-core state change.
+ * Supports UPDATE/MOVE without fences or contexts. MOVE ignores unused image
+ * fields as specified. Caller has copied the request via pci_take and holds
+ * the same serialization as controlq. False leaves work uncompleted.
+ * Not yet wired to the WHP dispatcher or a cursor presenter. */
+bool virtio_gpu_cursor_control(struct virtio_gpu_pci *,struct virtio_gpu_2d *,
+    const void *,size_t);
 #endif

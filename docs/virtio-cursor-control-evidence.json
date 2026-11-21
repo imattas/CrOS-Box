@@ -1,0 +1,31 @@
+{
+  "scope": "Host cursor queue integration and original baseline regression; no original guest cursor integration",
+  "suite_exit": 0,
+  "suite_log": "logs\\native-suite-virtio-cursor-control.log",
+  "suite_log_sha256": "ecff790fa1dff28fc9a5f816b03f50b4fd514c5cd3e146204ff2562b6fea509b",
+  "boot_logs": [
+    {
+      "path": "logs/virtio-cursor-control-installed-boot.log",
+      "sha256": "260b7587ff6298847f342c99affbb0e5d4043d136edb46411bcea60dd4314bb5",
+      "all_four_markers": true
+    },
+    {
+      "path": "logs/virtio-cursor-control-fresh-boot.log",
+      "sha256": "9f7aa1faa563d7232c904e8072e8c78e67aee1c42ac37c6b466ef03e0de3dbd0",
+      "all_four_markers": true
+    }
+  ],
+  "source_sha256": {
+    "vmm/include/virtio_gpu_control.h": "18ecad2108116fa00b4a0e07c01a91c93cad7a98b80063523f6070c0eedf8b30",
+    "vmm/src/virtio_gpu_control.c": "f7e06687190f9dfba79b05a5fbda72a0e6a7a1ea94d8cb84784fbf715690a5b8",
+    "vmm/tests/test_virtio_gpu_control.c": "4c214c144e3880531e6c5b6a798c6f4929b184630e85a66304b4dada9d2bddb9"
+  },
+  "static_analysis_diagnostics": 0,
+  "mutations_rejected": [
+    "skip cursor effects",
+    "wrong queue",
+    "interpret ignored MOVE fields"
+  ],
+  "live_dispatch_connected": false,
+  "graphical_login": false
+}
