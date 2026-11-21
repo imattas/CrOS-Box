@@ -1,0 +1,140 @@
+{
+  "scope": "Installer failed firmware compatibility; partition integrity only, not completed installation",
+  "target": "images\\cros-box-eve.img",
+  "installer_exit": 1,
+  "partitions": [
+    {
+      "index": 1,
+      "name": "STATE",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 17092608,
+      "sectors": 117125072,
+      "attributes": 0,
+      "guid": "fb04059a-a291-7f45-b912-f71db96c827d"
+    },
+    {
+      "index": 2,
+      "name": "KERN-A",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 20480,
+      "sectors": 32768,
+      "attributes": 0,
+      "guid": "9ee9e76e-45cd-f44d-898f-82ac7a80e7aa"
+    },
+    {
+      "index": 3,
+      "name": "ROOT-A",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 8704000,
+      "sectors": 8388608,
+      "attributes": 0,
+      "guid": "fc28b9b4-eb61-da40-9c9e-1101ce9d68d1"
+    },
+    {
+      "index": 4,
+      "name": "KERN-B",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 53248,
+      "sectors": 32768,
+      "attributes": 67553994410557440,
+      "guid": "853b9ee4-5b37-4640-ad3e-c05145fd9d19"
+    },
+    {
+      "index": 5,
+      "name": "ROOT-B",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 315392,
+      "sectors": 8388608,
+      "attributes": 0,
+      "guid": "a94d2ea2-610c-3147-9b9e-3c5932d37620"
+    },
+    {
+      "index": 6,
+      "name": "KERN-C",
+      "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+      "start": 16448,
+      "sectors": 1,
+      "attributes": 67553994410557440,
+      "guid": "54f4fcd2-88ac-ad4a-a302-9feacccf7d32"
+    },
+    {
+      "index": 7,
+      "name": "ROOT-C",
+      "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+      "start": 16449,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "4c3e9478-9fa8-f142-884b-b6697a78b3d8"
+    },
+    {
+      "index": 8,
+      "name": "OEM",
+      "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+      "start": 86016,
+      "sectors": 32768,
+      "attributes": 0,
+      "guid": "3aee4f43-12e6-da4e-b6ac-e933bd04588d"
+    },
+    {
+      "index": 9,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 16450,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "02c8e076-7868-d248-98b6-3a3507a6f8db"
+    },
+    {
+      "index": 10,
+      "name": "reserved",
+      "type_guid": "2e0a753d-9e48-43b0-8337-b15192cb1b5e",
+      "start": 16451,
+      "sectors": 1,
+      "attributes": 0,
+      "guid": "af85f699-a0af-2541-b270-c09a312fca1f"
+    },
+    {
+      "index": 11,
+      "name": "RWFW",
+      "type_guid": "cab6e88e-abf3-4102-a07a-d4bb9be3c1d3",
+      "start": 64,
+      "sectors": 16384,
+      "attributes": 0,
+      "guid": "f46fb36f-2d5e-a545-8219-b9ca43b9794e"
+    },
+    {
+      "index": 12,
+      "name": "EFI-SYSTEM",
+      "type_guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+      "start": 249856,
+      "sectors": 65536,
+      "attributes": 4,
+      "guid": "5d69ec0f-29fb-294b-85e5-78ce1498a5de"
+    }
+  ],
+  "checks": [
+    {
+      "target": "KERN-A",
+      "source": "KERN-B",
+      "sha256": "85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214"
+    },
+    {
+      "target": "KERN-B",
+      "source": "KERN-B",
+      "sha256": "85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214"
+    },
+    {
+      "target": "ROOT-A",
+      "source": "ROOT-A",
+      "sha256": "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e"
+    },
+    {
+      "target": "ROOT-B",
+      "source": "ROOT-A",
+      "sha256": "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e"
+    }
+  ],
+  "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+  "kernel_args": "console= loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=%U/PARTNROFF=1 hashtree=PARTUUID=%U/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=%U cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0",
+  "post_diagnostic_integrity_verified": true
+}

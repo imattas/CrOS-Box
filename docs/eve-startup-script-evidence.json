@@ -1,0 +1,11 @@
+{
+  "/etc/init/cros_configfs.conf": {
+    "sha256": "34da1382603002ff34d6c1106730ca2ba86ed563a9adbe253e1930d919bfa785"
+  },
+  "/etc/init/udev-trigger.conf": {
+    "sha256": "b7d6610b09a0f60315a4b3819c006be7c45aeb43753452ee4e89333c7d7e196d"
+  },
+  "/etc/init/udev-trigger-early.conf": {
+    "sha256": "a3bdf42febb9ae37bdbed26cc1d5f48219acf204a7b64aa7a7991f85473a4858"
+  }
+}

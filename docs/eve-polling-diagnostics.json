@@ -1,0 +1,146 @@
+{
+  "eve-polling-long": {
+    "scope": "Direct failed-install Eve target, original no-IRQ Cr50 and original userspace",
+    "command": [
+      "vmm/build/cros-box.exe",
+      "--kernel",
+      "images/eve-kern-b-vmlinuz",
+      "--target",
+      "images\\cros-box-eve.img",
+      "--nvram",
+      "images\\cros-box-eve.img.nvram",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "120",
+      "--tpm-state",
+      "images\\cros-box-eve.img.tpm-v2",
+      "--tpm-os-handoff",
+      "--tpm-polling"
+    ],
+    "exit_code": 0,
+    "log_sha256": "b213e734a713d1d8610314b53810996f6a0001957a39b1ba48d85a83cb8e0ade"
+  },
+  "eve-original-modprobe": {
+    "command": [
+      "vmm/build/cros-box.exe",
+      "--kernel",
+      "images/eve-kern-b-vmlinuz",
+      "--target",
+      "images\\cros-box-eve.img",
+      "--nvram",
+      "images\\cros-box-eve.img.nvram",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/modprobe cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr -- virtio_gpu",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "30",
+      "--tpm-state",
+      "images\\cros-box-eve.img.tpm-v2",
+      "--tpm-os-handoff",
+      "--tpm-polling"
+    ],
+    "exit_code": 1,
+    "log_sha256": "54f2f2a6a929b9fd52adb4a19833145c193b5b2cf6392c031df295b89faef22b"
+  },
+  "eve-tpm-polling": {
+    "scope": "Installed Eve kernel Cr50 probe on read-only recovery ROOT-A; not normal startup.",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "039ab3fa997670e2d9e743a3b78930e372424a4bca6a69845df5fe319fff210c",
+    "runs": [
+      {
+        "phase": "create",
+        "command": [
+          "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+          "--kernel",
+          "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+          "--disk",
+          "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+          "--append",
+          "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+          "--amd-conservative-cpu",
+          "--virtio-gpu-probe",
+          "--tpm-polling",
+          "--tpm-create",
+          "C:\\Users\\imattas\\AppData\\Local\\Temp\\cros-eve-polling-_kidxwaw\\state.tpm",
+          "--tpm-os-handoff",
+          "--run-seconds",
+          "20"
+        ],
+        "exit_code": 0,
+        "log_sha256": "689e3a372ebf3b977da1f3c0a9e4173d1b6a633868e94114e1ee00558967e9ef"
+      },
+      {
+        "phase": "reopen",
+        "command": [
+          "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+          "--kernel",
+          "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+          "--disk",
+          "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+          "--append",
+          "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+          "--amd-conservative-cpu",
+          "--virtio-gpu-probe",
+          "--tpm-polling",
+          "--tpm-state",
+          "C:\\Users\\imattas\\AppData\\Local\\Temp\\cros-eve-polling-_kidxwaw\\state.tpm",
+          "--tpm-os-handoff",
+          "--run-seconds",
+          "20"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e29d2cb953b723ea9c1a7cec5fe6a485589e00b92e1249edb05ae8b6dc83091d"
+      }
+    ]
+  },
+  "recovery_kernel_failure": {
+    "log_sha256": "419e76d0a7c7989560626a3b50838543dbb9ba1fdf73375dcbd4a16e9215d96c",
+    "observed": "TPM DID_VID read succeeded; tpm_try_transmit send -110; Cr50 probe failed -110",
+    "scope": "Recovery kernel, fresh TPM, no-IRQ profile; not a passing TPM regression"
+  },
+  "installation": {
+    "result": 1,
+    "firmware_compatibility": "Your system platform is not compatible",
+    "kernel_a_attributes": 0,
+    "log_sha256": "fab057e79a77ac676f959e5d487cd88ba2b81977d4941d79d2d83b28fbf923b2",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\stock-recovery-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\gumboz-stock-ap.bin",
+      "--target",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+      "--nvram",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+      "--append",
+      "console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1",
+      "--serial-stdin",
+      "--run-seconds",
+      "1200"
+    ]
+  },
+  "native_validation": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs\\native-suite-eve-polling.log",
+    "log_sha256": "768303763302018f039bfbc96466c656e053ce8afcd891adf5056ecbf1995fac",
+    "gumboz_baselines": [
+      {
+        "log": "cros-box-installed-tpm.log",
+        "sha256": "38c5bb49de31397e936371d08b219c3efff03deba77a2d3c2d5784852aa80e4c"
+      },
+      {
+        "log": "fresh-20261117-regression-boot.log",
+        "sha256": "17cde42d5bb21e750ae63d9a774b9656c9328396f3b9176c69dfcdf74a2d9362"
+      }
+    ]
+  }
+}

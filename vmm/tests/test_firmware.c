@@ -6,6 +6,9 @@
 #include <string.h>
 static unsigned checksum(const uint8_t *p,size_t n){unsigned sum=0;while(n--)sum+=*p++;return sum&255;}
 static uint32_t r32(const uint8_t *p){uint32_t n;memcpy(&n,p,4);return n;}
+static bool contains(const uint8_t *p,size_t n,const char *text) {
+    size_t len=strlen(text);for(size_t i=0;i+len<=n;i++)if(!memcmp(p+i,text,len))return true;return false;
+}
 int main(void) {
     struct guest_memory m={calloc(1,2*1024*1024),2*1024*1024};assert(m.data);
     assert(firmware_prepare(&m)==0);
@@ -17,6 +20,13 @@ int main(void) {
     uint8_t *f=m.data+0xf1200;assert(!memcmp(f,"FACP",4));assert(r32(f+40)==0xf2000);
     uint8_t *d=m.data+0xf2000;assert(!memcmp(d,"DSDT",4));assert(checksum(d,r32(d+4))==0);
     assert(r32(m.data+0x10070)==0xf1000);
+    unsigned original_size=r32(d+4);uint8_t original[8192];assert(original_size<=sizeof original);
+    memcpy(original,d,original_size);assert(contains(d,original_size,"\\_SB.GPIO"));
+    assert(firmware_prepare_profile(&m,true)==0);
+    assert(checksum(d,r32(d+4))==0 && !contains(d,r32(d+4),"\\_SB.GPIO"));
+    assert(contains(d,r32(d+4),"GOOG0005") && contains(d,r32(d+4),"AMDI0010"));
+    assert(firmware_prepare(&m)==0 && r32(d+4)==original_size && !memcmp(original,d,original_size));
     struct guest_memory small={m.data,0xf2000};assert(firmware_prepare(&small)<0);
+    assert(firmware_prepare_profile(&small,true)<0);
     free(m.data);puts("SMBIOS and ACPI checksums, pointers and memory bounds passed");
 }

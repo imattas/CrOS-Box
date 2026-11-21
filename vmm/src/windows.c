@@ -33,6 +33,7 @@ struct machine {
     bool debug_stack;
     bool gpu_probe;
     bool virtio_probe;
+    bool tpm_polling;
     struct virtio_gpu_pci *virtio_gpu;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
@@ -394,6 +395,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--virtio-gpu-probe"))m.virtio_probe=true;
+        else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
         else if(!strcmp(argv[i],"--amd-conservative-cpu"))amd_conservative=true;
@@ -423,7 +425,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(amd_conservative) {
         if(!kernel || bootblock || smoke || probe) {
@@ -440,6 +442,9 @@ int main(int argc,char **argv) {
     if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
     if(m.virtio_probe && (!kernel || bootblock || smoke || probe || m.gpu_probe)) {
         fprintf(stderr,"VirtIO GPU probe requires a kernel boot and excludes the AMD GPU probe\n");return 2;
+    }
+    if(m.tpm_polling && (!kernel || bootblock || smoke || probe || !tpm_path)) {
+        fprintf(stderr,"TPM polling profile requires a kernel and explicit TPM state\n");return 2;
     }
     if(tpm_os_handoff && (!tpm_path || !kernel || smoke)) {
         fprintf(stderr,"TPM OS handoff requires a kernel and explicit TPM state\n");return 2;
@@ -582,7 +587,7 @@ boot_again:
         if(got!=(size_t)length){free(image);fprintf(stderr,"Incomplete kernel read\n");goto cleanup;}
         int rc=boot_prepare_reserved(&m.memory,image,got,command,reserve_top,error,sizeof error);free(image);
         if(rc){fprintf(stderr,"%s\n",error);goto cleanup;}
-        if(firmware_prepare(&m.memory)){fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;}
+        if(firmware_prepare_profile(&m.memory,m.tpm_polling)){fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;}
     }
 #define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
     TRY(WHvCreatePartition(&m.partition));

@@ -109,6 +109,13 @@ Downloaded source SHA-256 values, for reproducibility:
 
 ## Acceptance gates
 
+The user-selected alternative is now VirtIO GPU on the original Eve image,
+whose ROOT-A contains the original driver. See the
+[VirtIO transport evidence](virtio-pci-discovery.md) and
+[Eve startup/TPM investigation](eve-tpm-polling.md). This is an independent
+virtual-device route; it does not resolve the physical Gumboz hardware profile.
+Original VirtIO GPU-driver initialization and graphical login remain unproven.
+
 1. Resolve and record the coherent hardware profile. Trace the original probe's
    register, ROM, memory, firmware and interrupt dependencies for that profile.
 2. Implement PCI/BAR and documented device behavior with explicit unsupported

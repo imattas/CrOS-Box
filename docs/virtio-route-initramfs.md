@@ -67,6 +67,11 @@ configuration from the recovery kernel itself.
 
 ## Next integration step
 
+Follow-up: [Eve writable-target and optional Cr50 IRQ investigation](eve-tpm-polling.md)
+records the failed firmware finalization, verified copied partitions, original
+installed-kernel TPM probe, and remaining userspace/module-loading boundary.
+The observations below describe the preceding read-only diagnostic.
+
 After the native suite finished, a separate diagnostic directly loaded the
 original KERN-B installed-system kernel and used its original dm-verity table
 against recovery ROOT-A. `%U` was bound to the recovery KERN-A partition GUID

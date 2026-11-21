@@ -15,9 +15,12 @@ static size_t smbios_strings(uint8_t *p,const char *const *strings,size_t count)
     for(size_t i=0;i<count;i++){size_t n=strlen(strings[i])+1;memcpy(p+size,strings[i],n);size+=n;}
     p[size++]=0;return size;
 }
-int firmware_prepare(struct guest_memory *m) {
+int firmware_prepare(struct guest_memory *m) {return firmware_prepare_profile(m,false);}
+int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {
+    const uint8_t *dsdt=tpm_polling?cros_box_dsdt_polling:cros_box_dsdt;
+    size_t dsdt_size=tpm_polling?sizeof cros_box_dsdt_polling:sizeof cros_box_dsdt;
     uint8_t *area=guest_ptr(m,0xf0000,0x4000),*params=guest_ptr(m,0x10070,8);
-    if(!area || !params || sizeof cros_box_dsdt>0x2000)return -1;
+    if(!area || !params || dsdt_size>0x2000)return -1;
     memset(area,0,0x4000);
     uint8_t *table=area+0x100;
     table[0]=0;table[1]=0x18;table[4]=1;table[5]=2;table[8]=3;
@@ -42,6 +45,6 @@ int firmware_prepare(struct guest_memory *m) {
     /* No sleep buttons or RTC wake; use the always-running 24-bit PM timer. */
     p32(fadt+112,(1u<<4)|(1u<<5));sum(fadt,116,9);
     uint8_t *facs=area+0x1400;memcpy(facs,"FACS",4);p32(facs+4,64);
-    memcpy(area+0x2000,cros_box_dsdt,sizeof cros_box_dsdt);
+    memcpy(area+0x2000,dsdt,dsdt_size);
     return 0;
 }
