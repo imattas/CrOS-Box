@@ -1,0 +1,31 @@
+{
+  "scope": "Pinned Eve PCI matching and revision mapping, not GPU initialization.",
+  "source_revision": "ca5ac6161115",
+  "source_sha256": {
+    "i915_pciids.h": "9cb4f029a455b23233c56b547c6a63f9b32f65c1c95dc54909690aad31d08b93",
+    "i915_pci.c": "643477d16f5edf7191ef296dcb2f09461fb2a244d186605d37e9e3ecd279b3b7",
+    "i915_drv.h": "d937d1b8925ecdde5ee841f1edffc88ad47ee297b0e3de6713e852b48b4a20ea",
+    "intel_workarounds.c": "3c58fcc1c579e61263a23c6c364f49bf960acb928b1307343f39195452f6629d",
+    "intel_sseu.c": "93fac1e3a700b603a9469553f05cbb7ba5ac7e2b366f0d7ae5c4bd9b0f925760",
+    "intel_device_info.c": "f087e5a4c79473b1597d964d6760348142400fe3c7c38d3881a4c3d5e125d631",
+    "i915_reg.h": "c18cf02b0714207acb3487c7baa7c857091ec4b65af368a313b616de5c5b3f0f"
+  },
+  "host_test": "262144 PCI comparisons; subsystem wildcards; original revision-2 mapping passed",
+  "device": "8086:591e",
+  "platform": "INTEL_KABYLAKE",
+  "gt": 2,
+  "reported_pci_revision": 2,
+  "driver_gt_stepping": "C0",
+  "driver_display_stepping": "B0",
+  "observation_url": "https://www.reddit.com/r/chromeos/comments/luzubq/anyone_else_ever_had_vanishing_hardware_wifi/",
+  "observation_limits": "First-person lspci report with Google_Eve.9584.201.0; no raw config, subsystem or fuse dump; different firmware from retained AP",
+  "missing": [
+    "raw GEN8_FUSE2",
+    "enabled-slice GEN9_EU_DISABLE values",
+    "SKL_DFSM",
+    "coherent KBL memory/chipset profile",
+    "PCI and firmware attachment",
+    "power/clock and command execution",
+    "original guest GPU initialization"
+  ]
+}

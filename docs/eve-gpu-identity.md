@@ -1,0 +1,80 @@
+# Eve Intel identity: observed revision and original-driver mapping
+
+A [first-person Pixelbook diagnostic report](https://www.reddit.com/r/chromeos/comments/luzubq/anyone_else_ever_had_vanishing_hardware_wifi/)
+includes an i5-7Y57, Chrome 87, Google_Eve.9584.201.0 firmware and a GPU at
+00:02.0 with device 591e, revision 02. Its host bridge is 590c, revision 02.
+This is published observational evidence, not an authenticated hardware dump.
+It supplies neither subsystem IDs nor raw configuration/fuse registers.
+Its firmware differs from the preserved AP artifact, and its reported network
+hardware failure limits any claim that it represents a fully functioning board.
+Do not treat it as proof of every Eve SKU or as a complete emulation profile.
+
+The original Eve kernel revision ca5ac6161115 independently provides the
+following source contract:
+
+- INTEL_KBL_ULX_GT2_IDS contains Intel 8086:591e.
+- The enclosing GT2 table selects kbl_gt2_info: Kaby Lake, Gen9, GT2.
+- Subsystem IDs are wildcards. The PCI class mask checks the display base
+  class, not just VGA.
+- PCI revision 2 indexes kbl_revids to **GT C0 and display B0**. It is not
+  a single stepping ordinal. Treating numeric 2 as KBL_REVID_B1 would be wrong.
+
+References at the exact original kernel revision:
+
+- [PCI ID macros](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/include/drm/i915_pciids.h)
+- [Platform table](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/i915/i915_pci.c)
+- [Separate GT/display revision table](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/i915/gt/intel_workarounds.c)
+
+## Reproduction
+
+    .venv-tools/Scripts/python.exe vmm/tools/audit_eve_gpu_identity.py
+
+The tool checks hashes of all seven downloaded source files before use. It
+compiles the original PCI header, stepping enum, structure and revision table
+in a temporary host harness. All 262,144 device/vendor/class comparisons pass,
+as do subsystem-wildcard checks and the original revision-2 mapping check.
+This executes table data, not Linux PCI enumeration or i915 initialization.
+Platform mapping is checked statically. Results and hashes are retained in
+[the evidence manifest](eve-gpu-identity-evidence.json).
+
+The matching kernel has no intel_step.c at the attempted path. Its revision
+contract resides in intel_workarounds.c and i915_drv.h. Hatch's newer stepping
+implementation must not be used as evidence for this original Eve kernel.
+
+## Remaining identity and initialization dependencies
+
+[Original topology initialization](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/i915/gt/intel_sseu.c)
+reads GEN8_FUSE2 at MMIO offset 0x9120. Slice-enable bits are 27:25 and
+subslice-disable bits are 23:20. For each enabled slice it reads
+GEN9_EU_DISABLE at 0x9134 + 4 * slice and derives enabled execution units
+from each subslice's disable byte. GT2 alone does not establish these full
+register values, nor is an advertised total EU count sufficient to recover
+their exact distribution or reserved fields.
+
+[Original runtime display discovery](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/i915/intel_device_info.c)
+also reads SKL_DFSM at 0x51000. Pipe-disable bits 30, 21 and 28 affect A/B/C;
+other bits affect HDCP and display power functionality. A working physical
+panel does not establish a full raw DFSM value. None of these registers has
+been assigned a speculative response.
+
+Current cml_graphics_mmio and cml_igd_memory components are configured
+Comet Lake adapters. Their tested BAR/GGTT and stolen-memory behavior cannot
+be relabeled Kaby Lake without checking the corresponding platform contract.
+KBL power, timing and plane components remain host-owned standalone models.
+The [original VBT](eve-vbt-provenance.md) and
+[panel configuration](eve-display-table.md) are available, but they do not
+resolve these topology or memory dependencies.
+
+## Integration decision
+
+Do not attach an apparently complete Intel GPU merely because the PCI table
+matches. This audit narrows the revision question and identifies the exact
+remaining topology inputs; it does not establish a bootable GPU profile.
+No VM device or guest artifact changed. No new guest boot, full Windows
+regression run, DRM node or graphical login is claimed. Gumboz's STRAP0 and
+ASF01 explicit stops remain unchanged.
+
+Next audit the Kaby Lake host-bridge/graphics memory contract against the
+existing CML adapter, while retaining the unresolved fuse values explicitly.
+That comparison can establish which existing components are reusable without
+fabricating physical silicon state.

@@ -90,3 +90,7 @@ The next integration dependency is an explicit, coherent Eve Intel PCI and
 firmware profile. The original VBT and its parsing behavior are now available
 as inputs; power, clock, memory, rendering, AUX/sink behavior and original
 driver initialization still require implementation and evidence.
+
+The [Eve identity audit](eve-gpu-identity.md) now records a published
+revision-02 observation, matching-source GT C0/display B0 mapping, and the
+specific topology registers still requiring evidence.
