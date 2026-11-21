@@ -159,6 +159,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Windows scanout regression failed' }
     & python vmm/tests/test_ps2_original_keymap.py
     if ($LASTEXITCODE -ne 0) { throw 'Original atkbd keymap comparison failed' }
+    & python vmm/tests/test_eve_aux_contract.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve AUX controller contract failed' }
     & python vmm/tests/test_ec_packet_original.py
     if ($LASTEXITCODE -ne 0) { throw 'Original EC packet differential tests failed' }
     & python vmm/tests/test_eve_ec_inventory.py

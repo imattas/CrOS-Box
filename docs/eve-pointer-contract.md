@@ -83,3 +83,9 @@ This is a source-contract milestone. No new mouse hardware, guest pointer event
 or graphical login is claimed. No runtime/device code changed, so the full
 Windows suite was not rerun; its completed cursor checkpoint remains `d0dcc54`.
 The original Eve renderer dependency remains independently unresolved.
+
+Follow-up: the [optional AUX controller model](ps2-aux-controller.md) implements
+byte provenance, loopback, transmit ownership and separate interrupt callbacks.
+Its host harness passes the original discovery helper, including a missing-IRQ
+negative control. A live mouse endpoint and original guest evdev integration
+are still pending.

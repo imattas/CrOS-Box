@@ -58,6 +58,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PS/2 build failed' }
     & ./build/test-ps2-keyboard.exe
     if ($LASTEXITCODE -ne 0) { throw 'PS/2 tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ps2_aux.c src/ps2_keyboard.c -o build/test-ps2-aux.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PS/2 AUX build failed' }
+    & ./build/test-ps2-aux.exe
+    if ($LASTEXITCODE -ne 0) { throw 'PS/2 AUX tests failed' }
 
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_identity.c src/firmware.c src/boot.c -o build/test-firmware-identity.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware identity build failed' }
