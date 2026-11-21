@@ -97,3 +97,7 @@ owner; resolve buffered register readback, DDB/prefetch and interrupts before
 guest exposure. The component does not create an Intel PCI GPU, initialize i915,
 provide Intel DRM nodes or reach ChromeOS graphical login. VirtIO console support,
 Gumboz STRAP0 and firmware ASF01 remain separate.
+
+The [DP clock source probe](kbl-dp-clock-contract.md) now distinguishes the
+configured DPLL symbol rate from pixel-clock M/N readback. Startup, actual lock,
+clock routing and initial phase remain requirements before attaching this timeline.
