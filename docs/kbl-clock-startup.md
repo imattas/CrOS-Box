@@ -80,3 +80,8 @@ software changed, so no new full-suite or original-guest boot is claimed. The
 passing suite at `652065a` remains prior compatibility evidence. Original Intel
 driver initialization and graphical login remain unachieved; the overall VM goal
 is active.
+
+The [mailbox protocol probe](kbl-pcode-protocol.md) now verifies busy handling,
+write order, completion/status decoding and acknowledgement masking. In
+particular, echoing the request would falsely satisfy the CDCLK acknowledgement
+predicate; a real PCU state owner is still required.
