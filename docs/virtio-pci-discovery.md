@@ -103,6 +103,10 @@ userspace rendering compatibility remains separately unproven.
 
 ## Validation scope
 
+Follow-up: the [original VirtIO GPU module diagnostic](eve-virtio-driver.md)
+now configures both queues and submits GET_DISPLAY_INFO. It stops without a
+GPU completion; recovery discovery results below remain historical evidence.
+
 Native tests cover capability discovery, BAR sizing/relocation, MMIO gates,
 indirect register access, invalid accesses, bus-master gating, real response
 DMA, reset rejection/cancellation and notification hints. The interrupt callback

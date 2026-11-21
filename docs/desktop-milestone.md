@@ -114,7 +114,9 @@ whose ROOT-A contains the original driver. See the
 [VirtIO transport evidence](virtio-pci-discovery.md) and
 [Eve startup/TPM investigation](eve-tpm-polling.md). This is an independent
 virtual-device route; it does not resolve the physical Gumboz hardware profile.
-Original VirtIO GPU-driver initialization and graphical login remain unproven.
+The [original VirtIO module diagnostic](eve-virtio-driver.md) now reaches
+DRIVER_OK and GET_DISPLAY_INFO, where the implementation stops without a
+completion. Completed DRM/KMS initialization and graphical login remain unproven.
 
 1. Resolve and record the coherent hardware profile. Trace the original probe's
    register, ROM, memory, firmware and interrupt dependencies for that profile.

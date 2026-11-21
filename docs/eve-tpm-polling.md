@@ -108,6 +108,11 @@ inferred from these results.
 
 ## Next dependency
 
+Follow-up: the [original module diagnostic](eve-virtio-driver.md) executes the
+packaged GPU driver and reaches its first command using the original shell and
+loader. This separates GPU command development from the still-unresolved normal
+startup path described below.
+
 Investigate the original startup/cros_configfs failures and module-loading
 path using guest evidence. Read-only inspection of original ROOT-A establishes
 that `cros_configfs.conf` invokes `cros_config_setup` before udev. The early

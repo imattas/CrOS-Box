@@ -1,0 +1,120 @@
+{
+  "scope": "Original Eve VirtIO module execution through first unsupported command; no completion or normal startup",
+  "driver_probe": {
+    "scope": "Original Eve module-to-first-command diagnostic; not normal boot or GPU completion.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 1,
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "63725738d6a67a0b0b888cd4d5d1b34ae189261818e7f3560158d0366d5aa419",
+    "log_sha256": "66257f264160d86e86f052de899698aa98b3f853e940d6fddf28117789086537"
+  },
+  "failed_shell_probe": {
+    "command": [
+      "vmm/build/cros-box.exe",
+      "--kernel",
+      "images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/bin/sh cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 1,
+    "log_sha256": "d07e744650f6e0f6c1fc1c59bb6c5206bd8898e01e59604e46ae5a11cc67b250"
+  },
+  "crosid_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /usr/bin/crosid -v; echo CROSID_RC=$?; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-probe",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 1,
+    "log_sha256": "ec47aff722e5d00c0afc23c866a85c8ddf5e15f9a14aa83cb0affdf6651a189c"
+  },
+  "pinned_sources": {
+    "init-main.c": {
+      "kernel_revision": "ca5ac6161115",
+      "sha256": "8af7b1048e6344da13da762eda05d23d01bb34ed64d098e34b35a483621fff11"
+    },
+    "virtgpu_kms.c": {
+      "kernel_revision": "ca5ac6161115",
+      "sha256": "fba1ad3c0656ed11ee2fe1e8db1faa31b6be8393c933f9b0dc830fbf2df89b02"
+    },
+    "virtgpu_vq.c": {
+      "kernel_revision": "ca5ac6161115",
+      "sha256": "3f3a3a6188ca5f9eeaf034a251bfac7d06834c1a02b2e9286bc655dcae0dcb34"
+    },
+    "virtio_gpu.h": {
+      "kernel_revision": "ca5ac6161115",
+      "sha256": "cfdb9af2077cd435adc367532bbaff5bcac324bd2ce7d0945ab252bad02d2692"
+    }
+  },
+  "identity_table_read_only_inventory": {
+    "path": "/usr/share/chromeos-config/identity.bin",
+    "bytes": 74,
+    "sha256": "dd11edabbfc1e325bab69fcf818b51474bdaaff389825308c8d918e9f6ba99ec",
+    "version": 4,
+    "entry_count": 2,
+    "raw_entries_uint32": [
+      [
+        12,
+        0,
+        0,
+        11,
+        22
+      ],
+      [
+        8,
+        0,
+        0,
+        0,
+        22
+      ]
+    ],
+    "string_area": {
+      "0": "google_eve",
+      "11": "google-eve",
+      "22": "eve"
+    },
+    "scope": "Original file bytes and version-4 structure inventory, not virtual identity implementation"
+  },
+  "native_validation": {
+    "exit_code": 0,
+    "log": "logs/native-suite-eve-driver.log",
+    "log_sha256": "4b3cf3df2837fba05807e5344756807b3c869a1cd49b66df6962e5daf8744585",
+    "gumboz_baselines": [
+      {
+        "log": "cros-box-installed-tpm.log",
+        "sha256": "a20f4af72cd222438286464007fcbe57a585f0b551192d0b4feecc3df677c70e"
+      },
+      {
+        "log": "fresh-20261117-regression-boot.log",
+        "sha256": "22b1f8d8b53690783e3cb9333b2cbf24d51a7c1905a4dcd0fc9d87e8d4248398"
+      }
+    ]
+  }
+}
