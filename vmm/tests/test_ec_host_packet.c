@@ -6,6 +6,11 @@ static unsigned calls;
 static bool supported=true;
 static size_t reply_size=4;
 static uint16_t reply_result;
+static bool partial(void *ctx,uint16_t cmd,uint8_t ver,const uint8_t *data,size_t n,struct ec_packet_reply *r){
+    (void)ctx;assert(cmd==0x1234&&ver==7&&n==4&&data[0]==0xa5);
+    r->size=28;r->data[0]=0x41;r->data[27]=0x32;
+    return supported;
+}
 static uint8_t checksum(const uint8_t *p,size_t n){uint8_t s=0;while(n--)s+=*p++;return s;}
 static bool command(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *data,size_t n,struct ec_packet_reply *r){
     assert(ctx==&calls);calls++;
@@ -52,5 +57,18 @@ int main(void){
     assert(!ec_host_packet(in,256,NULL,256,&n,command,&calls));
     assert(!ec_host_packet(in,256,out,256,NULL,command,&calls));
     assert(!ec_host_packet(in,256,out,256,&n,NULL,&calls));
-    puts("EC protocol-3 packet framing passed (no EC device integration)");return 0;
+    supported=true;request(in,4);memset(out,0xcc,sizeof out);
+    assert(ec_host_packet_preserve(in,256,out+1,256,&n,partial,NULL));result(out+1,n,0,28);
+    assert(out[0]==0xcc&&out[257]==0xcc&&out[9]==0x41&&out[36]==0x32);
+    for(unsigned i=10;i<36;i++)assert(out[i]==0xcc);
+    request(in,4);assert(ec_host_packet_preserve(in,256,in,256,&n,partial,NULL));result(in,n,0,28);
+    assert(in[8]==0x41&&in[35]==0x32);for(unsigned i=9;i<35;i++)assert(in[i]==0xa5);
+    request(in,4);memset(out,0xcc,sizeof out);supported=false;n=99;
+    assert(!ec_host_packet_preserve(in,256,out,256,&n,partial,NULL)&&n==99);
+    for(unsigned i=0;i<sizeof out;i++)assert(out[i]==0xcc);
+    supported=true;assert(ec_host_packet_preserve(in,256,out,8,&n,partial,NULL));result(out,n,14,0);
+    for(unsigned i=8;i<sizeof out;i++)assert(out[i]==0xcc);
+    assert(!ec_host_packet_preserve(in,256,out,7,&n,partial,NULL));
+    assert(!ec_host_packet_preserve(in,256,out,257,&n,partial,NULL));
+    puts("EC protocol-3 packet framing and retained shared payload passed");return 0;
 }

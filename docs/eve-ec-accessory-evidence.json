@@ -1,0 +1,315 @@
+{
+  "base_commit": "cb82e44e5a6a9ec88adcc37b7d2f15fd411faee3",
+  "scope": "Retained LPC payload semantics and per-port accessory metadata. No physical PD attach/disconnect, power negotiation, original EC boot or installation completion.",
+  "source_byte_hashes": {
+    "vmm/include/ec_pd_identity.h": "bdc858e40fb065bd2725af193cd7e4ce810c93cef83e62b5df3a6134777aaab3",
+    "vmm/src/ec_pd_identity.c": "9d0e9ca93687f5a6e21f2eafd34b0bdd95fcfd138602ea21583ca31cdba5be80",
+    "vmm/include/ec_host_packet.h": "5b9d85b308a0b3897f0a8af7db849cb31124e621af4a476801271e39dc99a61a",
+    "vmm/src/ec_host_packet.c": "f070076413f6cc29b35faec9a62e63a0e0b3c1d6c59a48036aca7c2625cc9ac4",
+    "vmm/src/ec_lpc.c": "ba4570f70b1884c93d4a431829727ddae31e9f53119d796e97ae5034908e950e",
+    "vmm/src/windows.c": "5824cad98f71a1aca20ba8dd1bcb1342ee7691d11f6f029e626edda6d15065b7",
+    "vmm/tests/test_ec_pd_identity.c": "701c63c4dc32b74e749fe9c4c99427beaa4eaac8472bea8d1a685e01c71bc41f",
+    "vmm/tests/test_ec_pd_identity_original.py": "46a7fa571a0c618bacf565f13c8db0a9e18a4c9119090f2c5df8981710f54263",
+    "vmm/tests/test_ec_host_packet.c": "825a0a785432ec44e7c62258052a5daacd29b58763cf3fd832f85d83d3ca1a18",
+    "vmm/tests/test_ec_packet_original.py": "1eadca83a571c7e687b7c505e2e19a77922e5be9b22c26dafded810e73b96a0f",
+    "vmm/tests/test_ec_lpc.c": "0d2e34daf93549ac1ca07b4b3340fa05f02b5363ed67a0798f30053cdc83f6d2",
+    "vmm/tests/test_ec_lpc_original.py": "858860f1c1ffb94aa41839a6c04b8556f007a09f616c3a8db8d1d5d70f50ae50",
+    "vmm/build-windows.ps1": "36fd2407ba2cc88d8bdbf56ff88fa277b8059774723182cfae5f12392bb3e16c",
+    "vmm/test-windows.ps1": "c47ae03caae8a4a496d4ab20a2100fc0d088f65ff4281fa30ba281f2c5a76c28"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/usb_pd_protocol.c",
+      "sha256": "b47775da3863ac6b3587fb8ac3f4fb9b2923ecbe2cbda98ebc9aa9e068cd2bcd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/ec_commands.h",
+      "sha256": "74601b8bec29f988b4aa1939bb300ec9539b214843a5282478ae56536e03e577"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_command.c",
+      "sha256": "44ba779e3b20924bc2c526fa4ef6da45d8b3019c3207c16e4bed554f1c0f05fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/lpc.c",
+      "sha256": "b6ac5d27924e07dbc4c9d26240f4e40151557e0b648f3aa40e25921e60a46bf5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/usb_pd_protocol.c",
+      "sha256": "a88f3a2fe99b82dec7b5ef1919667c0622a2d54020987ac36c7b6098b726f622"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/ec_commands.h",
+      "sha256": "793730ea72cd87e9a4fdbb122ebf2aaf6613915ff800af1322eb824cb985f6e3"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_command.c",
+      "sha256": "b5f61454b28a3559c81a086a35dd9089384f63873bff925c28212bfc29fd0e6d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/chip/npcx/lpc.c",
+      "sha256": "82c70579376fd9e973c5bbd11c26c3c0ef25b10a0b133f298e72fcfb22876b12"
+    }
+  ],
+  "identity_comparison": {
+    "scope": "Bounded original Eve accessory handler with synthetic per-port identity state.\nNo VDM exchange, PD controller lifecycle or full EC firmware boot is claimed.\n",
+    "comparisons": 128,
+    "records": [
+      {
+        "section": "RO",
+        "handler": 269059749,
+        "state": 537680872,
+        "stride": 152,
+        "tested_cases": 64,
+        "representative_cases": [
+          {
+            "port": 0,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 0,
+            "device_id": 0,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "00005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 0,
+            "device_id": 48879,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d100000000000000000000"
+          },
+          {
+            "port": 0,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d15aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 1,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 1,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d15aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 2,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 3,
+            "size": 0,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 255,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 3,
+            "size": 0,
+            "memory": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "handler": 269061413,
+        "state": 537680408,
+        "stride": 152,
+        "tested_cases": 64,
+        "representative_cases": [
+          {
+            "port": 0,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 0,
+            "device_id": 0,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "00005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 0,
+            "device_id": 48879,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d100000000000000000000"
+          },
+          {
+            "port": 0,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d15aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 1,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 0,
+            "size": 27,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 1,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 0,
+            "size": 27,
+            "memory": "efbe000b16212c37424d58636e79848f9aa5b0bbc6d15aff0000005a5a5a5a5a"
+          },
+          {
+            "port": 2,
+            "device_id": 0,
+            "image": 0,
+            "seed": 0,
+            "result": 3,
+            "size": 0,
+            "memory": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "port": 255,
+            "device_id": 48879,
+            "image": 255,
+            "seed": 90,
+            "result": 3,
+            "size": 0,
+            "memory": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+          }
+        ]
+      }
+    ],
+    "full_log_sha256": "847a02102a9282b5e6bf0f57d7ad043c0b0e911a00335356d653315bd7e1758b"
+  },
+  "packet_comparison": {
+    "original_revisions": 2,
+    "cases_per_revision": 22704,
+    "total": 45408,
+    "method": "Compile unmodified original packet functions with host dispatch/type shims; synthetic full and partial writes."
+  },
+  "guest_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpvc0wqfhr\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "e59833c3399f76311dd2619592a8ec2c4ff341f24aa441e5459885a81c421b75"
+  },
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs/native-suite-ec-accessory.log",
+      "log_sha256": "5f400e6fc9b15c5811dffd1cc0495a5b5abbbac4a5a3f778230ed4fb584dd77b",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "static_analysis": "clang --analyze exited 0 for ec_host_packet.c and ec_pd_identity.c without diagnostics",
+    "serial_login_paths": [
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "9d7f405c5630ea46732b52c67505ec7c1e7e7850816f416fa1f39bd310ebdfd3",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "df1f9d172f316816979cb16af211f83fc2a680e9fdefd7ac75e4a13cbb9ad0ea",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": "Original visible console and keyboard echo passed in full suite; not graphical login.",
+    "preserved_stops": [
+      "Gumboz STRAP0 0xD10034BC",
+      "Gumboz firmware ASF01 0xFED80901"
+    ]
+  },
+  "next_dependency": "GET_PANIC_INFO 0x00d3 v0. Original handler copies a magic-valid retained record, then sets OLD_HOSTCMD in stored flags; invalid magic leaves response empty. Establish backing RAM size/layout, validity/capacity and reset lifetime before implementation.",
+  "panic_intake": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/panic_output.c",
+      "path": "downloads\\eve-ec-859d2ea99-common_panic_output.c",
+      "sha256": "d72751e3ec02b54d42317a6d7da5da5a940fb2407e0d9c1f82364c81da62d63f"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/panic.h",
+      "path": "downloads\\eve-ec-859d2ea99-include_panic.h",
+      "sha256": "3dd630de5076693695a1eb1986f48e82dd47d5311ab32b66eb855d7273b5258c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/panic_output.c",
+      "path": "downloads\\eve-ec-ba2088ed3-common_panic_output.c",
+      "sha256": "d498645f5f42a7c955c48ab1f711c2502de904475334aebba34cfce7dc83d454"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/panic.h",
+      "path": "downloads\\eve-ec-ba2088ed3-include_panic.h",
+      "sha256": "3dd630de5076693695a1eb1986f48e82dd47d5311ab32b66eb855d7273b5258c"
+    }
+  ]
+}

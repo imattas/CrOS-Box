@@ -1,4 +1,4 @@
-"""Original Eve LPC protocol negotiation; registration followed by explicit PD accessory-info stop."""
+"""Original Eve LPC protocol negotiation; registration/accessory discovery followed by explicit panic-info stop."""
 from pathlib import Path
 import hashlib,json,subprocess,tempfile,unittest,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -43,7 +43,8 @@ class OriginalLpc(unittest.TestCase):
                 b'command=0x00a9 version=0 request=1 response prepared result=1 response=0',
                 b'Chrome EC device registered',
                 b'command=0x0067 version=0 request=0 response prepared result=9 response=0',
-                b'command=0x0112 version=0 request=1 unsupported',b'EC LPC pending command unsupported; no completion published'):
+                b'command=0x0112 version=0 request=1 response prepared result=0 response=27',
+                b'command=0x00d3 version=0 request=0 unsupported',b'EC LPC pending command unsupported; no completion published'):
                 self.assertIn(marker,raw)
             self.assertNotIn(b'Kernel panic',raw)
             self.assertEqual(sha(ec),ec_hash)

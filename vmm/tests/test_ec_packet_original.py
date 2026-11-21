@@ -52,6 +52,7 @@ static void host_command_received(struct host_cmd_handler_args *);
 HARNESS = r'''
 static void value(unsigned cmd,unsigned version,const uint8_t *data,size_t n,struct ec_packet_reply *r){
  r->result=mode==4?3:0;r->size=mode==0?0:mode==1?4:mode==2?248:249;
+ if(mode==5){r->size=28;r->data[0]=0x12;r->data[1]=0x34;r->data[24]=0x56;r->data[27]=0x78;return;}
  uint8_t seed=(uint8_t)(cmd+(cmd>>8)+version);for(size_t i=0;i<n;i++)seed^=data[i];
  for(size_t i=0;i<r->size&&i<248;i++)r->data[i]=(uint8_t)(seed+i);
 }
@@ -59,7 +60,7 @@ static bool dispatch(void *unused,uint16_t cmd,uint8_t ver,const uint8_t *data,s
  (void)unused;new_calls++;value(cmd,ver,data,n,r);return true;
 }
 static void host_command_received(struct host_cmd_handler_args *a){
- old_calls++;struct ec_packet_reply r={0};value(a->command,a->version,a->params,a->params_size,&r);
+ old_calls++;struct ec_packet_reply r={0};memcpy(r.data,a->response,a->response_max);value(a->command,a->version,a->params,a->params_size,&r);
  a->result=r.result;a->response_size=r.size;size_t copy=r.size<248?r.size:248;
  if(copy>a->response_max)copy=a->response_max;
  memcpy(a->response,r.data,copy);host_packet_respond(a);
@@ -67,7 +68,7 @@ static void host_command_received(struct host_cmd_handler_args *a){
 static void finished(struct host_packet *p){(void)p;completions++;}
 int main(void){
  unsigned cases=0;
- for(size_t received=0;received<=257;received++)for(unsigned variation=0;variation<8;variation++)for(mode=0;mode<5;mode++){
+ for(unsigned preserve=0;preserve<2;preserve++)for(size_t received=0;received<=257;received++)for(unsigned variation=0;variation<8;variation++)for(mode=0;mode<5+preserve;mode++){
   uint8_t request[256],temp[256],original[256],model[256];
   for(unsigned i=0;i<256;i++)request[i]=(uint8_t)(i*13+variation);
   size_t len=variation==0?0:variation==1?4:variation==2?248:variation==3?249:variation==4?65535:4;
@@ -77,7 +78,7 @@ int main(void){
   size_t cap=(received&1)?256:8;memset(original,0xcc,256);memset(model,0xcc,256);memset(&args0,0,sizeof args0);
   struct host_packet p={request,temp,received,256,original,cap,0,0,finished};
   old_calls=new_calls=completions=0;host_packet_receive(&p);size_t written=999;
-  assert(ec_host_packet(request,received,model,cap,&written,dispatch,NULL));
+  assert((preserve?ec_host_packet_preserve:ec_host_packet)(request,received,model,cap,&written,dispatch,NULL));
   assert(written==p.response_size&&old_calls==new_calls&&completions==1);
   assert(!memcmp(original,model,written));cases++;
  }

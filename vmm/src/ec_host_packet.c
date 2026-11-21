@@ -8,14 +8,15 @@ static void write16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);
 }
-bool ec_host_packet(const uint8_t *request, size_t request_size,
+static bool packet(const uint8_t *request, size_t request_size,
                     uint8_t *response, size_t capacity, size_t *written,
-                    ec_packet_dispatch dispatch, void *context) {
+                    ec_packet_dispatch dispatch, void *context,bool preserve) {
     if (!request || !response || !written || !dispatch ||
         capacity < 8 || capacity > EC_PACKET_MAX)
         return false;
     uint8_t input[EC_PACKET_MAX], output[EC_PACKET_MAX] = {0};
     struct ec_packet_reply reply = {0};
+    if(preserve)memcpy(reply.data,response+8,capacity-8);
     if (request_size < 8 || request_size > EC_PACKET_MAX) {
         reply.result = 13; /* EC_RES_REQUEST_TRUNCATED */
     } else {
@@ -54,4 +55,12 @@ bool ec_host_packet(const uint8_t *request, size_t request_size,
     memcpy(response, output, 8 + reply.size);
     *written = 8 + reply.size;
     return true;
+}
+bool ec_host_packet(const uint8_t *request,size_t size,uint8_t *response,
+                    size_t capacity,size_t *written,ec_packet_dispatch dispatch,void *context) {
+    return packet(request,size,response,capacity,written,dispatch,context,false);
+}
+bool ec_host_packet_preserve(const uint8_t *request,size_t size,uint8_t *response,
+                             size_t capacity,size_t *written,ec_packet_dispatch dispatch,void *context) {
+    return packet(request,size,response,capacity,written,dispatch,context,true);
 }

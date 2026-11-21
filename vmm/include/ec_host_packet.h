@@ -24,4 +24,10 @@ typedef bool (*ec_packet_dispatch)(void *, uint16_t, uint8_t,
 bool ec_host_packet(const uint8_t *request, size_t request_size,
                     uint8_t *response, size_t capacity, size_t *written,
                     ec_packet_dispatch dispatch, void *context);
+/* Shared-memory variant: response[0..capacity) must be initialized device
+ * memory. Seed callback data from its existing payload bytes; retain bytes the
+ * callback does not overwrite within its declared reply. All other framing,
+ * overlap and failure-atomicity rules above still apply. */
+bool ec_host_packet_preserve(const uint8_t *,size_t,uint8_t *,size_t,size_t *,
+                             ec_packet_dispatch,void *);
 #endif

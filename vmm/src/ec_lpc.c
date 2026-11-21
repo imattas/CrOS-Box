@@ -53,9 +53,12 @@ bool ec_lpc_step(struct ec_lpc *e) {
         return true;
     }
     if (e->phase != 2) return false;
-    uint8_t response[256] = {0};
+    uint8_t response[256];
+    /* Original NPCX LPC shares request/response SRAM. Handler-unwritten bytes
+     * retain that SRAM's content; they are not freshly zeroed host memory. */
+    memcpy(response,e->packet,sizeof response);
     size_t written = 0;
-    if (!ec_host_packet(e->request, sizeof e->request, response, sizeof response,
+    if (!ec_host_packet_preserve(e->request, sizeof e->request, response, sizeof response,
                         &written, e->dispatch, e->context) || response[3] || response[2] == 8)
         return false;
     memcpy(e->packet, response, written);

@@ -28,6 +28,7 @@
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
+#include "ec_pd_identity.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -40,6 +41,7 @@ struct machine {
     struct ec_lpc ec;
     struct ec_events ec_events;
     struct ec_motion ec_motion;
+    struct ec_pd_identity ec_pd_identity;
     struct ec_read_backend ec_backend;
     unsigned ec_logs;
     bool ps2_enabled;
@@ -99,7 +101,8 @@ static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
 }
 static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
     struct machine *m=ctx;
-    bool ok=cmd==0x2b?ec_motion_command(&m->ec_motion,cmd,version,p,n,reply):
+    bool ok=cmd==0x112?ec_pd_identity_command(&m->ec_pd_identity,cmd,version,p,n,reply):
+        cmd==0x2b?ec_motion_command(&m->ec_motion,cmd,version,p,n,reply):
         ec_event_command_known(cmd)?ec_event_commands(&m->ec_events,cmd,version,p,n,reply):
         ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
     fprintf(stderr,"EC LPC command=0x%04x version=%u request=%zu %s",cmd,version,n,ok?"response prepared":"unsupported");
@@ -701,6 +704,9 @@ int main(int argc,char **argv) {
         /* Original LPC-enabled motion task publishes presence before its
          * sensor loop. This models that prologue, not sensor initialization. */
         ec_motion_start(&m.ec_motion);m.ec.motion=&m.ec_motion;
+        /* No accessory/VDM producer is exposed. Original cold metadata is
+         * zero-initialized; do not infer negotiated power or a PD controller. */
+        ec_pd_identity_init(&m.ec_pd_identity);
         fprintf(stderr,"Opt-in virtual EC LPC probe: read-only image; no EC firmware execution or update support\n");
     }
 boot_again:

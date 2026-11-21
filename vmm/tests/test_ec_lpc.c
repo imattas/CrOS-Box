@@ -4,10 +4,12 @@
 #include <string.h>
 static unsigned calls;
 static bool implemented=true;
+static bool partial;
 static uint16_t result;
 static bool dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *data,size_t n,struct ec_packet_reply *r){
  assert(ctx==&calls);calls++;if(!implemented)return false;
- assert(cmd==1&&version==0&&n==4);r->result=result;r->size=4;memcpy(r->data,data,4);return true;
+ assert(cmd==1&&version==0&&n==4);r->result=result;r->size=4;
+ if(partial)r->data[0]=0x42;else memcpy(r->data,data,4);return true;
 }
 static uint8_t read(struct ec_lpc *e,uint16_t p){uint8_t b=0;assert(ec_lpc_read(e,p,&b));return b;}
 static void submit_packet(struct ec_lpc *e,bool bad_checksum){
@@ -48,6 +50,10 @@ int main(void){
  for(unsigned i=0;i<4;i++)assert(read(&e,(uint16_t)(0x934+i))==(uint8_t)(events.pending>>(8*i)));
  events.pending=0x2000;assert(read(&e,0x935)==0x20);
  assert(!ec_lpc_write(&e,0x934,0));ec_lpc_init(&e,dispatch,&calls);assert(!ec_lpc_read(&e,0x934,&b));
+ result=0;partial=true;submit(&e);assert(ec_lpc_step(&e)&&ec_lpc_step(&e));
+ assert(read(&e,0x200)==0&&read(&e,0x808)==0x42);
+ assert(read(&e,0x809)==2&&read(&e,0x80a)==3&&read(&e,0x80b)==4);
+ ec_lpc_init(&e,dispatch,&calls);partial=false;
  struct ec_motion motion={0};e.motion=&motion;assert(read(&e,0x990)==0);
  motion.status=0x80;assert(read(&e,0x990)==0x80);
  assert(!ec_lpc_write(&e,0x990,0)&&motion.status==0x80);

@@ -74,6 +74,10 @@ not completed installation or graphical-login evidence.
 
 ## Next dependency
 
+Subsequent [accessory identity and shared-buffer work](eve-ec-accessory-identity.md)
+advances beyond this checkpoint's accessory-info stop; the following records
+the earlier dependency analysis.
+
 Model the PD port/accessory state behind `USB_PD_DEV_INFO` before replying.
 Port count alone does not establish a connected device, identity/hash data,
 firmware image selection, charger role or negotiated power. Preserve the
