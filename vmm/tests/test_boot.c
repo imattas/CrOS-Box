@@ -28,6 +28,23 @@ int main(void) {
     uint64_t code,data;memcpy(&code,m.data+0x30010,8);memcpy(&data,m.data+0x30018,8);
     assert(code==UINT64_C(0x00cf9b000000ffff));
     assert(data==UINT64_C(0x00cf93000000ffff));
+    assert(boot_prepare_reserved(&m,b,sizeof b,"console=ttyS0",0x400000,error,sizeof error)==0);
+    uint8_t *bp=m.data+0x10000;
+    assert(bp[0x1e8]==4);
+    uint64_t start,len;uint32_t type;
+    memcpy(&start,bp+0x2f8,8);memcpy(&len,bp+0x300,8);memcpy(&type,bp+0x308,4);
+    assert(start==0x100000 && len==0xb00000 && type==1);
+    memcpy(&start,bp+0x30c,8);memcpy(&len,bp+0x314,8);memcpy(&type,bp+0x31c,4);
+    assert(start==0xc00000 && len==0x400000 && type==2);
+    uint8_t saved[4096];memcpy(saved,bp,sizeof saved);
+    const uint64_t invalid[]={1,0x400001,0xc00000,0x1000000,UINT64_MAX};
+    for(unsigned i=0;i<sizeof invalid/sizeof invalid[0];i++) {
+        assert(boot_prepare_reserved(&m,b,sizeof b,"",invalid[i],error,sizeof error)<0);
+        assert(!memcmp(saved,bp,sizeof saved));
+    }
+    assert(boot_prepare_reserved(&m,b,sizeof b,"",0xb00000,error,sizeof error)==0);
+    assert(boot_prepare(&m,b,sizeof b,"console=ttyS0",error,sizeof error)==0);
+    assert(bp[0x1e8]==3);
     assert(boot_prepare(&m,b,100,"",error,sizeof error)<0);
     b[0x202]='X'; assert(boot_prepare(&m,b,sizeof b,"",error,sizeof error)<0); b[0x202]='H';
     assert(boot_prepare(&m,b,sizeof b-1,"",error,sizeof error)<0);

@@ -33,6 +33,7 @@ def run(resources):
     parser.add_argument('--create-tpm', action='store_true', help='explicit first manufacture; refuses existing file')
     parser.add_argument('--seconds', type=int, default=30)
     parser.add_argument('--gpu-probe', action='store_true', help='experimental partial GPU; stops at unsupported hardware access')
+    parser.add_argument('--reserve-top-mib', type=int, help='diagnostic E820 reservation; does not attach a GPU')
     parser.add_argument('--tpm-file', type=Path, help='defaults to DISK.tpm-v2')
     parser.add_argument('--disk', type=Path, default=ROOT/'images/cros-box-installed.img')
     parser.add_argument('--kernel-file', type=Path, help='legacy loader input; with --verified-gpt, optional equality assertion only')
@@ -40,6 +41,8 @@ def run(resources):
     parser.add_argument('--verified-gpt', action='store_true', help='host-side GPT/signature gate; successful slots only, no rollback or firmware execution')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 86400: parser.error('seconds must be 1..86400')
+    if args.reserve_top_mib is not None and not 1 <= args.reserve_top_mib <= 2047:
+        parser.error('reserve-top-mib must be 1..2047')
     disk = args.disk.resolve(strict=True)
     tpm_file = args.tpm_file or Path(str(disk)+'.tpm-v2')
     selection = select_kernel(disk) if args.verified_gpt else None
@@ -65,6 +68,7 @@ def run(resources):
            ' console=ttyS0,115200 nokaslr noapic pci=conf1', '--run-seconds', str(args.seconds)]
     logs = ROOT / 'logs'
     if args.gpu_probe: cmd.append('--gpu-probe')
+    if args.reserve_top_mib is not None: cmd.extend(['--reserve-top-mib',str(args.reserve_top_mib)])
     logs.mkdir(exist_ok=True)
     command_path = Path(str(args.log_prefix)+'-command.json') if args.log_prefix else logs/'installed-tpm-command.json'
     log_path = Path(str(args.log_prefix)+'.log') if args.log_prefix else logs/'cros-box-installed-tpm.log'

@@ -336,6 +336,7 @@ static DWORD WINAPI deadline(void *context) {
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *bootblock=NULL;
+    uint64_t reserve_top=0;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
@@ -359,12 +360,23 @@ int main(int argc,char **argv) {
             tpm_create=!strcmp(argv[i],"--tpm-create");tpm_path=argv[++i];
         }
         else if(!strcmp(argv[i],"--append") && i+1<argc)command=argv[++i];
+        else if(!strcmp(argv[i],"--reserve-top-mib") && i+1<argc) {
+            const char *value=argv[++i];char *end;
+            unsigned long n=strtoul(value,&end,10);
+            if(value[0]<'0' || value[0]>'9' || *end || n<1 || n>2047) {
+                fprintf(stderr,"Invalid top-of-RAM reservation\n");return 2;
+            }
+            reserve_top=(uint64_t)n*1024*1024;
+        }
         else if(!strcmp(argv[i],"--run-seconds") && i+1<argc) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--trap-unhandled-msrs] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--trap-unhandled-msrs] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if(reserve_top && (!kernel || bootblock || smoke || probe)) {
+        fprintf(stderr,"Memory reservation requires diagnostic kernel boot\n");return 2;
     }
     if(trap_unhandled_msrs && (!kernel || bootblock || smoke || probe)) {
         fprintf(stderr,"MSR diagnostic requires a kernel boot\n");return 2;
@@ -505,7 +517,7 @@ boot_again:
         if(!image){fclose(f);goto cleanup;}
         size_t got=fread(image,1,(size_t)length,f);fclose(f);char error[256];
         if(got!=(size_t)length){free(image);fprintf(stderr,"Incomplete kernel read\n");goto cleanup;}
-        int rc=boot_prepare(&m.memory,image,got,command,error,sizeof error);free(image);
+        int rc=boot_prepare_reserved(&m.memory,image,got,command,reserve_top,error,sizeof error);free(image);
         if(rc){fprintf(stderr,"%s\n",error);goto cleanup;}
         if(firmware_prepare(&m.memory)){fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;}
     }

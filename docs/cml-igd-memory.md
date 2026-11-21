@@ -69,3 +69,8 @@ result is claimed; these guest runs protect the existing AMD platform baseline.
 Next: install actual matching memory reservations and coherent PCI-function
 configuration before attaching the model to an original guest probe. Keep
 unsupported flush, reset and live-write operations explicit.
+
+The [direct-loader reservation path](boot-memory-reservation.md) now supplies
+the memory-map side of that work and has been exercised by the original Hatch
+kernel. It does not automatically attach this configuration owner; the platform
+must still bind both views to the same layout and implement access policy.

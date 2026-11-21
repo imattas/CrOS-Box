@@ -14,8 +14,8 @@ static void wr64(uint8_t *p,uint64_t v) {memcpy(p,&v,8);}
 static void e820(uint8_t *p,uint64_t start,uint64_t length,uint32_t type) {
     wr64(p,start);wr64(p+8,length);wr32(p+16,type);
 }
-int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
-                 const char *c, char *e, size_t z) {
+int boot_prepare_reserved(struct guest_memory *m, const uint8_t *b, size_t n,
+                 const char *c, uint64_t reserve_top, char *e, size_t z) {
 #define REJECT(message) do { snprintf(e,z,"%s",message);return -1; } while(0)
     if (n<0x290 || rd16(b+0x1fe)!=0xaa55 || memcmp(b+0x202,"HdrS",4))
         REJECT("not a valid Linux bzImage");
@@ -27,6 +27,9 @@ int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
     size_t reserve=rd32(b+0x260);
     if (reserve<n-offset) reserve=n-offset;
     if (!guest_ptr(m,0x100000,reserve)) REJECT("kernel initialization exceeds guest RAM");
+    if (reserve_top && ((reserve_top&4095) || (m->size&4095) ||
+        reserve_top>m->size-0x100000 || reserve>m->size-0x100000-reserve_top))
+        REJECT("top reservation overlaps kernel workspace or is not page aligned");
     uint32_t limit=rd32(b+0x238);
     size_t command_size=strlen(c)+1;
     if (!limit || command_size>limit || command_size>65536)
@@ -41,10 +44,11 @@ int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
     wr16(bp+0x224,0xfe00);wr32(bp+0x214,0x100000);
     wr32(bp+0x228,0x20000);
     wr32(bp+0x218,0);wr32(bp+0x21c,0);wr64(bp+0x250,0);
-    bp[0x1e8]=3;
+    bp[0x1e8]=reserve_top?4:3;
     e820(bp+0x2d0,0,0x9fc00,1);
     e820(bp+0x2e4,0x9fc00,0x60400,2);
-    e820(bp+0x2f8,0x100000,m->size-0x100000,1);
+    e820(bp+0x2f8,0x100000,m->size-0x100000-reserve_top,1);
+    if(reserve_top)e820(bp+0x30c,m->size-reserve_top,reserve_top,2);
     memcpy(command,c,command_size);
     /* Linux 32-bit entry requires a real GDT: BOOT_CS=10h, BOOT_DS=18h.
      * Older kernels reload segments before installing their own table. */
@@ -54,4 +58,8 @@ int boot_prepare(struct guest_memory *m, const uint8_t *b, size_t n,
     memcpy(m->data+0x100000,b+offset,n-offset);
     return 0;
 #undef REJECT
+}
+int boot_prepare(struct guest_memory *m,const uint8_t *b,size_t n,
+                 const char *c,char *e,size_t z) {
+    return boot_prepare_reserved(m,b,n,c,0,e,z);
 }

@@ -1,0 +1,70 @@
+{
+  "scope": "Direct-loader E820 reservation, not Intel GPU integration",
+  "sources": {
+    "bootparam.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/arch/x86/include/uapi/asm/bootparam.h",
+      "sha256": "17642b9f8bf00e59ae5227b1e810ff774ca3b08db807150026a6f9d3e39343be"
+    },
+    "e820.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/arch/x86/include/uapi/asm/e820.h",
+      "sha256": "d21d83498c3a7c87735049490ba02f2daaa6c9d80cc8c9c9b9b6164656397a70"
+    }
+  },
+  "hatch_diagnostic": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-installed-kern-a-vmlinuz",
+      "--target",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img",
+      "--nvram",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.nvram",
+      "--tpm-state",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-hatch.img.tpm-v2",
+      "--tpm-os-handoff",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=ef4b245f-6b8e-6444-b363-3c98dc228a95/PARTNROFF=1 hashtree=PARTUUID=ef4b245f-6b8e-6444-b363-3c98dc228a95/PARTNROFF=1 hashstart=6144000 alg=blake2b-256 root_hexdigest=2115d41cb2b1e5485362d798bd9b62cb78e248f059cec56aa282e27511cfd69e salt=0a03fa6b0e7d490bbe2c58c426b25c705b0f740323f22bf183ec9d900ceb605e\" noinitrd vt.global_cursor_default=0 kern_guid=ef4b245f-6b8e-6444-b363-3c98dc228a95 cros_lsb_release_hash=od7S0NK6K4muehdvtndBkDcyMF2RKl9sbH4tDbOTD7k= add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 ramoops.ecc=1 gsmi.s0ix_logging_enable=1 intel_pmc_core.warn_on_s0ix_failures=1 nokaslr",
+      "--trap-unhandled-msrs",
+      "--run-seconds",
+      "15",
+      "--reserve-top-mib",
+      "72"
+    ],
+    "process_exit": 0,
+    "kernel_sha256": "2269f8ccf08879b25515dbfe0483d6ec50f770a1530e42b5a245ae864678143d",
+    "log": "logs/hatch-reserved-top.log",
+    "log_sha256": "3a32cf03b3c0a22ebc390896c0cd886938d3117aa69a96f66f67452396c3d5bb",
+    "reservation_reports": 7,
+    "result": "Original verity root and init reached; existing TPM failure and diagnostic reboots persist. Reservation survives reboot. Disabled KERN-A direct boot, no Intel GPU attached."
+  },
+  "validation": {
+    "date": "2026-11-20",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "result": "Full native suite, both baseline serial logins and additional reserved-memory login passed",
+    "logs": {
+      "logs/native-suite-reserved-top.log": "36dbc0939b333dd9d9184b0a16116e26ac02185cbb27b2c63ad6f41f370a5a88",
+      "logs/cros-box-installed-tpm.log": "c9a5d1059204eda069d74e6eebd4aa8d9ae917b3f7afcc9c40e211c4ca71f5e7",
+      "logs/fresh-20261117-regression-boot.log": "958dbf50c808653fea640c5c36344e6fff85d40397d2a1da421d93b6bc9daf28",
+      "logs/reserved-top-regression.log": "5fce8ea5b2562ed179b85f52944dc4738e294de25e5f941e55a131a598e60d3f"
+    }
+  },
+  "reserved_guest_command": [
+    "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+    "--kernel",
+    "C:\\Users\\imattas\\AppData\\Local\\Temp\\cros-box-selected-kernel-h0gbzjav\\vmlinuz",
+    "--target",
+    "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-installed.img",
+    "--nvram",
+    "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-installed.img.nvram",
+    "--tpm-state",
+    "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-installed.img.tpm-v2",
+    "--tpm-os-handoff",
+    "--append",
+    "console= loglevel=7 console_msg_format=syslog init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=f4a21340-7b38-5347-9ca0-2c306e03eaf3/PARTNROFF=1 hashtree=PARTUUID=f4a21340-7b38-5347-9ca0-2c306e03eaf3/PARTNROFF=1 hashstart=6144000 alg=sha256 root_hexdigest=1cb7e1cdba209ea96507367c0130a29692aab9e5f94b121f3858565e95b379c6 salt=17c4c1b881c67f3b4eb628fb5048d6611ddff22d47c49376c0d90482a2f114f4\" noinitrd vt.global_cursor_default=0 kern_guid=f4a21340-7b38-5347-9ca0-2c306e03eaf3 cros_lsb_release_hash=6g1J1kwhgT5VSN6JJgJEd2yXUf+ES6Yrb6hHEFOKbX0= add_efi_memmap noresume i915.modeset=1 chromeos_pstore.ecc_size=4 amdgpu.dcfeaturemask=0x8 rtc-cmos.use_acpi_alarm=1 initcall_blacklist=amdtee_driver_init amd_iommu_intr=legacy amdgpu.ppfeaturemask=0xfff73fff cs_watchdog_tolerate_skew=1 console=ttyS0,115200 nokaslr noapic pci=conf1",
+    "--run-seconds",
+    "15",
+    "--reserve-top-mib",
+    "72"
+  ]
+}
