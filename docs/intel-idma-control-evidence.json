@@ -1,0 +1,973 @@
+{
+  "scope": "Original source control functions on host; MMIO/FIFO state is a synthetic fixture, not hardware or guest evidence",
+  "kernel_revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "idma64.c": "e7fe2f4548271833fe575f47074e5253661e0800a18e654d89015bfba1972df8",
+    "idma64.h": "ad816c6a12774a43e75e9d9fe0583ae7168a1de5a1e2c5147fc5264900a50389"
+  },
+  "functions": [
+    "idma64_off",
+    "idma64_on",
+    "idma64_chan_init",
+    "idma64_chan_stop",
+    "idma64_chan_start",
+    "idma64_chan_deactivate",
+    "idma64_chan_activate"
+  ],
+  "scenarios": [
+    "pause then resume, FIFO already empty",
+    "drain then disable, FIFO already empty",
+    "drain then disable, FIFO empty on second poll",
+    "drain timeout then disable, FIFO never empty"
+  ],
+  "fixture": "CFG global writes read back; CFG_LO read-only FIFO_EMPTY is synthesized from scenario poll count; delays counted, no actual sleep; 64-bit writes split low/high by shim",
+  "results": [
+    {
+      "channel": 0,
+      "scenario": 0,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x101"
+        ],
+        [
+          "0x330",
+          "0x101"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x101"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x40",
+          "0x3"
+        ],
+        [
+          "0x44",
+          "0x1"
+        ],
+        [
+          "0x0",
+          "0x0"
+        ],
+        [
+          "0x4",
+          "0x0"
+        ],
+        [
+          "0x8",
+          "0x0"
+        ],
+        [
+          "0xc",
+          "0x0"
+        ],
+        [
+          "0x1c",
+          "0x1ffff"
+        ],
+        [
+          "0x18",
+          "0x18000000"
+        ],
+        [
+          "0x10",
+          "0x2028"
+        ],
+        [
+          "0x14",
+          "0x1"
+        ],
+        [
+          "0x40",
+          "0x303"
+        ],
+        [
+          "0x40",
+          "0x203"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 1,
+      "delay_calls": 1,
+      "channel_read_runs": [
+        {
+          "address": "0x40",
+          "value": "0x203",
+          "count": 1
+        },
+        {
+          "address": "0x40",
+          "value": "0x303",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "channel": 0,
+      "scenario": 1,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x101"
+        ],
+        [
+          "0x330",
+          "0x101"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x101"
+        ],
+        [
+          "0x3a0",
+          "0x100"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x40",
+          "0x3"
+        ],
+        [
+          "0x44",
+          "0x1"
+        ],
+        [
+          "0x0",
+          "0x0"
+        ],
+        [
+          "0x4",
+          "0x0"
+        ],
+        [
+          "0x8",
+          "0x0"
+        ],
+        [
+          "0xc",
+          "0x0"
+        ],
+        [
+          "0x1c",
+          "0x1ffff"
+        ],
+        [
+          "0x18",
+          "0x18000000"
+        ],
+        [
+          "0x10",
+          "0x2028"
+        ],
+        [
+          "0x14",
+          "0x1"
+        ],
+        [
+          "0x40",
+          "0x703"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 1,
+      "delay_calls": 1,
+      "channel_read_runs": [
+        {
+          "address": "0x40",
+          "value": "0x203",
+          "count": 1
+        },
+        {
+          "address": "0x40",
+          "value": "0x703",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "channel": 0,
+      "scenario": 2,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x101"
+        ],
+        [
+          "0x330",
+          "0x101"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x101"
+        ],
+        [
+          "0x3a0",
+          "0x100"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x40",
+          "0x3"
+        ],
+        [
+          "0x44",
+          "0x1"
+        ],
+        [
+          "0x0",
+          "0x0"
+        ],
+        [
+          "0x4",
+          "0x0"
+        ],
+        [
+          "0x8",
+          "0x0"
+        ],
+        [
+          "0xc",
+          "0x0"
+        ],
+        [
+          "0x1c",
+          "0x1ffff"
+        ],
+        [
+          "0x18",
+          "0x18000000"
+        ],
+        [
+          "0x10",
+          "0x2028"
+        ],
+        [
+          "0x14",
+          "0x1"
+        ],
+        [
+          "0x40",
+          "0x503"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 2,
+      "delay_calls": 2,
+      "channel_read_runs": [
+        {
+          "address": "0x40",
+          "value": "0x3",
+          "count": 1
+        },
+        {
+          "address": "0x40",
+          "value": "0x503",
+          "count": 1
+        },
+        {
+          "address": "0x40",
+          "value": "0x703",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "channel": 0,
+      "scenario": 3,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x101"
+        ],
+        [
+          "0x330",
+          "0x101"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x101"
+        ],
+        [
+          "0x3a0",
+          "0x100"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x40",
+          "0x3"
+        ],
+        [
+          "0x44",
+          "0x1"
+        ],
+        [
+          "0x0",
+          "0x0"
+        ],
+        [
+          "0x4",
+          "0x0"
+        ],
+        [
+          "0x8",
+          "0x0"
+        ],
+        [
+          "0xc",
+          "0x0"
+        ],
+        [
+          "0x1c",
+          "0x1ffff"
+        ],
+        [
+          "0x18",
+          "0x18000000"
+        ],
+        [
+          "0x10",
+          "0x2028"
+        ],
+        [
+          "0x14",
+          "0x1"
+        ],
+        [
+          "0x40",
+          "0x503"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 100,
+      "delay_calls": 100,
+      "channel_read_runs": [
+        {
+          "address": "0x40",
+          "value": "0x3",
+          "count": 1
+        },
+        {
+          "address": "0x40",
+          "value": "0x503",
+          "count": 100
+        }
+      ]
+    },
+    {
+      "channel": 1,
+      "scenario": 0,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x202"
+        ],
+        [
+          "0x330",
+          "0x202"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x202"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x98",
+          "0x3"
+        ],
+        [
+          "0x9c",
+          "0x1"
+        ],
+        [
+          "0x58",
+          "0x0"
+        ],
+        [
+          "0x5c",
+          "0x0"
+        ],
+        [
+          "0x60",
+          "0x0"
+        ],
+        [
+          "0x64",
+          "0x0"
+        ],
+        [
+          "0x74",
+          "0x1ffff"
+        ],
+        [
+          "0x70",
+          "0x18000000"
+        ],
+        [
+          "0x68",
+          "0x2028"
+        ],
+        [
+          "0x6c",
+          "0x1"
+        ],
+        [
+          "0x98",
+          "0x303"
+        ],
+        [
+          "0x98",
+          "0x203"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 1,
+      "delay_calls": 1,
+      "channel_read_runs": [
+        {
+          "address": "0x98",
+          "value": "0x203",
+          "count": 1
+        },
+        {
+          "address": "0x98",
+          "value": "0x303",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "channel": 1,
+      "scenario": 1,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x202"
+        ],
+        [
+          "0x330",
+          "0x202"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x202"
+        ],
+        [
+          "0x3a0",
+          "0x200"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x98",
+          "0x3"
+        ],
+        [
+          "0x9c",
+          "0x1"
+        ],
+        [
+          "0x58",
+          "0x0"
+        ],
+        [
+          "0x5c",
+          "0x0"
+        ],
+        [
+          "0x60",
+          "0x0"
+        ],
+        [
+          "0x64",
+          "0x0"
+        ],
+        [
+          "0x74",
+          "0x1ffff"
+        ],
+        [
+          "0x70",
+          "0x18000000"
+        ],
+        [
+          "0x68",
+          "0x2028"
+        ],
+        [
+          "0x6c",
+          "0x1"
+        ],
+        [
+          "0x98",
+          "0x703"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 1,
+      "delay_calls": 1,
+      "channel_read_runs": [
+        {
+          "address": "0x98",
+          "value": "0x203",
+          "count": 1
+        },
+        {
+          "address": "0x98",
+          "value": "0x703",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "channel": 1,
+      "scenario": 2,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x202"
+        ],
+        [
+          "0x330",
+          "0x202"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x202"
+        ],
+        [
+          "0x3a0",
+          "0x200"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x98",
+          "0x3"
+        ],
+        [
+          "0x9c",
+          "0x1"
+        ],
+        [
+          "0x58",
+          "0x0"
+        ],
+        [
+          "0x5c",
+          "0x0"
+        ],
+        [
+          "0x60",
+          "0x0"
+        ],
+        [
+          "0x64",
+          "0x0"
+        ],
+        [
+          "0x74",
+          "0x1ffff"
+        ],
+        [
+          "0x70",
+          "0x18000000"
+        ],
+        [
+          "0x68",
+          "0x2028"
+        ],
+        [
+          "0x6c",
+          "0x1"
+        ],
+        [
+          "0x98",
+          "0x503"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 2,
+      "delay_calls": 2,
+      "channel_read_runs": [
+        {
+          "address": "0x98",
+          "value": "0x3",
+          "count": 1
+        },
+        {
+          "address": "0x98",
+          "value": "0x503",
+          "count": 1
+        },
+        {
+          "address": "0x98",
+          "value": "0x703",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "channel": 1,
+      "scenario": 3,
+      "global_writes": [
+        [
+          "0x398",
+          "0x0"
+        ],
+        [
+          "0x310",
+          "0x300"
+        ],
+        [
+          "0x318",
+          "0x300"
+        ],
+        [
+          "0x320",
+          "0x300"
+        ],
+        [
+          "0x328",
+          "0x300"
+        ],
+        [
+          "0x330",
+          "0x300"
+        ],
+        [
+          "0x310",
+          "0x202"
+        ],
+        [
+          "0x330",
+          "0x202"
+        ],
+        [
+          "0x398",
+          "0x1"
+        ],
+        [
+          "0x3a0",
+          "0x202"
+        ],
+        [
+          "0x3a0",
+          "0x200"
+        ]
+      ],
+      "channel_writes": [
+        [
+          "0x98",
+          "0x3"
+        ],
+        [
+          "0x9c",
+          "0x1"
+        ],
+        [
+          "0x58",
+          "0x0"
+        ],
+        [
+          "0x5c",
+          "0x0"
+        ],
+        [
+          "0x60",
+          "0x0"
+        ],
+        [
+          "0x64",
+          "0x0"
+        ],
+        [
+          "0x74",
+          "0x1ffff"
+        ],
+        [
+          "0x70",
+          "0x18000000"
+        ],
+        [
+          "0x68",
+          "0x2028"
+        ],
+        [
+          "0x6c",
+          "0x1"
+        ],
+        [
+          "0x98",
+          "0x503"
+        ]
+      ],
+      "global_reads": [
+        [
+          "0x398",
+          "0x0"
+        ]
+      ],
+      "polls": 100,
+      "delay_calls": 100,
+      "channel_read_runs": [
+        {
+          "address": "0x98",
+          "value": "0x3",
+          "count": 1
+        },
+        {
+          "address": "0x98",
+          "value": "0x503",
+          "count": 100
+        }
+      ]
+    }
+  ],
+  "additional_register_evidence": {
+    "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-configuration-dmacfgreg-offset-b98_2/",
+    "html_sha256": "d6aa31db06ac2eefd220784a84b2a296ac2cce8d9f5cb5c865b26db14c513a5d"
+  },
+  "validation": {
+    "identical_repeat": true,
+    "invalid_source_rejected": true,
+    "original_guest_execution": false
+  }
+}

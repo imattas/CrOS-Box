@@ -86,3 +86,7 @@ tests. Fresh `cros-box-installed-tpm.log` and
 STRAP0/ASF01 stops and TPM, firmware and original-kernel regressions passed.
 These runs protect the existing Gumboz baseline; they do not exercise the new
 chain executor from an original Google driver.
+
+The subsequent [channel-control audit](intel-idma-channel-controls.md) records
+the original start/stop write sequences, the poll-timeout path and the documented
+delayed global-disable readback needed by the next register layer.
