@@ -9,7 +9,8 @@ struct ec_read_backend {
     void *context;
 };
 /* Read commands for the pinned original Eve RO/RW profile and 256-byte LPC packet.
- * HELLO, protocol info, flash reads, bounded GET_CMD_VERSIONS discovery and the
+ * Caller must bind the pinned image before exposing this Eve-specific profile.
+ * HELLO, protocol info, original feature metadata, flash reads, bounded version queries and the
  * source/binary-verified rejection of the absent PD protocol query (0x400b).
  * Unknown operations and short unsafe parameter blocks return false without
  * publishing a reply. This is not a complete EC or a capability table. */

@@ -1,0 +1,789 @@
+{
+  "base_commit": "e5f9ccb8ef1c6c1afdeda99aac9fa0b28f0f317b",
+  "scope": "Original Eve EC feature metadata bound to the exact original image; guest stops explicitly on motion-sense discovery.",
+  "source_byte_hashes": {
+    "vmm/include/ec_eve_profile.h": "4a8da840be9f2b6006d6d599ab09cb96e8266194e948bb8131fe08b34f09aa80",
+    "vmm/src/ec_eve_profile.c": "1851e1db9eebae7f329305c008c1a0cdc48d9b184c3e88006b2350e164c4fefd",
+    "vmm/include/ec_read_commands.h": "500c49f8f73162d0c0d57e17b702018ff268250b92fa9036aee1e1401976ef1a",
+    "vmm/src/ec_read_commands.c": "b3b58d7e13cef1f11fbd587f78bbcc2e8e273811387422a729da0bdb1e4cb91f",
+    "vmm/src/windows.c": "053d4d940a7b0a8379683e40b1f22d030adc536e23406071c280e21d8facfd9c",
+    "vmm/tests/test_ec_eve_profile.c": "b0793941c0d9f880361f97666693b6bbad6bc9181e9c73554600752fcd52b0f5",
+    "vmm/tests/test_ec_eve_profile.py": "90db4ac9b8b5d54d0d940f96da1ba8dd3df3cff6bb133467aff6c8e05d866db9",
+    "vmm/tests/test_ec_dispatch_original.py": "2303361db9dc07866c313f22fe7ef205b5a203ca046b7b5fa08ed296c9756c09",
+    "vmm/tests/test_ec_lpc_original.py": "2f1260ec3ea119eee18130957acf554664cda7e98802702cddf19b7666dd3f53",
+    "vmm/tests/test_ec_read_commands.c": "697c6d45494e11664a5f68b81329f28ed0415bbd6b3c7e6dcc197c695c5c5ff3",
+    "vmm/build-windows.ps1": "a81144f64ae4cba639dda44eef4931bee9b2676fe49e5556ea64ec781723ab71",
+    "vmm/test-windows.ps1": "58966746828063fe830ed66d977865a23a4a9b22bdb82148913c04eb30876e07"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_command.c",
+      "sha256": "44ba779e3b20924bc2c526fa4ef6da45d8b3019c3207c16e4bed554f1c0f05fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/motion_sense.h",
+      "sha256": "0ae56dea548abc28cff67cc571a8efe650b3560602ebf633f1833732ee085a1f"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/motion_sense.c",
+      "sha256": "d2352051ed3c39b5cc320ca02565571f05dc2476f5cf9dbecc4cf3e89a2220dd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.c",
+      "sha256": "9c67e54fd8a63cc298fe0f144261cc80a3af1533a6f46e3acbc9fbc1de0b1e10"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_command.c",
+      "sha256": "b5f61454b28a3559c81a086a35dd9089384f63873bff925c28212bfc29fd0e6d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/motion_sense.h",
+      "sha256": "1287105ba819ca97267fb2e55a9d8ecb14aedccead0670de6ce18f042ca5e2b0"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/motion_sense.c",
+      "sha256": "1797c6b4ebca8c3d058ebaa42fc4ad2d80e4112ae86d04d459fa4885b273048d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.h",
+      "sha256": "c01576546d48cbedbf38f98ad5aa7397c9a7790d9fec3bddc25df9a67baf32fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.c",
+      "sha256": "7141a374c5cb5a5f59c5198578629999a4c95bbcc2c0ed25f3bde2078f918921"
+    }
+  ],
+  "original_code_comparison": {
+    "scope": "Execute bounded original Eve Thumb dispatch/lookup code against the C model.\nThis is a host harness, not EC firmware boot or whole-device emulation.\n",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": {
+          "name": "RO",
+          "offset": 64,
+          "table": 269104248,
+          "end": 269105172,
+          "load_end": 269029458,
+          "lookup": 269029708,
+          "dispatch_stop": 269029750,
+          "versions": 269028040
+        },
+        "table_sha256": "370e44c97bfbc2657c4903e47751332547a285873d0861cbfa4ca6db2633c44c",
+        "code_sha256": "ca1d48bb2d86f6c4bc8ad962d119e87dfe87f0bbe8bd5fd7d6daf76e5d8808aa",
+        "cases": [
+          {
+            "command": 16395,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 13,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 13,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 13,
+            "version": 0,
+            "target": 0,
+            "result": 0,
+            "size": 8,
+            "payload": "eafe478300000000"
+          }
+        ],
+        "entry_count": 77,
+        "relevant_entries": [
+          {
+            "handler": 269028041,
+            "command": 8,
+            "versions": 3
+          },
+          {
+            "handler": 269031081,
+            "command": 13,
+            "versions": 1
+          },
+          {
+            "handler": 269052983,
+            "command": 43,
+            "versions": 14
+          }
+        ]
+      },
+      {
+        "section": {
+          "name": "RW",
+          "offset": 262144,
+          "table": 269106108,
+          "end": 269107044,
+          "load_end": 269033406,
+          "lookup": 269033656,
+          "dispatch_stop": 269033698,
+          "versions": 269031760
+        },
+        "table_sha256": "5557964180fd7f377dd05644f8f356e4b2a5286cf3385b4e372168a81c751903",
+        "code_sha256": "9b73538ad8632e923b64c45cdd9d699a7be972db40813142259b43286d286bdd",
+        "cases": [
+          {
+            "command": 16395,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 13,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 13,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 13,
+            "version": 0,
+            "target": 0,
+            "result": 0,
+            "size": 8,
+            "payload": "eafe478300000000"
+          }
+        ],
+        "entry_count": 78,
+        "relevant_entries": [
+          {
+            "handler": 269031761,
+            "command": 8,
+            "versions": 3
+          },
+          {
+            "handler": 269035189,
+            "command": 13,
+            "versions": 1
+          },
+          {
+            "handler": 269054407,
+            "command": 43,
+            "versions": 14
+          }
+        ]
+      }
+    ]
+  },
+  "guest_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpqcuxxb2_\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "ab910968fbef68e50f30fdfe3dfa0872b8f8c6501d9f69b7595cf7b5c87c40af"
+  },
+  "next_dependency": "MOTION_SENSE DUMP v1, request size 13, subcommand 0, max_sensor_count 0; derive sensor count and lifecycle-backed module status before replying.",
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs\\native-suite-ec-features.log",
+      "log_sha256": "e86aa793d06c51e35d342eb5ba365d1f000a2aeb2449e67163451e3267185988",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "static_analysis": "clang --analyze exited 0 for ec_eve_profile.c and ec_read_commands.c with no diagnostics",
+    "serial_login_paths": [
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "b211cd085ea70e4c09de4d54b2470d6fcc67453aa6c874184b05bdce7b3cbe0e",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "0ec486a4f10c1ab86df4c6a65f8674292a0c59a2eca0d76e88577bef041afcfa",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": {
+      "test": "vmm/tests/test_eve_console.py",
+      "result": "passed as part of complete suite; console prompt and key echo, not graphical login"
+    },
+    "preserved_stops": [
+      "Gumboz STRAP0 0xD10034BC",
+      "Gumboz firmware ASF01 0xFED80901"
+    ]
+  },
+  "motion_query_intake": [
+    {
+      "section": "RO",
+      "handler": "0x10096c37",
+      "versions": 14,
+      "dump_branch": "0x10096c6e",
+      "scope": "Static DUMP prefix only; jump table excluded from instructions. Not lifecycle execution.",
+      "instructions": [
+        {
+          "address": "0x10096c6e",
+          "bytes": "b74b",
+          "mnemonic": "ldr",
+          "operands": "r3, [pc, #0x2dc]"
+        },
+        {
+          "address": "0x10096c70",
+          "bytes": "93f89030",
+          "mnemonic": "ldrb.w",
+          "operands": "r3, [r3, #0x90]"
+        },
+        {
+          "address": "0x10096c74",
+          "bytes": "db09",
+          "mnemonic": "lsrs",
+          "operands": "r3, r3, #7"
+        },
+        {
+          "address": "0x10096c76",
+          "bytes": "2370",
+          "mnemonic": "strb",
+          "operands": "r3, [r4]"
+        },
+        {
+          "address": "0x10096c78",
+          "bytes": "0623",
+          "mnemonic": "movs",
+          "operands": "r3, #6"
+        },
+        {
+          "address": "0x10096c7a",
+          "bytes": "6370",
+          "mnemonic": "strb",
+          "operands": "r3, [r4, #1]"
+        },
+        {
+          "address": "0x10096c7c",
+          "bytes": "0223",
+          "mnemonic": "movs",
+          "operands": "r3, #2"
+        },
+        {
+          "address": "0x10096c7e",
+          "bytes": "c382",
+          "mnemonic": "strh",
+          "operands": "r3, [r0, #0x16]"
+        },
+        {
+          "address": "0x10096c80",
+          "bytes": "97f80180",
+          "mnemonic": "ldrb.w",
+          "operands": "r8, [r7, #1]"
+        },
+        {
+          "address": "0x10096c84",
+          "bytes": "b248",
+          "mnemonic": "ldr",
+          "operands": "r0, [pc, #0x2c8]"
+        },
+        {
+          "address": "0x10096c86",
+          "bytes": "b34f",
+          "mnemonic": "ldr",
+          "operands": "r7, [pc, #0x2cc]"
+        },
+        {
+          "address": "0x10096c88",
+          "bytes": "b8f1060f",
+          "mnemonic": "cmp.w",
+          "operands": "r8, #6"
+        },
+        {
+          "address": "0x10096c8c",
+          "bytes": "28bf",
+          "mnemonic": "it",
+          "operands": "hs"
+        },
+        {
+          "address": "0x10096c8e",
+          "bytes": "4ff00608",
+          "mnemonic": "movhs.w",
+          "operands": "r8, #6"
+        },
+        {
+          "address": "0x10096c92",
+          "bytes": "05f097fb",
+          "mnemonic": "bl",
+          "operands": "#0x1009c3c4"
+        },
+        {
+          "address": "0x10096c96",
+          "bytes": "0025",
+          "mnemonic": "movs",
+          "operands": "r5, #0"
+        },
+        {
+          "address": "0x10096c98",
+          "bytes": "4ff00109",
+          "mnemonic": "mov.w",
+          "operands": "sb, #1"
+        },
+        {
+          "address": "0x10096c9c",
+          "bytes": "04f12c0a",
+          "mnemonic": "add.w",
+          "operands": "sl, r4, #0x2c"
+        },
+        {
+          "address": "0x10096ca0",
+          "bytes": "4545",
+          "mnemonic": "cmp",
+          "operands": "r5, r8"
+        },
+        {
+          "address": "0x10096ca2",
+          "bytes": "1dda",
+          "mnemonic": "bge",
+          "operands": "#0x10096ce0"
+        },
+        {
+          "address": "0x10096ca4",
+          "bytes": "04ebc503",
+          "mnemonic": "add.w",
+          "operands": "r3, r4, r5, lsl #3"
+        },
+        {
+          "address": "0x10096ca8",
+          "bytes": "052d",
+          "mnemonic": "cmp",
+          "operands": "r5, #5"
+        }
+      ]
+    },
+    {
+      "section": "RW",
+      "handler": "0x100971c7",
+      "versions": 14,
+      "dump_branch": "0x100971fe",
+      "scope": "Static DUMP prefix only; jump table excluded from instructions. Not lifecycle execution.",
+      "instructions": [
+        {
+          "address": "0x100971fe",
+          "bytes": "b54b",
+          "mnemonic": "ldr",
+          "operands": "r3, [pc, #0x2d4]"
+        },
+        {
+          "address": "0x10097200",
+          "bytes": "93f89030",
+          "mnemonic": "ldrb.w",
+          "operands": "r3, [r3, #0x90]"
+        },
+        {
+          "address": "0x10097204",
+          "bytes": "db09",
+          "mnemonic": "lsrs",
+          "operands": "r3, r3, #7"
+        },
+        {
+          "address": "0x10097206",
+          "bytes": "2370",
+          "mnemonic": "strb",
+          "operands": "r3, [r4]"
+        },
+        {
+          "address": "0x10097208",
+          "bytes": "0623",
+          "mnemonic": "movs",
+          "operands": "r3, #6"
+        },
+        {
+          "address": "0x1009720a",
+          "bytes": "6370",
+          "mnemonic": "strb",
+          "operands": "r3, [r4, #1]"
+        },
+        {
+          "address": "0x1009720c",
+          "bytes": "0223",
+          "mnemonic": "movs",
+          "operands": "r3, #2"
+        },
+        {
+          "address": "0x1009720e",
+          "bytes": "c382",
+          "mnemonic": "strh",
+          "operands": "r3, [r0, #0x16]"
+        },
+        {
+          "address": "0x10097210",
+          "bytes": "97f80180",
+          "mnemonic": "ldrb.w",
+          "operands": "r8, [r7, #1]"
+        },
+        {
+          "address": "0x10097214",
+          "bytes": "b048",
+          "mnemonic": "ldr",
+          "operands": "r0, [pc, #0x2c0]"
+        },
+        {
+          "address": "0x10097216",
+          "bytes": "b14f",
+          "mnemonic": "ldr",
+          "operands": "r7, [pc, #0x2c4]"
+        },
+        {
+          "address": "0x10097218",
+          "bytes": "b8f1060f",
+          "mnemonic": "cmp.w",
+          "operands": "r8, #6"
+        },
+        {
+          "address": "0x1009721c",
+          "bytes": "28bf",
+          "mnemonic": "it",
+          "operands": "hs"
+        },
+        {
+          "address": "0x1009721e",
+          "bytes": "4ff00608",
+          "mnemonic": "movhs.w",
+          "operands": "r8, #6"
+        },
+        {
+          "address": "0x10097222",
+          "bytes": "09f085fd",
+          "mnemonic": "bl",
+          "operands": "#0x100a0d30"
+        },
+        {
+          "address": "0x10097226",
+          "bytes": "0025",
+          "mnemonic": "movs",
+          "operands": "r5, #0"
+        },
+        {
+          "address": "0x10097228",
+          "bytes": "4ff00109",
+          "mnemonic": "mov.w",
+          "operands": "sb, #1"
+        },
+        {
+          "address": "0x1009722c",
+          "bytes": "04f12c0a",
+          "mnemonic": "add.w",
+          "operands": "sl, r4, #0x2c"
+        },
+        {
+          "address": "0x10097230",
+          "bytes": "4545",
+          "mnemonic": "cmp",
+          "operands": "r5, r8"
+        },
+        {
+          "address": "0x10097232",
+          "bytes": "1dda",
+          "mnemonic": "bge",
+          "operands": "#0x10097270"
+        },
+        {
+          "address": "0x10097234",
+          "bytes": "04ebc503",
+          "mnemonic": "add.w",
+          "operands": "r3, r4, r5, lsl #3"
+        },
+        {
+          "address": "0x10097238",
+          "bytes": "052d",
+          "mnemonic": "cmp",
+          "operands": "r5, #5"
+        }
+      ]
+    }
+  ]
+}

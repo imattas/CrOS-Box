@@ -27,6 +27,7 @@
 #include "ps2_keyboard.h"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
+#include "ec_eve_profile.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -101,6 +102,7 @@ static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,
         ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
     fprintf(stderr,"EC LPC command=0x%04x version=%u request=%zu %s",cmd,version,n,ok?"response prepared":"unsupported");
     if(ok)fprintf(stderr," result=%u response=%zu",reply->result,reply->size);
+    if(!ok&&cmd==0x2b&&n>=2)fprintf(stderr," subcommand=%u requested_sensors=%u",p[0],p[1]);
     fprintf(stderr,"\n");return ok;
 }
 static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
@@ -686,6 +688,7 @@ int main(int argc,char **argv) {
         bool valid=m.ec_flash&&fread(m.ec_flash,1,EVE_EC_FLASH_SIZE,ec_file)==EVE_EC_FLASH_SIZE&&fgetc(ec_file)==EOF&&!ferror(ec_file);
         fclose(ec_file);
         if(!valid){fprintf(stderr,"EC image must contain exactly 512 KiB\n");goto cleanup;}
+        if(!ec_eve_image_supported(m.ec_flash,EVE_EC_FLASH_SIZE)){fprintf(stderr,"EC image does not match supported Eve profile\n");goto cleanup;}
         m.ec_backend=(struct ec_read_backend){ec_flash_read,&m};ec_lpc_init(&m.ec,ec_dispatch,&m);
         ec_events_init(&m.ec_events);
         /* Original host-command initialization publishes INTERFACE_READY (14).

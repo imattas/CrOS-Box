@@ -18,6 +18,8 @@ int main(int argc,char **argv){
     for(unsigned i=0;i<1000;i++){uint32_t v=0xffffffffu-i*1234567u;put32(p,v);
         assert(ec_read_commands(&b,1,0,p,4,&r)&&r.result==0&&r.size==4&&get32(r.data)==v+0x01020304u);}
     assert(!reads);
+    assert(ec_read_commands(&b,13,0,NULL,0,&r)&&!r.result&&r.size==8&&get32(r.data)==0x8347feea&&!get32(r.data+4));
+    assert(ec_read_commands(&b,13,255,NULL,0,&r)&&r.result==6&&!r.size);
     assert(ec_read_commands(&b,11,0,NULL,0,&r)&&r.result==0&&r.size==12);
     const uint8_t info[]={8,0,0,0,0,1,0,1,0,0,0,0};assert(!memcmp(r.data,info,12));
     for(uint32_t off=0;off<sizeof flash;){size_t n=sizeof flash-off;if(n>248)n=248;put32(p,off);put32(p+4,(uint32_t)n);
@@ -33,7 +35,7 @@ int main(int argc,char **argv){
     assert(ec_read_commands(&b,17,0,p,8,&r)&&r.result==2&&r.size==0);fail_read=false;
     assert(ec_read_commands(&b,17,1,p,8,&r)&&r.result==6&&r.size==0);
     memset(&r,0x5a,sizeof r);struct ec_packet_reply saved=r;before=reads;
-    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=17){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
+    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=13&&cmd!=17){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
     assert(reads==before);
     for(unsigned v=0;v<256;v++)assert(ec_read_commands(&b,0x400b,(uint8_t)v,NULL,0,&r)&&r.result==1&&!r.size);
     p[0]=0x67;p[1]=0;

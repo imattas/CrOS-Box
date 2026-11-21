@@ -45,14 +45,16 @@ class Dispatch(unittest.TestCase):
     u.emu_start(section['load_end']|1,section['load_end']+2,count=1)
     self.assertEqual(u.reg_read(UC_ARM_REG_R6),section['end'])
     cases=[]
-    for command,version,target in [(0x400b,v,0) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,17,0x67,0xa9)]:
+    for command,version,target in [(0x400b,v,0) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,13,17,0x67,0xa9)]+[(13,0,0)]:
      u.mem_write(ARGS,bytes(0x300));u.mem_write(ARGS+4,struct.pack('<HB',command,version));u.mem_write(ARGS+8,struct.pack('<I',ARGS+0x100));u.mem_write(ARGS+16,struct.pack('<I',ARGS+0x200));u.mem_write(ARGS+0x100,struct.pack('<H',target));u.reg_write(UC_ARM_REG_SP,ARGS+0xf000)
      if command==0x400b:
       u.reg_write(UC_ARM_REG_R4,ARGS);u.emu_start(section['lookup']|1,section['dispatch_stop'],count=1000)
       self.assertEqual(u.reg_read(UC_ARM_REG_PC),section['dispatch_stop']);result=u.reg_read(UC_ARM_REG_R7);size=0;payload=b''
      else:
-      u.reg_write(UC_ARM_REG_R0,ARGS);u.reg_write(UC_ARM_REG_LR,STOP|1);u.emu_start(section['versions']|1,STOP,count=1000)
-      self.assertEqual(u.reg_read(UC_ARM_REG_PC),STOP);result=u.reg_read(UC_ARM_REG_R0);size=struct.unpack('<H',u.mem_read(ARGS+22,2))[0];self.assertLessEqual(size,4);payload=bytes(u.mem_read(ARGS+0x200,size))
+      handler=section['versions'] if command==8 else (next(p for p,c,v in entries if c==13)&~1)
+      u.mem_write(ARGS+0x200,b'\x5a'*8)
+      u.reg_write(UC_ARM_REG_R0,ARGS);u.reg_write(UC_ARM_REG_LR,STOP|1);u.emu_start(handler|1,STOP,count=1000)
+      self.assertEqual(u.reg_read(UC_ARM_REG_PC),STOP);result=u.reg_read(UC_ARM_REG_R0);size=struct.unpack('<H',u.mem_read(ARGS+22,2))[0];self.assertLessEqual(size,8);payload=bytes(u.mem_read(ARGS+0x200,size))
      out=subprocess.check_output([str(exe),str(command),str(version),str(target)],timeout=5).decode().strip().split()
      expected=['1',str(result),str(size)]+([payload.hex()] if size else [])
      self.assertEqual(out,expected,(section['name'],command,version,target))

@@ -97,6 +97,10 @@ firmware binary or temporary executable is committed.
 
 ## Next dependency
 
+Subsequent work implements the original feature reply with exact image binding;
+see [feature discovery and its sensor-query boundary](eve-ec-features.md).
+The paragraph below records this event-mask checkpoint's earlier boundary.
+
 Review original GET_FEATURES and the downstream subdevice probes it enables.
 A bounded intake run of both original feature handlers produced the same payload,
 `ea fe 47 83 00 00 00 00`. That establishes the original advertised feature bits,
