@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_host_packet.c src/ec_host_packet.c -o build/test-ec-host-packet.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC packet build failed' }
+    & ./build/test-ec-host-packet.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC packet tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ps2_keyboard.c src/ps2_keyboard.c -o build/test-ps2-keyboard.exe
     if ($LASTEXITCODE -ne 0) { throw 'PS/2 build failed' }
     & ./build/test-ps2-keyboard.exe

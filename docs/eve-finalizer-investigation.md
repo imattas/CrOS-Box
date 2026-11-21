@@ -77,3 +77,7 @@ The exact commands, hashes, package inventory and failure results are in
 documentation only; no new full Windows regression result is claimed. The
 working console, Gumboz baseline, STRAP0 and ASF01 behavior are unchanged.
 Rendering and authentic firmware execution remain independent unfinished work.
+
+The [subsequent EC contract work](eve-ec-contract.md) resolves source revisions
+from the original image and implements independently checked protocol-3 framing.
+It does not yet expose an EC or remove this updater failure.

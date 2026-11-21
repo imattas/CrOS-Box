@@ -1,0 +1,205 @@
+{
+  "kernel_sources": {
+    "kernel_commit": "ca5ac6161115",
+    "files": [
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/platform/chrome/cros_ec_lpc.c",
+        "sha256": "9fbae5d8735e7a8a28cb680a04d16f7f638f829cf39d4e8364f37eba445e2c15"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/platform/chrome/cros_ec_proto.c",
+        "sha256": "2ea3fb2778b650c7d8c8cabc8c25dd380c48b3c6e78509be59851c7967229736"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/include/linux/platform_data/cros_ec_commands.h",
+        "sha256": "50070e4f5ad79dc0ebaa2a6135e8842bb3788b48484b39363195fff09040858e"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/mfd/cros_ec.c",
+        "error": "HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/platform/chrome/cros_ec_chardev.c",
+        "sha256": "2684bd1d66cae3e021a4f4159aaa37e070c2c4f3e18bfdddbc265df7a745d0ae"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/platform/chrome/cros_ec.c",
+        "sha256": "9524d42335901d081678ca425add650e7b0e8415a114ef803474967804069d19"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/mfd/cros_ec_dev.c",
+        "sha256": "a5e683734df657ffb1c24279560448c42101f23b47c9713556ad7a23696b134c"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/platform/chrome/cros_ec_lpc_mec.c",
+        "sha256": "bbaac96c41f257fc06865a394e44e7321841d30335eeeb1e346835af6f9d029b"
+      }
+    ]
+  },
+  "firmware_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.c",
+      "sha256": "9c67e54fd8a63cc298fe0f144261cc80a3af1533a6f46e3acbc9fbc1de0b1e10"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/build.mk",
+      "sha256": "c5dfb45231f2119e9df62d2a0fb7905bcaabba137408ca76e03069f9c07f7151"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/lpc.c",
+      "sha256": "b6ac5d27924e07dbc4c9d26240f4e40151557e0b648f3aa40e25921e60a46bf5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_command.c",
+      "sha256": "44ba779e3b20924bc2c526fa4ef6da45d8b3019c3207c16e4bed554f1c0f05fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/flash.c",
+      "sha256": "7a844c689b079abac50ed0e23e0e7c7fde9fb96b31fc9327c7a8d5ffd3917450"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/ec_commands.h",
+      "sha256": "74601b8bec29f988b4aa1939bb300ec9539b214843a5282478ae56536e03e577"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.h",
+      "sha256": "c01576546d48cbedbf38f98ad5aa7397c9a7790d9fec3bddc25df9a67baf32fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.c",
+      "sha256": "7141a374c5cb5a5f59c5198578629999a4c95bbcc2c0ed25f3bde2078f918921"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/build.mk",
+      "sha256": "c5dfb45231f2119e9df62d2a0fb7905bcaabba137408ca76e03069f9c07f7151"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/chip/npcx/lpc.c",
+      "sha256": "82c70579376fd9e973c5bbd11c26c3c0ef25b10a0b133f298e72fcfb22876b12"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_command.c",
+      "sha256": "b5f61454b28a3559c81a086a35dd9089384f63873bff925c28212bfc29fd0e6d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/flash.c",
+      "sha256": "5a294b98cd3a5e942e3da79c7305b0e377b2c7cb2bf6f452945007dbcf8a38cf"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/ec_commands.h",
+      "sha256": "793730ea72cd87e9a4fdbb122ebf2aaf6613915ff800af1322eb824cb985f6e3"
+    }
+  ],
+  "base_commit": "56e5fff",
+  "scope": "Component-only EC protocol-3 framing, not connected to VMM bus or original guest EC",
+  "versions": {
+    "RO": "eve_v1.1.6585-859d2ea99",
+    "RW": "eve_v1.1.6659-ba2088ed3"
+  },
+  "focused_differential": {
+    "command": "python vmm/tests/test_ec_packet_original.py",
+    "result": "1 test passed; 10320 cases per original revision; 20640 total",
+    "limits": "Original packet functions compiled with type/dispatch shims, not EC machine code or guest-driver execution"
+  },
+  "mutations": {
+    "source_sha256": "1ca942d0da2ed0c5c4da1bec6ebb97964540a431cc697931d569ca2b60528a1a",
+    "results": [
+      {
+        "mutation": "ignore-bad-checksum",
+        "build_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: n==8+payload&&out[0]==3&&out[2]==code&&out[3]==0, file vmm/tests/test_ec_host_packet.c, line 23\r\n"
+      },
+      {
+        "mutation": "wrong-response-checksum",
+        "build_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: out[4]==payload&&out[5]==0&&out[6]==0&&out[7]==0&&!checksum(out,n), file vmm/tests/test_ec_host_packet.c, line 24\r\n"
+      },
+      {
+        "mutation": "fake-unsupported-success",
+        "build_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: !ec_host_packet(in,256,out,256,&n,command,&calls), file vmm/tests/test_ec_host_packet.c, line 47\r\n"
+      }
+    ]
+  },
+  "static_analysis": {
+    "diagnostics": 0,
+    "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+  },
+  "artifacts": {
+    "vmm\\src\\ec_host_packet.c": "1ca942d0da2ed0c5c4da1bec6ebb97964540a431cc697931d569ca2b60528a1a",
+    "vmm\\include\\ec_host_packet.h": "ddf9d28d58d07cd16485e860f81f2e50063dfa40b74a190265b07b3d73045add",
+    "vmm\\tests\\test_ec_host_packet.c": "373a2f68f32bf3214c8050ba8221cad9beb43086b31130bee2e02f15c6930ebd",
+    "vmm\\tests\\test_ec_packet_original.py": "9b93d0b851093d3659ef3a6f4bf3b99e8b09b0f10d4925f7d2f0a41d14d7a690",
+    "vmm/build-windows.ps1": "b146b0ae81635677d457042fda4ebacb854361b0e99544e2f33a000e78c9728c",
+    "vmm/test-windows.ps1": "4db970d54b2e571605cd1f1c52f5e7fbfe690e5c4ba83e826f6b48eb74d88d41"
+  },
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs\\native-suite-ec-packet.log",
+    "log_sha256": "ed05deb6f1bdb6a068929cf68138786c288ef1b22d4b08d81d27362ca8f11ddf",
+    "baseline_logs": [
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "98865c564a4c93d815d97b53d35ff566ecab59404b3f766bc079d3244658b8e2"
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "43053bff2653cfb3e1ee04f1980ad590a61b9753928b6bec5a59cd8b3178d759"
+      }
+    ],
+    "eve_console": {
+      "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "918c246a62503aabe61b8d4c49bd5bb59fddd98316d031ec42f08700ae27f179",
+      "screenshots": {
+        "prompt": {
+          "path": "logs\\eve-console-regression-prompt.bmp",
+          "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+        },
+        "typed": {
+          "path": "logs\\eve-console-regression-typed.bmp",
+          "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+        }
+      },
+      "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+    },
+    "scope": "Full compatibility regressions, not EC guest integration or graphical login"
+  }
+}
