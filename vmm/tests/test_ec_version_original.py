@@ -5,8 +5,11 @@ metadata is a negative-test fixture, never a guest image or firmware update.
 This is not an EC boot, signature-verification or native-device integration test.
 """
 import hashlib
+from pathlib import Path
 import json
 import struct
+import subprocess
+import tempfile
 import unittest
 import zipfile
 
@@ -19,6 +22,33 @@ FWCTRL = 0x4000C007
 RESPONSE = ARGS + 0x200
 DATA_OFFSET = 0x140
 
+HARNESS = r'''
+#include "ec_version.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static uint8_t flash[0x80000];
+static struct ec_version v;
+int main(int argc,char **argv){
+ if(argc!=5)return 1;FILE *f=fopen(argv[1],"rb");
+ if(!f)return 2;size_t n=fread(flash,1,sizeof flash,f);int tail=fgetc(f);fclose(f);
+ if(n!=sizeof flash||tail!=EOF||!ec_version_load_ro(&v,flash,n))return 3;
+ if(v.loaded!=0x226b0||v.entry!=0x10088171||memcmp(v.program,flash+0x40,v.loaded))return 4;
+ unsigned active=(unsigned)strtoul(argv[2],0,0),fill=(unsigned)strtoul(argv[4],0,0);
+ /* Explicit RW resident fixture, NOT a guest sysjump or verification result. */
+ if(active){memcpy(v.program,flash+0x40000,sizeof v.program);v.loaded=sizeof v.program;v.image=2;}
+ unsigned inactive=active?0x180:0x40140,own=active?0x40140:0x180;
+ if(!strcmp(argv[3],"cookie1"))flash[inactive]^=1;
+ else if(!strcmp(argv[3],"cookie2"))flash[inactive+44]^=1;
+ else if(!strcmp(argv[3],"inactive_version")){memset(flash+inactive+4,0,32);memcpy(flash+inactive+4,"fixture",7);}
+ else if(!strcmp(argv[3],"active_flash_version")){memset(flash+own+4,0,32);memcpy(flash+own+4,"not-resident",12);}
+ else if(!strcmp(argv[3],"unterminated_version"))memset(flash+inactive+4,'X',32);
+ struct ec_packet_reply r;memset(&r,(int)fill,sizeof r);
+ if(!ec_version_command(&v,2,0,NULL,0,&r)||r.result||r.size!=100)return 5;
+ for(unsigned i=0;i<248;i++)printf("%02x",r.data[i]);puts("");return 0;
+}
+'''
+
 
 class Version(unittest.TestCase):
     def test_original_version_contract(self):
@@ -26,6 +56,15 @@ class Version(unittest.TestCase):
         inspect(package)
         with zipfile.ZipFile(package) as archive:
             raw = archive.read(MEMBER)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        directory = Path(temporary.name)
+        source, binary, member = directory / 'model.c', directory / 'model.exe', directory / 'ec.bin'
+        source.write_text(HARNESS)
+        member.write_bytes(raw)
+        subprocess.run(['clang', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror',
+                        '-I' + str(ROOT / 'vmm/include'), str(source),
+                        str(ROOT / 'vmm/src/ec_version.c'), '-o', str(binary)], check=True, timeout=30)
         records = []
         for section, lock in zip(SECTIONS, (0x1009c3c4, 0x100a0d30)):
             code = raw[section['offset']:section['offset'] + 0x38000]
@@ -98,6 +137,9 @@ class Version(unittest.TestCase):
                     struct.pack_into('<I', expected, 96, active + 1)
                     actual = bytes(u.mem_read(RESPONSE, 248))
                     self.assertEqual(actual, bytes(expected), (section['name'], case, fill))
+                    modeled = subprocess.check_output([str(binary), str(member), str(active),
+                                                       case, str(fill)], timeout=5).decode().strip()
+                    self.assertEqual(modeled, actual.hex(), (section['name'], case, fill))
                     self.assertEqual(bytes(u.mem_read(BASE, len(code))), code)
                     self.assertEqual(bytes(u.mem_read(FLASH, len(raw))), bytes(flash))
                     self.assertEqual(bytes(u.mem_read(FWCTRL, 1)), bytes([fwctrl]))

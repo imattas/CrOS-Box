@@ -34,6 +34,7 @@
 #include "ec_pd_power.h"
 #include "ec_pd_discovery.h"
 #include "ec_pd_hash.h"
+#include "ec_version.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -43,6 +44,7 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 
 struct machine {
     uint8_t *ec_flash;
+    struct ec_version *ec_version;
     struct ec_lpc ec;
     struct ec_events ec_events;
     struct ec_motion ec_motion;
@@ -111,7 +113,8 @@ static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
 }
 static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
     struct machine *m=ctx;
-    bool ok=cmd==0x111?ec_pd_hash_command(&m->ec_pd_hash,cmd,version,p,n,reply):
+    bool ok=cmd==2?ec_version_command(m->ec_version,cmd,version,p,n,reply):
+        cmd==0x111?ec_pd_hash_command(&m->ec_pd_hash,cmd,version,p,n,reply):
         cmd==0x113?ec_pd_discovery_command(&m->ec_pd_discovery,cmd,version,p,n,reply):
         cmd==0x103?ec_pd_power_command(&m->ec_pd_power,cmd,version,p,n,reply):
         (cmd==0x97||cmd==0x98)?ec_console_command(&m->ec_console,cmd,version,p,n,reply):
@@ -714,6 +717,12 @@ int main(int argc,char **argv) {
         fclose(ec_file);
         if(!valid){fprintf(stderr,"EC image must contain exactly 512 KiB\n");goto cleanup;}
         if(!ec_eve_image_supported(m.ec_flash,EVE_EC_FLASH_SIZE)){fprintf(stderr,"EC image does not match supported Eve profile\n");goto cleanup;}
+        m.ec_version=calloc(1,sizeof *m.ec_version);
+        if(!m.ec_version||!ec_version_load_ro(m.ec_version,m.ec_flash,EVE_EC_FLASH_SIZE)){
+            fprintf(stderr,"EC RO program-memory load unsupported\n");goto cleanup;
+        }
+        fprintf(stderr,"EC modeled RO context loaded: %zu bytes, entry 0x%08x; no EC CPU execution\n",
+            m.ec_version->loaded,m.ec_version->entry);
         m.ec_backend=(struct ec_read_backend){ec_flash_read,&m};ec_lpc_init(&m.ec,ec_dispatch,&m);
         ec_events_init(&m.ec_events);
         /* Original host-command initialization publishes INTERFACE_READY (14).
@@ -1047,6 +1056,7 @@ cleanup:
         VirtualFree(m.flash,0,MEM_RELEASE);
     }
     free(m.ec_flash);
+    free(m.ec_version);
     if(m.flash_file)CloseHandle(m.flash_file);
     if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}

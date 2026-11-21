@@ -132,7 +132,12 @@ original image and a coherent modeled firmware-copy/lifecycle state. Do not
 fabricate a running firmware identity or imply verified EC firmware execution.
 The [original-code version-query characterization](eve-ec-version-contract.md)
 now establishes resident-versus-flash metadata, cookie validation and retained
-reply-byte behavior in 36 controlled cases; native implementation remains pending.
+reply-byte behavior in 36 controlled cases; native implementation was pending
+at that checkpoint.
+That implementation is now recorded separately in the [native version/context
+report](eve-ec-version-native.md): original ectool HELLO passes and flashrom
+advances to the FLASH_INFO version-query stop. The earlier probe above is retained
+as historical evidence, not the current first stop for that diagnostic.
 Flash geometry/protection, erase/write and reset remain necessary for installer
 completion. Chrome rendering and original firmware execution remain independent
 unfinished requirements.

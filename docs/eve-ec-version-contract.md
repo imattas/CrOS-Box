@@ -5,6 +5,12 @@ to establish the next native-device implementation contract. It does not add a
 native command response or remove the original-userspace `0x0002` stop described
 in [the EC startup report](eve-ec-pd-startup.md).
 
+Subsequent implementation: [native resident-context loading and original tool
+integration](eve-ec-version-native.md). The test now also compares each original
+handler response with the native model. The investigation results below record
+the preceding characterization; its original no-production-change scope does
+not describe that later implementation.
+
 ## Reproducible original-code test
 
 Run `python vmm/tests/test_ec_version_original.py` from the repository root.

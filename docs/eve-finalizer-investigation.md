@@ -86,3 +86,9 @@ Later [EC power/discovery integration](eve-ec-pd-startup.md) advances the
 original kernel through EC registration to verified ROOT-A and original init.
 This supersedes the earlier absence of a kernel-visible EC, but does not
 establish successful flash programming, EC reset or installer finalization.
+
+The [resident EC context/version implementation](eve-ec-version-native.md)
+subsequently lets original ectool complete HELLO and original flashrom detect
+the EC through `/dev/cros_ec`. That read-only diagnostic now stops at the
+unimplemented FLASH_INFO version query. It does not rerun the full updater or
+establish successful finalization.

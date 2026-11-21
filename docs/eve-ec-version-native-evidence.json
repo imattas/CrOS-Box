@@ -1,0 +1,126 @@
+{
+  "scope": "Eve modeled EC RO loading and original version/HELLO discovery; no EC CPU execution, firmware update, installation completion or graphical login.",
+  "base_commit": "d28c93af10f6dff55461ea85eebe721780fb4d82",
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs\\native-suite-ec-version.log",
+    "sha256": "b80402043502b14d5a66dccbd0cec615f414202c81adf7bd4f271319d7a5fde3",
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "original_guest": {
+    "scope": "Original ectool HELLO and flashrom discovery with unchanged Eve software.\n\nDiagnostic shell boot, not normal startup, completed installation or EC update.\n",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on  init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EC_USERSPACE_BEGIN; ls -l /dev/cros_ec; echo EC_HELLO_BEGIN; /usr/sbin/ectool --interface=dev hello; echo EC_HELLO_RC=$?; echo EC_FLASHROM_BEGIN; /usr/sbin/flashrom -p ec -V --flash-name; echo EC_FLASHROM_RC=$?; echo EC_USERSPACE_END; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpuvmda_p9\\ec.bin"
+    ],
+    "exit_code": 1,
+    "source_hashes": [
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "253adbfe8519acf382d37976e40b7a982a87d79ba7bf1f4e264f7bbc7f0d9b1c"
+  },
+  "differential_cases": 36,
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "0aa73263ea91dcadf70e85c28e302134d9e9180adcde50c4d4df02b4a3a09efa",
+      "required_markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "19675a6ab829dcb9ef8ca7b697de693cc492080429219b48afa4a40018266e2d",
+      "required_markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "vmm/src/ec_version.c",
+      "sha256": "2457654d6a9567de0e1a51e2b058f338d87c1afb18cee71c9e8c2f7b00ab901c"
+    },
+    {
+      "path": "vmm/include/ec_version.h",
+      "sha256": "50109b8964b756d22174f9d1ef5f62fe26de529623c91bfb67a8069d865c0764"
+    },
+    {
+      "path": "vmm/src/windows.c",
+      "sha256": "eb1da4589f3fd2876cb996ade3ca0e0363e224f880715113146df98d5ea40120"
+    },
+    {
+      "path": "vmm/tests/test_ec_version.c",
+      "sha256": "3e990a90707ef5dd7c3d175e01013483ce3f3f09e8f3fb1b9ee397d76f58904e"
+    },
+    {
+      "path": "vmm/tests/test_ec_version_original.py",
+      "sha256": "7ef0002e40e0b68e27a561b9bf5a6178c5cecb171fd57cdad01b89d3600556b9"
+    },
+    {
+      "path": "vmm/tests/test_ec_userspace_original.py",
+      "sha256": "52327a72d99d7fc6ab66e81f9aa61dbaaf1c3f12abce90ce6e59bfce9f8ea0d6"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "2508900f757fdb2b067b7c80747eb4df03ff6c6a7b0cd9a996507fe72b8be402"
+    },
+    {
+      "path": "vmm/test-windows.ps1",
+      "sha256": "38e724d5281a405a36413254fe188b4c4d419bf580a73fda442047d6635a977f"
+    },
+    {
+      "path": "logs/eve-ec-version-original.json",
+      "sha256": "bf787ad37ca263fb679850e9de4e9ba9106ad8aa4126d52ad1587aab242548a5"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.log",
+      "sha256": "253adbfe8519acf382d37976e40b7a982a87d79ba7bf1f4e264f7bbc7f0d9b1c"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.json",
+      "sha256": "17ec0bca095c1a5ccf0b5b670ff1d3ea8824829947575211a7a68e9fddedf949"
+    },
+    {
+      "path": "logs/eve-ec-lpc-regression.log",
+      "sha256": "f6750b6ce59357997e6bb15718537540c4f53d424cf96c0683a00a0a65075cb1"
+    },
+    {
+      "path": "logs/ec-version-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    }
+  ],
+  "next_stop": "EC LPC command=0x0008 version=0 request=1 unsupported queried_command=0x0010",
+  "remaining": [
+    "FLASH_INFO and persistent flash/protection/lifecycle",
+    "normal-init EC alternate mode 0x0117",
+    "Chrome userspace rendering",
+    "Gumboz STRAP0",
+    "Gumboz ASF01",
+    "authentic firmware handoff"
+  ]
+}
