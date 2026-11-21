@@ -161,6 +161,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original atkbd keymap comparison failed' }
     & python vmm/tests/test_eve_keyboard.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve PS/2 evdev regression failed' }
+    & python vmm/tests/test_eve_console.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve visible console input regression failed' }
     & python vmm/tests/test_eve_tpm_polling.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Cr50 polling regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe

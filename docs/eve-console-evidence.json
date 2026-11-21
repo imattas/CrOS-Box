@@ -1,0 +1,198 @@
+{
+  "base_commit": "d0301d7",
+  "scope": "Original Eve userspace keyboard classification and visible developer-console key echo; not graphical login, authenticated session or clean normal startup",
+  "runs": {
+    "eve-normal-input": {
+      "scope": "Original init with delayed read-only shell observer; not clean startup or interactive input proof",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "90",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "212c363bf9f56fbd25313419208698080411cd084968d3a0feb9446e9fd5a952"
+    },
+    "eve-normal-console": {
+      "scope": "Original startup plus observer and synthetic Ctrl+Alt+F2 then A; screenshot differences are not alone proof of input",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "100",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "28686d10c1d198020b1093b1399fc0468192e584e3919387d089c49298c670b5",
+      "screenshots": {
+        "before": {
+          "sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+          "pixel_sha256": "bbd05cf6097ac9b1f89ea29d2542c1b7b67ee46848393895f5a9e43fa1f621e5"
+        },
+        "switched": {
+          "sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+          "pixel_sha256": "bbd05cf6097ac9b1f89ea29d2542c1b7b67ee46848393895f5a9e43fa1f621e5"
+        },
+        "typed": {
+          "sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+          "pixel_sha256": "bbd05cf6097ac9b1f89ea29d2542c1b7b67ee46848393895f5a9e43fa1f621e5"
+        }
+      },
+      "switch_changed": false,
+      "key_changed": false
+    },
+    "eve-normal-console-ready": {
+      "scope": "Original startup plus observer and synthetic Ctrl+Alt+F2 then A; screenshot differences are not alone proof of input",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "86f7f45ac4746c869c911b6ce7a98b65aa5b751b8e7ce6f1183bd4c9878ffd52",
+      "screenshots": {
+        "before": {
+          "sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+          "pixel_sha256": "bbd05cf6097ac9b1f89ea29d2542c1b7b67ee46848393895f5a9e43fa1f621e5"
+        },
+        "switched": {
+          "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9",
+          "pixel_sha256": "8f0728880e1ca05f93737819423c22af37b9d0155e2fc683876866f32fff31df"
+        },
+        "typed": {
+          "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451",
+          "pixel_sha256": "ddab7be6e9bc2b45afb50a8d09919911cf49f3c727607fcc8954f538292ea3cf"
+        }
+      },
+      "switch_changed": true,
+      "key_changed": true
+    }
+  },
+  "interpretation": {
+    "classification": "Original udev reports ID_INPUT_KEYBOARD=1, ID_BUS=i8042 and POWERD_ROLE=internal_keyboard",
+    "first_console_run": "Screenshots captured too early. Later log shows frecon ownership retries and scanout; negative screenshots do not prove console switching failed",
+    "ready_console_run": "Waited for actual Windows scanout. Visually inspected original developer console and lowercase a echoed at localhost login prompt",
+    "unchanged": "Original ROOT-A, kernel and AP ROM hashes match before and after each run",
+    "limitations": "Synthetic Windows messages; delayed observer followed by exec of original init; no Enter or authentication; no Chrome renderer success"
+  },
+  "next": "Retain console input regression and investigate a compatible original userspace rendering path",
+  "focused_regression": {
+    "command": "python vmm/tests/test_eve_console.py",
+    "result": "1 passed in 130.776s",
+    "record": {
+      "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "2c98c097d9ffaa3920264cb3ebc0a09b1e60532ae317760d68b1702b061b8383",
+      "screenshots": {
+        "prompt": {
+          "path": "logs\\eve-console-regression-prompt.bmp",
+          "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+        },
+        "typed": {
+          "path": "logs\\eve-console-regression-typed.bmp",
+          "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+        }
+      },
+      "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+    }
+  },
+  "validation_scope": "No device code changed. Focused new console regression passed. Full suite last passed at d0301d7; not rerun for this test/documentation-only change. New test is added to future full-suite runs."
+}

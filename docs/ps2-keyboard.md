@@ -121,3 +121,8 @@ The next input milestone is normal original-userspace discovery and interactive
 use, including udev keyboard classification. Rendering remains an independent
 dependency; input integration does not resolve the missing compatible Chrome
 renderer.
+
+The [subsequent console integration](eve-console-input.md) now establishes udev
+keyboard classification under original init and a visible key echo in original
+frecon. This supersedes the input-discovery uncertainty for that instrumented
+startup; the minimal-shell failure and renderer dependency remain separate.

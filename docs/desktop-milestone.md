@@ -184,3 +184,10 @@ CPU changes through GART-mapped system RAM and release a real VRAM fence.
 This is component evidence only. The pinned driver already used supported
 equality waits; these additions do not move the original probe past STRAP0 or
 establish DRM registration, display output or graphical login.
+
+## Subsequent console input evidence
+
+Original Eve init now has an instrumented integration test for udev keyboard
+classification, Ctrl+Alt+F2 switching and visible original-frecon key echo through
+VirtIO 2D. See [console input evidence](eve-console-input.md). This establishes
+console interaction only; ChromeOS graphical login remains unachieved.
