@@ -1,9 +1,12 @@
 #include "kbl_display_domain.h"
 #include <stdlib.h>
+enum clock_mode { MANUAL_EVENTS, CLOCKED_EVENTS, UNSYNCHRONIZED };
 struct kbl_display_domain {
     struct kbl_power_well power;
     struct kbl_plane_latch plane;
     bool known;
+    struct kbl_vblank_timeline clock;
+    enum clock_mode clock_mode;
 };
 static bool overlap(const void *a,size_t an,const void *b,size_t bn) {
     uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
@@ -46,7 +49,7 @@ bool kbl_display_domain_external(struct kbl_display_domain *d,uint8_t v) {
 bool kbl_display_domain_complete(struct kbl_display_domain *d,unsigned w,bool e) {
     if(!d || (w==KBL_PW1 && !e && !quiet(d)))return false;
     if(!kbl_power_well_complete(&d->power,w,e))return false;
-    if(w==KBL_PW1 && !e)d->known=false;
+    if(w==KBL_PW1 && !e) { d->known=false;d->clock_mode=UNSYNCHRONIZED; }
     return true;
 }
 bool kbl_display_domain_bind(struct kbl_display_domain *d,const struct kbl_plane_latch *p) {
@@ -55,7 +58,7 @@ bool kbl_display_domain_bind(struct kbl_display_domain *d,const struct kbl_plane
        overlap(p,sizeof *p,d,sizeof *d))return false;
     struct kbl_plane_latch copy=*p;uint32_t live;
     if(!kbl_plane_latch_read(&copy,0x701ac,4,&live))return false;
-    d->plane=copy;d->known=true;return true;
+    d->plane=copy;d->known=true;d->clock_mode=MANUAL_EVENTS;return true;
 }
 bool kbl_display_domain_access(struct kbl_display_domain *d,uint64_t a,unsigned n,bool w,uint32_t *v) {
     bool on;
@@ -74,14 +77,29 @@ bool kbl_display_domain_access(struct kbl_display_domain *d,uint64_t a,unsigned 
     return w?kbl_plane_latch_write(&d->plane,a,n,*v):kbl_plane_latch_read(&d->plane,a,n,v);
 }
 bool kbl_display_domain_pipe(struct kbl_display_domain *d,bool e) {
-    return ready(d) && kbl_plane_latch_pipe(&d->plane,e);
+    if(!ready(d) || !kbl_plane_latch_pipe(&d->plane,e))return false;
+    if(!e && d->clock_mode==CLOCKED_EVENTS)d->clock_mode=UNSYNCHRONIZED;
+    return true;
 }
 bool kbl_display_domain_vblank(struct kbl_display_domain *d) {
-    return ready(d) && kbl_plane_latch_vblank(&d->plane);
+    return ready(d) && d->clock_mode==MANUAL_EVENTS && kbl_plane_latch_vblank(&d->plane);
+}
+bool kbl_display_domain_timing(struct kbl_display_domain *d,const struct kbl_progressive_timings *m,uint64_t phase) {
+    if(!ready(d) || d->clock_mode==CLOCKED_EVENTS || !m || overlap(m,sizeof *m,d,sizeof *d))return false;
+    struct kbl_vblank_timeline next;
+    if(!kbl_vblank_timeline_init(&next,&d->plane,m,phase))return false;
+    d->clock=next;d->clock_mode=CLOCKED_EVENTS;return true;
+}
+bool kbl_display_domain_advance(struct kbl_display_domain *d,uint64_t ticks) {
+    return ready(d) && d->clock_mode==CLOCKED_EVENTS && kbl_vblank_timeline_advance(&d->clock,ticks);
+}
+bool kbl_display_domain_clock_lost(struct kbl_display_domain *d) {
+    if(!d)return false;
+    d->clock_mode=UNSYNCHRONIZED;return true;
 }
 bool kbl_display_domain_fetch(struct kbl_display_domain *d,struct gen9_gtt_window *g,
     struct guest_memory *m,unsigned row,void *out,size_t n,gen9_gtt_allow allow,void *ctx) {
-    if(!ready(d) || !m || overlap(m,sizeof *m,d,sizeof *d) || !out || !n ||
+    if(!ready(d) || d->clock_mode==UNSYNCHRONIZED || !m || overlap(m,sizeof *m,d,sizeof *d) || !out || !n ||
        overlap(out,n,d,sizeof *d) || !m->data || overlap(m->data,m->size,d,sizeof *d) ||
        !gen9_gtt_window_disjoint(g,d,sizeof *d))return false;
     return kbl_plane_latch_fetch(&d->plane,g,m,row,out,n,allow,ctx);

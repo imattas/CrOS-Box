@@ -2,6 +2,7 @@
 #define CROS_KBL_DISPLAY_DOMAIN_H
 #include "kbl_plane_latch.h"
 #include "kbl_power_well.h"
+#include "kbl_vblank_timeline.h"
 struct kbl_display_domain;
 /* Standalone configured domain, not a PCI function or whole-GPU reset. PG0
  * accessibility and serialized calls are owner preconditions. Starts with all
@@ -21,6 +22,17 @@ bool kbl_display_domain_bind(struct kbl_display_domain *,const struct kbl_plane_
 bool kbl_display_domain_access(struct kbl_display_domain *,uint64_t,unsigned,bool,uint32_t *);
 bool kbl_display_domain_pipe(struct kbl_display_domain *,bool);
 bool kbl_display_domain_vblank(struct kbl_display_domain *);
+/* Select the existing progressive DP/eDP timeline with owner-established actual
+ * timing, stable pixel clock and phase. Reject live reconfiguration and raw
+ * vblank injection while clocked. No frequency/PLL readiness is synthesized. */
+bool kbl_display_domain_timing(struct kbl_display_domain *,const struct kbl_progressive_timings *,uint64_t);
+bool kbl_display_domain_advance(struct kbl_display_domain *,uint64_t ticks);
+/* Invalidate timing after clock discontinuity without consuming a pending flip.
+ * Clocked pipe disable also invalidates phase. A fresh timing handoff is needed
+ * before advancing, delivering further vblank or fetching pixels through this
+ * clocked path. This conservative fetch restriction is not a physical prefetch
+ * contract; the component has no model of prefetch during clock loss. */
+bool kbl_display_domain_clock_lost(struct kbl_display_domain *);
 bool kbl_display_domain_fetch(struct kbl_display_domain *,struct gen9_gtt_window *,
     struct guest_memory *,unsigned,void *,size_t,gen9_gtt_allow,void *);
 #endif

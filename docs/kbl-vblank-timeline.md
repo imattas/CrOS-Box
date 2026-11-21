@@ -101,3 +101,8 @@ Gumboz STRAP0 and firmware ASF01 remain separate.
 The [DP clock source probe](kbl-dp-clock-contract.md) now distinguishes the
 configured DPLL symbol rate from pixel-clock M/N readback. Startup, actual lock,
 clock routing and initial phase remain requirements before attaching this timeline.
+
+The [display-domain adapter](kbl-display-domain.md) now owns a timeline alongside
+its private plane/power state. It rejects mixed event sources and invalidates
+phase on clock loss, clocked-pipe disable and power loss. Actual clock generation,
+readiness and the initial phase still come from an independently established owner.

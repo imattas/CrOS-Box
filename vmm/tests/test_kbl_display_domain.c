@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#define PAIR(a,b) (((a)-1)|(((b)-1)<<16))
 static bool write_reg(struct kbl_display_domain *d,uint64_t a,uint32_t v) {
     return kbl_display_domain_access(d,a,4,true,&v);
 }
@@ -13,6 +14,10 @@ static bool allow(void *c,uint64_t a,size_t n,bool write) {
 }
 int main(void) {
     struct kbl_display_domain *d=kbl_display_domain_create();assert(d);
+    struct kbl_progressive_timings timing={PAIR(640,800),PAIR(640,800),PAIR(656,752),
+        PAIR(480,525),PAIR(480,525),PAIR(490,492)};
+    assert(!kbl_display_domain_timing(d,&timing,0));
+    assert(!kbl_display_domain_advance(d,1));
     const unsigned addresses[]={0x70180,0x70188,0x70190,0x701a4,0x7019c,0x701ac};
     for(unsigned i=0;i<6;i++) {
         assert(read_reg(d,addresses[i])==0);assert(write_reg(d,addresses[i],~0u));
@@ -57,6 +62,37 @@ int main(void) {
     assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(out[0]=='A');
     assert(kbl_display_domain_vblank(d));
     assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(out[0]=='B');
+    assert(kbl_display_domain_timing(d,&timing,0));
+    assert(!kbl_display_domain_timing(d,&timing,1));
+    assert(!kbl_display_domain_vblank(d));
+    assert(write_reg(d,0x7019c,0x40000));
+    assert(kbl_display_domain_advance(d,383855));
+    assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(!memcmp(out,ram+8192,16));
+    assert(kbl_display_domain_advance(d,1));
+    assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(!memcmp(out,ram+4096,16));
+    assert(write_reg(d,0x7019c,0x80000));assert(kbl_display_domain_advance(d,0));
+    assert(!kbl_display_domain_advance(d,420001));assert(read_reg(d,0x701ac)==0x40000);
+    assert(kbl_display_domain_advance(d,420000));assert(read_reg(d,0x701ac)==0x80000);
+    assert(kbl_display_domain_pipe(d,true));assert(kbl_display_domain_advance(d,0));
+    assert(write_reg(d,0x7019c,0x40000));
+    assert(kbl_display_domain_clock_lost(d));
+    assert(!kbl_display_domain_advance(d,1));assert(!kbl_display_domain_vblank(d));
+    memset(out,0x77,sizeof out);before_calls=calls;
+    assert(!kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));
+    assert(calls==before_calls && out[0]==0x77 && out[15]==0x77);
+    assert(read_reg(d,0x701ac)==0x80000);
+    struct kbl_progressive_timings bad_timing=timing;bad_timing.hblank^=1;
+    assert(!kbl_display_domain_timing(d,&bad_timing,0));
+    assert(!kbl_display_domain_timing(d,&timing,420000));
+    assert(!kbl_display_domain_timing(d,(const struct kbl_progressive_timings *)d,0));
+    assert(!kbl_display_domain_timing(d,NULL,0));assert(!kbl_display_domain_advance(d,1));
+    assert(kbl_display_domain_timing(d,&timing,383855));
+    assert(kbl_display_domain_advance(d,1));assert(read_reg(d,0x701ac)==0x40000);
+    assert(kbl_display_domain_pipe(d,false));assert(kbl_display_domain_pipe(d,true));
+    assert(!kbl_display_domain_advance(d,1));assert(!kbl_display_domain_vblank(d));
+    before_calls=calls;
+    assert(!kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(calls==before_calls);
+    assert(kbl_display_domain_timing(d,&timing,0));
     /* Conservative supported shutdown: no active pipe/plane/pending flip. */
     assert(!write_reg(d,0x45404,0));assert(!kbl_display_domain_external(d,128));
     assert(write_reg(d,0x70180,0));assert(write_reg(d,0x7019c,0x40000));
@@ -70,13 +106,16 @@ int main(void) {
     assert(!kbl_display_domain_fetch(d,g,&mem,0,out,sizeof out,allow,&calls));
     assert(calls==0 && out[0]==0x5a && out[15]==0x5a);
     assert(!kbl_display_domain_pipe(d,true));assert(!kbl_display_domain_vblank(d));
+    assert(!kbl_display_domain_advance(d,420000));
     assert(write_reg(d,0x7019c,0x80000));
     assert(write_reg(d,0x45404,1u<<29));assert(kbl_display_domain_complete(d,KBL_PW1,true));
     assert(!kbl_display_domain_access(d,0x701ac,4,false,&v));assert(v==123);
     assert(!kbl_display_domain_fetch(d,g,&mem,0,out,sizeof out,allow,&calls));assert(calls==0);
     assert(kbl_display_domain_bind(d,&plane));assert(read_reg(d,0x701ac)==0);
+    assert(kbl_display_domain_pipe(d,true));assert(!kbl_display_domain_advance(d,1));
+    assert(kbl_display_domain_timing(d,&timing,0));assert(kbl_display_domain_advance(d,1));
     assert(!kbl_display_domain_access(d,0x70180,4,false,&v)); /* Buffered readback still unsupported. */
     assert(!kbl_display_domain_access(NULL,0x45400,4,false,&v));
     gen9_gtt_window_destroy(g);kbl_display_domain_destroy(d);
-    puts("KBL power-gated plane MMIO, real pixel fetch, ownership and stale-state rejection passed");
+    puts("KBL clocked/power-gated plane, exact-edge pixels and stale phase/state rejection passed");
 }
