@@ -1,0 +1,73 @@
+{
+  "scope": "Identity evidence and independent original ectool protection discovery; no native chip response or protection implementation.",
+  "base_commit": "913ed3af3137d831e8136783a30aaacc85de309d",
+  "part_source": "https://chromium.googlesource.com/chromiumos/platform/ec/+/af4b1bd93dff07af0bfaf83f089d3a44c002f16b?format=JSON",
+  "original_cases": 1024,
+  "missing_rom_controls": 2,
+  "protection_query": {
+    "scope": "Read-only diagnostic shell, original ectool and flashrom; not normal init, installation or firmware update.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on  init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EC_USERSPACE_BEGIN; ls -l /dev/cros_ec*; echo EC_FLASH_PROTECT_BEGIN; /usr/sbin/ectool --interface=dev flashprotect; echo EC_FLASH_PROTECT_RC=$?; echo EC_FLASHROM_BEGIN; /usr/sbin/flashrom -p ec -V --flash-name; echo EC_FLASHROM_RC=$?; echo EC_USERSPACE_END; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpnm9fw3kd\\ec.bin"
+    ],
+    "exit_code": 1,
+    "source_hashes": [
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "7195bb48324656aaaf5349c0924943a2731d811e6ab62044bac5ee9e249c7d21"
+  },
+  "artifacts": [
+    {
+      "path": "downloads/eve-npcx586g-upstream-commit.json",
+      "sha256": "a1ad7b6ae40a88700c44e93677c705f393269de1de4f56283b2cf509a7500855"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-chip_npcx_system.c",
+      "sha256": "d38f03ac28c425033d69719a265f3e89ff56cab58c4fdeff9ef20bb1d2f672ee"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-chip_npcx_registers.h",
+      "sha256": "4312c6ca9ab74258da2578812fcf68e1dc7ec65e93970b30a17171448f3ca8d8"
+    },
+    {
+      "path": "vmm/tests/test_ec_chip_info_original.py",
+      "sha256": "489d7b7c70f1046c67f8bd0b13705d2d9bb50e23dc1a31caa7fb9bd3477d9e18"
+    },
+    {
+      "path": "logs/eve-ec-chip-info-original.json",
+      "sha256": "37ef82a2118b4c383895bd6367b627c92b6e39a6f3a0ddc9d935edbe9c5d51fa"
+    },
+    {
+      "path": "logs/eve-ec-protection-probe.log",
+      "sha256": "7195bb48324656aaaf5349c0924943a2731d811e6ab62044bac5ee9e249c7d21"
+    },
+    {
+      "path": "logs/eve-ec-protection-probe.json",
+      "sha256": "80e42bbf8991e374f56cc8c2cf08509e24984569a8b38b4cf533ca7de8a45fe5"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.log",
+      "sha256": "6f3eeb0a123659d9297a98a0fcbd0d00c0b4f6147291578731038bf738778c9e"
+    }
+  ],
+  "remaining_identity_evidence": "Internal ROM byte at 0x7ffc and exact board/firmware pairing",
+  "next_independent_work": "Original FLASH_PROTECT state and backing-store enforcement",
+  "full_suite": "Not rerun: production device code unchanged; latest full suite 913ed3a"
+}

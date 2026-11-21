@@ -101,3 +101,8 @@ reads vendor ID at `0x400c1020`, device ID at `0x400c1022` and chip ROM revision
 at `0x00007ffc`. These addresses are separate from the attached external firmware
 image. Source string mappings alone do not establish which raw values the Eve
 hardware provides. No substitute vendor, part or revision value is supplied here.
+
+The [subsequent identity investigation](eve-ec-chip-identity.md) adds published
+NPCX586G part evidence and original-handler read traces, but leaves the ROM
+revision unresolved. It also demonstrates an independent original-ectool route
+to FLASH_PROTECT discovery that does not require chip identification first.
