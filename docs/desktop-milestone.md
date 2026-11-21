@@ -56,7 +56,7 @@ Evidence: `logs/installed-service-probe-command.json` and
 [graphics investigation](graphics-discovery.md) records image/library hashes and
 the original failure. Other service failures may remain after graphics works.
 
-## Approach and first dependency
+## Gumboz approach and first dependency
 
 Continue toward an AMDGPU-compatible device model, using the original driver's
 published source and the recovered ATOM ROMs. The stock inventory contains AMDGPU
@@ -114,9 +114,11 @@ whose ROOT-A contains the original driver. See the
 [VirtIO transport evidence](virtio-pci-discovery.md) and
 [Eve startup/TPM investigation](eve-tpm-polling.md). This is an independent
 virtual-device route; it does not resolve the physical Gumboz hardware profile.
-The [original VirtIO module diagnostic](eve-virtio-driver.md) now reaches
-DRIVER_OK and GET_DISPLAY_INFO, where the implementation stops without a
-completion. Completed DRM/KMS initialization and graphical login remain unproven.
+The [opt-in VirtIO 2D diagnostic](virtio-control-integration.md) now completes
+GET_DISPLAY_INFO, services original-driver interrupts and creates card0 and
+renderD128. Original modetest also performs a 1024x768 modeset and resource
+lifecycle. Visible Windows presentation and graphical login remain unproven.
+The separate stop-only probe is retained as a control.
 
 1. Resolve and record the coherent hardware profile. Trace the original probe's
    register, ROM, memory, firmware and interrupt dependencies for that profile.

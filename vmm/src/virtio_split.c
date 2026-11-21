@@ -93,6 +93,9 @@ int virtio_split_take(struct virtio_split *q,void *out,size_t cap,size_t *nr,siz
     q->head=(uint16_t)head;q->pending=true;*nr=reads;*nw=writes;return 1;
 }
 bool virtio_split_finish(struct virtio_split *q,const void *response,size_t len,bool *notify) {
+    return virtio_split_finish_apply(q,response,len,notify,NULL,NULL);
+}
+bool virtio_split_finish_apply(struct virtio_split *q,const void *response,size_t len,bool *notify,virtio_apply apply,void *ctx) {
     if(!q || !q->pending || len>q->writable || !host_ok(q,response,len) ||
        !host_ok(q,notify,sizeof(*notify)) ||
        overlap((uintptr_t)response,len,(uintptr_t)notify,sizeof(*notify)) ||
@@ -107,6 +110,7 @@ bool virtio_split_finish(struct virtio_split *q,const void *response,size_t len,
         if(!dma(q,q->spans[i].addr,n,true)) return false;
         remaining-=n;
     }
+    if(apply && !apply(ctx))return false;
     /* Entire operation is serialized against guest execution. No fallible
      * operation remains after preflight; used.idx is published last. */
     remaining=len;size_t offset=0;

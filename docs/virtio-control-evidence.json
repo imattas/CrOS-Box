@@ -1,0 +1,157 @@
+{
+  "scope": "Opt-in VirtIO 2D control packets; original Eve diagnostic DRM initialization, no desktop",
+  "mutation_controls": [
+    {
+      "mutation": "apply-before-preflight",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: !virtio_gpu_2d_pixels(core,7,pixels,32), file vmm/tests/test_virtio_gpu_control.c, line 66\r\n"
+    },
+    {
+      "mutation": "ignore-bus-master",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: !virtio_gpu_control(pci,core,0,request,n,1024,768), file vmm/tests/test_virtio_gpu_control.c, line 70\r\n"
+    },
+    {
+      "mutation": "skip-second-queue-protection",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: !virtio_gpu_pci_payload_allowed(pci,16384,4,false), file vmm/tests/test_virtio_gpu_control.c, line 54\r\n"
+    },
+    {
+      "mutation": "wrong-fence-token",
+      "exit_code": 3221226505,
+      "diagnostic": "Assertion failed: load(ram+8196,4)==1&&load(ram+8200,8)==0x123456789abcdef0ULL, file vmm/tests/test_virtio_gpu_control.c, line 60\r\n"
+    }
+  ],
+  "static_analysis": [
+    {
+      "unit": "virtio_common",
+      "diagnostics": 0,
+      "report_sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "unit": "virtio_gpu_control",
+      "diagnostics": 0,
+      "report_sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "unit": "virtio_gpu_pci",
+      "diagnostics": 0,
+      "report_sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "unit": "virtio_split",
+      "diagnostics": 0,
+      "report_sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    }
+  ],
+  "initial_driver_probe": {
+    "scope": "Original Eve diagnostic GPU initialization; not normal startup or a desktop.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; cat /sys/class/drm/card0-Virtual-1/modes; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 0,
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "92e3d4f22ba206b0bac00e2bcbdb40f849ddce0c95d7a1301a7d2b9bb7fc1c54",
+    "log_sha256": "cf4801d3c5bbdf0785f7fe70c8fe4528d1a51c4e350ecd42242f7bcd56aab5b4"
+  },
+  "original_guest_modeset_regression": {
+    "scope": "Original Eve diagnostic DRM initialization and modetest; no visible desktop.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; connector=$(/usr/bin/modetest -M virtio_gpu -c | awk '$3 ~ /^connected$/ {print $1; exit}'); echo CONNECTOR_ID=$connector; { printf '\\n' | /usr/bin/modetest -M virtio_gpu -s ${connector}:1024x768; echo MODETEST_RC=$?; } | while read line; do echo $line; done; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25"
+    ],
+    "exit_code": 0,
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "92e3d4f22ba206b0bac00e2bcbdb40f849ddce0c95d7a1301a7d2b9bb7fc1c54",
+    "log_sha256": "0816141fbce2cb2b5c305ae3f52f5e039ed51c86d882352be99f41e467f0a2e6"
+  },
+  "modetest_connector_query": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; cat /sys/class/drm/card0-Virtual-1/modes; { /usr/bin/modetest -M virtio_gpu -c; echo MODETEST_RC=$?; } | while read line; do echo $line; done; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "12"
+    ],
+    "exit_code": 0,
+    "log_sha256": "557d06e53ef578c36078efbc9143e19e98415474bd57807e890a9165639e5a7c"
+  },
+  "modetest_interactive_deadline_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; cat /sys/class/drm/card0-Virtual-1/modes; { /usr/bin/modetest -M virtio_gpu -s 34:1024x768; echo MODETEST_RC=$?; } | while read line; do echo $line; done; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "12"
+    ],
+    "connector": 34,
+    "exit_code": 0,
+    "log_sha256": "0359af67f990cad1d05858c0b639ed48e66fea6bd94ecdfb4f8e385bc8b6aaaa"
+  },
+  "modetest_newline_completion": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; cat /sys/class/drm/card0-Virtual-1/modes; { printf '\\n' | /usr/bin/modetest -M virtio_gpu -s 34:1024x768; echo MODETEST_RC=$?; } | while read line; do echo $line; done; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "12"
+    ],
+    "exit_code": 0,
+    "log_sha256": "1895cef127aea788f5e127d0532928bd245724c570bd6c19735f4a3b5a1f1b3d"
+  },
+  "native_validation": {
+    "exit_code": 0,
+    "log": "logs/native-suite-virtio-control.log",
+    "log_sha256": "2ce2cebc7c9a6038e6ae4a7fda2205952515347213aa60cb0703a369e03276d7",
+    "scope": "Full suite after device changes; then extended modetest regression independently passed",
+    "gumboz_baselines": [
+      {
+        "log": "cros-box-installed-tpm.log",
+        "sha256": "e597458c07f404174cbabd25175c4444833a62be7843392e84db785758625b6f"
+      },
+      {
+        "log": "fresh-20261117-regression-boot.log",
+        "sha256": "19f5509ae97caa2d06685016da661f7612a0a847676fb2ff2b7df74f1b4151f0"
+      }
+    ]
+  }
+}

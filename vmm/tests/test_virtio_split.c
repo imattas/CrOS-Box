@@ -4,6 +4,11 @@
 #include <string.h>
 static unsigned char ram[131072], saved[131072];
 static uint64_t denied = UINT64_MAX;
+static unsigned applied;
+static bool apply_ok;
+static bool apply(void *ctx) {
+    (void)ctx;assert(ram[1026]==0 && ram[6000]==0);applied++;return apply_ok;
+}
 static bool allow(void *ctx,uint64_t a,size_t n,bool write) {
     (void)ctx; (void)write;
     return !(a<=denied && denied-a<n);
@@ -33,10 +38,13 @@ int main(void) {
     assert(nr==4 && nw==5 && !memcmp(request,"ABCD",4));
     assert(virtio_split_take(q,request,sizeof(request),&nr,&nw)==-1);
     memcpy(saved,ram,sizeof(ram));denied=7000;
+    assert(!virtio_split_finish_apply(q,"xyz",3,&irq,apply,NULL) && !applied);
     assert(!virtio_split_finish(q,"xyz",3,&irq));assert(!memcmp(saved,ram,sizeof(ram)));
     denied=UINT64_MAX;
+    assert(!virtio_split_finish_apply(q,"xyz",3,&irq,apply,NULL) && applied==1);
+    assert(!memcmp(saved,ram,sizeof(ram)));apply_ok=true;
     assert(!virtio_split_finish(q,"toolong",6,&irq));
-    assert(virtio_split_finish(q,"xyz",3,&irq) && irq);
+    assert(virtio_split_finish_apply(q,"xyz",3,&irq,apply,NULL) && irq && applied==2);
     assert(ram[6000]=='x' && !memcmp(ram+7000,"yz",2) && ram[7002]==0);
     assert(get(1026,2)==1 && get(1028,4)==0 && get(1032,4)==3);
     assert(!virtio_split_finish(q,NULL,0,&irq));

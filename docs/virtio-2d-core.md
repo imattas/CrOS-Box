@@ -1,5 +1,10 @@
 # VirtIO GPU 2D resource and scanout core
 
+Follow-up: [control-packet integration](virtio-control-integration.md) now wires
+this core into opt-in `--virtio-gpu-2d`. The original Eve driver initializes and
+creates DRM nodes in a diagnostic boot. The text below records the preceding
+component checkpoint; the stop-only probe remains available separately.
+
 This checkpoint implements the memory/state operations needed behind the GPU
 control queue. It does not change the WHP probe or acknowledge any guest GPU
 command. The original Eve driver still stops at GET_DISPLAY_INFO. Keeping the

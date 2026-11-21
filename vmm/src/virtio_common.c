@@ -134,11 +134,20 @@ int virtio_common_take(struct virtio_common *d,unsigned i,bool master,
     return virtio_split_take(d->queues[i].ring,out,cap,nr,nw);
 }
 bool virtio_common_finish(struct virtio_common *d,unsigned i,bool master,const void *p,size_t n) {
+    return virtio_common_finish_apply(d,i,master,p,n,NULL,NULL);
+}
+bool virtio_common_finish_apply(struct virtio_common *d,unsigned i,bool master,const void *p,size_t n,virtio_apply apply,void *ctx) {
     if(!master || !live(d,i) || !host_ok(d,p,n))return false;
     bool notify=false;
-    if(!virtio_split_finish(d->queues[i].ring,p,n,&notify))return false;
+    if(!virtio_split_finish_apply(d->queues[i].ring,p,n,&notify,apply,ctx))return false;
     if(notify)d->isr|=1;
     return true;
+}
+bool virtio_common_payload_allowed(struct virtio_common *d,uint64_t a,size_t n,bool write) {
+    if(!d || d->status!=15 || a>d->mem.size || n>d->mem.size-a)return false;
+    for(unsigned q=0;q<2;q++)if(d->queues[q].ring)for(unsigned i=0;i<3;i++)
+        if(overlap(a,n,d->queues[q].address[i],area(&d->queues[q],i)))return false;
+    return !n || d->allow(d->ctx,a,n,write);
 }
 bool virtio_common_isr_read(struct virtio_common *d,unsigned n,uint8_t *v) {
     if(!d || n!=1 || !host_ok(d,v,sizeof(*v)))return false;

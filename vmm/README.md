@@ -8,9 +8,12 @@ a usable ChromeOS desktop**.
 
 Hardware targets have separate evidence and acceptance gates:
 
-Development priority: **Gumboz on Windows WHP is the primary platform**. Preserve
-its original installed-system serial login while investigating original-driver
-DRM/KMS initialization. **Link is an independent software-CPU research track**;
+Development priority: **Gumboz on Windows WHP is the installed-system baseline**.
+Preserve its original serial login. Graphics development now targets the
+original Eve image's VirtIO GPU driver; the opt-in 2D diagnostic creates DRM
+nodes but has no Windows presenter or graphical login. See the
+[control integration evidence](../docs/virtio-control-integration.md).
+**Link is an independent software-CPU research track**;
 Intel-hosted WHP is not an available dependency, and changing the AMD host's
 reported vendor is not the Link execution strategy. Establish a coherent Intel
 06_3Ah CPU through architectural tests before another Link guest-boot attempt.
@@ -23,6 +26,7 @@ shared interface or selectable Link machine already exists.
 | Target | Storage and platform work | Guest evidence |
 | --- | --- | --- |
 | Gumboz / AMD | Attached NVMe, AMD chipset and Cr50 development models | Original installed kernel, dm-verity and serial login; graphics and original firmware remain blocked |
+| Eve image / VirtIO diagnostic | Experimental shared virtual platform, NVMe and opt-in VirtIO 2D; not a complete physical Eve profile | Original driver initializes, handles IRQ and creates DRM nodes; original modetest modesets and exercises 2D resources under diagnostic init; normal startup and visible output incomplete |
 | Link / Intel | Unattached AHCI/SATA components, including command decoding, DMA, reset control, D2H reception, interrupt tiers and PCH port state | No original Link kernel boot or disk discovery yet |
 
 Link's eventual integration gate is its original kernel discovering the virtual SATA disk, then

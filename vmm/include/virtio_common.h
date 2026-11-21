@@ -24,6 +24,9 @@ int virtio_common_take(struct virtio_common *,unsigned queue,bool bus_master,
     void *,size_t,size_t *,size_t *);
 bool virtio_common_finish(struct virtio_common *,unsigned queue,bool bus_master,
     const void *,size_t);
+bool virtio_common_finish_apply(struct virtio_common *,unsigned,bool,const void *,size_t,virtio_apply,void *);
+/* Device backing DMA: excludes metadata of BOTH enabled queues. */
+bool virtio_common_payload_allowed(struct virtio_common *,uint64_t,size_t,bool);
 /* ISR bit0 is latched only after an unsuppressed used completion; reading
  * the single byte clears it. PCI Interrupt Disable masks the line, not ISR.
  * No device-specific configuration changes are generated in this component. */

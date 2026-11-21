@@ -128,8 +128,14 @@ int virtio_gpu_pci_take(struct virtio_gpu_pci *d,unsigned i,void *out,size_t cap
     return virtio_common_take(d->common,i,(d->command&4)!=0,out,cap,nr,nw);
 }
 bool virtio_gpu_pci_finish(struct virtio_gpu_pci *d,unsigned i,const void *p,size_t n){
-    if(!d || !host_ok(d,p,n) || !virtio_common_finish(d->common,i,(d->command&4)!=0,p,n))return false;
+    return virtio_gpu_pci_finish_apply(d,i,p,n,NULL,NULL);
+}
+bool virtio_gpu_pci_finish_apply(struct virtio_gpu_pci *d,unsigned i,const void *p,size_t n,virtio_apply apply,void *ctx){
+    if(!d || !host_ok(d,p,n) || !virtio_common_finish_apply(d->common,i,(d->command&4)!=0,p,n,apply,ctx))return false;
     irq_update(d);return true;
+}
+bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *d,uint64_t a,size_t n,bool write){
+    return d && (d->command&4) && virtio_common_payload_allowed(d->common,a,n,write);
 }
 int virtio_gpu_pci_hint(struct virtio_gpu_pci *d){
     if(!d || !d->hints)return -1;

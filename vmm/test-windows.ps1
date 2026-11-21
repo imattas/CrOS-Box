@@ -149,6 +149,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO PCI discovery regression failed' }
     & python vmm/tests/test_eve_virtio_driver.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO module-to-command diagnostic failed' }
+    & python vmm/tests/test_eve_virtio_2d.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO 2D initialization diagnostic failed' }
     & python vmm/tests/test_eve_tpm_polling.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Cr50 polling regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe

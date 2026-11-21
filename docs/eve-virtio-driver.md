@@ -1,5 +1,9 @@
 # Original Eve VirtIO GPU module reaches its first command
 
+Follow-up: [opt-in 2D mode](virtio-control-integration.md) completes display-info
+and demonstrates original driver initialization and DRM nodes. This document
+retains the `--virtio-gpu-probe` stop-control evidence, which still passes.
+
 The original installed-system Eve kernel and original ROOT-A now execute the
 packaged VirtIO GPU module in a deliberately isolated diagnostic boot. The
 driver negotiates VERSION_1, configures and enables both queues, writes

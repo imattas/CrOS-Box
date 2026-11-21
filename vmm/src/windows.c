@@ -22,6 +22,7 @@
 #include "amd_gpu_probe.h"
 #include "amd_cpu_policy.h"
 #include "virtio_gpu_pci.h"
+#include "virtio_gpu_control.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -33,6 +34,9 @@ struct machine {
     bool debug_stack;
     bool gpu_probe;
     bool virtio_probe;
+    bool virtio_2d;
+    struct virtio_gpu_2d *virtio_core;
+    uint64_t virtio_commands;
     bool tpm_polling;
     struct virtio_gpu_pci *virtio_gpu;
     void *gpu_memory;
@@ -85,17 +89,31 @@ static bool virtio_probe_config(void *ctx,unsigned o,unsigned n,bool write,uint6
     if(write)return o==4 && *v==0; /* no dynamic display events in discovery probe */
     *v=o==8?1:0;return true; /* one proposed scanout, no capsets/events */
 }
-static bool virtio_probe_reset(void *ctx) {(void)ctx;return true;} /* no GPU resources exist */
+static bool virtio_backing_dma(void *ctx,uint64_t a,size_t n,bool write) {
+    return virtio_gpu_pci_payload_allowed(((struct machine *)ctx)->virtio_gpu,a,n,write);
+}
+static bool virtio_probe_reset(void *ctx) {
+    virtio_gpu_2d_reset(((struct machine *)ctx)->virtio_core);return true;
+}
 static bool virtio_probe_commands(struct machine *m) {
     int queue;
     while((queue=virtio_gpu_pci_hint(m->virtio_gpu))>=0) {
+      for(;;) {
         uint8_t request[65536];size_t bytes=0,capacity=0;
         int result=virtio_gpu_pci_take(m->virtio_gpu,(unsigned)queue,request,sizeof(request),&bytes,&capacity);
-        if(result==0)continue;
+        if(result==0)break;
         if(result<0){fprintf(stderr,"VirtIO GPU queue %d DMA/descriptor access rejected\n",queue);return false;}
         uint32_t opcode=UINT32_MAX;if(bytes>=4)memcpy(&opcode,request,4);
+        if(m->virtio_2d) {
+            if(!virtio_gpu_control(m->virtio_gpu,m->virtio_core,(unsigned)queue,request,bytes,1024,768)) {
+                fprintf(stderr,"VirtIO GPU command rejected queue=%d opcode=0x%x request=%zu response-capacity=%zu; no completion\n",queue,opcode,bytes,capacity);return false;
+            }
+            if(++m->virtio_commands<=128)fprintf(stderr,"VirtIO GPU completed queue=%d opcode=0x%x after device operation and DMA preflight\n",queue,opcode);
+            continue;
+        }
         fprintf(stderr,"VirtIO GPU unsupported command queue=%d opcode=0x%x request=%zu response-capacity=%zu; no completion\n",queue,opcode,bytes,capacity);
         return false;
+      }
     }
     return true;
 }
@@ -388,13 +406,14 @@ int main(int argc,char **argv) {
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
-    bool amd_conservative=false;
+    bool amd_conservative=false,virtio_stop=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
-        else if(!strcmp(argv[i],"--virtio-gpu-probe"))m.virtio_probe=true;
+        else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
+        else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
@@ -425,7 +444,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(amd_conservative) {
         if(!kernel || bootblock || smoke || probe) {
@@ -440,7 +459,7 @@ int main(int argc,char **argv) {
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
-    if(m.virtio_probe && (!kernel || bootblock || smoke || probe || m.gpu_probe)) {
+    if(m.virtio_probe && (!kernel || bootblock || smoke || probe || m.gpu_probe || (m.virtio_2d && virtio_stop))) {
         fprintf(stderr,"VirtIO GPU probe requires a kernel boot and excludes the AMD GPU probe\n");return 2;
     }
     if(m.tpm_polling && (!kernel || bootblock || smoke || probe || !tpm_path)) {
@@ -480,7 +499,11 @@ int main(int argc,char **argv) {
     if(m.virtio_probe) {
         m.virtio_gpu=virtio_gpu_pci_create(m.memory,0xd2000000,10,virtio_probe_dma,virtio_probe_place,virtio_probe_irq,virtio_probe_config,virtio_probe_reset,&m);
         if(!m.virtio_gpu)goto cleanup;
-        fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
+        if(m.virtio_2d) {
+            m.virtio_core=virtio_gpu_2d_new(m.memory,64u*1024u*1024u,virtio_backing_dma,&m);
+            if(!m.virtio_core)goto cleanup;
+            fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, no Windows presenter\n");
+        } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);
@@ -865,6 +888,7 @@ cleanup:
     if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
+    virtio_gpu_2d_destroy(m.virtio_core);
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     virtio_gpu_pci_destroy(m.virtio_gpu);

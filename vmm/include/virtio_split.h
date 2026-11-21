@@ -27,6 +27,14 @@ int virtio_split_take(struct virtio_split *, void *, size_t capacity,
  * pending state; owner must not commit command effects before validation.
  * Host response and notify must be disjoint from RAM/queue/each other. */
 bool virtio_split_finish(struct virtio_split *, const void *, size_t, bool *notify);
+/* Called after complete DMA/output preflight, before any response/used write.
+ * Callback must return false without effects on failure. It cannot reenter the
+ * queue operations or alter guest RAM, DMA policy, response buffer or transport
+ * state. Pure backing-DMA policy queries through the transport are permitted.
+ * Owner holds serialization throughout; successful apply has no fallible
+ * publication steps remaining. NULL apply retains ordinary finish behavior. */
+typedef bool (*virtio_apply)(void *);
+bool virtio_split_finish_apply(struct virtio_split *,const void *,size_t,bool *,virtio_apply,void *);
 /* Destroy only after owner quiesces device work; it does not alter guest RAM.
  * Recreate after device reset and driver queue reinitialization. */
 #endif
