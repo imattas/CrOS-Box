@@ -86,3 +86,8 @@ and register semantics, followed by coherent PCI/GSM binding.
 The subsequent [pinned GVT audit](gen9-flush-gvt-audit.md) separates default
 guest-register storage from shadow-table updates and physical host invalidation.
 It does not establish standalone flush readback or reset semantics.
+
+New [Comet Lake datasheet evidence](comet-lake-gttmmadr-evidence.md) directly
+confirms the table window, BAR fields and write-snooping behavior for the
+candidate processor family. BAR-to-window integration can proceed separately
+from the still-unsupported flush register.
