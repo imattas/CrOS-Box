@@ -14,7 +14,7 @@ void ps2_keyboard_init(struct ps2_keyboard *k,void (*irq)(void *,bool),void *ctx
  memset(k,0,sizeof *k);k->ctr=0x24;k->scanning=true;k->irq=irq;k->context=ctx;defaults(k);signal(k);
 }
 bool ps2_keyboard_attach_aux(struct ps2_keyboard *k,void (*irq)(void *,bool),void *ctx){
- if(!k||k->aux_attached||k->count||k->pending||k->bat_pending||k->reset_ack||(k->ctr&8))return false;
+ if(!k||k->aux_attached||k->count||k->pending||k->kbd_pending||k->bat_pending||k->reset_ack||(k->ctr&8))return false;
  k->aux_attached=true;k->aux_irq=irq;k->aux_context=ctx;signal(k);return true;
 }
 bool ps2_keyboard_aux_receive(struct ps2_keyboard *k,uint8_t b){
@@ -51,7 +51,14 @@ bool ps2_keyboard_write(struct ps2_keyboard *k,uint16_t port,uint8_t b){
  if(k->bat_pending&&port==0x60&&!controller_data)return false;
  if(port==0x60&&!controller_data){
   if(k->reset_ack)return false;
-  for(unsigned i=0;i<k->count;i++)if(!k->keyboard_byte[(k->head+i)%16])return false;
+  for(unsigned i=0;i<k->count;i++){
+   unsigned slot=(k->head+i)%16;
+   if(!k->keyboard_byte[slot]&&!k->aux_byte[slot])return false;
+   /* These commands flush device output, not bytes already published by the
+    * controller. Cancellation of outstanding keyboard output is unsupported. */
+   if(!k->kbd_pending&&k->keyboard_byte[slot]&&
+      (b==0xf0||b==0xf4||b==0xf5||b==0xf6||b==0xff))return false;
+  }
  }
  struct ps2_keyboard n=*k;n.command=port==0x64;
  if(port==0x64){
@@ -74,18 +81,21 @@ bool ps2_keyboard_write(struct ps2_keyboard *k,uint16_t port,uint8_t b){
   if(p==0x60){if(n.aux_attached ? (b&~0x37) : ((b&~0x3d)||!(b&0x20)))return false;n.ctr=b;}
   else if(p==0xd3){if(!aux_put(&n,b))return false;}
   else if(p==0xd4){n.aux_tx=b;n.aux_tx_pending=true;}
-  else if(p==0xed){if(b&~7)return false;n.leds=b;if(!put(&n,0xfa))return false;}
+  else return false;
+ }else if(n.kbd_pending){
+  uint8_t p=n.kbd_pending;n.kbd_pending=0;
+  if(p==0xed){if(b&~7)return false;n.leds=b;if(!put(&n,0xfa))return false;}
   else if(p==0xf3){if(b&0x80)return false;n.rate=b;n.repeat=0;if(!put(&n,0xfa))return false;}
   else if(p==0xf0){if(b!=0&&b!=2)return false;if(!put(&n,0xfa)||(b==0&&!put(&n,2)))return false;}
   else return false;
  }else{
   if(n.ctr&0x10)return false;
   switch(b){
-  case 0xed:case 0xf0:case 0xf3:if(b==0xf3&&n.repeat)return false;n.pending=b;if(b==0xf0){n.repeat=0;n.head=n.count=0;}if(!put(&n,0xfa))return false;break;
+  case 0xed:case 0xf0:case 0xf3:if(b==0xf3&&n.repeat)return false;n.kbd_pending=b;if(b==0xf0)n.repeat=0;if(!put(&n,0xfa))return false;break;
   case 0xf2:if(!put(&n,0xfa)||!put(&n,0xab)||!put(&n,0x83))return false;break;
-  case 0xf4:n.scanning=true;n.repeat=0;n.head=n.count=0;if(!put(&n,0xfa))return false;break;
-  case 0xf5:case 0xf6:{uint8_t leds=n.leds;defaults(&n);n.leds=leds;n.scanning=b==0xf6;n.head=n.count=0;if(!put(&n,0xfa))return false;break;}
-  case 0xff:n.scanning=false;n.head=n.count=0;n.reset_ack=true;if(!put(&n,0xfa))return false;break;
+  case 0xf4:n.scanning=true;n.repeat=0;if(!put(&n,0xfa))return false;break;
+  case 0xf5:case 0xf6:{uint8_t leds=n.leds;defaults(&n);n.leds=leds;n.scanning=b==0xf6;if(!put(&n,0xfa))return false;break;}
+  case 0xff:n.scanning=false;n.reset_ack=true;if(!put(&n,0xfa))return false;break;
   case 0xee:if(!put(&n,0xee))return false;break;
   case 0xfe:if(!n.last_keyboard_valid||!put(&n,n.last_keyboard))return false;break;
   default:return false;
@@ -99,7 +109,7 @@ static bool scan(struct ps2_keyboard *k,uint8_t code,bool ext,bool down){
 bool ps2_keyboard_key(struct ps2_keyboard *k,uint8_t code,bool ext,bool down,bool repeat,uint64_t now){
  if(!k||!code||code>0x83)return false;
  if(!k->scanning)return true;
- if(k->pending)return false; /* Input while a command suspends scanning is not buffered. */
+ if(k->kbd_pending)return false; /* Keyboard parameter waits suspend scanning. */
  if(k->ctr&0x10)return false; /* Clock-inhibited device buffering is not implemented. */
  unsigned index=code+(ext?256:0);
  if(k->held[index]==down)return true;
@@ -113,7 +123,7 @@ bool ps2_keyboard_tick(struct ps2_keyboard *k,uint64_t now){
  if(!k||now<k->clock)return false;
  struct ps2_keyboard n=*k;n.clock=now;
  if(n.bat_pending&&now>=n.bat_due){if(!put(&n,0xaa))return false;n.bat_pending=false;n.scanning=true;*k=n;signal(k);return true;}
- if(!n.repeat||!n.scanning||n.pending||(n.ctr&0x10)||now<n.due){*k=n;return true;}
+ if(!n.repeat||!n.scanning||n.kbd_pending||(n.ctr&0x10)||now<n.due){*k=n;return true;}
  if(!scan(&n,(uint8_t)n.repeat,n.repeat>=256,true))return false;
  uint64_t interval=(uint64_t)(8+(n.rate&7))*(1u<<((n.rate>>3)&3))*1000000000/240;
  if(now>UINT64_MAX-interval)return false;n.due=now+interval;*k=n;signal(k);return true;

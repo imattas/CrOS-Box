@@ -5,7 +5,9 @@
 #include <stdio.h>
 struct win_display {HWND window;uint8_t *pixels,*composed;uint32_t w,h;bool closed,failed;
  uint8_t cursor[64*64*4];bool cursor_visible;int64_t cursor_x,cursor_y;
- bool held[512];bool (*key)(void *,unsigned,bool,bool);void *key_context;};
+ bool held[512];bool (*key)(void *,unsigned,bool,bool);void *key_context;
+ bool pointer_position;int pointer_x,pointer_y;
+ bool (*pointer)(void *,int,int,uint8_t);void *pointer_context;};
 static void paint(struct win_display *d,HDC dc) {
     RECT r;if(!GetClientRect(d->window,&r)){d->failed=true;return;}
     if(!d->pixels){if(!FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)))d->failed=true;return;}
@@ -33,6 +35,17 @@ static LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     struct win_display *d=(void *)GetWindowLongPtrW(w,GWLP_USERDATA);
     if(msg==WM_NCCREATE){d=((CREATESTRUCTW *)lp)->lpCreateParams;d->window=w;SetWindowLongPtrW(w,GWLP_USERDATA,(LONG_PTR)d);}
     if(d) {
+        if(d->pointer&&(msg==WM_MOUSEMOVE||msg==WM_LBUTTONDOWN||msg==WM_LBUTTONUP||
+           msg==WM_RBUTTONDOWN||msg==WM_RBUTTONUP||msg==WM_MBUTTONDOWN||msg==WM_MBUTTONUP)) {
+            int x=(int16_t)LOWORD(lp),y=(int16_t)HIWORD(lp);
+            uint8_t buttons=(uint8_t)((wp&MK_LBUTTON?1:0)|(wp&MK_RBUTTON?2:0)|(wp&MK_MBUTTON?4:0));
+            if(!d->pointer(d->pointer_context,d->pointer_position?x-d->pointer_x:0,
+                d->pointer_position?y-d->pointer_y:0,buttons))d->failed=true;
+            d->pointer_position=true;d->pointer_x=x;d->pointer_y=y;return 0;
+        }
+        if(d->pointer&&msg==WM_KILLFOCUS){
+            d->pointer_position=false;if(!d->pointer(d->pointer_context,0,0,0))d->failed=true;
+        }
         if(d->key&&(msg==WM_KEYDOWN||msg==WM_KEYUP||msg==WM_SYSKEYDOWN||msg==WM_SYSKEYUP)) {
             if(wp==VK_PAUSE||wp==VK_SNAPSHOT){fprintf(stderr,"PS/2 Pause/PrintScreen sequences unsupported\n");d->failed=true;return 0;}
             unsigned scan=((uintptr_t)lp>>16)&255;bool ext=((uintptr_t)lp&(1u<<24))!=0;
@@ -51,6 +64,7 @@ static LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     return DefWindowProcW(w,msg,wp,lp);
 }
 void win_display_keyboard(struct win_display *d,bool (*key)(void *,unsigned,bool,bool),void *ctx){if(d){d->key=key;d->key_context=ctx;}}
+void win_display_pointer(struct win_display *d,bool (*pointer)(void *,int,int,uint8_t),void *ctx){if(d){d->pointer=pointer;d->pointer_context=ctx;d->pointer_position=false;}}
 struct win_display *win_display_new(bool visible) {
     WNDCLASSW c={0};c.style=CS_HREDRAW|CS_VREDRAW;c.lpfnWndProc=procedure;c.hInstance=GetModuleHandleW(NULL);
     c.lpszClassName=L"CrOSBoxScanout";c.hCursor=LoadCursorW(NULL,MAKEINTRESOURCEW(32512));

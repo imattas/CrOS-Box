@@ -1,5 +1,8 @@
 # Optional AUX endpoint in the PS/2 controller model
 
+Follow-up: [the generic PS/2 mouse](ps2-mouse.md) now attaches this endpoint
+explicitly in WHP. The initial component-only evidence below remains separate.
+
 The existing controller/keyboard model now supports an explicitly attached AUX
 endpoint. It preserves a byte's keyboard, controller or AUX provenance in the
 shared 16-byte queue. No mouse device is implemented and the WHP command line

@@ -1,0 +1,135 @@
+{
+  "scope": "Original Eve diagnostic pointer integration; no Chrome graphical login or firmware boot claim",
+  "base_commit": "0212467dacc473db6a050ef96c2cea000024e05f",
+  "source_sha256": {
+    "vmm/include/ps2_mouse.h": "a548a1a812f1d4ccdb3df972f1c863a39e7410f172c35762bfdf3c643681f9e7",
+    "vmm/src/ps2_mouse.c": "1fbd2c750d08fdf2f427b061f5072f7e0d224812aed54bf1a4383af166c59468",
+    "vmm/tests/test_ps2_mouse.c": "623c06a303c0ea572e35a73a114f9b8518e7bb1cb96a6b11b21458a89696a281",
+    "vmm/include/ps2_keyboard.h": "9a03f9f925c8f7b894e765e961cf959cd2e757d726513970f60b693cf9af13e8",
+    "vmm/src/ps2_keyboard.c": "b774da0df44fe6732c4bb1dc5415df89c97de48f95af26feca3d07407f232a82",
+    "vmm/tests/test_ps2_aux.c": "4a3f19999aef54729ab7a3c254b23fb02db3bd45ed4c220760f89bf6d82f7c74",
+    "vmm/include/win_display.h": "e60bd0f9eaf81521fe3a1cf03945767f757e3b48dac79625b685b4724eb5900d",
+    "vmm/src/win_display.c": "37ffe2cc882134b27f62af3f04ac7e74b96d718b8c60afb1094326df65326988",
+    "vmm/tests/test_win_display.c": "21da84fd80c8e6230403f63dc830eb0a944db4310205993e1c473823faeefef5",
+    "vmm/src/windows.c": "b4c067c6a9a70beb1cd09f387443694429ecb7c7411bb871afa327a104432122",
+    "vmm/tests/test_eve_mouse.py": "13822f5e51086554f8e5e6d08b34ab3d633a11d62eede55185c9b867c2e65163",
+    "vmm/build-windows.ps1": "e017e463f642e502013656a2bda63456516e6869675c34d989f91e296a49566d",
+    "vmm/test-windows.ps1": "231ed134e5e534412fba455cebf9564ddd42c1a853b16e68883abe0a6a7bf716"
+  },
+  "executable_sha256": "087838cb5bb9f3e58527900f9839456b93568b45751a2978a5d96d4c969d9249",
+  "suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs/native-suite-ps2-mouse.log",
+    "sha256": "ada030c10b1b411e29fe5ab1760d0e63a656df9ac730730c23d303c292e454bd"
+  },
+  "baseline_boots": {
+    "installed": {
+      "path": "logs\\ps2-mouse-installed-boot.log",
+      "sha256": "872385443395aa246323325fe74ef628652af69fc55b2ac4ccbdd7a2228a66ca",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    "fresh": {
+      "path": "logs\\ps2-mouse-fresh-boot.log",
+      "sha256": "d0cc7cd7fb043d9d8fdd13166c6966be74fef942ae2fd3fb3844d68d62c63b6e",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  },
+  "guest": {
+    "scope": "Original Eve psmouse/evdev via Windows pointer messages and virtual AUX IRQ12.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on psmouse.proto=bare atkbd.reset=1 init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; cat /proc/bus/input/devices; for p in /sys/class/input/event*; do if grep -q '^PS/2 Generic Mouse$' $p/device/name; then echo PS2_MOUSE_READY; dd if=/dev/input/${p##*/} bs=24 count=6 | od -An -tx1 -v -N144 | while read line; do echo MOUSEHEX=$line; done; echo PS2_MOUSE_DONE; fi; done; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--display",
+      "--ps2-keyboard",
+      "--ps2-mouse"
+    ],
+    "exit_code": 0,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "log_sha256": "a25508ee70cb2d8b38efbe7925a2f5d9112e60b7c2be1b4ca174fb8608c6bfe8",
+    "evdev_events": [
+      [
+        1,
+        272,
+        1
+      ],
+      [
+        2,
+        0,
+        10
+      ],
+      [
+        2,
+        1,
+        20
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        272,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "mutations": {
+    "missing_y_sign": {
+      "build_exit": 0,
+      "mutant_exit": 3221226505,
+      "assertion": "Assertion failed: ps2_mouse_peek(m,&b)&&b==expected, file vmm/tests/test_ps2_mouse.c, line 6"
+    },
+    "wrong_default_rate": {
+      "build_exit": 0,
+      "mutant_exit": 3221226505,
+      "assertion": "Assertion failed: m.rate==100&&!m.enabled, file vmm/tests/test_ps2_mouse.c, line 8"
+    },
+    "enable_keeps_counts": {
+      "build_exit": 0,
+      "mutant_exit": 3221226505,
+      "assertion": "Assertion failed: m.x==0&&m.y==0, file vmm/tests/test_ps2_mouse.c, line 18"
+    }
+  },
+  "clang_diagnostics": {
+    "ps2-mouse-analysis.plist": 0,
+    "ps2-mouse-controller-analysis.plist": 0
+  },
+  "ps2d_pdf_sha256": "7d83e7f797c31cb154a8650c3d90230cbd0957a1676f84d1e113e1c555284ca6",
+  "remaining": [
+    "Chrome renderer unavailable on Eve",
+    "Gumboz STRAP0 unsupported",
+    "Original Gumboz firmware ASF01 unsupported",
+    "Mouse extended protocols and physical touchpad not implemented"
+  ]
+}

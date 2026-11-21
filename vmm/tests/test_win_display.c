@@ -3,10 +3,19 @@
 #include <assert.h>
 #include <stdio.h>
 static unsigned key_events;static bool key_down,reject;
+static int pointer_x,pointer_y;static uint8_t pointer_buttons;static unsigned pointer_events;
+static bool pointer(void *ctx,int x,int y,uint8_t buttons){assert(ctx==&pointer_events);pointer_events++;pointer_x=x;pointer_y=y;pointer_buttons=buttons;return !reject;}
 static bool key(void *ctx,unsigned scan,bool ext,bool down){assert(ctx==&key_events);assert(scan==0x1e&&!ext);key_events++;key_down=down;return !reject;}
 int main(void) {
     struct win_display *d=win_display_new(false);assert(d);
     HWND w=FindWindowW(L"CrOSBoxScanout",NULL);assert(w);
+    win_display_pointer(d,pointer,&pointer_events);
+    SendMessageW(w,WM_MOUSEMOVE,0,MAKELPARAM(100,100));assert(pointer_events==1&&!pointer_x&&!pointer_y);
+    SendMessageW(w,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(110,120));assert(pointer_events==2&&pointer_x==10&&pointer_y==20&&pointer_buttons==1);
+    SendMessageW(w,WM_MOUSEMOVE,MK_RBUTTON|MK_MBUTTON,MAKELPARAM(-5,-10));assert(pointer_x==-115&&pointer_y==-130&&pointer_buttons==6);
+    SendMessageW(w,WM_KILLFOCUS,0,0);assert(!pointer_x&&!pointer_y&&!pointer_buttons);
+    SendMessageW(w,WM_MOUSEMOVE,0,MAKELPARAM(32767,-32768));assert(!pointer_x&&!pointer_y);
+    win_display_pointer(d,NULL,NULL);
     win_display_keyboard(d,key,&key_events);
     SendMessageW(w,WM_KEYDOWN,'A',1|(0x1e<<16));assert(key_events==1&&key_down);
     SendMessageW(w,WM_KEYDOWN,'A',1|(0x1e<<16)|(1u<<30));assert(key_events==1);

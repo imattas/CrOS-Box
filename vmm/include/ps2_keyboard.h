@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 struct ps2_keyboard {
-    uint8_t ctr,pending,leds,rate,last,queue[16],head,count;
+    uint8_t ctr,pending,kbd_pending,leds,rate,last,queue[16],head,count;
     bool command,scanning,reset_ack,bat_pending,keyboard_byte[16],last_keyboard_valid,held[512];
     uint8_t last_keyboard;
     unsigned repeat;

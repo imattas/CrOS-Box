@@ -40,6 +40,10 @@ input integration from synthetic Windows key messages, including focus-loss
 release. This independent input capability does not resolve the renderer or
 establish a functioning graphical login.
 
+The opt-in [generic PS/2 mouse](ps2-mouse.md) adds original Eve psmouse/evdev
+integration through AUX and IRQ12. Windows movement and button state reach the
+original input driver; this does not resolve Chrome's rendering dependency.
+
 ## Work classification
 
 | Category | Current scope | Evidence required to change status |

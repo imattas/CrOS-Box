@@ -197,6 +197,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC read-command tests failed' }
     & python vmm/tests/test_eve_keyboard.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve PS/2 evdev regression failed' }
+    & python vmm/tests/test_eve_mouse.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve PS/2 mouse evdev regression failed' }
     & python vmm/tests/test_eve_console.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve visible console input regression failed' }
     & python vmm/tests/test_eve_tpm_polling.py

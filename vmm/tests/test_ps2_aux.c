@@ -43,10 +43,21 @@ int main(void){
  assert(ps2_keyboard_write(&k,0x60,0xee));assert(read_port(&k,0x60)==0xee);
  assert(ps2_keyboard_aux_receive(&k,0x33));assert(read_port(&k,0x60)==0x33);
  assert(ps2_keyboard_write(&k,0x60,0xfe));assert(read_port(&k,0x60)==0xee);
- /* Pending AUX output must survive a rejected keyboard queue-clearing command. */
- assert(ps2_keyboard_aux_receive(&k,0x44));saved=k;
- assert(!ps2_keyboard_write(&k,0x60,0xf4));assert(!memcmp(&k,&saved,sizeof k));
- assert(read_port(&k,0x60)==0x44);
+ /* Keyboard defaults must preserve unrelated AUX output. */
+ assert(ps2_keyboard_aux_receive(&k,0x44));
+ assert(ps2_keyboard_write(&k,0x60,0xf4));
+ assert(read_port(&k,0x60)==0x44&&read_port(&k,0x60)==0xfa);
+ /* LED parameters belong to the keyboard, not to controller/AUX commands. */
+ assert(ps2_keyboard_write(&k,0x60,0xed));assert(read_port(&k,0x60)==0xfa);
+ assert(ps2_keyboard_write(&k,0x64,0x20));assert(read_port(&k,0x60)==7);
+ assert(ps2_keyboard_write(&k,0x64,0xd3));assert(ps2_keyboard_write(&k,0x60,0x5a));
+ assert(read_port(&k,0x60)==0x5a);
+ assert(ps2_keyboard_write(&k,0x64,0xd4));assert(ps2_keyboard_write(&k,0x60,0xf2));
+ assert(ps2_keyboard_aux_take(&k,&b)&&b==0xf2);
+ assert(ps2_keyboard_aux_receive(&k,0xfa));
+ assert(ps2_keyboard_write(&k,0x60,3)&&k.leds==3);
+ assert(read_port(&k,0x60)==0xfa&&(read_port(&k,0x64)&0x20)==0);
+ assert(read_port(&k,0x60)==0xfa);
  /* Ingress and loopback preserve bounds; ring wraps repeatedly. */
  for(unsigned n=0;n<64;n++){assert(ps2_keyboard_aux_receive(&k,(uint8_t)n));assert(read_port(&k,0x60)==n);}
  for(unsigned n=0;n<16;n++)assert(ps2_keyboard_aux_receive(&k,(uint8_t)n));

@@ -17,6 +17,9 @@ bool win_display_cursor(struct win_display *,const void *,size_t,uint32_t,
                         uint32_t,uint32_t,uint32_t,uint32_t);
 void win_display_clear(struct win_display *);
 void win_display_keyboard(struct win_display *,bool (*)(void *,unsigned,bool,bool),void *);
+/* Client-coordinate deltas, positive Y down, buttons L/R/M in bits 0/1/2.
+ * First position anchors without motion; focus loss releases buttons. */
+void win_display_pointer(struct win_display *,bool (*)(void *,int,int,uint8_t),void *);
 bool win_display_pump(struct win_display *); /* false after close or paint failure */
 void win_display_destroy(struct win_display *);
 #endif

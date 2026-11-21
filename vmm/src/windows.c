@@ -25,6 +25,7 @@
 #include "virtio_gpu_control.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
+#include "ps2_mouse.h"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -58,6 +59,10 @@ struct machine {
     unsigned ec_logs;
     bool ps2_enabled;
     struct ps2_keyboard keyboard;
+    bool mouse_enabled;
+    struct ps2_mouse mouse;
+    int64_t pointer_x,pointer_y;
+    uint8_t pointer_buttons;
     bool debug_stack;
     bool gpu_probe;
     bool virtio_probe;
@@ -320,6 +325,44 @@ static bool keyboard_key(void *context,unsigned scan,bool ext,bool down) {
     if(!ok)fprintf(stderr,"PS/2 key transfer failed (disabled clock or full queue)\n");return ok;
 }
 static void keyboard_irq(void *context,bool level){legacy_irq(&((struct machine *)context)->legacy,1,level);}
+static void mouse_irq(void *context,bool level){legacy_irq(&((struct machine *)context)->legacy,12,level);}
+static bool mouse_motion(void *context,int x,int y,uint8_t buttons) {
+    struct machine *m=context;
+    /* Presenter policy: no queued motion while reporting is disabled. Physical
+     * button state is retained; software sampling splits large deltas into
+     * representable counts instead of fabricating PS/2 overflow semantics. */
+    m->pointer_buttons=buttons;
+    if(!m->mouse.enabled){m->pointer_x=m->pointer_y=0;return true;}
+    int64_t dx=x,dy=-(int64_t)y;
+    if((dx>0&&m->pointer_x>INT64_MAX-dx)||(dx<0&&m->pointer_x<INT64_MIN-dx)||
+       (dy>0&&m->pointer_y>INT64_MAX-dy)||(dy<0&&m->pointer_y<INT64_MIN-dy))return false;
+    m->pointer_x+=dx;m->pointer_y+=dy;return true;
+}
+static bool mouse_service(struct machine *m) {
+    if(!m->mouse_enabled)return true;
+    uint8_t b;
+    if(m->keyboard.aux_tx_pending) {
+        b=m->keyboard.aux_tx;
+        if(!ps2_mouse_command(&m->mouse,b)) {
+            fprintf(stderr,"PS/2 mouse unsupported command/state 0x%02x\n",b);return false;
+        }
+        if(!ps2_keyboard_aux_take(&m->keyboard,&b))return false;
+        fprintf(stderr,"PS/2 mouse command 0x%02x\n",b);
+    }
+    uint64_t now=now_ns();
+    if(!m->mouse.enabled){m->pointer_x=m->pointer_y=0;}
+    if(m->mouse.enabled&&!m->mouse.pending&&!m->mouse.count&&now>=m->mouse.next_sample) {
+        int x=(int)(m->pointer_x>255?255:m->pointer_x < -255?-255:m->pointer_x);
+        int y=(int)(m->pointer_y>255?255:m->pointer_y < -255?-255:m->pointer_y);
+        if(!ps2_mouse_motion(&m->mouse,x,y,m->pointer_buttons))return false;
+        m->pointer_x-=x;m->pointer_y-=y;
+    }
+    if(!ps2_mouse_tick(&m->mouse,now))return false;
+    while(!(m->keyboard.ctr&0x20)&&m->keyboard.count<16&&ps2_mouse_peek(&m->mouse,&b)) {
+        if(!ps2_keyboard_aux_receive(&m->keyboard,b)||!ps2_mouse_take(&m->mouse,&b))return false;
+    }
+    return true;
+}
 static void serial_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,4,level);}
 static int report(HRESULT hr,const char *operation) {
     if(SUCCEEDED(hr))return 0;
@@ -347,6 +390,7 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
     if(m->ps2_enabled&&(io->Port==0x60||io->Port==0x64)) {
         uint8_t value=0;bool ok=io->AccessSize==1&&(io->Direction?
             ps2_keyboard_write(&m->keyboard,io->Port,(uint8_t)io->Data):ps2_keyboard_read(&m->keyboard,io->Port,&value));
+        if(ok)ok=mouse_service(m);
         if(!ok)fprintf(stderr,"PS/2 unsupported I/O port=0x%x write=%u value=0x%x\n",io->Port,io->Direction,io->Data);
         if(ok&&io->Direction&&io->Port==0x60&&io->Data==0xff&&m->keyboard.reset_ack)fprintf(stderr,"PS/2 keyboard reset acknowledged by device\n");
         if(!io->Direction)io->Data=value;return ok?S_OK:E_INVALIDARG;
@@ -540,6 +584,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
+        else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
         else if(!strcmp(argv[i],"--ec-lpc-probe")&&i+1<argc)ec_path=argv[++i];
         else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
@@ -573,12 +618,15 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--ps2-keyboard] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
     bool noaux_on=noaux&&(noaux==command||noaux[-1]==' ')&&(!noaux[noaux_len]||noaux[noaux_len]==' ');
-    if(m.ps2_enabled&&(!m.display_requested||!noaux_on)){fprintf(stderr,"PS/2 keyboard requires --display and explicit i8042.noaux kernel option\n");return 2;}
+    const char *bare=strstr(command,"psmouse.proto=bare");size_t bare_len=strlen("psmouse.proto=bare");
+    bool bare_on=bare&&(bare==command||bare[-1]==' ')&&(!bare[bare_len]||bare[bare_len]==' ');
+    if(m.mouse_enabled&&(!m.ps2_enabled||!bare_on||noaux_on)){fprintf(stderr,"PS/2 mouse requires --ps2-keyboard, psmouse.proto=bare and enabled AUX discovery\n");return 2;}
+    if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
     if(eve_profile&&(!kernel||!m.virtio_2d||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
         fprintf(stderr,"Eve userspace profile requires an AMD-conservative VirtIO 2D kernel boot and read-only Eve AP ROM\n");return 2;
     }
@@ -636,13 +684,14 @@ int main(int argc,char **argv) {
     }
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
+    if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}
     if(m.virtio_probe) {
         m.virtio_gpu=virtio_gpu_pci_create(m.memory,0xd2000000,10,virtio_probe_dma,virtio_probe_place,virtio_probe_irq,virtio_probe_config,virtio_probe_reset,&m);
         if(!m.virtio_gpu)goto cleanup;
         if(m.virtio_2d) {
             m.virtio_core=virtio_gpu_2d_new(m.memory,64u*1024u*1024u,virtio_backing_dma,&m);
             if(!m.virtio_core)goto cleanup;
-            if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;if(m.ps2_enabled)win_display_keyboard(m.display,keyboard_key,&m);}
+            if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;if(m.ps2_enabled)win_display_keyboard(m.display,keyboard_key,&m);if(m.mouse_enabled)win_display_pointer(m.display,mouse_motion,&m);}
             fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, presenter=%s\n",m.display?"Windows":"off");
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
     }
@@ -881,6 +930,7 @@ boot_again:
         legacy_tick(&m.legacy,now_ns());
         if(m.ec_flash&&!ec_lpc_step(&m.ec)){fprintf(stderr,"EC LPC pending command unsupported; no completion published\n");goto cleanup;}
         if(m.ps2_enabled){bool bat=m.keyboard.bat_pending;
+            if(!mouse_service(&m)){fprintf(stderr,"PS/2 mouse service failed\n");goto cleanup;}
             if(!ps2_keyboard_tick(&m.keyboard,now_ns())){fprintf(stderr,"PS/2 timer/queue transition unsupported\n");goto cleanup;}
             if(bat&&!m.keyboard.bat_pending)fprintf(stderr,"PS/2 timed BAT completed\n");
         }
@@ -1002,6 +1052,7 @@ boot_again:
         memset(ram,0,m.memory.size);
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
+    if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}
         dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
         amd_gpio_init(&m.gpio,gpio_irq,&m);
         if(tpm_active && !tpm_engine_reset()){fprintf(stderr,"TPM reset failed\n");goto cleanup;}
