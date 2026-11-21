@@ -79,3 +79,7 @@ Next milestone: derive and implement the matching GGTT modification window,
 physical table backing and invalidation contract, then integrate coherent
 PCI/stolen-memory configuration. The independent Helios SSP/Cr50 work retains
 its explicit evidence gaps; Gumboz STRAP0 and ASF01 stops remain unchanged.
+
+Subsequent work: [the GGTT modification window](gen9-gtt-window.md) now provides
+known-entry backing and source-tested qword updates. Its flush and PCI binding
+boundaries remain explicit.

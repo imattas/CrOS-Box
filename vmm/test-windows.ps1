@@ -17,6 +17,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Native build or C tests failed' }
     & python vmm/tests/test_gen9_original_pte.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Hatch GGTT encoder regression failed' }
+    & python vmm/tests/test_gen9_original_insert.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Hatch GGTT insert regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/link_firmware_cpu.c vmm/src/x86_firmware.c -o vmm/build/link-firmware-cpu.exe
     if ($LASTEXITCODE -ne 0) { throw 'Link software firmware fixture build failed' }
     & python vmm/tests/test_link_firmware_tsc.py

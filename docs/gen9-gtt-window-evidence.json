@@ -1,0 +1,46 @@
+{
+  "scope": "Internal Gen9 GGTT window and original-source call sequence; no guest or physical flush result",
+  "sources": {
+    "intel_ggtt.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_ggtt.c",
+      "sha256": "a9b297f32d57fa4109bb0ccef9bde6ce2c9025872577fb08653d08a98740a7d2"
+    },
+    "intel_gtt.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_gtt.h",
+      "sha256": "f2bd43e576866708702d7ec4a7a38cbaddab0c3ee0e4a6654080694e40bdced5"
+    },
+    "intel_gt_regs.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_gt_regs.h",
+      "sha256": "d067003e2414640863b0fda6a8654264b4f7682cb71d1093691c756284a87503"
+    },
+    "i915_drm.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/drm/i915_drm.h",
+      "sha256": "5841afcac1186f52221da2d85efd29dc59591a7ccef98041ec600c0ff97dea5d",
+      "fields": "BDW_GMCH_GGMS_SHIFT=6, BDW_GMCH_GGMS_MASK=0x3"
+    }
+  },
+  "prm": {
+    "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf",
+    "sha256": "8b15ca979b4f356888dd0b4b46482cd05457949974c1dde1abd6914f911fd8e0",
+    "printed_pages": [
+      6,
+      75
+    ]
+  },
+  "unsupported": [
+    "GFX_FLSH_CNTL register semantics and completion",
+    "PCI/GSM physical binding",
+    "GuC invalidation",
+    "hardware reset domains"
+  ],
+  "validation": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "process_exit": 0,
+    "logs": {
+      "native-suite-gen9-gtt-window.log": "67faacb8ba5270d646ccf9c25caf531d336ec25d388a9b96e59e41b344ac1992",
+      "cros-box-installed-tpm.log": "2b3dada6fc273fe07aadb94c7306932985a255d1fce897ef69068f6b0e816241",
+      "fresh-20261117-regression-boot.log": "46c9be4f9345edd7b11ba004de4886c220329ae7eb7a8fbb9f8dd61ef4b9688e"
+    },
+    "original_guest_scope": "Preserved Gumboz installed-system serial login only; no guest Intel GPU"
+  }
+}
