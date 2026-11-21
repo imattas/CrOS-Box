@@ -89,3 +89,7 @@ Only this source probe and documentation changed. No original guest software or
 virtual device changed, and the Windows suite was not rerun. The last device
 validation remains the passing suite at `652065a`. There is no new original i915,
 DRM or graphical-login evidence; the overall CrOS-Box goal remains active.
+
+Follow-up: the [power-well ownership component](kbl-power-wells.md) now models
+independent requests and completion state. It does not supply PCU approval or
+infer clock readiness from a request.
