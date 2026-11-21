@@ -88,6 +88,11 @@ Intel emulation matching Eve's packaged `iris` renderer remains an independent,
 substantial alternative. Neither that alternative nor the current VirtIO path
 is a demonstrated graphical login. The overall project goal remains active.
 
+The [original Eve VBT audit](eve-vbt-provenance.md) now establishes a matching
+display-table payload in all three AP firmware regions and acceptance by the
+matching i915 source validator. This supplies configuration provenance, not
+an attached Intel GPU or a solution to VirtIO's missing renderer.
+
 Follow-up: the [complete ROOT-A pathname and selected ELF export audit](renderer-tree-audit.md)
 closes the earlier selected-directory coverage gap across the four preserved
 images. It distinguishes packaged virglrenderer server libraries from a guest

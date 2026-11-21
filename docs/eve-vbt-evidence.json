@@ -1,0 +1,38 @@
+{
+  "ap_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+  "regions": {
+    "COREBOOT": {
+      "cbfs_header_offset": 13908224,
+      "stored_bytes": 4608,
+      "sha256": "d9f69789a57ce23c29696732cc99d58d18ff10de43d0a123a4f357754b9616dd"
+    },
+    "FW_MAIN_A": {
+      "cbfs_header_offset": 2439488,
+      "stored_bytes": 4608,
+      "sha256": "d9f69789a57ce23c29696732cc99d58d18ff10de43d0a123a4f357754b9616dd"
+    },
+    "FW_MAIN_B": {
+      "cbfs_header_offset": 6535488,
+      "stored_bytes": 4608,
+      "sha256": "d9f69789a57ce23c29696732cc99d58d18ff10de43d0a123a4f357754b9616dd"
+    }
+  },
+  "source_revision": "ca5ac6161115",
+  "source_sha256": {
+    "eve-intel_bios.c": "8fa5edf8a900688a8ba8414c2c82a1d68223aeb90dc13403a0f810e865cd0029",
+    "eve-intel_vbt_defs.h": "da86c46000517b2fe07078d920d742199285c7791054745613d4de33b4cff969",
+    "pinned-cbfs_serialized.h": "b2976caee4ea6ede61362c181c6f8382a6d2797f3964cfdfc9e44419980bcabf"
+  },
+  "vbt": {
+    "version": 100,
+    "header_bytes": 48,
+    "declared_bytes": 4441,
+    "checksum_mod256": 0,
+    "bdb_offset": 48,
+    "bdb_version": 211,
+    "bdb_header_bytes": 22,
+    "bdb_bytes": 4392
+  },
+  "original_validator_cases_passed": 7,
+  "scope": "Original data provenance and host-executed source validation; no guest GPU integration"
+}
