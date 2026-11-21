@@ -1,0 +1,33 @@
+{
+  "scope": "VirtIO cursor component and baseline regressions; no guest cursor integration",
+  "suite_exit": 0,
+  "suite_log": "logs/native-suite-virtio-cursor-core.log",
+  "suite_log_sha256": "7d1504b34608303b3bf09060245adb55454361d2611630493ad58f4e494a2abf",
+  "original_boot_logs": [
+    {
+      "path": "logs/virtio-cursor-installed-boot.log",
+      "sha256": "bb430ff0127ddc9c589fcad8f97ebee9b7e0aa4a6ecd582593c4a0eb45944524",
+      "markers_verified": true
+    },
+    {
+      "path": "logs/virtio-cursor-fresh-boot.log",
+      "sha256": "1c09bea89de6ef3a419f2a5fe775aa3a5032ac548d4710f6e3cca03bb2c55ae2",
+      "markers_verified": true
+    }
+  ],
+  "source_sha256": {
+    "vmm/include/virtio_gpu_2d.h": "ad88191e4feae63dabc3ab9e8460031de2b73f41b51299589aac2e33fecf19f8",
+    "vmm/src/virtio_gpu_2d.c": "1d59beb6fc5c5b3303d91713b95fbd2f6b9592e18eba6b42b544703ff0d62154",
+    "vmm/tests/test_virtio_gpu_cursor.c": "9e46b9a67e348a74e632d9e790c3e92413221c51cd2c0bd459be6712fc5db2aa",
+    "vmm/build-windows.ps1": "000564e38a7c6037b5752017fb3e4fae48aed66661d18b18036173b9c09eedd9"
+  },
+  "mutation_tests_rejected": [
+    "drop snapshot",
+    "lose hotspot",
+    "retain reset state",
+    "allow live unref"
+  ],
+  "static_analysis_diagnostics": 0,
+  "guest_cursor_integration": false,
+  "graphical_login": false
+}

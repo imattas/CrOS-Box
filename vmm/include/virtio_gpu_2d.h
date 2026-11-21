@@ -5,6 +5,7 @@ struct virtio_gpu_2d;
 struct virtio_gpu_rect {uint32_t x,y,width,height;};
 struct virtio_gpu_backing {uint64_t address;uint32_t length;};
 struct virtio_gpu_frame_info {uint32_t width,height,format,resource_id;};
+struct virtio_gpu_cursor_info {uint32_t resource_id,format,x,y,hot_x,hot_y;};
 /* Resource/scanout core, not a packet parser or command completion engine.
  * 32 resources, 4096x4096 maximum, eight standard 32-bit UNORM formats.
  * Resource pixel allocations share budget; one scanout snapshot has a separate
@@ -37,4 +38,15 @@ bool virtio_gpu_2d_flush(struct virtio_gpu_2d *,uint32_t id,struct virtio_gpu_re
 bool virtio_gpu_2d_pixels(struct virtio_gpu_2d *,uint32_t id,void *,size_t);
 bool virtio_gpu_2d_frame(struct virtio_gpu_2d *,void *,size_t);
 bool virtio_gpu_2d_frame_info(struct virtio_gpu_2d *,struct virtio_gpu_frame_info *);
+/* One cursor snapshot for scanout 0, 64x64 resource, raw format bytes.
+ * Update copies completed resource contents; move changes only position.
+ * id=0 hides; hotspot must be within 64x64 for a visible cursor.
+ * Coordinates are preserved as protocol words, not clipped/converted here.
+ * Reset clears cursor state. Live cursor resource unref is explicitly
+ * unsupported until hide/replacement, rather than assuming destruction rules.
+ * No packet completion, compositing or window cursor is provided. */
+bool virtio_gpu_2d_cursor_update(struct virtio_gpu_2d *,unsigned,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t);
+bool virtio_gpu_2d_cursor_move(struct virtio_gpu_2d *,unsigned,uint32_t,uint32_t);
+bool virtio_gpu_2d_cursor_info(struct virtio_gpu_2d *,struct virtio_gpu_cursor_info *);
+bool virtio_gpu_2d_cursor_pixels(struct virtio_gpu_2d *,void *,size_t);
 #endif

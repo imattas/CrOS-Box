@@ -75,6 +75,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU 2D core build failed' }
     & ./build/test-virtio-gpu-2d.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU 2D core tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_cursor.c src/virtio_gpu_2d.c -o build/test-virtio-gpu-cursor.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU cursor core build failed' }
+    & ./build/test-virtio-gpu-cursor.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU cursor core tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_pci.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/legacy.c -o build/test-virtio-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU PCI build failed' }
     & ./build/test-virtio-gpu-pci.exe

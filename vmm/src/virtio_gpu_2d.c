@@ -20,6 +20,8 @@ struct virtio_gpu_2d {
     struct virtio_gpu_rect view;
     uint8_t *frame;
     struct resource resource[RESOURCE_COUNT];
+    struct virtio_gpu_cursor_info cursor;
+    uint8_t cursor_pixels[64*64*4];
 };
 static bool overlap(const void *a,size_t n,const void *b,size_t m) {
     uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
@@ -40,6 +42,28 @@ static struct resource *find(struct virtio_gpu_2d *g,uint32_t id) {
     if(!g||!id)return NULL;
     for(unsigned i=0;i<RESOURCE_COUNT;i++)if(g->resource[i].id==id)return g->resource+i;
     return NULL;
+}
+bool virtio_gpu_2d_cursor_update(struct virtio_gpu_2d *g,unsigned scanout,uint32_t id,
+                               uint32_t x,uint32_t y,uint32_t hot_x,uint32_t hot_y) {
+    if(!g||scanout)return false;
+    struct resource *r=id?find(g,id):NULL;
+    if(id&&(!r||r->w!=64||r->h!=64||hot_x>=64||hot_y>=64))return false;
+    if(r)memcpy(g->cursor_pixels,r->pixels,sizeof g->cursor_pixels);
+    else memset(g->cursor_pixels,0,sizeof g->cursor_pixels);
+    g->cursor=(struct virtio_gpu_cursor_info){id,r?r->format:0,x,y,r?hot_x:0,r?hot_y:0};
+    return true;
+}
+bool virtio_gpu_2d_cursor_move(struct virtio_gpu_2d *g,unsigned scanout,uint32_t x,uint32_t y) {
+    if(!g||scanout)return false;
+    g->cursor.x=x;g->cursor.y=y;return true;
+}
+bool virtio_gpu_2d_cursor_info(struct virtio_gpu_2d *g,struct virtio_gpu_cursor_info *out) {
+    if(!g||!external(g,out,sizeof *out))return false;
+    *out=g->cursor;return true;
+}
+bool virtio_gpu_2d_cursor_pixels(struct virtio_gpu_2d *g,void *out,size_t n) {
+    if(!g||!g->cursor.resource_id||n!=sizeof g->cursor_pixels||!external(g,out,n))return false;
+    memcpy(out,g->cursor_pixels,n);return true;
 }
 static bool rect_valid(struct resource *r,struct virtio_gpu_rect q) {
     return q.width&&q.height&&q.x<r->w&&q.y<r->h&&q.width<=r->w-q.x&&q.height<=r->h-q.y;
@@ -62,6 +86,8 @@ void virtio_gpu_2d_reset(struct virtio_gpu_2d *g) {
         free(g->resource[i].pixels);free(g->resource[i].backing);
     }
     memset(g->resource,0,sizeof g->resource);g->used=0;
+    memset(&g->cursor,0,sizeof g->cursor);
+    memset(g->cursor_pixels,0,sizeof g->cursor_pixels);
 }
 void virtio_gpu_2d_destroy(struct virtio_gpu_2d *g) {virtio_gpu_2d_reset(g);free(g);}
 bool virtio_gpu_2d_create(struct virtio_gpu_2d *g,uint32_t id,uint32_t format,uint32_t w,uint32_t h) {
@@ -76,7 +102,7 @@ bool virtio_gpu_2d_create(struct virtio_gpu_2d *g,uint32_t id,uint32_t format,ui
     return false;
 }
 bool virtio_gpu_2d_unref(struct virtio_gpu_2d *g,uint32_t id) {
-    struct resource *r=find(g,id);if(!r)return false;
+    struct resource *r=find(g,id);if(!r||g->cursor.resource_id==id)return false;
     if(g->selected==id)disable(g);
     g->used-=r->size;free(r->pixels);free(r->backing);memset(r,0,sizeof *r);return true;
 }

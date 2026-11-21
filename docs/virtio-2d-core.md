@@ -1,5 +1,10 @@
 # VirtIO GPU 2D resource and scanout core
 
+Follow-up: the [cursor resource core](virtio-cursor-core.md) adds a separate
+64x64 pixel snapshot and position lifecycle. It does not yet implement
+cursorq packets or Windows cursor presentation. The text below retains the
+original resource/scanout checkpoint's scope.
+
 Follow-up: [control-packet integration](virtio-control-integration.md) now wires
 this core into opt-in `--virtio-gpu-2d`. The original Eve driver initializes and
 creates DRM nodes in a diagnostic boot. The text below records the preceding
