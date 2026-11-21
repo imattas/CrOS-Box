@@ -1,4 +1,4 @@
-"""Original Eve LPC protocol negotiation; expected explicit sensor-query stop."""
+"""Original Eve LPC protocol negotiation; expected explicit USB-PD port-query stop."""
 from pathlib import Path
 import hashlib,json,subprocess,tempfile,unittest,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -36,7 +36,8 @@ class OriginalLpc(unittest.TestCase):
                 b'command=0x0008 version=0 request=1 response prepared result=3 response=0',
                 b'command=0x008d version=0 request=0 response prepared result=0 response=4',
                 b'command=0x000d version=0 request=0 response prepared result=0 response=8',
-                b'command=0x002b version=1 request=13 unsupported subcommand=0 requested_sensors=0',b'EC LPC pending command unsupported; no completion published'):
+                b'command=0x002b version=1 request=13 response prepared result=0 response=2',
+                b'command=0x0102 version=0 request=0 unsupported',b'EC LPC pending command unsupported; no completion published'):
                 self.assertIn(marker,raw)
             self.assertNotIn(b'Kernel panic',raw)
             self.assertEqual(sha(ec),ec_hash)

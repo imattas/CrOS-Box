@@ -1,0 +1,246 @@
+{
+  "base_commit": "6b1663d2262a9e7e84664490877efbe6989b7dfc",
+  "scope": "Zero-sample motion-count discovery and shared presence byte, not physical sensor initialization, EC firmware execution or full EC registration.",
+  "source_byte_hashes": {
+    "vmm/include/ec_motion.h": "6c72b2880257f9192b1981c555ba69900349198a27d215fe56f803c8e58e4a9c",
+    "vmm/src/ec_motion.c": "179cb8d77cd01c1364e2ca5ed6b348d8d62973162ccc65c56f389486f8e8eddd",
+    "vmm/include/ec_lpc.h": "0275ce71aa48f3984d724955db7271c9210e02bf27ef6dfda701103458ac4095",
+    "vmm/src/ec_lpc.c": "bb5a0adcdb1ca662ebc9922975e135ddc4d13b6786484ed01a8039f58fcb2ea5",
+    "vmm/src/windows.c": "a40f5e1b8622c0381ce1cb8436e947c46d0f7f2bb3f1fa5b5c58d7e825973862",
+    "vmm/tests/test_ec_motion.c": "7a7034581675a73674d5b456db01b341111a33a9ee42973d30ce675b20e276fd",
+    "vmm/tests/test_ec_motion_original.py": "d8010d92f1e0a76ee92826ec939da84a92b44fe9faf959eb5b968af928a5551e",
+    "vmm/tests/test_ec_lpc.c": "7eaecefdd77634e238a7420fa4edc0acaf7809863e3c2a27916c123e4fd959b4",
+    "vmm/tests/test_ec_lpc_original.py": "5557c512565f833ce3c865c71ffa073e9f16cb5e6fa4b911282dc04f7953a86f",
+    "vmm/build-windows.ps1": "04758cbc0155cf802ec1e020657f7214458c86b6deb6cf38e2a4930e6c62e01d",
+    "vmm/test-windows.ps1": "ed2ba10ab519d405eb747bba2dc786eaeb33befe5d5c31dddc426e146afb4575"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/motion_sense.c",
+      "sha256": "d2352051ed3c39b5cc320ca02565571f05dc2476f5cf9dbecc4cf3e89a2220dd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/motion_sense.h",
+      "sha256": "0ae56dea548abc28cff67cc571a8efe650b3560602ebf633f1833732ee085a1f"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.c",
+      "sha256": "9c67e54fd8a63cc298fe0f144261cc80a3af1533a6f46e3acbc9fbc1de0b1e10"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/usb_pd_protocol.c",
+      "sha256": "b47775da3863ac6b3587fb8ac3f4fb9b2923ecbe2cbda98ebc9aa9e068cd2bcd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/motion_sense.c",
+      "sha256": "1797c6b4ebca8c3d058ebaa42fc4ad2d80e4112ae86d04d459fa4885b273048d"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/motion_sense.h",
+      "sha256": "1287105ba819ca97267fb2e55a9d8ecb14aedccead0670de6ce18f042ca5e2b0"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.h",
+      "sha256": "c01576546d48cbedbf38f98ad5aa7397c9a7790d9fec3bddc25df9a67baf32fa"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.c",
+      "sha256": "7141a374c5cb5a5f59c5198578629999a4c95bbcc2c0ed25f3bde2078f918921"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/usb_pd_protocol.c",
+      "sha256": "a88f3a2fe99b82dec7b5ef1919667c0622a2d54020987ac36c7b6098b726f622"
+    }
+  ],
+  "original_code_comparison": {
+    "scope": "Original Eve zero-sample DUMP execution, including original mutex code.\nSynthetic task/RAM fixtures; not full EC boot, sensor sampling or scheduler proof.\n",
+    "comparisons": 512,
+    "records": [
+      {
+        "section": "RO",
+        "handler": 269052983,
+        "versions": 14,
+        "current_task_pointer": 537686524,
+        "task_array": 537681272,
+        "status_address": 537680456,
+        "tested_status_values": "all integers 0 through 255",
+        "representative_cases": [
+          {
+            "status": 0,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 1,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 127,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 128,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          },
+          {
+            "status": 129,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          },
+          {
+            "status": 255,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "handler": 269054407,
+        "versions": 14,
+        "current_task_pointer": 537686660,
+        "task_array": 537681392,
+        "status_address": 537680136,
+        "tested_status_values": "all integers 0 through 255",
+        "representative_cases": [
+          {
+            "status": 0,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 1,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 127,
+            "result": 0,
+            "size": 2,
+            "payload": "0006"
+          },
+          {
+            "status": 128,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          },
+          {
+            "status": 129,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          },
+          {
+            "status": 255,
+            "result": 0,
+            "size": 2,
+            "payload": "0106"
+          }
+        ]
+      }
+    ]
+  },
+  "original_comparison_log_sha256": "9c0edd1f80c1876325740fa4c387ca42ba7345ccea2191fce94d3df2119e5fed",
+  "guest_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp12g6amzg\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "df6c17d528d4d9b74af2ce2725a89137de167a88a3530a8237ef8c5b480c5587"
+  },
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs/native-suite-ec-motion.log",
+      "log_sha256": "52e3ec5ddd132916da74f2d7f83a38d3fc99194f08adf46e3ccd9008063c77d2",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "static_analysis": "clang --analyze exited 0 for ec_motion.c with no diagnostics",
+    "serial_login_paths": [
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "316fc8df3e1d347d8f93923a8e6548cf14053ba7bc89b6d718a4957f9ef00985",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "bf22827c49a50f1b895cb8d701fb55b9b08a561134d33cfdffa67c1a309dd949",
+        "confirmed_markers": [
+          "Run /sbin/init as init process",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": "Original visible console and keyboard echo passed in full suite; not graphical login.",
+    "preserved_stops": [
+      "Gumboz STRAP0 0xD10034BC",
+      "Gumboz firmware ASF01 0xFED80901"
+    ]
+  },
+  "next_dependency": "Original kernel issues EC_CMD_USB_PD_PORTS 0x0102 version 0 request size 0. Source and bounded original RO/RW handler execution agree on a one-byte port count of 2. Not implemented in this checkpoint; downstream PD/charger state remains separate.",
+  "pd_ports_intake": {
+    "scope": "Bounded original USB-PD port count handler; no PD controller or power behavior established.",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": "RO",
+        "handler": 269058265,
+        "versions": 1,
+        "result": 0,
+        "size": 1,
+        "payload": "02"
+      },
+      {
+        "section": "RW",
+        "handler": 269059837,
+        "versions": 1,
+        "result": 0,
+        "size": 1,
+        "payload": "02"
+      }
+    ]
+  }
+}

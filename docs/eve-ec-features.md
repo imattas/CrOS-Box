@@ -59,6 +59,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1
 
 ## Guest boundary and next dependency
 
+The subsequent [motion-count discovery implementation](eve-ec-motion-discovery.md)
+advances past the query described below; this section preserves the feature
+checkpoint's observed boundary.
+
 The original Eve kernel accepts the feature reply and next issues motion-sense
 command `0x002b`, version 1, with a 13-byte request. Its DUMP subcommand is 0
 and requested sensor count is 0. The model logs those fields and explicitly

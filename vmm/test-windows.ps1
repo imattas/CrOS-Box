@@ -165,6 +165,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC inventory tests failed' }
     & python vmm/tests/test_ec_eve_profile.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC image binding regression failed' }
+    & python vmm/tests/test_ec_motion_original.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original EC motion comparison failed' }
     & python vmm/tests/test_ec_events_original.py
     if ($LASTEXITCODE -ne 0) { throw 'Original EC event-mask comparison failed' }
     & python vmm/tests/test_ec_dispatch_original.py

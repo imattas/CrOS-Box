@@ -23,6 +23,7 @@ bool ec_lpc_read(struct ec_lpc *e, uint16_t port, uint8_t *out) {
         *out = (uint8_t)(e->events->pending >> (8 * (port - 0x934)));
         return true;
     }
+    if (port == 0x990 && e->motion) { *out = e->motion->status; return true; }
     switch (port) {
     case 0x920: *out = 'E'; return true;
     case 0x921: *out = 'C'; return true;
