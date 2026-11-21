@@ -125,3 +125,7 @@ request cannot by itself authorize a CDCLK change. Intel PCI identity, PLLs,
 display timing, rendering and guest initialization are still incomplete. Existing
 VirtIO console support, missing guest renderer and Gumboz STRAP0/ASF01 remain
 separate; graphical login is not achieved.
+
+Follow-up: the [display-domain adapter](kbl-display-domain.md) now gates the
+supported plane-1/A registers and pixel fetches with actual PG1 state, requiring
+a fresh plane-state handoff after power loss instead of assuming retention.

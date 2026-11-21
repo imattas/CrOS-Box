@@ -423,6 +423,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus build failed' }
     & ./build/test-e1000-rx-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_display_domain.c src/kbl_display_domain.c src/kbl_power_well.c src/kbl_plane_latch.c src/kbl_plane_fetch.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-kbl-display-domain.exe
+    if ($LASTEXITCODE -ne 0) { throw 'KBL display-domain build failed' }
+    & ./build/test-kbl-display-domain.exe
+    if ($LASTEXITCODE -ne 0) { throw 'KBL display-domain tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_power_well.c src/kbl_power_well.c -o build/test-kbl-power-well.exe
     if ($LASTEXITCODE -ne 0) { throw 'KBL power-well build failed' }
     & ./build/test-kbl-power-well.exe
