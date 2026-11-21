@@ -1,0 +1,39 @@
+{
+  "scope": "Synthetic native WHP guest capability probe; no original ChromeOS boot or production CPU-policy change",
+  "command": [
+    "vmm/build/whp-amd-contract-probe.exe"
+  ],
+  "timeout_seconds": 10,
+  "exit_code": 0,
+  "sha256": {
+    "vmm/tools/whp_amd_contract_probe.c": "fd4ce4531117cb2aa5180c66f6be5658ef8cdeb0113b1c7e5149885a7b054ee3",
+    "vmm/build/whp-amd-contract-probe.exe": "b6eed5a9e2094ad29bbba1f205b8a4292f392b215d861a2b5a3944c3940676d6",
+    "downloads/eve-amd.c": "a4f651ee42a511e6d7a0dcbae52b4d660cc92008a70281287ba1e9cbdc2940fd",
+    "downloads/eve-msr-index.h": "a17e883ff66364e89b64fa3f0790ba3437d4d74af81263a906abe0568fabb192",
+    "downloads/eve-cpufeatures.h": "2c34042d0d910775ba2f8f4e3805f6ddc8f09873712f4f864f29bd1cd7258f85"
+  },
+  "log_sha256": "5402271cf9454f23a9430fc1165eb538be125d0ddcdc04a583d130f7f8ba25d8",
+  "output": [
+    "masked=0 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=0 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=0 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004003f3 edx=2fd3fbff",
+    "masked=0 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000100",
+    "masked=0 rdmsr=c0010140 unhandled stop rip=0",
+    "masked=0 rdmsr=c0010141 unhandled stop rip=0",
+    "masked=0 rdmsr=c0010015 unhandled stop rip=0",
+    "masked=1 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=1 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=1 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004001f3 edx=2fd3fbff",
+    "masked=1 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000100",
+    "masked=1 rdmsr=c0010140 unhandled stop rip=0",
+    "masked=1 rdmsr=c0010141 unhandled stop rip=0",
+    "masked=1 rdmsr=c0010015 unhandled stop rip=0",
+    "Diagnostic CPUID mask comparison complete; no ChromeOS boot or MSR implementation claimed"
+  ],
+  "kernel_source_revision": "ca5ac6161115",
+  "assertions": [
+    "Only OSVW bit changed across four tested CPUID leaves",
+    "Six MSR reads stopped unhandled at RIP zero",
+    "No MSR value or instruction completion substituted"
+  ]
+}

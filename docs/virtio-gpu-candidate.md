@@ -52,6 +52,11 @@ discovery. Conditional HWCR operations also exist in its original AMD source,
 but that probe did not reach them. This driver inventory does not resolve
 that CPU contract or demonstrate an installed Eve system.
 
+The subsequent [native WHP CPU-contract probe](eve-cpu-contract.md) confirms
+an OSVW advertisement/MSR mismatch and tests an isolated one-bit advertisement
+mask. It also identifies the independent HWCR dependency; production CPU
+behavior and original Eve boot remain unchanged.
+
 Next audit the original Eve kernel's required CPU behavior and the virtual
 CPU's advertised features, then establish a consistent boot path. In parallel
 with that engineering direction, pin the Eve VirtIO driver and graphics
