@@ -5,6 +5,9 @@ assuming that the implemented GGTT window is the driver's first hardware
 dependency. It establishes a candidate implementation contract; no forcewake
 device has been implemented or attached by this change.
 
+Subsequent work adds an [internal handshake component](gen9-forcewake-component.md).
+It does not supply the missing platform power/reset contract or guest attachment.
+
 ## Probe ordering
 
 In `i915_driver_probe`, PCI enable and early software initialization precede
