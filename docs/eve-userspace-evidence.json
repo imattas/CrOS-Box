@@ -1,0 +1,322 @@
+{
+  "date_utc": "2026-11-21T05:46:51.476372+00:00",
+  "base_commit": "809a22e",
+  "scope": "Actual attached ROM RO identity and original Eve configuration/automatic VirtIO driver loading; not physical Eve, graphical login, successful installation or firmware execution.",
+  "source_byte_hashes": {
+    "vmm/src/firmware.c": "e0874ff6598fd83fd0a86863249490d4c0408cb02915b020cb173b4fa8c46906",
+    "vmm/src/windows.c": "36696004b872e8ac05c326967b09a18f593a35d66825958be760375257d16e41",
+    "vmm/include/firmware.h": "96561ccbaa377c5406442df755a1833454821721e3707656838e427eb925203b",
+    "vmm/include/dsdt.h": "b4d42fcf7e0c253dcd574945f0188cf79b7fad699c153297cc174ea3c06723b8",
+    "vmm/tools/generate_dsdt.py": "2c26be21d5e727d68630905289c358c962cafd66697d15ccf0bf09aef10d47b7",
+    "vmm/tools/extract_eve_firmware.py": "7f297ed5d5b402d8ca0652dbe9801184e5f2851a59eefe4798a9b17ddc4a050f",
+    "vmm/tests/test_firmware_identity.c": "c328a940ea05a03a5cc9bd00083471fc479e825f1264bcedd2d69d1d81010e84",
+    "vmm/tests/test_eve_identity.py": "d8fedd968edc45149b36c915c2f6741b1a41b058b716e0010cc8455ffbfb5903",
+    "vmm/tests/test_eve_normal_startup.py": "91f73a70fa35e0027d65ee2636e8bf79e30ce500db889c1528f14907ae1ddafd",
+    "vmm/build-windows.ps1": "38e4ddc74de35e119757138f571d65e3dcf8fd575aecf4d2fc9d43724b068aff",
+    "vmm/test-windows.ps1": "4b2fc68e7433f364e2e1d624497f566c4b88db464a79b0ea0bb5e25ad827970f"
+  },
+  "executable_sha256": "65e888aed11eac078cbeff03fc8f0064dc12f4c4f33f498058b70393c9c4f410",
+  "original_firmware": {
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "updater_path": "/usr/sbin/chromeos-firmwareupdate",
+    "updater_sha256": "fec94200e1e7378ed560538f2f32049cb66b84b55aeb11dca88e7c3d096baf0e",
+    "member": "images/bios-eve.ro-9584-107-0.rw-9584-230-0.bin",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "size": 16777216,
+    "versions": {
+      "ro": "Google_Eve.9584.107.0",
+      "rw": "Google_Eve.9584.230.0"
+    },
+    "output": "images\\eve-stock-ap.bin"
+  },
+  "observations": {
+    "eve-identity": {
+      "scope": "Original Eve configuration selection using the attached ROM's actual RO identity.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; crossystem ro_fwid; crossystem fwid; /usr/bin/crosid -v; echo CROSID_RC=$?; /usr/sbin/cros_config_setup; echo CONFIG_SETUP_RC=$?; /usr/bin/cros_config / name; echo CONFIG_READ_RC=$?; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "12",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "log_sha256": "f1daa5064cb601a87919e3d2735bcd504932c2deb528a669362f9c32cde34a27",
+      "retained_log": {
+        "path": "logs/eve-identity.log",
+        "sha256": "f1daa5064cb601a87919e3d2735bcd504932c2deb528a669362f9c32cde34a27",
+        "size": 32848
+      }
+    },
+    "eve-normal-startup": {
+      "scope": "Original init and automatic VirtIO driver loading on the existing failed-install Eve target.\n\nNot firmware/GPT boot, completed installation, or graphical login. Uses the\nexisting target/TPM pair; no state recreation or guest shell/module injection.\n",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "120",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display"
+      ],
+      "exit_code": 0,
+      "root_a_sha256": "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "log_sha256": "57505335a8b25ffab590f7ac14a335cd342b90ec546cff8aab8973eed625d361",
+      "retained_log": {
+        "path": "logs/eve-normal-startup.log",
+        "sha256": "57505335a8b25ffab590f7ac14a335cd342b90ec546cff8aab8973eed625d361",
+        "size": 40049
+      }
+    },
+    "eve-chrome-version": {
+      "scope": "Diagnostic original browser --version, not normal UI or graphics initialization",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on clocksource=acpi_pm init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; echo CHROME_VERSION_BEGIN; /opt/google/chrome/chrome --version; echo CHROME_VERSION_RC=$?; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "09253381645fb745aece0dba1fff9ee24a1387a4256bfb3387c0f3236829e675",
+      "retained_log": {
+        "path": "logs/eve-chrome-version.log",
+        "sha256": "09253381645fb745aece0dba1fff9ee24a1387a4256bfb3387c0f3236829e675",
+        "size": 31380
+      }
+    },
+    "eve-normal-profile-pmclock": {
+      "scope": "Original init, 2 GiB, explicit ACPI PM clocksource; failed-install target",
+      "command": [
+        "vmm/build/cros-box.exe",
+        "--kernel",
+        "images/eve-kern-b-vmlinuz",
+        "--target",
+        "images\\cros-box-eve.img",
+        "--nvram",
+        "images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "120",
+        "--tpm-state",
+        "images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--display",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "images/eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "dc11e15bfb4572b63ee4b0e31cf46045b2c6a06472d8d56366470bbbc2d2ad47",
+      "screenshot_sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+      "retained_log": {
+        "path": "logs/eve-normal-profile-pmclock.log",
+        "sha256": "dc11e15bfb4572b63ee4b0e31cf46045b2c6a06472d8d56366470bbbc2d2ad47",
+        "size": 40099
+      }
+    },
+    "eve-ui-log-inspection": {
+      "command": [
+        "vmm/build/cros-box.exe",
+        "--kernel",
+        "images/eve-kern-b-vmlinuz",
+        "--target",
+        "images\\cros-box-eve.img",
+        "--nvram",
+        "images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; mount /dev/nvme0n1p1 /mnt/stateful_partition; /usr/sbin/mount-encrypted; echo ENCRYPTED_MOUNT_RC=$?; { ls /var/log/ui; tail -n 65 /var/log/ui/ui.LATEST; ls /var/log/chrome; tail -n 45 /var/log/chrome/chrome; } 2>&1 | while read line; do echo $line; done; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "25",
+        "--tpm-state",
+        "images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "images/eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "632caf50bdd1b84cc28c02bfff187bbfb8cbd87a3b891af64a67176c8c3033ef",
+      "retained_log": {
+        "path": "logs/eve-ui-log-inspection.log",
+        "sha256": "632caf50bdd1b84cc28c02bfff187bbfb8cbd87a3b891af64a67176c8c3033ef",
+        "size": 37807
+      }
+    },
+    "eve-ui-errors": {
+      "command": [
+        "vmm/build/cros-box.exe",
+        "--kernel",
+        "images/eve-kern-b-vmlinuz",
+        "--target",
+        "images\\cros-box-eve.img",
+        "--nvram",
+        "images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /run; mkdir -p /run/mount_encrypted; mount /dev/nvme0n1p1 /mnt/stateful_partition; /usr/sbin/mount-encrypted; echo ENCRYPTED_MOUNT_RC=$?; { wc -c /var/log/ui/* /var/log/chrome/chrome*; grep -hE 'ERROR|FATAL|egl|EGL|gbm|GBM|drm|DRM|crash' /var/log/ui/ui.* /var/log/chrome/chrome* /var/log/messages | tail -n 80; } 2>&1 | while read line; do echo $line; done; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "25",
+        "--tpm-state",
+        "images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "images/eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "6bb63def1c003688cede75e2592a37497dac3a76bda63b58b47132f6d4a11b7d",
+      "retained_log": {
+        "path": "logs/eve-ui-errors.log",
+        "sha256": "6bb63def1c003688cede75e2592a37497dac3a76bda63b58b47132f6d4a11b7d",
+        "size": 52856
+      }
+    }
+  },
+  "component_checks": {
+    "mutations": [
+      {
+        "mutation": "wrong-frid-byte",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: !strcmp(id,\"Google_Eve.test-ROM\"), file vmm/tests/test_firmware_identity.c, line 14\r\n"
+      },
+      {
+        "mutation": "duplicate-ro-frid",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: !firmware_rom_frid(rom,sizeof rom,id), file vmm/tests/test_firmware_identity.c, line 17\r\n"
+      }
+    ],
+    "clang_analyzer_diagnostics": 0,
+    "analyzer": {
+      "path": "logs/firmware-identity-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f",
+      "size": 439
+    },
+    "extraction_refusal": {
+      "command": [
+        ".venv-tools/Scripts/python.exe",
+        "vmm/tools/extract_eve_firmware.py",
+        "images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "logs\\eve-extraction-refuse.bin"
+      ],
+      "exit_code": 1,
+      "unchanged": true
+    }
+  },
+  "full_windows_regression": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": {
+      "path": "logs/native-suite-eve-userspace.log",
+      "sha256": "522ff057610014442ff2460be22382414de1e58fa46e397ce637f8daed2934bf",
+      "size": 43402
+    },
+    "exit_file": {
+      "path": "logs/native-suite-eve-userspace.exit",
+      "sha256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+      "size": 3
+    },
+    "final_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "gumboz_serial_login": {
+    "cros-box-installed-tpm": {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "88b284e22e431026ea32ce96635420f3bf936a8b85512983490f66789713f6b1",
+      "size": 37338,
+      "verified_markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    "fresh-20261117-regression-boot": {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "b136b81bd9b572d2612a20cb7e581154bc2639c7fa650d0b3ce445b161cfad4b",
+      "size": 37339,
+      "verified_markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  },
+  "negative_observations": {
+    "eve-identity-vpd-only-rejected.log": {
+      "path": "logs/eve-identity-vpd-only-rejected.log",
+      "sha256": "36a49ba7044fa202ef37e3e7152b9d01d953f2a40d54163f4206aaa4686e825c",
+      "size": 33580
+    },
+    "eve-normal-profile.log": {
+      "path": "logs/eve-normal-profile.log",
+      "sha256": "6110e589857f647ece55a6a532dbc494b0aedea5381c0646896b99cd3938d5e3",
+      "size": 77696
+    },
+    "eve-normal-profile-2g.log": {
+      "path": "logs/eve-normal-profile-2g.log",
+      "sha256": "db24a191c507aa797f330f28eed6d0a974b3e4e3595303a52dcbed1ac053df3c",
+      "size": 35700
+    }
+  },
+  "normal_window_capture": {
+    "path": "logs/eve-normal-profile-pmclock.bmp",
+    "sha256": "1b0c77660e0b0079cb3b8df38f7afdf34ac907d2ad8dc02ee51d4212bcc264f3",
+    "size": 3145782
+  },
+  "remaining": [
+    "Normal UI exits with status 2; recorded normal window is black.",
+    "Latest saved UI/Chrome logs empty; live UI failure remains undiagnosed.",
+    "Target is a failed installation, despite original verified ROOT-A execution.",
+    "No input forwarding, Chrome rendering or login demonstrated.",
+    "Gumboz STRAP0/ASF01 stops preserved; no Google firmware execution or integrated Verified Boot claim."
+  ],
+  "next_dependency": "Capture normal UI/session_manager/browser failure with live original guest diagnostics; Chrome --version succeeds but does not exercise graphical startup."
+}

@@ -108,6 +108,12 @@ inferred from these results.
 
 ## Next dependency
 
+Follow-up: the [Eve-userspace profile](eve-userspace-profile.md) resolves the
+configuration-selection failure using the actual attached ROM's RO identity.
+The original driver now loads during normal init. Its 2 GiB startup regression
+selects `clocksource=acpi_pm` after a recorded TSC-instability/TPM-timeout run;
+normal UI rendering and installation finalization remain incomplete.
+
 Follow-up: the [original module diagnostic](eve-virtio-driver.md) executes the
 packaged GPU driver and reaches its first command using the original shell and
 loader. This separates GPU command development from the still-unresolved normal

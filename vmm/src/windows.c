@@ -424,7 +424,7 @@ int main(int argc,char **argv) {
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
-    bool amd_conservative=false,virtio_stop=false;
+    bool amd_conservative=false,virtio_stop=false,eve_profile=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -433,6 +433,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
+        else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
@@ -463,7 +464,10 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if(eve_profile&&(!kernel||!m.virtio_2d||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
+        fprintf(stderr,"Eve userspace profile requires an AMD-conservative VirtIO 2D kernel boot and read-only Eve AP ROM\n");return 2;
     }
     if(m.display_requested&&(!m.virtio_2d||!kernel||bootblock||smoke||probe||m.gpu_probe||virtio_stop)) {
         fprintf(stderr,"Display requires --virtio-gpu-2d kernel boot\n");return 2;
@@ -499,7 +503,7 @@ int main(int argc,char **argv) {
     }
     puts("CrOS-Box: native Windows Hypervisor Platform available");
     if(probe && !smoke && !kernel)return 0;
-    m.memory.size=smoke?2*1024*1024:512*1024*1024;
+    m.memory.size=smoke?2*1024*1024:eve_profile?UINT64_C(2)*1024*1024*1024:512*1024*1024;
     void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
@@ -633,7 +637,14 @@ boot_again:
         if(got!=(size_t)length){free(image);fprintf(stderr,"Incomplete kernel read\n");goto cleanup;}
         int rc=boot_prepare_reserved(&m.memory,image,got,command,reserve_top,error,sizeof error);free(image);
         if(rc){fprintf(stderr,"%s\n",error);goto cleanup;}
-        if(firmware_prepare_profile(&m.memory,m.tpm_polling)){fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;}
+        char rom_frid[64]={0};
+        if(eve_profile&&(!m.flash||!firmware_rom_frid(m.flash,SPI_NOR_SIZE,rom_frid)||strncmp(rom_frid,"Google_Eve.",11))) {
+            fprintf(stderr,"Eve userspace profile rejected attached ROM: valid Eve RO_FRID required\n");goto cleanup;
+        }
+        if(eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):firmware_prepare_profile(&m.memory,m.tpm_polling)) {
+            fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;
+        }
+        if(eve_profile)fprintf(stderr,"CrOS-Box virtual Eve userspace profile: attached ROM RO_FRID=%s; FWID remains development loader; no physical Eve or Google firmware execution claim\n",rom_frid);
     }
 #define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
     TRY(WHvCreatePartition(&m.partition));

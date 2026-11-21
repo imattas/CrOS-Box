@@ -16,6 +16,13 @@ The [Windows presenter](windows-scanout.md) now displays original modetest color
 bars through the unmodified driver. This remains a diagnostic boot; graphical
 login is not achieved. Intel work below is retained as a separate track.
 
+The [explicit Eve-userspace profile](eve-userspace-profile.md) now derives RO
+firmware identity from the attached original AP ROM while retaining a CrOS-Box
+running FWID and virtual platform identity. Original configuration selection
+works, and original init automatically loads VirtIO GPU with 2 GiB RAM and the
+documented ACPI PM clock parameter. Normal graphical output remains black;
+this does not establish a completed installation or graphical login.
+
 ## Work classification
 
 | Category | Current scope | Evidence required to change status |

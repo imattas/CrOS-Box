@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_identity.c src/firmware.c src/boot.c -o build/test-firmware-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware identity build failed' }
+    & ./build/test-firmware-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware identity tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_win_display.c src/win_display.c -luser32 -lgdi32 -o build/test-win-display.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter build failed' }
     & ./build/test-win-display.exe

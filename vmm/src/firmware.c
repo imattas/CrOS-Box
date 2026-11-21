@@ -15,10 +15,45 @@ static size_t smbios_strings(uint8_t *p,const char *const *strings,size_t count)
     for(size_t i=0;i<count;i++){size_t n=strlen(strings[i])+1;memcpy(p+size,strings[i],n);size+=n;}
     p[size++]=0;return size;
 }
-int firmware_prepare(struct guest_memory *m) {return firmware_prepare_profile(m,false);}
-int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {
+static uint32_t r32(const uint8_t *p){uint32_t v;memcpy(&v,p,4);return v;}
+static bool valid_id(const char id[64]) {
+    if(!id||!id[0])return false;
+    for(unsigned i=0;i<64;i++){if(!id[i])return true;if((uint8_t)id[i]<32||(uint8_t)id[i]>126)return false;}
+    return false;
+}
+bool firmware_rom_frid(const void *rom,size_t n,char out[64]) {
+    uintptr_t start=(uintptr_t)rom,dest=(uintptr_t)out;
+    if(!rom||!out||n<56||n>UINT32_MAX||start>UINTPTR_MAX-n||dest>UINTPTR_MAX-64||
+       (start<dest+64&&dest<start+n))return false;
+    const uint8_t *p=rom;bool found=false;char id[64]={0};
+    for(size_t i=0;i<=n-56;i++) {
+        if(memcmp(p+i,"__FMAP__",8)||p[i+8]!=1||p[i+9]>1||r32(p+i+18)!=n)continue;
+        if(found)return false;
+        unsigned count=p[i+54]|((unsigned)p[i+55]<<8);bool have_id=false;
+        if(!count||count>(n-i-56)/42)return false;
+        for(unsigned j=0;j<count;j++) {
+            const uint8_t *a=p+i+56+(size_t)j*42;uint32_t off=r32(a),len=r32(a+4);
+            if(off>n||len>n-off)return false;
+            if(memcmp(a+8,"RO_FRID",8))continue;
+            if(have_id||!len||len>64)return false;
+            const uint8_t *end=memchr(p+off,0,len);if(!end)return false;
+            memcpy(id,p+off,(size_t)(end-(p+off)));if(!valid_id(id))return false;have_id=true;
+        }
+        if(!have_id)return false;found=true;
+    }
+    if(!found)return false;memcpy(out,id,64);return true;
+}
+static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid) {
     const uint8_t *dsdt=tpm_polling?cros_box_dsdt_polling:cros_box_dsdt;
     size_t dsdt_size=tpm_polling?sizeof cros_box_dsdt_polling:sizeof cros_box_dsdt;
+    char id[64]={0};size_t id_offset=0;
+    if(frid) {
+        if(!valid_id(frid))return -1;memcpy(id,frid,strlen(frid));
+        dsdt=tpm_polling?cros_box_dsdt_virtual_polling:cros_box_dsdt_virtual;
+        dsdt_size=tpm_polling?sizeof cros_box_dsdt_virtual_polling:sizeof cros_box_dsdt_virtual;
+        id_offset=tpm_polling?CROS_BOX_DSDT_VIRTUAL_POLLING_FRID_OFFSET:CROS_BOX_DSDT_VIRTUAL_FRID_OFFSET;
+        if(id_offset>dsdt_size||64>dsdt_size-id_offset)return -1;
+    }
     uint8_t *area=guest_ptr(m,0xf0000,0x4000),*params=guest_ptr(m,0x10070,8);
     if(!area || !params || dsdt_size>0x2000)return -1;
     memset(area,0,0x4000);
@@ -30,6 +65,7 @@ int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {
     sys[4]=1;sys[5]=2;sys[6]=3;sys[7]=4;sys[24]=6;sys[25]=5;sys[26]=6;
     const char *system[]={"CrOS-Box","CrOS-Box Gumboz profile","development","CROSBOX-VIRTUAL",
         "sku1518796801","CrOS-Box"};
+    if(frid){system[1]="CrOS-Box VirtIO userspace profile";system[4]="not-provisioned";sys[25]=0;}
     size_t system_size=0x1b+smbios_strings(sys+0x1b,system,6);used+=system_size;
     if(system_size>largest)largest=system_size;
     table[used]=127;table[used+1]=4;p16(table+used+2,0xffff);used+=6;
@@ -46,5 +82,11 @@ int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {
     p32(fadt+112,(1u<<4)|(1u<<5));sum(fadt,116,9);
     uint8_t *facs=area+0x1400;memcpy(facs,"FACS",4);p32(facs+4,64);
     memcpy(area+0x2000,dsdt,dsdt_size);
+    if(frid){memcpy(area+0x2000+id_offset,id,64);sum(area+0x2000,(unsigned)dsdt_size,9);}
     return 0;
+}
+int firmware_prepare(struct guest_memory *m) {return prepare(m,false,NULL);}
+int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL);}
+int firmware_prepare_eve_userspace(struct guest_memory *m,bool tpm_polling,const char frid[64]) {
+    if(!frid)return -1;return prepare(m,tpm_polling,frid);
 }

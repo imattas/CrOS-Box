@@ -14,6 +14,9 @@ original Eve image's VirtIO GPU driver; the opt-in 2D diagnostic creates DRM
 nodes and presents original modetest color bars with `--display`; graphical login
 remains incomplete. See the [Windows scanout evidence](../docs/windows-scanout.md) and the
 [control integration evidence](../docs/virtio-control-integration.md).
+The opt-in [Eve-userspace profile](../docs/eve-userspace-profile.md) uses the
+attached original AP ROM's actual RO identity and 2 GiB RAM. Original init now
+loads the GPU driver automatically; normal graphical login remains incomplete.
 **Link is an independent software-CPU research track**;
 Intel-hosted WHP is not an available dependency, and changing the AMD host's
 reported vendor is not the Link execution strategy. Establish a coherent Intel

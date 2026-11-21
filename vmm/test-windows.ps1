@@ -151,6 +151,10 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO module-to-command diagnostic failed' }
     & python vmm/tests/test_eve_virtio_2d.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO 2D initialization diagnostic failed' }
+    & python vmm/tests/test_eve_identity.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve ROM identity and configuration regression failed' }
+    & python vmm/tests/test_eve_normal_startup.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python vmm/tests/test_eve_display.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Windows scanout regression failed' }
     & python vmm/tests/test_eve_tpm_polling.py
