@@ -23,6 +23,13 @@ works, and original init automatically loads VirtIO GPU with 2 GiB RAM and the
 documented ACPI PM clock parameter. Normal graphical output remains black;
 this does not establish a completed installation or graphical login.
 
+The [live UI diagnostic](eve-ui-rendering.md) now confirms Chrome authenticating
+the VirtIO DRM device, then failing to load the Mesa modules required by its
+chosen EGL path. Explicit SwANGLE invocation also fails Vulkan initialization.
+Original driver availability and diagnostic scanout do not establish a usable
+Chrome renderer; that userspace dependency must be resolved before claiming a
+VirtIO route to graphical login.
+
 ## Work classification
 
 | Category | Current scope | Evidence required to change status |

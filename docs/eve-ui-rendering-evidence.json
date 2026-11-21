@@ -1,0 +1,228 @@
+{
+  "date_utc": "2026-11-21T05:58:00.252363+00:00",
+  "base_commit": "6ce6a4a",
+  "scope": "Original guest rendering diagnostics, no VM model or guest binary changes",
+  "observations": {
+    "eve-live-ui": {
+      "scope": "Diagnostic shell starts background log observer and execs original init; not clean normal boot",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"/bin/sh -c 'sleep 90; { echo LIVE_UI_BEGIN; date; initctl status ui; ls -l /dev/dri; ps -ef; ls -lt /var/log/ui /var/log/chrome; tail -n 180 /var/log/messages; cat /var/log/ui/ui.LATEST; cat /var/log/chrome/chrome; echo LIVE_UI_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "115",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "b4c0538ad37a076c7a2f45adf03ee79842760e47a2764e8a95ae920dd9ec24ac",
+      "log_path": "logs/eve-live-ui.log"
+    },
+    "eve-swiftshader": {
+      "scope": "Diagnostic original UI restart with original Chrome software-renderer flags, not default boot",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"/bin/sh -c 'sleep 55; { echo SWIFTSHADER_DIAGNOSTIC_BEGIN; initctl stop ui; initctl start ui CHROME_COMMAND_FLAG=--chrome-command=/opt/google/chrome/chrome\\ --use-gl=angle\\ --use-angle=swiftshader; sleep 40; initctl status ui; cat /var/log/ui/ui.LATEST; cat /var/log/chrome/chrome; echo SWIFTSHADER_DIAGNOSTIC_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "e74b160a0bfb10b45faa0a19209757fbbfef2852983582ba8f3aa1d15ce8b6e5",
+      "log_path": "logs/eve-swiftshader.log"
+    },
+    "eve-swiftshader-argv": {
+      "scope": "Diagnostic renderer-flag argument propagation audit",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"/bin/sh -c 'sleep 45; { echo SWIFTSHADER_DIAGNOSTIC_BEGIN; initctl stop ui; initctl start ui CHROME_COMMAND_FLAG=--chrome-command=/opt/google/chrome/chrome\\ --use-gl=angle\\ --use-angle=swiftshader; sleep 20; initctl get-env --job ui CHROME_COMMAND_FLAG; ps -ww -C session_manager,chrome -o args; initctl status ui; cat /var/log/ui/ui.LATEST; cat /var/log/chrome/chrome; echo SWIFTSHADER_DIAGNOSTIC_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "90",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "05858236f045c5e4503418b580ec4d8f5e3bbc3d67257b89daca69a50837e151",
+      "log_path": "logs/eve-swiftshader-argv.log"
+    },
+    "eve-direct-renderer": {
+      "scope": "Diagnostic direct original session_manager after stopping original ui; explicit renderer flags; not default boot",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on init=/bin/sh -- -c \"/bin/sh -c 'sleep 45; { echo DIRECT_RENDERER_BEGIN; initctl stop ui; set -x; session_manager --chrome-command=/opt/google/chrome/chrome\\ --use-gl=angle\\ --use-angle=swiftshader >/run/crosbox-renderer.log 2>&1 & sleep 25; ps -ww -C session_manager,chrome -o args; cat /run/crosbox-renderer.log; tail -n 100 /var/log/messages; cat /var/log/chrome/chrome; echo DIRECT_RENDERER_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "100",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "exit_code": 0,
+      "log_sha256": "8422c2b532d2a8f35ae42d606bd74fae790090cb7b9cdf65c3a22b5c58ed4d91",
+      "log_path": "logs/eve-direct-renderer.log"
+    }
+  },
+  "verified_unchanged": {
+    "root_a_sha256": "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "executable_sha256": "65e888aed11eac078cbeff03fc8f0064dc12f4c4f33f498058b70393c9c4f410"
+  },
+  "original_inventory": {
+    "directories": {
+      "/opt/google/chrome": [
+        "WidevineCdm",
+        "chrome",
+        "chrome-wrapper",
+        "chrome_100_percent.pak",
+        "chrome_200_percent.pak",
+        "chrome_crashpad_handler",
+        "dbus",
+        "icudtl.dat",
+        "icudtl.dat.hash",
+        "keyboard_resources.pak",
+        "libEGL.so",
+        "libGLESv2.so",
+        "liboptimization_guide_internal.so",
+        "locales",
+        "metadata.json",
+        "ml_models",
+        "mojo_service_manager",
+        "nacl_helper",
+        "nacl_helper_bootstrap",
+        "nacl_irt_x86_64.nexe",
+        "plugins",
+        "pnacl",
+        "product_logo_48.png",
+        "resources",
+        "resources.pak",
+        "snapshot_blob.bin",
+        "xdg-settings"
+      ],
+      "/usr/lib64/dri": [
+        "iris_dri.so"
+      ],
+      "/usr/share/vulkan/icd.d": [
+        "intel_icd.x86_64.json"
+      ]
+    },
+    "original_ui_sha256": "1411f07e36b983fb8115ce494c3b8eb63ee2541e58012cb8624189200a14e9e7",
+    "vulkan_icd": "{\n    \"ICD\": {\n        \"api_version\": \"1.3.274\",\n        \"library_path\": \"/usr/lib64/libvulkan_intel.so\"\n    },\n    \"file_format_version\": \"1.0.0\"\n}"
+  },
+  "limited_other_image_directory_inventory": {
+    "link": {
+      "image": "images\\chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin",
+      "directories": {
+        "/usr/lib64/dri": [
+          "i965_dri.so"
+        ],
+        "/usr/lib/dri": null,
+        "/opt/google/chrome/swiftshader": null,
+        "/usr/share/vulkan/icd.d": null
+      }
+    },
+    "hatch": {
+      "image": "images\\chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "directories": {
+        "/usr/lib64/dri": null,
+        "/usr/lib/dri": null,
+        "/opt/google/chrome/swiftshader": null,
+        "/usr/share/vulkan/icd.d": [
+          "intel_icd.x86_64.json"
+        ]
+      }
+    },
+    "zork": {
+      "image": "images\\chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin",
+      "directories": {
+        "/usr/lib64/dri": [
+          "radeonsi_dri.so"
+        ],
+        "/usr/lib/dri": null,
+        "/opt/google/chrome/swiftshader": null,
+        "/usr/share/vulkan/icd.d": [
+          "radeon_icd.x86_64.json"
+        ]
+      }
+    }
+  },
+  "source_references": {
+    "commit": "d7d48dc17219e1418950d6322c43d32698caebef",
+    "relationship": "Release R126 branch reference; not independently proven exact build source for installed binary",
+    "files": [
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform2/+/d7d48dc17219e1418950d6322c43d32698caebef/login_manager/session_manager_service.h",
+        "sha256": "b9bff3dc6c98aa38e1ea0a0f9fb4673577967a5a3da48b8f2f7871b6cd41d4b1"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform2/+/d7d48dc17219e1418950d6322c43d32698caebef/login_manager/session_manager_main.cc",
+        "sha256": "fba7e9b5510db4cd06e26292034c7c00071209bbcb5cc3d5f6f197ce8071b3dc"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromium/src/+/126.0.6478.132/ui/ozone/platform/drm/gpu/gbm_surface_factory.cc",
+        "sha256": "3df412a2ee9d7094da2e4197027f7f8d1eb94d61eafc769c1729dbc778f148ed"
+      }
+    ]
+  },
+  "results": {
+    "default": "Original Chrome authenticates DRM card0, then Mesa module loads and EGL fail.",
+    "upstart_override": "Inconclusive: requested flags not established in argv; get-env --job rejected.",
+    "direct_override": "Flags confirmed in session_manager argv; Chrome reports SwANGLE Vulkan error -9 and EGL_NOT_INITIALIZED.",
+    "graphical_login": false
+  },
+  "validation": "Four instrumented guest runs exit at host deadline with status 0; this is not guest UI success. Full suite not rerun for documentation-only changes; prior suite and device executable unchanged."
+}

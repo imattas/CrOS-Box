@@ -118,6 +118,8 @@ each observation are recorded in [the evidence manifest](eve-userspace-evidence.
 The earlier original modetest and frecon diagnostic pixel tests remain separate
 passing display evidence. Normal graphical login, input forwarding, complete
 installation and authentic firmware boot remain unachieved. The next useful
-diagnostic is capturing the live UI/browser failure and early DRM availability
-under normal startup, without guessing at a graphics capability or bypassing
-firmware-update checks.
+diagnostic was capturing the live UI/browser failure and early DRM availability.
+The [subsequent live capture](eve-ui-rendering.md) now establishes Chrome DRM
+authentication followed by missing Mesa modules and failed EGL initialization;
+an explicit SwANGLE diagnostic also failed Vulkan initialization. A compatible
+original userspace rendering path is now the next dependency.
