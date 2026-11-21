@@ -69,6 +69,10 @@ log hashes are recorded in [the evidence manifest](eve-ec-version-native-evidenc
 
 ## Next dependency
 
+Subsequent [FLASH_INFO implementation](eve-ec-flash-info.md) advances the same
+original flashrom diagnostic through geometry discovery to GET_CHIP_INFO. The
+version-stage results above retain their original validation scope.
+
 Derive FLASH_INFO discovery/version masks and geometry from the two original
 handlers and matching NPCX flash implementation. Only report capabilities whose
 command behavior and backing-store geometry are coherent. Read/write protection,

@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_flash_info.c src/ec_read_commands.c -o build/test-ec-flash-info.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC flash geometry build failed' }
+    & ./build/test-ec-flash-info.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC flash geometry tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_version.c src/ec_version.c -o build/test-ec-version.exe
     if ($LASTEXITCODE -ne 0) { throw 'EC version build failed' }
     & ./build/test-ec-version.exe

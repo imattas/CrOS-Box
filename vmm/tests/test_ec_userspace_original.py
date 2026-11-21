@@ -53,10 +53,12 @@ class OriginalUserspace(unittest.TestCase):
         for marker in (b'EC modeled RO context loaded: 140976 bytes, entry 0x10088171; no EC CPU execution',
                        b'device-mapper: verity:', b'EC_HELLO_RC=0', b'EC says hello!',
                        b'CROS_EC detected at /dev/cros_ec', b'cros_ec_test: response: 0xf1e2d3c4',
-                       b'command=0x0002 version=0 request=0 response prepared result=0 response=100'):
+                       b'command=0x0002 version=0 request=0 response prepared result=0 response=100',
+                       b'command=0x0010 version=2 request=4 response prepared result=0 response=16',
+                       b'command=0x0010 version=2 request=4 response prepared result=0 response=24'):
             self.assertIn(marker, raw)
         stops = [line for line in raw.splitlines() if line.startswith(b'EC LPC command=') and b' unsupported' in line]
-        self.assertEqual(stops, [b'EC LPC command=0x0008 version=0 request=1 unsupported queried_command=0x0010'])
+        self.assertEqual(stops, [b'EC LPC command=0x0005 version=0 request=0 unsupported'])
         self.assertNotIn(b'EC_FLASHROM_RC=0', raw)
         self.assertNotIn(b'Kernel panic', raw)
 

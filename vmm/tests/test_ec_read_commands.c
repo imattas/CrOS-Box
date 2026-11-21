@@ -41,7 +41,7 @@ int main(int argc,char **argv){
     assert(ec_read_commands(&b,17,0,p,8,&r)&&r.result==2&&r.size==0);fail_read=false;
     assert(ec_read_commands(&b,17,1,p,8,&r)&&r.result==6&&r.size==0);
     memset(&r,0x5a,sizeof r);struct ec_packet_reply saved=r;before=reads;
-    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=13&&cmd!=17&&cmd!=0xa9){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
+    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=13&&cmd!=16&&cmd!=17&&cmd!=0xa9){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
     assert(reads==before);
     for(unsigned v=0;v<256;v++)assert(ec_read_commands(&b,0x400b,(uint8_t)v,NULL,0,&r)&&r.result==1&&!r.size);
     for(unsigned v=0;v<256;v++)assert(ec_read_commands(&b,0x105,(uint8_t)v,NULL,0,&r)&&r.result==1&&!r.size);

@@ -1,0 +1,144 @@
+{
+  "scope": "Pinned Eve FLASH_INFO discovery and geometry, not flash mutation, protection, reset, firmware update or completed installation.",
+  "base_commit": "5462ef925aa7850c09656d5d898447c9653fe46d",
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs/native-suite-ec-flash-info.log",
+    "sha256": "e641b46d19043439319afa89a96635eee0ac0270ad3b6587e468a06fab5eb65d",
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "original_guest": {
+    "scope": "Original ectool HELLO and flashrom discovery with unchanged Eve software.\n\nDiagnostic shell boot, not normal startup, completed installation or EC update.\n",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on  init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EC_USERSPACE_BEGIN; ls -l /dev/cros_ec; echo EC_HELLO_BEGIN; /usr/sbin/ectool --interface=dev hello; echo EC_HELLO_RC=$?; echo EC_FLASHROM_BEGIN; /usr/sbin/flashrom -p ec -V --flash-name; echo EC_FLASHROM_RC=$?; echo EC_USERSPACE_END; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp_rj4syw0\\ec.bin"
+    ],
+    "exit_code": 1,
+    "source_hashes": [
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "bef15fef7ee7a377e9cbb30cefc047b72b8aeaa62883a25e80a59e3cd0d88a87"
+  },
+  "differential_cases": 36,
+  "dispatch_comparisons": 82,
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "89df454476372fb21cf1e4958978c5e724f77136d179498d3a2f4508c4c2526d",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "369e8b12f80fd7f929b7c824a55709c87b991c0ec24dea3232575150bccdf00b",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "vmm/src/ec_read_commands.c",
+      "sha256": "0a18de7289e382ce1290134744d94b4536dbb91c99b7dd617ab8576a6779112f"
+    },
+    {
+      "path": "vmm/include/ec_read_commands.h",
+      "sha256": "6ea601a96fe91e1b0974840c25714ab1228a617afd0d724737403f69a367d67f"
+    },
+    {
+      "path": "vmm/tests/test_ec_flash_info.c",
+      "sha256": "bfcce69879b42bf151ee6c05066b9a50125f43da1afb9efc52acec4f0a6fd464"
+    },
+    {
+      "path": "vmm/tests/test_ec_flash_info_original.py",
+      "sha256": "cc65ec9e01dd93c0271009521169ec1f967c3fe3c009cad6d2173b3c63fda08d"
+    },
+    {
+      "path": "vmm/tests/test_ec_read_commands.c",
+      "sha256": "de75f1b653c20c575562c8a6f4bd9706fdbd74ebe685c464a95eb5833c69e640"
+    },
+    {
+      "path": "vmm/tests/test_ec_dispatch_original.py",
+      "sha256": "7df55ea453e182f7c5a9c456472e4cc66e428dacd1176974c23f715a65206a7b"
+    },
+    {
+      "path": "vmm/tests/test_ec_userspace_original.py",
+      "sha256": "607ca78d1380e6610fe58c719e22e6f6c9b11eee2dba24eaa46e068706a9f09b"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "d46ccbf8d558c6123b41e1529e7a812cebb67f8be050b228a8485c3afb3ed4af"
+    },
+    {
+      "path": "vmm/test-windows.ps1",
+      "sha256": "6148f75791d698209b3c8a29ac5090dcf7ecde9539dc2885ec8232f05566c465"
+    },
+    {
+      "path": "logs/eve-ec-flash-info-original.json",
+      "sha256": "56b2f0635681df0fa12a432bc78af1180bdf397fd62b8699f6a43216b9dec0ee"
+    },
+    {
+      "path": "logs/eve-ec-dispatch-original.json",
+      "sha256": "c1e2e457f482c7bd73e4d4072f08b6f7a7e66603d06ed8df4fbb21518991ef18"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.log",
+      "sha256": "bef15fef7ee7a377e9cbb30cefc047b72b8aeaa62883a25e80a59e3cd0d88a87"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.json",
+      "sha256": "9bdae82468a03befe56ea8b05650ea935868476a9b62fc23d892e68bf043005b"
+    },
+    {
+      "path": "logs/ec-flash-info-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-common_flash.c",
+      "sha256": "7a844c689b079abac50ed0e23e0e7c7fde9fb96b31fc9327c7a8d5ffd3917450"
+    },
+    {
+      "path": "downloads/eve-ec-ba2088ed3-common_flash.c",
+      "sha256": "5a294b98cd3a5e942e3da79c7305b0e377b2c7cb2bf6f452945007dbcf8a38cf"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-include_ec_commands.h",
+      "sha256": "74601b8bec29f988b4aa1939bb300ec9539b214843a5282478ae56536e03e577"
+    }
+  ],
+  "next_stop": "EC LPC command=0x0005 version=0 request=0 unsupported",
+  "remaining": [
+    "GET_CHIP_INFO registers/ROM revision",
+    "flash protection/erase/program/lifecycle",
+    "normal-init EC alternate mode 0x0117",
+    "Chrome rendering",
+    "STRAP0",
+    "ASF01",
+    "authentic firmware handoff"
+  ]
+}

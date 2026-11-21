@@ -169,6 +169,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original EC PD hash comparison failed' }
     & python vmm/tests/test_ec_version_original.py
     if ($LASTEXITCODE -ne 0) { throw 'Original EC version comparison failed' }
+    & python vmm/tests/test_ec_flash_info_original.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original EC flash geometry comparison failed' }
     & python vmm/tests/test_ec_userspace_original.py
     if ($LASTEXITCODE -ne 0) { throw 'Original EC userspace regression failed' }
     & python vmm/tests/test_ec_pd_discovery_original.py

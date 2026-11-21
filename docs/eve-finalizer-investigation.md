@@ -92,3 +92,7 @@ subsequently lets original ectool complete HELLO and original flashrom detect
 the EC through `/dev/cros_ec`. That read-only diagnostic now stops at the
 unimplemented FLASH_INFO version query. It does not rerun the full updater or
 establish successful finalization.
+
+Later [flash geometry discovery](eve-ec-flash-info.md) lets that original flashrom
+probe obtain the bank count and descriptor. GET_CHIP_INFO is its next stop;
+erase/program/protection/lifecycle and updater completion remain unimplemented.

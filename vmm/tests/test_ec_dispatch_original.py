@@ -45,7 +45,7 @@ class Dispatch(unittest.TestCase):
     u.emu_start(section['load_end']|1,section['load_end']+2,count=1)
     self.assertEqual(u.reg_read(UC_ARM_REG_R6),section['end'])
     cases=[]
-    for command,version,target in [(c,v,0) for c in (0x400b,0x105,0x134,0xa9,0x121) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,13,17,0x67,0x98,0xa9)]+[(13,0,0),(8,1,0x102),(0x102,0,0)]:
+    for command,version,target in [(c,v,0) for c in (0x400b,0x105,0x134,0xa9,0x121) for v in (0,1,31,255)]+[(8,v,t) for v in (0,1) for t in (1,8,11,13,16,17,0x67,0x98,0xa9)]+[(13,0,0),(8,1,0x102),(0x102,0,0)]:
      u.mem_write(ARGS,bytes(0x300));u.mem_write(ARGS+4,struct.pack('<HB',command,version));u.mem_write(ARGS+8,struct.pack('<I',ARGS+0x100));u.mem_write(ARGS+16,struct.pack('<I',ARGS+0x200));u.mem_write(ARGS+0x100,struct.pack('<H',target));u.reg_write(UC_ARM_REG_SP,ARGS+0xf000)
      if command in (0x400b,0x105,0x134,0xa9,0x121):
       u.reg_write(UC_ARM_REG_R4,ARGS);u.emu_start(section['lookup']|1,section['dispatch_stop'],count=1000)
