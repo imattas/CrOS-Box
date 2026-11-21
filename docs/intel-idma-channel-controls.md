@@ -87,3 +87,8 @@ an invalid source snapshot was rejected before compilation. The existing Windows
 suite was not rerun because this change adds an analysis tool and evidence only.
 No original guest integration, TPM discovery, i915 initialization or desktop
 progress is claimed.
+
+Subsequent [register-model implementation](intel-idma-register-model.md) connects
+normal descriptor starts and actual completion to the interrupt bank. It rejects
+active cancellation; the delayed-disable contract above remains a required
+future implementation, not an implemented feature.

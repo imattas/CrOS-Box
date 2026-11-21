@@ -1,0 +1,24 @@
+{
+  "scope": "Register-programmed host component integration with synthetic RAM/FIFO, not original guest or physical hardware",
+  "new_source": {
+    "url": "https://edc.intel.com/content/www/us/en/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-transfer-destination-address-low-dar-lo0-offset-808_2/",
+    "html_sha256": "9e60140623b13044a28c42a2e27804becb88f7918330b56082f9bc66d177daac"
+  },
+  "other_evidence": [
+    "intel-idma-control-evidence.json",
+    "intel-idma-transfer-evidence.json",
+    "intel-idma-interrupt-evidence.json",
+    "intel-idma-block-evidence.json"
+  ],
+  "test": "vmm/tests/test_intel_idma.c",
+  "unsupported": [
+    "active cancellation and delayed-disable termination",
+    "nonempty suspend/drain",
+    "additional burst/writeback/chaining modes",
+    "PCI/WHP IRQ routing"
+  ],
+  "source_address_evidence": {
+    "url": "https://edc.intel.com/content/www/it/it/design/products-and-solutions/processors-and-chipsets/comet-lake-u/intel-400-series-chipset-on-package-platform-controller-hub-register-database/1.2/dma-transfer-source-address-low-sar-lo0-offset-800_1/",
+    "html_sha256": "ef266d3440aabda617d6bbee72833bd2717c4a72006ccb9c4adcb374311f9463"
+  }
+}

@@ -405,3 +405,13 @@ Validation: full native Windows suite passed in
 preserved installations reached `localhost login:` in fresh logs. The suite
 also ran the persistent SPI TPM lifecycle checks and STRAP0/ASF01 explicit-stop
 regressions. No original guest used a configured firmware-version stream.
+
+## IDMA integration prerequisite
+
+The [IDMA register model](intel-idma-register-model.md) now connects channel
+programming, memory-backed descriptor chains, actual memory/peripheral byte
+movement and completion events into an interrupt bank. This is a host component
+path with synthetic endpoints, not yet an original ChromeOS SPI-driver path.
+SSP FIFO/handshake integration, LPSS identity and capability fields, ACPI/PCI
+routing and the remaining DMA lifecycle modes are still required before the
+Cr50 endpoint can be reached through the original Helios controller interface.
