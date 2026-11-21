@@ -1,0 +1,120 @@
+{
+  "base_commit": "dc370ba",
+  "scope": "Host-driven plane 1/A latch component and actual GGTT pixel reads; no guest GPU attachment",
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "mutation_controls_rejected": [
+    "offset_requires_arm",
+    "surface_latches_early",
+    "all_writes_self_arm",
+    "fetch_stopped_pipe"
+  ],
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "01688aa06c7ab15cf88f3136bf0e587fe0f95ac059f89286af29e891c2649da4",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "b3b97f6454bdda6ec786e00fd8cc8e9923501e10648367ec1f3ddabaaee4a3b0",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "reference": {
+    "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+    "revision": "1.17",
+    "printed_pages": [
+      562,
+      593,
+      600,
+      603,
+      607,
+      608,
+      609,
+      610,
+      611,
+      612,
+      613
+    ],
+    "zero_based_pdf_page_offset": 27
+  },
+  "source_reference": {
+    "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/display/skl_universal_plane.c",
+    "kind": "Static inspection of update_noarm/update_arm; no new original-source execution"
+  },
+  "artifacts": [
+    {
+      "path": "vmm/src/kbl_plane_latch.c",
+      "sha256": "65fcca126b634cc91de00bd5f78d31d73edce0ebb7d7e0d6b80bb5df5003ef06"
+    },
+    {
+      "path": "vmm/include/kbl_plane_latch.h",
+      "sha256": "6c2fffda1c2bbe22f7c5b42ab16d77c30cba8bf777a5d14755201c3e010f289c"
+    },
+    {
+      "path": "vmm/tests/test_kbl_plane_latch.c",
+      "sha256": "92552cdf14b769cd963a63d3c24b59c312f70ca2fef115da34871f53e9188c98"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "c354a810dc30be5b80ee86a9b4e2d28eda63ca8ad7b4e9cbb7a0f9117503d84b"
+    },
+    {
+      "path": "vmm/src/kbl_plane_fetch.c",
+      "sha256": "8502a8fea383e7d72c4bea2ae2bf9f64fb3745eee61e3bd0ae31a51eb9b8770e"
+    },
+    {
+      "path": "downloads/hatch-skl_universal_plane.c",
+      "sha256": "dcbb9ff32102ce3f21032815666b3e8ebaa0e6ca6d1d0b99e83db308168a5d26"
+    },
+    {
+      "path": "downloads/intel-gfx-prm-osrc-kbl-vol02c-commandreference-registers-part2_0.pdf",
+      "sha256": "542454f3c013ab291296b9fb26cbc9fe16c465783f7436fe43e728dcde01de8f"
+    },
+    {
+      "path": "logs/kbl-plane-latch-focused.log",
+      "sha256": "e21d9fe1d057483694a236a9b967b1e8bacdd96c79ad62b0251f0c65d0f6ad33"
+    },
+    {
+      "path": "logs/kbl-plane-latch-mutations.log",
+      "sha256": "22c761f31862a49e89ea9488993bf0787154c8716b798aebc56101a5cb8ad0a2"
+    },
+    {
+      "path": "logs/kbl-plane-latch-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "path": "logs/native-suite-kbl-plane-latch.log",
+      "sha256": "0b07c7551f9494e0ea1418cc40cee89606d0c2faff922fab4a66044bd1ea86b1"
+    }
+  ],
+  "guest_evidence": "Existing suite paths passed. New latch is not attached to original guest; no new i915 initialization, Intel DRM, scanout or graphical login.",
+  "remaining": [
+    "actual pipe clock/timing owner",
+    "ordinary buffered register readback",
+    "overlapping surface update semantics",
+    "prefetch/DDB/watermarks",
+    "interrupts and live reset",
+    "coherent GPU identity and PCI attachment",
+    "GGTT flush",
+    "rendering",
+    "completed installation",
+    "authentic firmware boot",
+    "STRAP0",
+    "ASF01"
+  ]
+}

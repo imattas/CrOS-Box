@@ -96,3 +96,7 @@ display task is the documented plane shadow/active-state transition, driven by
 an actual pipe timing owner; the next whole-GPU task still includes coherent
 PCI identity, flush behavior and initialization. Existing VirtIO console support
 does not supply these Intel-specific interfaces.
+
+Follow-up: [the owner-driven plane latch](kbl-plane-latch.md) now supplies separate
+programmed and active state with register-specific update rules. Its events still
+require a pipe timing owner; it does not establish a running display controller.
