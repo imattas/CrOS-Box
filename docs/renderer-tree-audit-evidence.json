@@ -1,0 +1,374 @@
+{
+  "scope": "Read-only ROOT-A pathname and selected ELF export audit; not execution or complete binary-content analysis.",
+  "command": ".venv-tools/Scripts/python.exe vmm/tools/audit_renderer_tree.py",
+  "exit_code": 0,
+  "tool_sha256": "be8c6d1cb6f5c4fbd453a27b919169c258055ed89ae843e3b9112c37819bd807",
+  "raw_log": "logs\\renderer-tree-audit.json",
+  "raw_log_sha256": "01e30aecf19b503cb043c71b26637d1261de9222ae5c34833ff6969cabb25b31",
+  "nm_version": "llvm-nm, compatible with GNU nm\nLLVM (http://llvm.org/):\n  LLVM version 23.1.4\n  Optimized build.\n",
+  "tokens": [
+    "swiftshader",
+    "swrast",
+    "virgl",
+    "virtio",
+    "gallium",
+    "llvmpipe",
+    "lavapipe",
+    "_dri.so",
+    "libegl",
+    "libgles",
+    "libvulkan",
+    "icd.d",
+    "/dri",
+    "/gbm"
+  ],
+  "images": [
+    {
+      "board": "eve",
+      "image": "chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "root": {
+        "index": 3,
+        "name": "ROOT-A",
+        "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+        "start": 352256,
+        "sectors": 8388608,
+        "attributes": 0,
+        "guid": "d7d5aa06-0632-4c4f-a5fb-78706a8c0840"
+      },
+      "entries": 12049,
+      "directories": 1472,
+      "symlink_count": 1466,
+      "renderer_candidates": [
+        {
+          "path": "/usr/lib64/dri/iris_dri.so",
+          "type": "-",
+          "bytes": 20978472,
+          "sha256": "a348ef9235607a0287bd2a6194ff16b31647ba6a11fe52468d6c62fa7bac8ae4",
+          "exports_sha256": "0489a202628366a6250fafdbb68a248b6e047eaceea3a21c9cb84b4c81bc2288",
+          "relevant_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvirglrenderer.so.1.8.9",
+          "type": "-",
+          "bytes": 538800,
+          "sha256": "77242280bdcac0f70fb92a35a0d53cf4bf6790d1c5e25f1972cd2198f063b7c9",
+          "exports_sha256": "728270af36ce29197e97ed41b3fb973b20b956fad428534b7da6126236097b92",
+          "relevant_exports": [
+            "virgl_renderer_cleanup",
+            "virgl_renderer_context_create",
+            "virgl_renderer_context_create_fence",
+            "virgl_renderer_context_create_with_flags",
+            "virgl_renderer_context_destroy",
+            "virgl_renderer_context_get_poll_fd",
+            "virgl_renderer_context_poll",
+            "virgl_renderer_create_fence",
+            "virgl_renderer_ctx_attach_resource",
+            "virgl_renderer_ctx_detach_resource",
+            "virgl_renderer_execute",
+            "virgl_renderer_export_fence",
+            "virgl_renderer_export_signalled_fence",
+            "virgl_renderer_fill_caps",
+            "virgl_renderer_force_ctx_0",
+            "virgl_renderer_get_cap_set",
+            "virgl_renderer_get_cursor_data",
+            "virgl_renderer_get_fd_for_texture",
+            "virgl_renderer_get_fd_for_texture2",
+            "virgl_renderer_get_poll_fd",
+            "virgl_renderer_get_rect",
+            "virgl_renderer_init",
+            "virgl_renderer_poll",
+            "virgl_renderer_reset",
+            "virgl_renderer_resource_attach_iov",
+            "virgl_renderer_resource_create",
+            "virgl_renderer_resource_create_blob",
+            "virgl_renderer_resource_detach_iov",
+            "virgl_renderer_resource_export_blob",
+            "virgl_renderer_resource_get_info",
+            "virgl_renderer_resource_get_info_ext",
+            "virgl_renderer_resource_get_map_info",
+            "virgl_renderer_resource_get_priv",
+            "virgl_renderer_resource_import_blob",
+            "virgl_renderer_resource_import_eglimage",
+            "virgl_renderer_resource_map",
+            "virgl_renderer_resource_set_priv",
+            "virgl_renderer_resource_unmap",
+            "virgl_renderer_resource_unref",
+            "virgl_renderer_submit_cmd",
+            "virgl_renderer_submit_cmd2",
+            "virgl_renderer_transfer_read_iov",
+            "virgl_renderer_transfer_write_iov"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan.so.1.3.275",
+          "type": "-",
+          "bytes": 381056,
+          "sha256": "da695e75736d4ec809e2a16ff2bd2b67f8170d0a4662d8a751d8d82f8fad364c",
+          "exports_sha256": "4bd9d1bb61e6729fb2cfed67753c314bf0d04ca026fc1fcc1d624499d9091dba",
+          "relevant_exports": [
+            "vkGetInstanceProcAddr"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan_intel.so",
+          "type": "-",
+          "bytes": 17367568,
+          "sha256": "7b160d2afec6bb795af2429de80c1e6c78876eb02995646ecf08e4f700b0fe04",
+          "exports_sha256": "74a777b85f81ac372050bf9c80e14237bf32a34424ce39a1963ac7558384b859",
+          "relevant_exports": [
+            "vk_icdGetInstanceProcAddr",
+            "vk_icdGetPhysicalDeviceProcAddr",
+            "vk_icdNegotiateLoaderICDInterfaceVersion"
+          ]
+        }
+      ],
+      "software_renderer_named_paths": [],
+      "library_directory_links": []
+    },
+    {
+      "board": "hatch",
+      "image": "chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin",
+      "sha256": "c7e35c901f70eee78ac5b05e8c2ab5238ad39d41d70a8524577dc21f285f3952",
+      "root": {
+        "index": 3,
+        "name": "ROOT-A",
+        "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+        "start": 1286144,
+        "sectors": 8388608,
+        "attributes": 0,
+        "guid": "3e089952-41cf-da43-9243-6f943817ab41"
+      },
+      "entries": 12888,
+      "directories": 1604,
+      "symlink_count": 1747,
+      "renderer_candidates": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "type": "-",
+          "bytes": 22023520,
+          "sha256": "b78c3c5e9311b9adda81d68b219ff17072bf3800b99c08a59a92e6e01879f000",
+          "exports_sha256": "b693a72682587a1c8270c3567c930071ed5464b0c261ca0e819285025832adf5",
+          "relevant_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvirglrenderer.so.1.9.0",
+          "type": "-",
+          "bytes": 541760,
+          "sha256": "6f2f4d6e99faf902cabfd470f19f73edc324a716c00f55f9a2e68d7072a2186c",
+          "exports_sha256": "4ecf9822d7c38559a29abc1083860a809a52b7aef0836a7b04a7958f00cf37e8",
+          "relevant_exports": [
+            "virgl_renderer_cleanup",
+            "virgl_renderer_context_create",
+            "virgl_renderer_context_create_fence",
+            "virgl_renderer_context_create_with_flags",
+            "virgl_renderer_context_destroy",
+            "virgl_renderer_context_get_poll_fd",
+            "virgl_renderer_context_poll",
+            "virgl_renderer_create_fence",
+            "virgl_renderer_ctx_attach_resource",
+            "virgl_renderer_ctx_detach_resource",
+            "virgl_renderer_execute",
+            "virgl_renderer_export_fence",
+            "virgl_renderer_export_signalled_fence",
+            "virgl_renderer_fill_caps",
+            "virgl_renderer_force_ctx_0",
+            "virgl_renderer_get_cap_set",
+            "virgl_renderer_get_cursor_data",
+            "virgl_renderer_get_fd_for_texture",
+            "virgl_renderer_get_fd_for_texture2",
+            "virgl_renderer_get_poll_fd",
+            "virgl_renderer_get_rect",
+            "virgl_renderer_init",
+            "virgl_renderer_poll",
+            "virgl_renderer_reset",
+            "virgl_renderer_resource_attach_iov",
+            "virgl_renderer_resource_create",
+            "virgl_renderer_resource_create_blob",
+            "virgl_renderer_resource_detach_iov",
+            "virgl_renderer_resource_export_blob",
+            "virgl_renderer_resource_get_info",
+            "virgl_renderer_resource_get_info_ext",
+            "virgl_renderer_resource_get_map_info",
+            "virgl_renderer_resource_get_priv",
+            "virgl_renderer_resource_import_blob",
+            "virgl_renderer_resource_import_eglimage",
+            "virgl_renderer_resource_map",
+            "virgl_renderer_resource_set_priv",
+            "virgl_renderer_resource_unmap",
+            "virgl_renderer_resource_unref",
+            "virgl_renderer_submit_cmd",
+            "virgl_renderer_submit_cmd2",
+            "virgl_renderer_transfer_read_iov",
+            "virgl_renderer_transfer_write_iov"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan.so.1.4.313",
+          "type": "-",
+          "bytes": 405880,
+          "sha256": "6f3b6ae7b863858843adce071e59524198a9fe6683808f81657972272d4ce170",
+          "exports_sha256": "76c816b79ab6a3751c81144ee05edcd44b17301a598b3c13c6d76db3c65770d1",
+          "relevant_exports": [
+            "vkGetInstanceProcAddr"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan_intel.so",
+          "type": "-",
+          "bytes": 18457472,
+          "sha256": "0d8f52c82c3c8dd8fb2316e19484bb17f9f736295217082de31562bc0ec116ad",
+          "exports_sha256": "794094df505b5cc9dbe0e5e1c07fda4ed59b5bb6f397c17bacb318ce8ec03c8c",
+          "relevant_exports": [
+            "vk_icdGetInstanceProcAddr",
+            "vk_icdGetPhysicalDeviceProcAddr",
+            "vk_icdNegotiateLoaderICDInterfaceVersion"
+          ]
+        }
+      ],
+      "software_renderer_named_paths": [],
+      "library_directory_links": []
+    },
+    {
+      "board": "link",
+      "image": "chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin",
+      "sha256": "577740062673923b63e03558171863ef8c17ea4194dd69f835a54126c8f48571",
+      "root": {
+        "index": 3,
+        "name": "ROOT-A",
+        "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+        "start": 1925120,
+        "sectors": 2641920,
+        "attributes": 0,
+        "guid": "ba77558c-6501-2f42-b2da-3df4b748ec0b"
+      },
+      "entries": 12836,
+      "directories": 1726,
+      "symlink_count": 1153,
+      "renderer_candidates": [
+        {
+          "path": "/usr/lib64/dri/i965_dri.so",
+          "type": "-",
+          "bytes": 8591424,
+          "sha256": "49fc6217fa546b6b8172f5725ba21e7f1304ca1432041ca4a8cb68aafd599f05",
+          "exports_sha256": "62ce8501cc63e0b34594f25ab888ae0196b5aa6f3a7ed8e7b3c08fa368654ced",
+          "relevant_exports": [
+            "__driDriverExtensions",
+            "__driDriverGetExtensions_i965"
+          ]
+        }
+      ],
+      "software_renderer_named_paths": [],
+      "library_directory_links": []
+    },
+    {
+      "board": "gumboz",
+      "image": "chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin",
+      "sha256": "08fd74a0f6a096f1aea8d488efd023b51335afd59b22bf3931aeaeef17878968",
+      "root": {
+        "index": 3,
+        "name": "ROOT-A",
+        "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+        "start": 1286144,
+        "sectors": 8388608,
+        "attributes": 0,
+        "guid": "6ea6920a-9978-a442-acf3-c6e1244490b7"
+      },
+      "entries": 12955,
+      "directories": 1580,
+      "symlink_count": 1786,
+      "renderer_candidates": [
+        {
+          "path": "/usr/lib64/dri/radeonsi_dri.so",
+          "type": "-",
+          "bytes": 52421072,
+          "sha256": "7851c11ad97fcad2075d7d69a97c42334a756e45c5fae9643dfa1a226af05971",
+          "exports_sha256": "2194f1f6be2272de92828d87f3f622f298c289b7b607622570076b0fc95d89c7",
+          "relevant_exports": [
+            "__driDriverGetExtensions_radeonsi"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvirglrenderer.so.1.9.0",
+          "type": "-",
+          "bytes": 539792,
+          "sha256": "c79ef58c7eab0e3853f2695caa712770dfd46e0469cafe4e9823515e2aae8530",
+          "exports_sha256": "2e1028c5a5341cd015e3ef4b5df573da8d41a80bf66766f6761ca88c2124ab99",
+          "relevant_exports": [
+            "virgl_renderer_cleanup",
+            "virgl_renderer_context_create",
+            "virgl_renderer_context_create_fence",
+            "virgl_renderer_context_create_with_flags",
+            "virgl_renderer_context_destroy",
+            "virgl_renderer_context_get_poll_fd",
+            "virgl_renderer_context_poll",
+            "virgl_renderer_create_fence",
+            "virgl_renderer_ctx_attach_resource",
+            "virgl_renderer_ctx_detach_resource",
+            "virgl_renderer_execute",
+            "virgl_renderer_export_fence",
+            "virgl_renderer_export_signalled_fence",
+            "virgl_renderer_fill_caps",
+            "virgl_renderer_force_ctx_0",
+            "virgl_renderer_get_cap_set",
+            "virgl_renderer_get_cursor_data",
+            "virgl_renderer_get_fd_for_texture",
+            "virgl_renderer_get_fd_for_texture2",
+            "virgl_renderer_get_poll_fd",
+            "virgl_renderer_get_rect",
+            "virgl_renderer_init",
+            "virgl_renderer_poll",
+            "virgl_renderer_reset",
+            "virgl_renderer_resource_attach_iov",
+            "virgl_renderer_resource_create",
+            "virgl_renderer_resource_create_blob",
+            "virgl_renderer_resource_detach_iov",
+            "virgl_renderer_resource_export_blob",
+            "virgl_renderer_resource_get_info",
+            "virgl_renderer_resource_get_info_ext",
+            "virgl_renderer_resource_get_map_info",
+            "virgl_renderer_resource_get_priv",
+            "virgl_renderer_resource_import_blob",
+            "virgl_renderer_resource_import_eglimage",
+            "virgl_renderer_resource_map",
+            "virgl_renderer_resource_set_priv",
+            "virgl_renderer_resource_unmap",
+            "virgl_renderer_resource_unref",
+            "virgl_renderer_submit_cmd",
+            "virgl_renderer_submit_cmd2",
+            "virgl_renderer_transfer_read_iov",
+            "virgl_renderer_transfer_write_iov"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan.so.1.4.313",
+          "type": "-",
+          "bytes": 406024,
+          "sha256": "f6a4f20d5d6079cafd7dc7c4ae236eeec5f0e2dff53200c40ceb35ca783b00f3",
+          "exports_sha256": "55f0d64224fc8f2f497990ea4ddaf3a853aa9b1a0565c741be3cd78c3683e401",
+          "relevant_exports": [
+            "vkGetInstanceProcAddr"
+          ]
+        },
+        {
+          "path": "/usr/lib64/libvulkan_radeon.so",
+          "type": "-",
+          "bytes": 10529104,
+          "sha256": "235d7259171e104347ff2a53493980a56026f318ae48266b82090d133cb8f653",
+          "exports_sha256": "dadfbcb3abe71240388e58bcc611f793384138150c5c064aebe6da502267f719",
+          "relevant_exports": [
+            "vk_icdGetInstanceProcAddr",
+            "vk_icdGetPhysicalDeviceProcAddr",
+            "vk_icdNegotiateLoaderICDInterfaceVersion"
+          ]
+        }
+      ],
+      "software_renderer_named_paths": [],
+      "library_directory_links": []
+    }
+  ]
+}
