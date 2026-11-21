@@ -1,0 +1,24 @@
+{
+  "scope": "Predecessor Broadwell register evidence, not Kaby Lake applicability",
+  "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/bdw/intel-gfx-prm-osrc-bdw-vol12-pcie_config_registers_1.pdf",
+  "sha256": "5b467b12ebf0314d4244c7bdb6aebb5ed40ab454533194ad3a730977647c25c9",
+  "bytes": 910979,
+  "document": "IHD-OS-BDW-Vol 12-10.15",
+  "printed_page": 5,
+  "pdf_page_zero_based": 8,
+  "register": "MPGFXTRK_CR_GFX_FLSH_CNTL_0_2_0_GTTMMADR",
+  "offset": "0x101008",
+  "width_bits": 32,
+  "access": "WO",
+  "documented_field": 0,
+  "documented_default": 0,
+  "reset_label": "default/uncore",
+  "documented_effect": "Flush graphics TLBs in System Agent on CPU write; discard write data; return zero on reads",
+  "not_established": [
+    "Kaby Lake applicability",
+    "complete reserved-bit and sub-dword behavior",
+    "outstanding transactions and completion timing",
+    "all GPU/GuC translation-cache coverage"
+  ],
+  "runtime_changes": false
+}

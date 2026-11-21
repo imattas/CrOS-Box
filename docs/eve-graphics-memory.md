@@ -90,3 +90,7 @@ The next engineering dependency is GGTT invalidation and ordering, alongside
 the explicit PCI/firmware integration policy. The data layout and early
 discovery functions are now checked against Eve's exact source, so repeating
 those compatibility searches is unnecessary without new contradictory evidence.
+
+The [predecessor-register follow-up](gen9-flush-predecessor.md) found a physical
+Broadwell description of 0x101008. It does not yet establish Kaby Lake
+applicability, so the unsupported runtime behavior is unchanged.
