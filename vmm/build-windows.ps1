@@ -348,6 +348,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus build failed' }
     & ./build/test-cml-gtt-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gmadr.c src/cml_gmadr.c src/gen9_gtt_window.c src/gen9_gtt.c src/pci_memory_bar.c src/boot.c -o build/test-cml-gmadr.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR build failed' }
+    & ./build/test-cml-gmadr.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_igd_memory.c src/cml_igd_memory.c -o build/test-cml-igd-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake IGD memory build failed' }
     & ./build/test-cml-igd-memory.exe

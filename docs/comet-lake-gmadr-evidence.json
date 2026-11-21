@@ -1,0 +1,37 @@
+{
+  "scope": "Component CPU aperture memory behavior only; no original guest Intel GPU initialization",
+  "sources": {
+    "datasheet": {
+      "url": "https://cdrdv2-public.intel.com/615212/615212-003.pdf",
+      "sha256": "0b4936ca7eeed4fbcdfd741cdf4c0a138b70d07041cba73c8c1aab8af633c345",
+      "scope": "sections 4.11, 4.25; identity discrepancy section 4.2"
+    },
+    "prm": {
+      "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf",
+      "sha256": "8b15ca979b4f356888dd0b4b46482cd05457949974c1dde1abd6914f911fd8e0",
+      "scope": "printed pages 3-6 CPU aperture normalization and GGTT translation"
+    },
+    "driver": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_ggtt.c",
+      "sha256": "a9b297f32d57fa4109bb0ccef9bde6ce2c9025872577fb08653d08a98740a7d2",
+      "scope": "gen8_gmch_probe and ggtt_probe_hw"
+    },
+    "ids": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/drm/i915_pciids.h",
+      "sha256": "ebb9d052c104d0e72497b4e31e533644e909395fc3e8df6072576066a01aa27e",
+      "scope": "INTEL_CML_U_GT2_IDS"
+    }
+  },
+  "validation": {
+    "date": "2026-11-20",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "process_exit": 0,
+    "logs": {
+      "logs/native-suite-cml-gmadr.log": "a03cde49e6bc57b33a98db634ebce9c6e64a2d00ea8f46008524a40bc83dd8c0",
+      "logs/cros-box-installed-tpm.log": "304ac8e9485c50f5bf8fa485dd02064b2ed2f1e620b4d50f7e6748afd68d9c97",
+      "logs/fresh-20261117-regression-boot.log": "b4d3d3bdb28d1628e3d4424c373eaa5b381fea47e9f2c5ed43e00fdf0c1a387c",
+      "logs/reserved-top-regression.log": "fa9c67b6411fdb503c2618820b472bcbc4202bec5681812ede65794f0daf9f50"
+    },
+    "original_guest_scope": "Baseline Gumboz and reservation regressions only; no guest exercised the new GMADR adapter"
+  }
+}
