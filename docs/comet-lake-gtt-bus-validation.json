@@ -1,0 +1,10 @@
+{
+  "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+  "process_exit": 0,
+  "scope": "Internal CML BAR/GGTT component plus preserved Gumboz guest regressions; no guest i915 probe",
+  "logs": {
+    "native-suite-cml-gtt-bus.log": "d7b064deb7b4848e830723ceaa5b65f7c0a8cab70db686e9c26e79c799527cab",
+    "cros-box-installed-tpm.log": "fff6cb8b9d17fa855ba51195e9410f0320283c7e0cf6a5d3efb98e2b860219e8",
+    "fresh-20261117-regression-boot.log": "50c74cb10b73c7ca0fcffea981d8fd23a10fef6246091e3aabe6e8c54b78ca7b"
+  }
+}

@@ -344,6 +344,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gen9 GTT window build failed' }
     & ./build/test-gen9-gtt-window.exe
     if ($LASTEXITCODE -ne 0) { throw 'Gen9 GTT window tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gtt_bus.c src/cml_gtt_bus.c src/pci_memory_bar.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-cml-gtt-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus build failed' }
+    & ./build/test-cml-gtt-bus.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GTT bus tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ivb_gtt.c src/ivb_gtt.c src/boot.c -o build/test-ivb-gtt.exe
     if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT build failed' }
     & ./build/test-ivb-gtt.exe

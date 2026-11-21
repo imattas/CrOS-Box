@@ -58,3 +58,7 @@ This is documentation review, not a new runtime capability. No device code or
 guest file changed; the native suite was not rerun. The latest passing suite
 remains the GGTT-window run. Original i915 initialization and graphical login
 remain unproven.
+
+Subsequent implementation: [the Comet Lake BAR adapter](comet-lake-gtt-bus.md)
+now binds the documented configuration fields to the internal GGTT window.
+It is not yet attached to the original guest.
