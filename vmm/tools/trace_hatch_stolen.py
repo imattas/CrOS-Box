@@ -14,13 +14,24 @@ PINS={
     'early-quirks.c':'1f0c69a3a2e0ac0351211f501a724cbdd4e43676ee214c2921dd30d51a73c590',
     'i915_drm.h':'5841afcac1186f52221da2d85efd29dc59591a7ccef98041ec600c0ff97dea5d',
 }
-def run(configured_owner=False):
+EVE_PINS={
+    'early-quirks.c':'fea82696baa868365e811c71f0f4b14913d6b34d1b72f2cf03549ec7a76048cf',
+    'i915_drm.h':'1ab864d6ac8716f512e7db5333cdbb2653c08276ff952c7c3848a9d78075a5c0',
+}
+
+def run(configured_owner=False, profile='hatch'):
+    if profile not in ('hatch','eve'):
+        raise ValueError('Unsupported source profile')
+    pins=PINS if profile=='hatch' else EVE_PINS
+    revision='a4b7ca125cbd' if profile=='hatch' else 'ca5ac6161115'
     sources={}
-    for name,pin in PINS.items():
-        raw=(ROOT/'downloads'/('hatch-'+name)).read_bytes()
+    for name,pin in pins.items():
+        raw=(ROOT/'downloads'/(profile+'-'+name)).read_bytes()
         if hashlib.sha256(raw).hexdigest()!=pin:raise ValueError('Unexpected source: '+name)
         sources[name]=raw.decode('utf-8')
     source=sources['early-quirks.c'];header=sources['i915_drm.h']
+    if profile=='eve' and 'INTEL_KBL_IDS(&gen9_early_ops)' not in source:
+        raise ValueError('Unexpected Eve early-discovery dispatch')
     def function(prefix):
         start=source.index(prefix)
         return source[start:source.index('\n}',start)+2]
@@ -127,7 +138,7 @@ int main(void) {
         output=subprocess.run([str(exe)],check=True,capture_output=True,text=True,timeout=10).stdout
     rows=[list(map(int,l.split())) for l in output.splitlines()]
     if len(rows)!=(6 if configured_owner else 512):raise AssertionError('Missing fixture cases')
-    return dict(scope=__doc__.strip(),revision='a4b7ca125cbd',source_sha256=PINS,
+    return dict(scope=__doc__.strip(),revision=revision,source_sha256=pins,
                 configured_owner=configured_owner,
                 cases_passed=len(rows),representative_cases=rows if configured_owner else [r for r in rows if r[0] in [0,1,5,239,240,254,255]],
                 columns=['gms','ggms' if configured_owner else 'nonzero_base','resource_start','resource_end','e820_add_calls'])

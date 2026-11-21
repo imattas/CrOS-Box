@@ -1,0 +1,195 @@
+{
+  "scope": "Eve source consumption of configured memory; not a KBL device/reset profile.",
+  "source_revision": "ca5ac6161115",
+  "source_sha256": {
+    "intel_ggtt.c": "5462908bbe67314f621014bd90cb78e81a4d2f59d6eeb4e1a0ddc75035af971a",
+    "i915_reg.h": "c18cf02b0714207acb3487c7baa7c857091ec4b65af368a313b616de5c5b3f0f",
+    "i915_drm.h": "1ab864d6ac8716f512e7db5333cdbb2653c08276ff952c7c3848a9d78075a5c0"
+  },
+  "stolen_decoder": {
+    "scope": "Run pinned original stolen-memory discovery against explicit PCI fixtures.\n\nHost source execution only. Fixture encodings are not hardware validity claims.\nE820 services record requests; no guest memory map is changed.",
+    "revision": "ca5ac6161115",
+    "source_sha256": {
+      "early-quirks.c": "fea82696baa868365e811c71f0f4b14913d6b34d1b72f2cf03549ec7a76048cf",
+      "i915_drm.h": "1ab864d6ac8716f512e7db5333cdbb2653c08276ff952c7c3848a9d78075a5c0"
+    },
+    "configured_owner": false,
+    "cases_passed": 512,
+    "representative_cases": [
+      [
+        0,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        0,
+        1,
+        11,
+        22,
+        0
+      ],
+      [
+        1,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        1,
+        1,
+        2147483648,
+        2181038079,
+        1
+      ],
+      [
+        5,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        5,
+        1,
+        2147483648,
+        2315255807,
+        1
+      ],
+      [
+        239,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        239,
+        1,
+        2147483648,
+        10166992895,
+        1
+      ],
+      [
+        240,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        240,
+        1,
+        2147483648,
+        2151677951,
+        1
+      ],
+      [
+        254,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        254,
+        1,
+        2147483648,
+        2210398207,
+        1
+      ],
+      [
+        255,
+        0,
+        11,
+        22,
+        0
+      ],
+      [
+        255,
+        1,
+        2147483648,
+        2214592511,
+        1
+      ]
+    ],
+    "columns": [
+      "gms",
+      "nonzero_base",
+      "resource_start",
+      "resource_end",
+      "e820_add_calls"
+    ]
+  },
+  "configured_cml_owner": {
+    "scope": "Run pinned original stolen-memory discovery against explicit PCI fixtures.\n\nHost source execution only. Fixture encodings are not hardware validity claims.\nE820 services record requests; no guest memory map is changed.",
+    "revision": "ca5ac6161115",
+    "source_sha256": {
+      "early-quirks.c": "fea82696baa868365e811c71f0f4b14913d6b34d1b72f2cf03549ec7a76048cf",
+      "i915_drm.h": "1ab864d6ac8716f512e7db5333cdbb2653c08276ff952c7c3848a9d78075a5c0"
+    },
+    "configured_owner": true,
+    "cases_passed": 6,
+    "representative_cases": [
+      [
+        1,
+        1,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        1,
+        2,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        1,
+        3,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        1,
+        3154116608,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        2,
+        3154116608,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        3,
+        3154116608,
+        3221225471,
+        1
+      ]
+    ],
+    "columns": [
+      "gms",
+      "ggms",
+      "resource_start",
+      "resource_end",
+      "e820_add_calls"
+    ]
+  },
+  "ggms_word_inputs_passed": 65536,
+  "invalidate_requests": {
+    "calls": 2,
+    "writes": 2,
+    "offset": "0x101008",
+    "value": 1,
+    "hardware_completion": "not modeled or inferred"
+  }
+}

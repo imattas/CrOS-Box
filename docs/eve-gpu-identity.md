@@ -78,3 +78,8 @@ Next audit the Kaby Lake host-bridge/graphics memory contract against the
 existing CML adapter, while retaining the unresolved fuse values explicitly.
 That comparison can establish which existing components are reusable without
 fabricating physical silicon state.
+
+Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
+the original functions against the six existing configured layouts and confirm
+the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
+remain unresolved; no CML adapter has been relabeled or attached to Eve.
