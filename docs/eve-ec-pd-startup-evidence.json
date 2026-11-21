@@ -1,0 +1,379 @@
+{
+  "base_commit": "f40e2ecdc95ba17af5739b7be8317e9bce7c7d4c",
+  "scope": "EC no-supplier power-info, retained discovery identity and real accessory hash-cache writes; original init reached, alternate-mode stop preserved.",
+  "source_byte_hashes": {
+    "vmm/include/ec_pd_power.h": "69b1d3c1ed6ea21632ab15b75e5514a006053838bf93e0a0c0b2f6aeae9412aa",
+    "vmm/src/ec_pd_power.c": "68b2b3b589c7b7056dbaf89749554e3f3ca78e27184f8c3a702ca87ea73f47ce",
+    "vmm/tests/test_ec_pd_power.c": "95c08600a843fb2514df2874dbfd7816be44d1ae97622995d4cbbe96dfb5e7e4",
+    "vmm/tests/test_ec_pd_power_original.py": "a1a06e4950fa5ce25430e78b3b5b2e2fb561b7e6ff42773853070f959f95a769",
+    "vmm/include/ec_pd_discovery.h": "f6ab0dba98653a0df46c6eb6e3db14d4ce6cf1f07815ab63277429324fba38c4",
+    "vmm/src/ec_pd_discovery.c": "d41135f2435f7739515dae58ee10e1a7c813674ee6102e335067b9f2e6f15d6f",
+    "vmm/tests/test_ec_pd_discovery.c": "ee1e4702e952672c460f8274f35218a4c4dc8a67e721bc4271528cdd0ed5029d",
+    "vmm/tests/test_ec_pd_discovery_original.py": "c68c74257d2c300c544a623307cdf2f1e3584d8638bf9d297aefdee9d6de818c",
+    "vmm/include/ec_pd_hash.h": "981477c02bc78408017d4eae79899a30b1f4c61fa6c694670626c9ecdf5ac4e5",
+    "vmm/src/ec_pd_hash.c": "1f7164e6db1d3fa2240c7f8324670e2cf22cd21ddf84a7a9c2bc8f26d6a846d7",
+    "vmm/tests/test_ec_pd_hash.c": "5d08af507269045fea2562e4beabb3d94eaa6ee21e6094b84590905aee1be09a",
+    "vmm/tests/test_ec_pd_hash_original.py": "e4929ae1edc52b5c3e54378040a04dd930cd387927006d614d90eeb1ed8bdee3",
+    "vmm/src/windows.c": "096a6b7ce3e08922c4fd08be971c157b1ee8c5d45d08ed8cb7b86582aa2773a3",
+    "vmm/tests/test_ec_lpc_original.py": "672d9e075c7e733fa1eed385171b8b7aa0523ebf09509b395b59ed6f7c2af5be",
+    "vmm/build-windows.ps1": "9dcc3240e87da29a5c43ed14e42978a0a454d9cd3d58058625e5938a83c5786d",
+    "vmm/test-windows.ps1": "be497e2b3d2c35f0544bf65d8c0e426fb9155a30314c0f6f5fae1367afeed352"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/usb_pd.h",
+      "path": "downloads\\eve-ec-859d2ea99-include_usb_pd.h",
+      "sha256": "dd0e2e4ec9f5575dbd9b026e18cf78c07e78110d446aef4786fb714443165935"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/charge_manager.h",
+      "path": "downloads\\eve-ec-859d2ea99-include_charge_manager.h",
+      "sha256": "6b65aa82eb043ad27e13bf24604f98ea7c889d55a3b8482d4033fcc2d0a8bd0f"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/usb_pd.h",
+      "path": "downloads\\eve-ec-ba2088ed3-include_usb_pd.h",
+      "sha256": "3c2364d949504b56331af13536c2ed21bf7d073ff1943f80b2e47650cd34703b"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/charge_manager.h",
+      "path": "downloads\\eve-ec-ba2088ed3-include_charge_manager.h",
+      "sha256": "3639640bf0f3e1142e1b4dd25d326071038258eca0505637a1d738534209a2be"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/usb_pd_policy.c",
+      "path": "downloads\\eve-ec-859d2ea99-common_usb_pd_policy.c",
+      "sha256": "cd7a808986e036103a20acb3241a676cadbe32f7a28daa434d3d0e166d51f290"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/usb_pd_policy.c",
+      "path": "downloads\\eve-ec-ba2088ed3-common_usb_pd_policy.c",
+      "sha256": "bf42d9d18ea37ff795d0076a0dc4519d8fa798e7d343c463f51a9a61080dbfd6"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/charge_manager.c",
+      "sha256": "ed6667770c4c3dbba7132fa800f5b9f38f86af99dc697b3d33982b566315f7f5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/usb_pd_protocol.c",
+      "sha256": "b47775da3863ac6b3587fb8ac3f4fb9b2923ecbe2cbda98ebc9aa9e068cd2bcd"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/config.h",
+      "sha256": "77e940f77982866bbf80c82256cf317d047bd2e4656f9a7de16050e26969c074"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/board/eve/board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/charge_manager.c",
+      "sha256": "4c95f380597af48c92facef0243cd43e22d6e83463fbfd9f6fdb4717ac3c917a"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/usb_pd_protocol.c",
+      "sha256": "a88f3a2fe99b82dec7b5ef1919667c0622a2d54020987ac36c7b6098b726f622"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/config.h",
+      "sha256": "62965101ad1fbf4bd022f3a55b8c9e8f9f14d153273c9709191591273789ddd5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/board/eve/board.h",
+      "sha256": "c01576546d48cbedbf38f98ad5aa7397c9a7790d9fec3bddc25df9a67baf32fa"
+    }
+  ],
+  "original_comparisons": {
+    "power": {
+      "log": "logs\\eve-ec-pd-power-original.json",
+      "sha256": "73dc0f138b441e9c944615f90418b4c52da5f943fbfe4a7d5fd8be3d913aa190",
+      "comparisons": 288,
+      "records": [
+        {
+          "section": "RO",
+          "handler": "0x1008f819",
+          "selected": "0x200c6f30",
+          "manager": "0x200c0c08",
+          "pd": "0x200c5be8",
+          "task_state_offset": 6,
+          "capability_offset": 132,
+          "rp_offset": 160,
+          "suppliers": 8
+        },
+        {
+          "section": "RW",
+          "handler": "0x1008faed",
+          "selected": "0x200c6f60",
+          "manager": "0x200c0c08",
+          "pd": "0x200c5a18",
+          "task_state_offset": 4,
+          "capability_offset": 148,
+          "rp_offset": 176,
+          "suppliers": 9
+        }
+      ]
+    },
+    "discovery": {
+      "log": "logs\\eve-ec-pd-discovery-original.json",
+      "sha256": "23c302568584aba8c89007a64f3e5d12ccf5b6d1c87e29f66c8c520e618b7ced",
+      "comparisons": 256,
+      "records": [
+        {
+          "section": "RO",
+          "handler": "0x1009e439",
+          "policy": "0x200c04ac"
+        },
+        {
+          "section": "RW",
+          "handler": "0x1009cffd",
+          "policy": "0x200c04ac"
+        }
+      ]
+    },
+    "hash": {
+      "log": "logs\\eve-ec-pd-hash-original.json",
+      "sha256": "a7e680114670028088e01f70af9798a98c863e81b0b4a6ebeb86e19252994064",
+      "comparisons": 230,
+      "records": [
+        {
+          "section": "RO",
+          "handler": "0x10098701",
+          "table": "0x200c56a6",
+          "cursor": "0x200c5714",
+          "comparisons": 115,
+          "outputs_sha256": "56976f17f9feba54b86f87f1e20def58f29dcd72a866076d91f6bfd84c787313"
+        },
+        {
+          "section": "RW",
+          "handler": "0x10098d81",
+          "table": "0x200c5782",
+          "cursor": "0x200c57f0",
+          "comparisons": 115,
+          "outputs_sha256": "56976f17f9feba54b86f87f1e20def58f29dcd72a866076d91f6bfd84c787313"
+        }
+      ]
+    }
+  },
+  "focused_runs": [
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp7qdyuj48\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "50c8a4c55b523891f8e958f3848969cbf8fb7572286d46ef6472f669fe100943"
+    },
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp7klgq1bz\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "06c540c4888f8c81025554fbd4cc9dfc943efb3b3beb3ca8c9ead8ccc36474cf"
+    },
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpd_907dzd\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "188b54e7096098e1c2fa0b51efcda1a32e0a4d827b4863e6ee72b86211b1509f"
+    }
+  ],
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs/native-suite-ec-pd-startup.log",
+      "log_sha256": "bcab50133a431a0c7eb8e96662b28d9f56e08e99f906cf8cadf4e1f64a5e309f",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "static_analysis": "clang --analyze passed for ec_pd_power.c, ec_pd_discovery.c and ec_pd_hash.c without diagnostics",
+    "serial_login_paths": [
+      {
+        "log": "logs/cros-box-installed-tpm.log",
+        "sha256": "4a274ad3dc0cc6976de0d87b070a71ac62736278875a8669f67ee12b8c116ca5",
+        "verified_markers": [
+          "/sbin/init",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "log": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "b70b9dd634a5d9f46b90db71e4123d6edadfa4d72a9b24c88b370c9297bbddf1",
+        "verified_markers": [
+          "/sbin/init",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": {
+      "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "eea35c0237bd4ca7e6caec2e985e5380622ce3b13782093a385b30596623e128",
+      "screenshots": {
+        "prompt": {
+          "path": "logs\\eve-console-regression-prompt.bmp",
+          "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+        },
+        "typed": {
+          "path": "logs\\eve-console-regression-typed.bmp",
+          "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+        }
+      },
+      "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+    }
+  },
+  "next_operation": {
+    "command": "0x117",
+    "version": 0,
+    "request_bytes": 8,
+    "mode_command": 1,
+    "svid": "0x18d1",
+    "opos": 1,
+    "port": 0
+  },
+  "final_suite_ec_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpglqpv1dl\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "919963e93d416572e4d0bc29a0997a9f3405ec1ffeec51a774e888ccd1180a96"
+  },
+  "userspace_device_probe": {
+    "scope": "Read-only diagnostic shell, original ectool and flashrom; not normal init, installation or firmware update.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on  init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EC_USERSPACE_BEGIN; ls -l /dev/cros_ec*; echo EC_HELLO_BEGIN; /usr/sbin/ectool --interface=dev hello; echo EC_HELLO_RC=$?; echo EC_FLASHROM_BEGIN; /usr/sbin/flashrom -p ec -V --flash-name; echo EC_FLASHROM_RC=$?; echo EC_USERSPACE_END; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "25",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp33xx7lgh\\ec.bin"
+    ],
+    "exit_code": 1,
+    "source_hashes": [
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "63c525e4b7cab8a1053bfdb37de46d54bc3228060512eb924db0567ff5c8e5bd",
+    "observed": "Original /dev/cros_ec exists; ectool initialization reaches GET_VERSION 0x0002 and stops. HELLO result and flashrom were not reached."
+  }
+}

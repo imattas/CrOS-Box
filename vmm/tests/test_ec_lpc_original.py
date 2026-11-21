@@ -1,4 +1,4 @@
-"""Original Eve LPC protocol negotiation; registration/panic read; power-info stop."""
+"""Original Eve LPC protocol negotiation; power/discovery/hash cache, original init and alternate-mode stop."""
 from pathlib import Path
 import hashlib,json,subprocess,tempfile,unittest,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -11,7 +11,7 @@ class OriginalLpc(unittest.TestCase):
         for flag in ('--kernel','--disk','--flash-readonly'):
             c[c.index(flag)+1]=str(ROOT/'images'/Path(c[c.index(flag)+1]).name)
         c[c.index('--run-seconds')+1]='15'
-        # Stop occurs during original kernel discovery, before diagnostic init.
+        # Boot original init without the reference diagnostic shell.
         c[c.index('--append')+1]=c[c.index('--append')+1].split('init=/bin/sh')[0]
         paths=[Path(c[c.index(f)+1]) for f in ('--kernel','--disk','--flash-readonly')]
         before=list(map(sha,paths))
@@ -45,12 +45,15 @@ class OriginalLpc(unittest.TestCase):
                 b'command=0x0067 version=0 request=0 response prepared result=9 response=0',
                 b'command=0x0112 version=0 request=1 response prepared result=0 response=27',
                 b'command=0x00d3 version=0 request=0 response prepared result=0 response=0',
+                b'command=0x0103 version=0 request=1 response prepared result=0 response=16',
+                b'command=0x0113 version=0 request=1 response prepared result=0 response=5',
+                b'command=0x0111 version=0 request=27 response prepared result=0 response=0',
+                b'device-mapper: verity:',b'Run /sbin/init as init process',
                 b'EC LPC pending command unsupported; no completion published'):
                 self.assertIn(marker,raw)
-            # Debugfs console work can race charger probing. Console operations
-            # are now supported; only the unresolved power-info operation may stop.
+            # Preserve the first unsupported alternate-mode operation after original init.
             stops=[line.strip() for line in raw.splitlines() if line.startswith(b'EC LPC command=') and b' unsupported' in line]
-            self.assertEqual(stops,[b'EC LPC command=0x0103 version=0 request=1 unsupported'])
+            self.assertEqual(stops,[b'EC LPC command=0x0117 version=0 request=8 unsupported'])
             self.assertGreater(raw.index(stops[0]),raw.index(b'command=0x00d3 version=0 request=0 response prepared result=0 response=0'))
             if b'command=0x0097' in raw:
                 self.assertIn(b'command=0x0097 version=0 request=0 response prepared result=0 response=0',raw)

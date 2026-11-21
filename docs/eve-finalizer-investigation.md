@@ -81,3 +81,8 @@ Rendering and authentic firmware execution remain independent unfinished work.
 The [subsequent EC contract work](eve-ec-contract.md) resolves source revisions
 from the original image and implements independently checked protocol-3 framing.
 It does not yet expose an EC or remove this updater failure.
+
+Later [EC power/discovery integration](eve-ec-pd-startup.md) advances the
+original kernel through EC registration to verified ROOT-A and original init.
+This supersedes the earlier absence of a kernel-visible EC, but does not
+establish successful flash programming, EC reset or installer finalization.

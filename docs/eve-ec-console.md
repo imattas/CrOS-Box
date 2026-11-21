@@ -100,3 +100,8 @@ state. The original implementation does not justify an all-zero reply.
 Flash protection, erase/write, version and reset transitions remain required
 for installation. VirtIO display and input do not resolve the independent
 Chrome renderer failure; graphical login remains unachieved.
+
+Follow-up: [power/discovery and hash-cache startup](eve-ec-pd-startup.md)
+implements the no-supplier power query and related PD metadata operations.
+The EC-enabled original kernel now reaches verified ROOT-A and original init,
+then stops explicitly on the alternate-mode request documented there.

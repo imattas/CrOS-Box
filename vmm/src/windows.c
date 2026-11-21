@@ -31,6 +31,9 @@
 #include "ec_pd_identity.h"
 #include "ec_panic.h"
 #include "ec_console.h"
+#include "ec_pd_power.h"
+#include "ec_pd_discovery.h"
+#include "ec_pd_hash.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -46,6 +49,9 @@ struct machine {
     struct ec_pd_identity ec_pd_identity;
     struct ec_panic ec_panic;
     struct ec_console ec_console;
+    struct ec_pd_power ec_pd_power;
+    struct ec_pd_discovery ec_pd_discovery;
+    struct ec_pd_hash ec_pd_hash;
     struct ec_read_backend ec_backend;
     unsigned ec_logs;
     bool ps2_enabled;
@@ -105,7 +111,10 @@ static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
 }
 static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
     struct machine *m=ctx;
-    bool ok=(cmd==0x97||cmd==0x98)?ec_console_command(&m->ec_console,cmd,version,p,n,reply):
+    bool ok=cmd==0x111?ec_pd_hash_command(&m->ec_pd_hash,cmd,version,p,n,reply):
+        cmd==0x113?ec_pd_discovery_command(&m->ec_pd_discovery,cmd,version,p,n,reply):
+        cmd==0x103?ec_pd_power_command(&m->ec_pd_power,cmd,version,p,n,reply):
+        (cmd==0x97||cmd==0x98)?ec_console_command(&m->ec_console,cmd,version,p,n,reply):
         cmd==0xd3?ec_panic_command(&m->ec_panic,cmd,version,p,n,reply):
         cmd==0x112?ec_pd_identity_command(&m->ec_pd_identity,cmd,version,p,n,reply):
         cmd==0x2b?ec_motion_command(&m->ec_motion,cmd,version,p,n,reply):
@@ -115,7 +124,11 @@ static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,
     if(ok)fprintf(stderr," result=%u response=%zu",reply->result,reply->size);
     if(!ok&&cmd==0x2b&&n>=2)fprintf(stderr," subcommand=%u requested_sensors=%u",p[0],p[1]);
     if(!ok&&cmd==8&&n>=(version?2u:1u))fprintf(stderr," queried_command=0x%04x",p[0]|(version?(unsigned)p[1]<<8:0));
-    fprintf(stderr,"\n");return ok;
+    fprintf(stderr,"\n");
+    if(!ok&&cmd==0x117&&n>=8)fprintf(stderr,"EC PD mode request: command=%u svid=0x%04x opos=%u port=%u\n",
+        (unsigned)p[0]|(unsigned)p[1]<<8|(unsigned)p[2]<<16|(unsigned)p[3]<<24,
+        p[4]|(unsigned)p[5]<<8,p[6],p[7]);
+    return ok;
 }
 static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
     struct machine *m=ctx;(void)write;return a<=m->memory.size && n<=m->memory.size-a;
@@ -714,7 +727,7 @@ int main(int argc,char **argv) {
         /* No accessory/VDM producer is exposed. Original cold metadata is
          * zero-initialized; do not infer negotiated power or a PD controller. */
         ec_pd_identity_init(&m.ec_pd_identity);
-        ec_panic_init(&m.ec_panic);ec_console_init(&m.ec_console); /* New virtual EC, no retained panic producer. */
+        ec_pd_hash_init(&m.ec_pd_hash);ec_pd_discovery_init(&m.ec_pd_discovery);ec_pd_power_init(&m.ec_pd_power);ec_panic_init(&m.ec_panic);ec_console_init(&m.ec_console); /* New virtual EC, no retained panic producer. */
         fprintf(stderr,"Opt-in virtual EC LPC probe: read-only image; no EC firmware execution or update support\n");
     }
 boot_again:
