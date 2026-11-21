@@ -1,0 +1,55 @@
+{
+  "scope": "Audit original driver matching; this does not select or fabricate a physical GPU identity.",
+  "revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "i915_pciids.h": "ebb9d052c104d0e72497b4e31e533644e909395fc3e8df6072576066a01aa27e",
+    "i915_pci.c": "714b6258e6354a78fca2d9754434679b7d5a7a4b42acbae86ec518d04fb7149a",
+    "intel_step.c": "ef03f758af7ad755833cf4cc1975a56dc6293a340c55f798a9f9809461aa9efb"
+  },
+  "match_cases": 262144,
+  "columns": [
+    "vendor",
+    "device",
+    "subvendor",
+    "subdevice",
+    "class",
+    "class_mask"
+  ],
+  "entries": [
+    [
+      32902,
+      39745,
+      4294967295,
+      4294967295,
+      196608,
+      16711680
+    ],
+    [
+      32902,
+      39882,
+      4294967295,
+      4294967295,
+      196608,
+      16711680
+    ],
+    [
+      32902,
+      39884,
+      4294967295,
+      4294967295,
+      196608,
+      16711680
+    ]
+  ],
+  "static_source_findings": {
+    "platform": "INTEL_COMETLAKE",
+    "features": "GEN9_FEATURES",
+    "gt": 2,
+    "dedicated_cml_stepping_table": false
+  },
+  "missing": [
+    "physical Helios PCI revision/subsystem profile",
+    "applicable fuse and topology state",
+    "matching ROM/VBT and chipset integration"
+  ]
+}
