@@ -1,0 +1,128 @@
+{
+  "scope": "Run pinned original stolen-memory discovery against explicit PCI fixtures.\n\nHost source execution only. Fixture encodings are not hardware validity claims.\nE820 services record requests; no guest memory map is changed.",
+  "revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "early-quirks.c": "1f0c69a3a2e0ac0351211f501a724cbdd4e43676ee214c2921dd30d51a73c590",
+    "i915_drm.h": "5841afcac1186f52221da2d85efd29dc59591a7ccef98041ec600c0ff97dea5d"
+  },
+  "cases_passed": 512,
+  "representative_cases": [
+    [
+      0,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      0,
+      1,
+      11,
+      22,
+      0
+    ],
+    [
+      1,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      1,
+      1,
+      2147483648,
+      2181038079,
+      1
+    ],
+    [
+      5,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      5,
+      1,
+      2147483648,
+      2315255807,
+      1
+    ],
+    [
+      239,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      239,
+      1,
+      2147483648,
+      10166992895,
+      1
+    ],
+    [
+      240,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      240,
+      1,
+      2147483648,
+      2151677951,
+      1
+    ],
+    [
+      254,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      254,
+      1,
+      2147483648,
+      2210398207,
+      1
+    ],
+    [
+      255,
+      0,
+      11,
+      22,
+      0
+    ],
+    [
+      255,
+      1,
+      2147483648,
+      2214592511,
+      1
+    ]
+  ],
+  "columns": [
+    "gms",
+    "nonzero_base",
+    "resource_start",
+    "resource_end",
+    "e820_add_calls"
+  ],
+  "repeat_identical": true,
+  "hash_mismatch_controls_passed": true,
+  "additional_sources": {
+    "i915_pciids.h": "ebb9d052c104d0e72497b4e31e533644e909395fc3e8df6072576066a01aa27e",
+    "i915_gem_stolen.c": "080b916a91ad8409cbfa84a6c78b7a433dbac75fda7524282e56bf6dceaf9bea"
+  },
+  "source_urls": {
+    "early-quirks.c": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/arch/x86/kernel/early-quirks.c",
+    "i915_drm.h": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/drm/i915_drm.h",
+    "i915_pciids.h": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/drm/i915_pciids.h",
+    "i915_gem_stolen.c": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gem/i915_gem_stolen.c"
+  }
+}

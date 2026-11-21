@@ -55,3 +55,7 @@ inferred. Log hashes are recorded in `comet-lake-gtt-bus-validation.json`.
 Next: establish coherent PCI-function configuration and physical GSM/platform
 gates before attaching this adapter. GFX flush semantics and the remaining
 graphics initialization interfaces still need implementation/evidence.
+
+The [Hatch stolen-memory probe](hatch-stolen-memory-contract.md) now establishes
+the original kernel's GPU-side configuration reads and E820 reservation calls,
+which must be satisfied by that coherent platform state.
