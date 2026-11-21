@@ -1,0 +1,75 @@
+{
+  "image": "chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "kernel_release": "5.4.275-22664-gca5ac6161115",
+  "scope": "Hash-pinned original-image VirtIO packaging inventory; no guest execution.",
+  "root_partition": {
+    "index": 3,
+    "name": "ROOT-A",
+    "type_guid": "3cb8e202-3b7e-47dd-8a3c-7ff2a13cfcec",
+    "start": 352256,
+    "sectors": 8388608,
+    "attributes": 0,
+    "guid": "d7d5aa06-0632-4c4f-a5fb-78706a8c0840"
+  },
+  "inventories": {
+    "modules.builtin": {
+      "sha256": "4a7e56722cd604904a2a33a83a2dbc6cf52a4cbef24135b81ba462ca3cb2b74f",
+      "graphics_lines": [
+        "kernel/drivers/gpu/drm/i915/i915.ko",
+        "kernel/drivers/gpu/drm/udl/udl.ko",
+        "kernel/drivers/scsi/virtio_scsi.ko",
+        "kernel/drivers/virtio/virtio.ko",
+        "kernel/drivers/virtio/virtio_ring.ko",
+        "kernel/drivers/virtio/virtio_pci.ko",
+        "kernel/net/vmw_vsock/vmw_vsock_virtio_transport_common.ko"
+      ]
+    },
+    "modules.dep": {
+      "sha256": "802389df272ab05bb6423ba91ec6f7c8406bff5949a0e8969ae941cd858fa044",
+      "graphics_lines": [
+        "kernel/drivers/virtio/virtio_dma_buf.ko:",
+        "kernel/drivers/gpu/drm/evdi/evdi.ko:",
+        "kernel/drivers/gpu/drm/virtio/virtio-gpu.ko: kernel/drivers/virtio/virtio_dma_buf.ko kernel/drivers/gpu/drm/ttm/ttm.ko",
+        "kernel/drivers/block/virtio_blk.ko:",
+        "kernel/drivers/net/virtio_net.ko: kernel/drivers/net/net_failover.ko kernel/net/core/failover.ko"
+      ]
+    },
+    "modules.alias": {
+      "sha256": "51c4be3a4538fde1544d0cd59949be65d70eb571a389c9fcfc20669b1092e185",
+      "graphics_lines": [
+        "alias virtio:d00000010v* virtio_gpu",
+        "alias virtio:d00000002v* virtio_blk",
+        "alias virtio:d00000001v* virtio_net"
+      ]
+    }
+  },
+  "config": {
+    "module_file": "configs.ko",
+    "module_sha256": "bd71318d17688642a5cd98741ce65db06c3bce1dfbe9963464fcc60965b2ba3d",
+    "config_sha256": "f99c154919b68d4e69186ff633be412464eeb0b2c5373367d9738b825a2fee9f",
+    "graphics_lines": [
+      "CONFIG_DRM_I915=y",
+      "CONFIG_DRM_EVDI=m",
+      "CONFIG_DRM_UDL=y",
+      "CONFIG_DRM_VIRTIO_GPU=m"
+    ]
+  },
+  "driver_and_dependencies": [
+    {
+      "path": "/lib/modules/5.4.275-22664-gca5ac6161115/kernel/drivers/gpu/drm/ttm/ttm.ko",
+      "bytes": 145424,
+      "sha256": "8d8e50537291b34f63701f28ed7443cd01cbeeb80074775950587033f8e37f8b"
+    },
+    {
+      "path": "/lib/modules/5.4.275-22664-gca5ac6161115/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko",
+      "bytes": 118816,
+      "sha256": "6da34b998b1fd064f66bb5b8b9b998d850845dbae5efa2a2914ab9eef21a80be"
+    },
+    {
+      "path": "/lib/modules/5.4.275-22664-gca5ac6161115/kernel/drivers/virtio/virtio_dma_buf.ko",
+      "bytes": 5704,
+      "sha256": "d8c9472a04695fc3980d2af2d5a6bd811b70d95e9e5bac699ce42128ebc63a23"
+    }
+  ]
+}
