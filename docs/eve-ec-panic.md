@@ -84,3 +84,7 @@ Console snapshot/read requires the original UART buffer's snapshot and
 consumer-pointer rules. Preserve both stops until their contracts are modeled.
 Fresh installation, Chrome rendering and authentic firmware boot remain
 unfinished independently of this panic-record capability.
+
+Follow-up: the [console buffer model](eve-ec-console.md) implements the original
+snapshot/read cursor contract with bounded original-code comparison. Power-info
+remains independently unsupported; this does not complete EC updating.

@@ -11,10 +11,10 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
     const struct ec_read_backend *backend = context;
     if (!backend || !backend->read || !reply || (!params && size) || size > EC_PACKET_DATA_MAX)
         return false;
-    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 17 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x400b)
+    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 17 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x121 && command != 0x400b)
         return false;
     struct ec_packet_reply next = {0};
-    if (command == 0x400b || command == 0x105 || command == 0x134 || command == 0xa9) {
+    if (command == 0x400b || command == 0x105 || command == 0x134 || command == 0xa9 || command == 0x121) {
         /* Both pinned original RO/RW dispatch tables lack this command;
          * original machine-code lookup returns EC_RES_INVALID_COMMAND. */
         next.result = 1;
