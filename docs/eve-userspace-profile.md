@@ -123,3 +123,8 @@ The [subsequent live capture](eve-ui-rendering.md) now establishes Chrome DRM
 authentication followed by missing Mesa modules and failed EGL initialization;
 an explicit SwANGLE diagnostic also failed Vulkan initialization. A compatible
 original userspace rendering path is now the next dependency.
+
+The [matching-ROM finalizer investigation](eve-finalizer-investigation.md)
+subsequently passed the updater's old platform-mismatch boundary in an isolated
+probe and reached the missing EC programmer. This does not complete installation
+or change the read-only-ROM scope of this userspace profile.

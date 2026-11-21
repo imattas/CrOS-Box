@@ -1,0 +1,172 @@
+{
+  "base_commit": "3fbd3c3",
+  "scope": "Isolated original Eve firmware-updater diagnostics, not installation or firmware boot",
+  "runs": {
+    "eve-updater-matching": {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EVE_UPDATER_BEGIN; /usr/sbin/chromeos-firmwareupdate --mode=recovery 2>&1 | while read line; do echo FW_$line; done; echo EVE_UPDATER_END; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "35",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin"
+      ],
+      "host_exit": 0,
+      "original_hashes": [
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "9e9f6230287fe040698578e057ca7636b2dc5f048a7f1911e6a08b9ff3b1460e",
+      "scope": "Original updater against read-only matching ROM; pipeline exit is not updater success"
+    },
+    "eve-updater-writable": {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock; echo EVE_UPDATER_BEGIN; { /usr/sbin/chromeos-firmwareupdate --mode=recovery; echo UPDATER_RC=$?; } 2>&1 | while read line; do echo FW_$line; done; echo EVE_UPDATER_END; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "35",
+        "--flash-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-updater-probe-20261121.flash"
+      ],
+      "host_exit": 0,
+      "original_hashes": [
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "5661af0aee90139b1ab9c83c02c3c97017535fdec50812a13d9e29208fd472a5",
+      "flash_state_sha256": "82432c9bf1521b79a53ff112c8e43dae63ffd5425b2eaf9fc56b819a10503e46",
+      "scope": "Diagnostic generic platform with original Eve kernel/updater and a separate writable Eve ROM copy; not Eve-profile installation or original firmware execution"
+    },
+    "eve-ec-probe": {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /run; mkdir -p /run/lock/power_override; echo EC_PROBE_BEGIN; { ls -l /dev/cros_ec /sys/class/chromeos; /usr/sbin/flashrom -p ec -V --flash-name; echo EC_PROBE_RC=$?; } 2>&1 | while read line; do echo EC_$line; done; echo EC_PROBE_END; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "10",
+        "--flash-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-updater-probe-20261121.flash"
+      ],
+      "host_exit": 0,
+      "log_sha256": "325c61e8cc385d0f7d7515b3db0c06bf2439c6b81cbc638cc3506f8ac4bbbf5a",
+      "scope": "Read-only original flashrom EC discovery on generic diagnostic platform"
+    }
+  },
+  "sources": {
+    "commit": "016f6149f56e4662819394f6c2e3cab79249cd7e",
+    "scope": "Pinned public R126 reference, exact installed build provenance not established",
+    "files": [
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/vboot_reference/+/016f6149f56e4662819394f6c2e3cab79249cd7e/futility/updater_utils.c",
+        "sha256": "fb1c5ccabcd128b6db79945ba568952283f2782c6a7bba27d56003ee75d23321"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/vboot_reference/+/016f6149f56e4662819394f6c2e3cab79249cd7e/futility/updater.c",
+        "sha256": "2a8a5554f0724a35133d577222583e3e26cd6643ebe81e5e07f76d2f9afbdaef"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/vboot_reference/+/016f6149f56e4662819394f6c2e3cab79249cd7e/futility/updater.h",
+        "sha256": "b2a708fbee625f006d8283c7295ccc3e93142a863bab31fe8fae139842f3ba73"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/vboot_reference/+/016f6149f56e4662819394f6c2e3cab79249cd7e/futility/updater_flashrom.c",
+        "error": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  "original_archive": {
+    "updater_sha256": "fec94200e1e7378ed560538f2f32049cb66b84b55aeb11dca88e7c3d096baf0e",
+    "entries": [
+      {
+        "path": "VERSION.signer",
+        "bytes": 216,
+        "sha256": "048b59bc263eb5c77fa2bf82552770a5dd82cf4d58c4ac23c422a0ee867db1a7"
+      },
+      {
+        "path": "signer_config.csv",
+        "bytes": 156,
+        "sha256": "0c25f0c4b0ccc0fce37945358f14e213ad1e7393a8e5f5d39704ec33c23b02d3"
+      },
+      {
+        "path": "VERSION",
+        "bytes": 537,
+        "sha256": "76400e0a97f0ed40cf5280d1f493d22ed687b2cc6bf52385aafd26ff749187a1"
+      },
+      {
+        "path": "images/bios-eve.ro-9584-107-0.rw-9584-230-0.bin",
+        "bytes": 16777216,
+        "sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      },
+      {
+        "path": "images/ec-eve.ro-1-1-6585.rw-1-1-6659.bin",
+        "bytes": 524288,
+        "sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb"
+      },
+      {
+        "path": "manifest.json",
+        "bytes": 487,
+        "sha256": "3cbea8fd3694d95687ea9da0f786df1493df9effff2c767bc61c9ea97f048c1d"
+      },
+      {
+        "path": "models/eve/setvars.sh",
+        "bytes": 506,
+        "sha256": "fdf60c67b7e408748e145404f735acbed7aff37fa8ec92494304d46feba068db"
+      }
+    ]
+  },
+  "ap_state_diff": {
+    "different_bytes": 9,
+    "offsets": [
+      129,
+      130,
+      131,
+      133,
+      134,
+      135,
+      137,
+      138,
+      139
+    ],
+    "original_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "updated_payload_sha256": "4e252e58f9b56b6bdc2ea416a2fcf045d6853118c2d093d24b9f012a7d74d2f1"
+  },
+  "findings": [
+    "Matching read-only Eve ROM passes platform compatibility, then protected AP erase/write fails",
+    "Separate writable AP copy on explicitly generic diagnostic profile reaches EC write and updater returns 1",
+    "Original flashrom ec programmer probes /dev/cros_ec and fails initialization; no EC device present",
+    "No installer rerun, GPT attribute change, EC success, original firmware execution or graphical login is established"
+  ],
+  "validation": "All three host runs exit 0 at their deadlines; inner updater/EC probe failures remain failures. Original source hashes unchanged in both updater runs. No VMM code changed; full suite not rerun.",
+  "original_kernel_config": {
+    "sha256": "97b99c96c97e9fe6803c417056bc7903e203fb9ae29e9a335804d7f3915ffc98",
+    "enabled": [
+      "CONFIG_CROS_EC=y",
+      "CONFIG_CROS_EC_LPC=y",
+      "CONFIG_CROS_EC_PROTO=y",
+      "CONFIG_CROS_EC_CHARDEV=y"
+    ]
+  }
+}
