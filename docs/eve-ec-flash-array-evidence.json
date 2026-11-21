@@ -1,0 +1,103 @@
+{
+  "scope": "Standalone W25X40 flash-array/protection core and backing-store tests, not native EC command integration or firmware update.",
+  "base_commit": "cad02c1387794f268ba161f9c11b6b600bdb5e6c",
+  "hardware_reference": {
+    "title": "Winbond W25X40CL Revision E, 2012-10-15",
+    "url": "https://cdn.promelec.ru/upload/grab/datasheet.lcsc.com/lcsc/2410121501_Winbond-W25X40CLSNIG_C19617.pdf",
+    "sections": [
+      "7.2.1",
+      "8.1.1-8.1.7",
+      "8.2.7",
+      "8.2.14-8.2.18"
+    ],
+    "access": "Read via web tool; separate local download timed out; no PDF artifact hash claimed"
+  },
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs/native-suite-w25x40-final.log",
+    "sha256": "e23019a6a04d84ef0d0a088623e82d8e5bc69c2cd6389f5effec0313589c2ff7",
+    "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+  },
+  "preliminary_run": {
+    "log": "logs/native-suite-w25x40.log",
+    "status": "Intentionally cancelled after source correction; not a final-source compatibility result",
+    "reason": "Tightened page program to the documented erased-destination precondition"
+  },
+  "serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "ca6e95ea6e231f9244a9b28119ddce6a8ee90e8c888916400bff0a4f55bffa60",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "bdc66deb8895cb6a8f8a809eebf3e4a3efb0cacc0f74efd0f75f667c5fef8b80",
+      "markers": [
+        "/sbin/init",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "vmm/src/w25x40.c",
+      "sha256": "b026a8362f1cecf84b2bc330f76203669547b3ff00062d2f9adb1f208087e994"
+    },
+    {
+      "path": "vmm/include/w25x40.h",
+      "sha256": "fd90393230fb2254d18477433db6831114594da6854c70027595233fa5a1c001"
+    },
+    {
+      "path": "vmm/tests/test_w25x40.c",
+      "sha256": "0507657a7291d73207b58dcf288516a0d80b6ab675055f9e0aab97499a7acc64"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "af495ab8b50cff2c225ef44574a36f9d7b2805abecf7b46b952ab21f88034c91"
+    },
+    {
+      "path": "logs/w25x40-analysis.plist",
+      "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+    },
+    {
+      "path": "logs/eve-ec-userspace-regression.log",
+      "sha256": "686c22f26529da644e782b6226514c9c1bc0159a39a5e34622eaad87e4e5cdda"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-common_spi_flash_reg.c",
+      "sha256": "6f84d976d3005e894a5b3980d74f479fec5ec3cac5c718ca2e319e8105af548a"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-include_spi_flash_reg.h",
+      "sha256": "a750ea7a8ce50edf9efc4f6d00d52241fb70d045db120197cab4ee5050f9ef62"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-chip_npcx_flash.c",
+      "sha256": "5af911e6746f6dfdf7dc927ebd08447c5716e2ec9c9ea443811f93da566b537c"
+    },
+    {
+      "path": "downloads/eve-ec-859d2ea99-board_eve_board.h",
+      "sha256": "e67acd50d6b7528bef10ebb77a8fc1d9ed71b1f40890caaa7b798918a6f8ba06"
+    }
+  ],
+  "original_guest": "Existing suite paths passed; no guest exercises the new standalone core yet.",
+  "remaining": [
+    "NPCX UMA/status-transfer integration",
+    "separate mutable EC persistence backing",
+    "EC host protection/mutation/lifecycle commands",
+    "chip ROM revision",
+    "normal-init alternate mode",
+    "graphical rendering",
+    "STRAP0",
+    "ASF01",
+    "authentic firmware boot"
+  ]
+}

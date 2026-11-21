@@ -73,6 +73,10 @@ at-boot policy, reset transitions, valid/writable flags, and actual backing-stor
 enforcement. Do not simply advertise mask 3 and return a convenient zero flag set.
 Programming/erasing and firmware updates still need real state transitions.
 
+The subsequent [flash-array foundation](eve-ec-flash-array.md) implements staged
+backing-memory effects and protection enforcement as a separate component. It
+does not yet complete the native protection query or supply missing chip identity.
+
 ## Validation limits
 
 The new original-handler test passed, as did the 36-case geometry comparison and
