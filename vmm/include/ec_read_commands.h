@@ -1,0 +1,16 @@
+#ifndef CROS_BOX_EC_READ_COMMANDS_H
+#define CROS_BOX_EC_READ_COMMANDS_H
+#include "ec_host_packet.h"
+#define EVE_EC_FLASH_SIZE 0x80000u
+/* Single-threaded, read-only backing. A failed read must return false, never
+ * substitute bytes. The backend is borrowed and must outlive dispatch. */
+struct ec_read_backend {
+    bool (*read)(void *, uint32_t, uint8_t *, size_t);
+    void *context;
+};
+/* Version-0 HELLO, GET_PROTOCOL_INFO and FLASH_READ for a 256-byte LPC packet.
+ * Unknown operations and short unsafe parameter blocks return false without
+ * publishing a reply. This is not a complete EC or a capability table. */
+bool ec_read_commands(void *, uint16_t, uint8_t, const uint8_t *, size_t,
+                      struct ec_packet_reply *);
+#endif

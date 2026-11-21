@@ -128,3 +128,7 @@ All source URLs, hashes and retained lookup failures are in
 The subsequent [flash/lifecycle intake](eve-ec-lifecycle.md) adds a pinned
 read-only EC image inspector, validates the image's FMAP 1.0 layout, and records
 the distinction between protected storage and active executable ranges.
+
+The [read-command backend](eve-ec-read-commands.md) subsequently implements
+HELLO, protocol information and real bounded flash reads. It remains separate
+from LPC routing and does not expose a guest EC yet.
