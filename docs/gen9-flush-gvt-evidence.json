@@ -1,0 +1,42 @@
+{
+  "scope": "Pinned source audit; no physical register or guest integration evidence",
+  "sources": {
+    "handlers.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gvt/handlers.c",
+      "sha256": "f725ef559f211618f0c389dd875c985807e7a0eef4b5612025d4b4ba3b1de506",
+      "functions": [
+        "MMIO_DH",
+        "intel_vgpu_mmio_reg_rw",
+        "intel_vgpu_default_mmio_read",
+        "intel_vgpu_default_mmio_write",
+        "handle_mmio",
+        "setup_mmio_info"
+      ]
+    },
+    "gtt.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gvt/gtt.c",
+      "sha256": "bf96f52a6d8525be03871b40f05bd4a2dcb193ffe20dd627d1b8735567ba930c",
+      "functions": [
+        "emulate_ggtt_mmio_write",
+        "intel_vgpu_emulate_ggtt_mmio_write",
+        "ggtt_invalidate"
+      ]
+    },
+    "mmio.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gvt/mmio.c",
+      "sha256": "7fade4a56416a97681fdc395c98c9b339dd4b616c838d63a311e2ed549371135",
+      "functions": [
+        "intel_vgpu_reset_mmio"
+      ]
+    },
+    "firmware.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gvt/firmware.c",
+      "sha256": "f6cc2b7aa11083da2c5d36a6e92161b8ed00ac582fae7c795085037ac0450c29",
+      "functions": [
+        "intel_gvt_load_firmware",
+        "verify_firmware"
+      ]
+    }
+  },
+  "conclusion": "Guest virtual-register storage is separate from completed shadow-GGTT publication and physical host invalidation. Do not copy default handler as standalone hardware semantics."
+}

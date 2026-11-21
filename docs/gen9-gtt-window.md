@@ -82,3 +82,7 @@ unchanged. Log hashes are recorded in the evidence manifest.
 
 The next engineering dependency is matching evidence for GFX flush ordering
 and register semantics, followed by coherent PCI/GSM binding.
+
+The subsequent [pinned GVT audit](gen9-flush-gvt-audit.md) separates default
+guest-register storage from shadow-table updates and physical host invalidation.
+It does not establish standalone flush readback or reset semantics.
