@@ -1,0 +1,51 @@
+{
+  "scope": "Execute pinned original mouse-driver helpers on the host; not guest integration.",
+  "kernel_revision": "ca5ac6161115",
+  "sources": {
+    "psmouse-base.c": {
+      "sha256": "e19dd91909fbe4c3b20d9132556a3a7763a660ed629ef12852f4b52a232da150",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/mouse/psmouse-base.c"
+    },
+    "psmouse.h": {
+      "sha256": "8d65fe6d5c03d87da2aa63a0e3931db6667bc460868656b90214498aa8efe7b8",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/mouse/psmouse.h"
+    },
+    "libps2.c": {
+      "sha256": "03f2a79b1ef9eb42c38e06fb3452a8bc135234245cd342fd918fc28735e5d5d2",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/serio/libps2.c"
+    }
+  },
+  "config_sha256": "97b99c96c97e9fe6803c417056bc7903e203fb9ae29e9a335804d7f3915ffc98",
+  "motion_button_cases": 2088968,
+  "zero_data_header_cases": 256,
+  "probe_id_cases": 256,
+  "short_id_cases": 256,
+  "reset_response_cases": 65536,
+  "probe_commands": [
+    "0x02f2 GETID",
+    "0x00f6 RESET_DIS"
+  ],
+  "bare_initialize_callbacks": 0,
+  "activation_command": "0x00f4 ENABLE",
+  "reset_command": "0x02ff RESET_BAT; bare protocol does not bypass the extension-path reset",
+  "mutations_rejected": [
+    "wrong_y_direction",
+    "lost_x_sign",
+    "lost_short_id_completion"
+  ],
+  "controller_aux_implemented": false,
+  "mouse_device_implemented": false,
+  "original_guest_pointer_events": false,
+  "source_pin_negative_test": "Changed source rejected before compilation",
+  "controller_reference": {
+    "url": "https://www.ardent-tool.com/docs/pdf/ibm_hitrc07.pdf",
+    "sha256": "e8075c456639f5b9f79101d6d89b5927f131f6c319ad45e092c94121e4d31853",
+    "printed_pages": "4-11"
+  },
+  "tool_sha256": "00afe2c481a94967759157ca927546f4a16da529a1fabc24e93ddeeee977330d",
+  "controller_source": {
+    "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/serio/i8042.c",
+    "sha256": "e1f7c59dd509b249ef049ba9396b0c2c846db0f2af300360bb4e877b1e27ed5a",
+    "scope": "Inspected AUX discovery; not executed in this host harness"
+  }
+}

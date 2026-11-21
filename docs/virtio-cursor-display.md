@@ -81,3 +81,7 @@ the missing guest Mesa libraries. Gumboz's STRAP0 and ASF01 stops are unchanged.
 The next independently testable display task is a documented pointer-input
 device and Windows input routing, separately from the evidence needed for a
 guest-compatible renderer.
+
+The subsequent [original pointer-driver contract](eve-pointer-contract.md)
+establishes the available PS/2 driver, its command/packet behavior, and the
+separate AUX controller requirements. It does not yet add host pointer input.
