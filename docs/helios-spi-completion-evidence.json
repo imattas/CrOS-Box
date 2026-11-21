@@ -1,0 +1,95 @@
+{
+  "scope": "Execute pinned SPI completion functions with explicit host service fixtures.\n\nSource-level evidence only: no guest instructions, physical FIFO semantics,\nDMA implementation, concurrency proof or platform integration is implied.",
+  "revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "spi-pxa2xx-dma.c": "ff166e80cf48f76e94219d3d8075cae5d084caa2085840e882f3b796aa16431d",
+    "pxa2xx_ssp.h": "0fee1c5afa490b97b1135551aa929fe137e14755ae37786aed332480b3cee2f3",
+    "spi-pxa2xx.c": "1162bb62c0e3a90fd84c347291370f97afbd4692bb0769521d686de0230aa534"
+  },
+  "functions": [
+    "pxa2xx_spi_dma_transfer_complete",
+    "pxa2xx_spi_dma_callback"
+  ],
+  "cases": [
+    {
+      "scenario": 0,
+      "events": [
+        "READ 0",
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "FINALIZE 0",
+        "END 0 0"
+      ]
+    },
+    {
+      "scenario": 1,
+      "events": [
+        "READ 128",
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "DISABLE",
+        "FINALIZE -5",
+        "END 0 -5"
+      ]
+    },
+    {
+      "scenario": 2,
+      "events": [
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "DISABLE",
+        "FINALIZE -5",
+        "END 0 -5"
+      ]
+    },
+    {
+      "scenario": 3,
+      "events": [
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "DISABLE",
+        "FINALIZE -5",
+        "END -1 -5"
+      ]
+    },
+    {
+      "scenario": 4,
+      "events": [
+        "READ 128",
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "DISABLE",
+        "FINALIZE -5",
+        "END -1 -5"
+      ]
+    },
+    {
+      "scenario": 5,
+      "events": [
+        "READ 2621536",
+        "CONTROL 8",
+        "CLEAR 524416",
+        "WRITE 40 0",
+        "FINALIZE 0",
+        "END 0 0"
+      ]
+    }
+  ],
+  "validation": {
+    "repeat_identical": true,
+    "mismatched_source_hashes_rejected": [
+      "spi-pxa2xx-dma.c",
+      "pxa2xx_ssp.h"
+    ]
+  },
+  "source_urls": {
+    "spi-pxa2xx-dma.c": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx-dma.c",
+    "pxa2xx_ssp.h": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/include/linux/pxa2xx_ssp.h",
+    "spi-pxa2xx.c": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/spi/spi-pxa2xx.c"
+  }
+}

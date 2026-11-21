@@ -67,6 +67,11 @@ every CS-register write would omit this behavior.
 
 ## Next implementation work
 
+The [SPI completion probe](helios-spi-completion.md) now executes the pinned
+original callback/error paths and records RX-owned completion and duplicate
+suppression. It also identifies FIFO/status documentation discrepancies that
+must be reconciled before modeling the controller.
+
 1. Establish the capability chip-select field from a matching published
    register definition or corroborated original firmware initialization. The
    driver computation is insufficient evidence for a reset constant.
