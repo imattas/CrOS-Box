@@ -73,7 +73,10 @@ resources += b'\x87\x17\x00' + struct.pack('<BBB5I', 0, 12, 1, 0, 0x20000000, 0x
 resources += b'\x79\x00'
 pci += name('_CRS', block(b'\x11', integer(len(resources)) + resources))
 pci += name('_PRT', package(package(integer(0x1ffff), integer(0), integer(0), integer(6)),
-                            package(integer(0x2ffff), integer(0), integer(0), integer(13))))
+                            package(integer(0x2ffff), integer(0), integer(0), integer(13)),
+                            package(integer(0x3ffff), integer(0), integer(0), integer(10))))
+# Virtual 00:03.x INTA is hardwired to PIC input 10 (Windows VirtIO probe).
+# This describes CrOS-Box wiring, not a physical Chromebook's routing table.
 # Gumboz/Dalboz: Picasso I2C3, AMDI0010 UID3, fedc5000/4KiB, IRQ11 edge/high.
 # The experimental PCI NVMe devices use separate PIC lines 6/13 (PIRQ A/B).
 i2c = name('_HID', string('AMDI0010')) + name('_UID', integer(3)) + name('_STA', integer(15))

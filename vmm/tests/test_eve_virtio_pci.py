@@ -40,6 +40,8 @@ class EveVirtioPci(unittest.TestCase):
                         log_sha256=hashlib.sha256(raw).hexdigest())
         (ROOT/'logs/eve-virtio-pci-probe.json').write_text(json.dumps(evidence, indent=2)+'\n')
         self.assertEqual(p.returncode, 0, raw[-5000:])
+        self.assertNotIn(b'PCI INT A: no GSI', raw)
+        self.assertNotIn(b"can't derive routing for PCI INT A", raw)
         for marker in (b'pci 0000:00:03.0: [1af4:1050]', b'attach allowed to drvr virtio-pci',
                        b'VirtIO GPU MMIO write GPA=0xd2000014 size=1 value=0x0',
                        b'VirtIO GPU MMIO write GPA=0xd2000014 size=1 value=0x1',

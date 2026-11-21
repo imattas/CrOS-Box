@@ -1,0 +1,29 @@
+{
+  "scope": "Direct original KERN-B kernel diagnostic against read-only original ROOT-A; not GPT-selected installed boot",
+  "command": [
+    "vmm/build/cros-box.exe",
+    "--kernel",
+    "images\\eve-kern-b-vmlinuz",
+    "--disk",
+    "images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+    "--append",
+    "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+    "--amd-conservative-cpu",
+    "--virtio-gpu-probe",
+    "--run-seconds",
+    "20"
+  ],
+  "exit_code": 0,
+  "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "root_anchor": {
+    "index": 2,
+    "name": "KERN-A",
+    "type_guid": "fe3a2a5d-4f32-41a7-b725-accc3285a309",
+    "start": 20480,
+    "sectors": 65536,
+    "attributes": 143833713099145216,
+    "guid": "9277966e-9bf8-f341-ba66-ff4165b18e37"
+  },
+  "log_sha256": "45f46974ffe297ed36c1f258c9904518cd790d93c77c4b03b16672ec142deba8"
+}

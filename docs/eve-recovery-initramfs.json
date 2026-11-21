@@ -1,0 +1,32 @@
+{
+  "scope": "Read-only inventory of the original, hash-pinned Eve recovery initramfs.",
+  "kernel_sha256": "fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d",
+  "elf_sha256": "1b85de27ef0383ece9154f37f5f972ba8218fe3497b09908efcc89f60e037f17",
+  "kernel_xz_bytes": 13939736,
+  "init_data_offset": 31916032,
+  "archive_elf_offset": 32940700,
+  "archive_compressed_bytes": 7026952,
+  "archive_bytes": 164639744,
+  "archive_sha256": "d4a5c36d2848e35d28f27ca61d860bc8eae36720557affc2d8baee1e617a98fc",
+  "entry_count": 1418,
+  "scripts": {
+    "init": {
+      "bytes": 11270,
+      "sha256": "7af8e0c440d08c3263ea701f4e1551bc346c7accdd1810dc82c5f123eb5b0e1a",
+      "mode": "0o100755"
+    },
+    "lib/init.sh": {
+      "bytes": 1205,
+      "sha256": "97df1785e76128a0faa9206877ab0f66c715b40683077108435e52f86057e19d",
+      "mode": "0o100644"
+    },
+    "lib/recovery_init.sh": {
+      "bytes": 29165,
+      "sha256": "8148a74e85963d940cdbe16e3bc959af92ee2d6a97c28a94e984ffbec876478a",
+      "mode": "0o100644"
+    }
+  },
+  "module_paths": [],
+  "module_loader_paths": [],
+  "conclusion": "No module execution is inferred from packaging; this is host-side inspection."
+}

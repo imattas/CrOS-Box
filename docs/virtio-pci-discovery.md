@@ -85,11 +85,14 @@ DRM availability, interrupt delivery to the original guest, or graphical login.
 
 ## Remaining actionable dependencies
 
-The current generated DSDT `_PRT` has routes only for storage devices 00:01.0
-and 00:02.0. The new INTA callback drives the existing PIC input 10, but the
-guest lacks a matching ACPI route for 00:03.0. Add and test that route against
-the actual virtual topology. This is an implementation gap, not an unknown
-physical-register dependency.
+At discovery checkpoint `d0961e9`, the generated DSDT `_PRT` had routes only
+for storage devices 00:01.0 and 00:02.0. The INTA callback drove PIC input 10,
+but the guest lacked a matching ACPI route for 00:03.0. This was an
+implementation gap, not an unknown physical-register dependency.
+
+Follow-up: [the route and initramfs audit](virtio-route-initramfs.md) adds the
+matching device-3 route and validates removal of the original guest's no-GSI
+warning.
 
 Eve's VirtIO GPU module is packaged in original ROOT-A, whereas this run is
 recovery initramfs execution. Establish why it is not loaded in this environment
