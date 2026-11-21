@@ -27,7 +27,7 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
          * Other queries remain unsupported, NOT blanket invalid-command replies. */
         switch (target) {
         case 1: case 11: case 13: case 17: case 0x67: case 0x102: write32(next.data, 1); next.size = 4; break;
-        case 8: write32(next.data, 3); next.size = 4; break;
+        case 8: case 0x98: write32(next.data, 3); next.size = 4; break;
         case 0xa9: next.result = 3; break; /* Original lookup: INVALID_PARAM. */
         default: return false;
         }

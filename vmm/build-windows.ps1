@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_panic.c src/ec_panic.c -o build/test-ec-panic.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC panic build failed' }
+    & ./build/test-ec-panic.exe
+    if ($LASTEXITCODE -ne 0) { throw 'EC panic tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_pd_identity.c src/ec_pd_identity.c -o build/test-ec-pd-identity.exe
     if ($LASTEXITCODE -ne 0) { throw 'EC PD identity build failed' }
     & ./build/test-ec-pd-identity.exe
@@ -191,7 +195,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "ata_identify build failed" }
     & ./build/test-ata-identify.exe
     if ($LASTEXITCODE -ne 0) { throw "ata_identify tests failed" }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/win_display.c src/virtio_gpu_control.c src/virtio_gpu_2d.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/ec_panic.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/win_display.c src/virtio_gpu_control.c src/virtio_gpu_2d.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_disk_backend.c src/disk_backend.c -o build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }

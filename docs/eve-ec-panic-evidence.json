@@ -1,0 +1,546 @@
+{
+  "base_commit": "9d823e8ff6a14c0a5d248d53fcdc83dc16b498cb",
+  "scope": "Stored panic record with copy-before-OLD_HOSTCMD update; console version metadata. No panic producer, reset/sysjump or installation completion.",
+  "source_byte_hashes": {
+    "vmm/include/ec_panic.h": "9dd248f407a367942aaefe518b8eef3c3ad69c1f09be5d92ccfa37f2ba110997",
+    "vmm/src/ec_panic.c": "231d3ee37559426a6cdb47ff3a4102ecbd0d4156f58ac202d0a8373eef8876ea",
+    "vmm/src/ec_read_commands.c": "b8341c24162e15362a8327a78415a5dbd63b3c6d280a13b3dcecfe153d2ee574",
+    "vmm/src/windows.c": "36495564d7c6a829d32e1d639dc2e773319fa1e2de2c65d541d533837d9f6254",
+    "vmm/tests/test_ec_panic.c": "f15aeba53fe7d1f0dcf6c8108188e3c5cba5e4f254f7d98fdc975135fcf9273b",
+    "vmm/tests/test_ec_panic_original.py": "986825a27c460c3b156a00919ec9ed341f14839b114ca722d17dd4ae95fa57bd",
+    "vmm/tests/test_ec_dispatch_original.py": "d96e61386ff6a72fbfe4da7f9452847517d31b191c4088939e35265eb11c9342",
+    "vmm/tests/test_ec_lpc_original.py": "6187ebed8ebaedad21800ba3514577d52b8ffc756ae0734d444b10c88b52e168",
+    "vmm/build-windows.ps1": "c97c0bd2cf8543d37589026636305d617611750854bec32662aace5c80ce733c",
+    "vmm/test-windows.ps1": "3ba9586ecb7c04d0311e387235aed764823e312d1ecae2015a80642f2c04585c"
+  },
+  "authoritative_sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/panic_output.c",
+      "sha256": "d72751e3ec02b54d42317a6d7da5da5a940fb2407e0d9c1f82364c81da62d63f"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/panic.h",
+      "sha256": "3dd630de5076693695a1eb1986f48e82dd47d5311ab32b66eb855d7273b5258c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/config_chip-npcx5.h",
+      "sha256": "2340ba80f546c0ad8c768d497e3aa8abce1b402e97bc557e97a6d9c46a5b800c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/system.c",
+      "sha256": "b754afd189286b9b9f37f27144d154af225078fa6d76ac989dbca00c622ce99e"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/charge_manager.c",
+      "sha256": "ed6667770c4c3dbba7132fa800f5b9f38f86af99dc697b3d33982b566315f7f5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/panic_output.c",
+      "sha256": "d498645f5f42a7c955c48ab1f711c2502de904475334aebba34cfce7dc83d454"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/include/panic.h",
+      "sha256": "3dd630de5076693695a1eb1986f48e82dd47d5311ab32b66eb855d7273b5258c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/chip/npcx/config_chip-npcx5.h",
+      "sha256": "2340ba80f546c0ad8c768d497e3aa8abce1b402e97bc557e97a6d9c46a5b800c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/system.c",
+      "sha256": "34943539225cf3883ad7bd3844fdab83f1fc3d172b88ddd3828a1fb7e9572562"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/charge_manager.c",
+      "sha256": "4c95f380597af48c92facef0243cd43e22d6e83463fbfd9f6fdb4717ac3c917a"
+    }
+  ],
+  "panic_comparison": {
+    "scope": "Original Eve panic reads and OLD_HOSTCMD mutation in synthetic retained RAM.\nNot original panic generation, EC reset, sysjump or complete firmware boot.\n",
+    "comparisons": 256,
+    "records": [
+      {
+        "section": "RO",
+        "handler": 269092153,
+        "state": 537687948,
+        "tested_cases": 64,
+        "representative_cases": [
+          {
+            "size": 0,
+            "flags": 0,
+            "magic": 0,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f0000000000000000"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f0000000000000000"
+              }
+            ]
+          },
+          {
+            "size": 0,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 0,
+            "flags": 255,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 2,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 2,
+                "response": "000d5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f02000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 2,
+                "response": "000d5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f02000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 116,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 116,
+            "flags": 255,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "handler": 269099081,
+        "state": 537687948,
+        "tested_cases": 64,
+        "representative_cases": [
+          {
+            "size": 0,
+            "flags": 0,
+            "magic": 0,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f0000000000000000"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f0000000000000000"
+              }
+            ]
+          },
+          {
+            "size": 0,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 0,
+            "flags": 255,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 0,
+                "response": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f00000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 2,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 2,
+                "response": "000d5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f02000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 2,
+                "response": "000d5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f02000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 116,
+            "flags": 0,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000d002734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000d042734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              }
+            ]
+          },
+          {
+            "size": 116,
+            "flags": 255,
+            "magic": 560164432,
+            "rounds": [
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              },
+              {
+                "result": 0,
+                "size": 116,
+                "response": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321",
+                "state_after": "000dff2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b3845525f6c798693a0adbac7d4e1eefb0815222f3c495663707d8a97a4b1becbd8e5f2ff0c192633404d5a6774818e9ba8b5c2cfdce9f603101d2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f74000000506e6321"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "full_log_sha256": "ae4a7ead81a6a6b14cb186138b770e67582a4079cd8388f1934420a62017c757"
+  },
+  "console_version_comparison": {
+    "full_log_sha256": "fcc39fffc97645155a39a98662a813a85f9ea40368f9ecfb81bfd55805d37f9e",
+    "total_comparisons": 70,
+    "new_cases": [
+      {
+        "section": "RO",
+        "cases": [
+          {
+            "command": 8,
+            "version": 0,
+            "target": 152,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 152,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          }
+        ]
+      },
+      {
+        "section": "RW",
+        "cases": [
+          {
+            "command": 8,
+            "version": 0,
+            "target": 152,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 152,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          }
+        ]
+      }
+    ]
+  },
+  "guest_probe": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpvutk20uv\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "8ad43044010a9151f0e88c9ae28a8b7437fae71d68044b72a2037bef15d01c18",
+    "first_unsupported_operation": "EC LPC command=0x0103 version=0 request=1 unsupported"
+  },
+  "focused_runs": [
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpjkhc8pfh\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "10f6a3959ca11da97873320a924c4bc55a09e140a38ccccaa549e569fc902b41"
+    },
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmpapxqfytk\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "d33e442687df45224dfa262486d18b8025027ad08be800e1e7d542fef8b10b34"
+    },
+    {
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "15",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--ec-lpc-probe",
+        "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp2wnif5dl\\ec.bin"
+      ],
+      "exit_code": 1,
+      "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+      "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+      "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+      "log_sha256": "568834b76c68d587d56ca8462bf6c3d812586275e792fb676fbbff3808c1afef"
+    }
+  ],
+  "validation": {
+    "full_suite": {
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "exit_code": 0,
+      "log": "logs/native-suite-ec-panic-final.log",
+      "log_sha256": "47977099ea1fe42abc509d217796d51eba587d2bc0f6879f3723fdcb2a2d0ec3",
+      "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
+    },
+    "aborted_run": "logs/native-suite-ec-panic-aborted.txt: deliberately stopped because focused test exposed worker ordering, not a passing run.",
+    "static_analysis": "clang --analyze exited 0 for ec_panic.c without diagnostics",
+    "serial_login_paths": [
+      {
+        "log": "logs/cros-box-installed-tpm.log",
+        "sha256": "c6c30a33756acade4ea27e94506c93990330646cb4b2a3d959e6e78abf866b30",
+        "verified_markers": [
+          "/sbin/init",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      },
+      {
+        "log": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "3253d7dbd82439000193fee0c98ccf2b8d43ba11836b1c7d9e2e7fe4d05214f1",
+        "verified_markers": [
+          "/sbin/init",
+          "device-mapper: verity:",
+          "TPM ready",
+          "localhost login:"
+        ]
+      }
+    ],
+    "eve_console": {
+      "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--target",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+        "--nvram",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "125",
+        "--tpm-state",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+        "--tpm-os-handoff",
+        "--tpm-polling",
+        "--eve-userspace-profile",
+        "--flash-readonly",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+        "--display",
+        "--ps2-keyboard"
+      ],
+      "exit_code": 0,
+      "source_hashes": [
+        "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+        "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+        "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+      ],
+      "log_sha256": "4004e5ace72dded52aed69711978b3e906d4c7a36f99ead8a035aec34116361a",
+      "screenshots": {
+        "prompt": {
+          "path": "logs\\eve-console-regression-prompt.bmp",
+          "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+        },
+        "typed": {
+          "path": "logs\\eve-console-regression-typed.bmp",
+          "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+        }
+      },
+      "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+    }
+  },
+  "next_dependencies": [
+    "USB_PD_POWER_INFO 0x0103: model selected port, supplier, role, source Rp and retained reply fields.",
+    "CONSOLE_SNAPSHOT 0x0097: model UART ring snapshot and consumer state."
+  ]
+}

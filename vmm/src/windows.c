@@ -29,6 +29,7 @@
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
 #include "ec_pd_identity.h"
+#include "ec_panic.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -42,6 +43,7 @@ struct machine {
     struct ec_events ec_events;
     struct ec_motion ec_motion;
     struct ec_pd_identity ec_pd_identity;
+    struct ec_panic ec_panic;
     struct ec_read_backend ec_backend;
     unsigned ec_logs;
     bool ps2_enabled;
@@ -101,13 +103,15 @@ static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
 }
 static bool ec_dispatch(void *ctx,uint16_t cmd,uint8_t version,const uint8_t *p,size_t n,struct ec_packet_reply *reply) {
     struct machine *m=ctx;
-    bool ok=cmd==0x112?ec_pd_identity_command(&m->ec_pd_identity,cmd,version,p,n,reply):
+    bool ok=cmd==0xd3?ec_panic_command(&m->ec_panic,cmd,version,p,n,reply):
+        cmd==0x112?ec_pd_identity_command(&m->ec_pd_identity,cmd,version,p,n,reply):
         cmd==0x2b?ec_motion_command(&m->ec_motion,cmd,version,p,n,reply):
         ec_event_command_known(cmd)?ec_event_commands(&m->ec_events,cmd,version,p,n,reply):
         ec_read_commands(&m->ec_backend,cmd,version,p,n,reply);
     fprintf(stderr,"EC LPC command=0x%04x version=%u request=%zu %s",cmd,version,n,ok?"response prepared":"unsupported");
     if(ok)fprintf(stderr," result=%u response=%zu",reply->result,reply->size);
     if(!ok&&cmd==0x2b&&n>=2)fprintf(stderr," subcommand=%u requested_sensors=%u",p[0],p[1]);
+    if(!ok&&cmd==8&&n>=(version?2u:1u))fprintf(stderr," queried_command=0x%04x",p[0]|(version?(unsigned)p[1]<<8:0));
     fprintf(stderr,"\n");return ok;
 }
 static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
@@ -707,6 +711,7 @@ int main(int argc,char **argv) {
         /* No accessory/VDM producer is exposed. Original cold metadata is
          * zero-initialized; do not infer negotiated power or a PD controller. */
         ec_pd_identity_init(&m.ec_pd_identity);
+        ec_panic_init(&m.ec_panic); /* New virtual EC, no retained panic producer. */
         fprintf(stderr,"Opt-in virtual EC LPC probe: read-only image; no EC firmware execution or update support\n");
     }
 boot_again:

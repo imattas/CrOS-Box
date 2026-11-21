@@ -84,6 +84,10 @@ diagnostics for the packet and accessory-identity implementations.
 
 ## Next dependency
 
+Subsequent [retained panic-record work](eve-ec-panic.md) advances beyond this
+checkpoint's panic-info stop. The paragraph below preserves the earlier
+dependency analysis.
+
 Investigate panic-data storage, validity checks, consumption flags, and reset
 lifetime before implementing `GET_PANIC_INFO`. An empty record cannot be assumed
 without modeling the state that makes it empty. Installer finalization, Chrome's

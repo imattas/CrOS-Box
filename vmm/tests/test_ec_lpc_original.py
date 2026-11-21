@@ -1,4 +1,4 @@
-"""Original Eve LPC protocol negotiation; registration/accessory discovery followed by explicit panic-info stop."""
+"""Original Eve LPC protocol negotiation; registration/panic read; independent power-info or console-snapshot stop."""
 from pathlib import Path
 import hashlib,json,subprocess,tempfile,unittest,zipfile
 ROOT=Path(__file__).resolve().parents[2]
@@ -44,8 +44,18 @@ class OriginalLpc(unittest.TestCase):
                 b'Chrome EC device registered',
                 b'command=0x0067 version=0 request=0 response prepared result=9 response=0',
                 b'command=0x0112 version=0 request=1 response prepared result=0 response=27',
-                b'command=0x00d3 version=0 request=0 unsupported',b'EC LPC pending command unsupported; no completion published'):
+                b'command=0x00d3 version=0 request=0 response prepared result=0 response=0',
+                b'EC LPC pending command unsupported; no completion published'):
                 self.assertIn(marker,raw)
+            # The charger and debugfs workers can issue either request first.
+            # Accept only these observed contracts; any other unsupported command fails.
+            stops=[line.strip() for line in raw.splitlines() if line.startswith(b'EC LPC command=') and b' unsupported' in line]
+            self.assertEqual(len(stops),1)
+            self.assertIn(stops[0],(b'EC LPC command=0x0103 version=0 request=1 unsupported',
+                                   b'EC LPC command=0x0097 version=0 request=0 unsupported'))
+            self.assertGreater(raw.index(stops[0]),raw.index(b'command=0x00d3 version=0 request=0 response prepared result=0 response=0'))
+            if b'0x0097' in stops[0]:
+                self.assertIn(b'command=0x0008 version=0 request=2 response prepared result=0 response=4',raw)
             self.assertNotIn(b'Kernel panic',raw)
             self.assertEqual(sha(ec),ec_hash)
             damaged=bytearray(ec.read_bytes());damaged[0x184]^=1;ec.write_bytes(damaged)
