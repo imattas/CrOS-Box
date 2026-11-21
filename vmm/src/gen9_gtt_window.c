@@ -19,6 +19,9 @@ struct gen9_gtt_window *gen9_gtt_window_create(size_t n) {
     return g;
 }
 void gen9_gtt_window_destroy(struct gen9_gtt_window *g){free(g);}
+bool gen9_gtt_window_disjoint(const struct gen9_gtt_window *g,const void *p,size_t n) {
+    return g && p && n && !overlaps(p,n,g,sizeof *g);
+}
 bool gen9_gtt_window_access(struct gen9_gtt_window *g,uint64_t o,unsigned n,bool w,uint64_t *v) {
     if(!g || !v || n!=8 || o<0x800000 || o>=0x1000000 || (o&7) ||
        overlaps(v,sizeof *v,g,sizeof *g))return false;

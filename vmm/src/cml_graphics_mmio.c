@@ -1,0 +1,40 @@
+#include "cml_graphics_mmio.h"
+#include <string.h>
+static bool valid(const struct cml_graphics_mmio *b) {
+    return b && b->gtt.bar.size==0x1000000 && b->gtt.bar.wide &&
+        !b->gtt.bar.prefetch && gen9_gtt_window_disjoint(b->gtt.window,b,sizeof *b);
+}
+static bool buffer(const struct cml_graphics_mmio *b,const void *p,size_t n) {
+    if(!valid(b) || !p || !gen9_gtt_window_disjoint(b->gtt.window,p,n))return false;
+    uintptr_t x=(uintptr_t)p,y=(uintptr_t)b;
+    return !(x<=y?y-x<n:x-y<sizeof *b);
+}
+bool cml_graphics_mmio_init(struct cml_graphics_mmio *b,struct gen9_gtt_window *g,uint16_t scratch) {
+    if(!b || !gen9_gtt_window_disjoint(g,b,sizeof *b))return false;
+    struct cml_graphics_mmio next;
+    memset(&next,0,sizeof next);
+    if(!cml_gtt_bus_init(&next.gtt,g))return false;
+    gen9_fences_reset(&next.fences,true);
+    gen9_forcewake_init(&next.wake,scratch);
+    *b=next;return true;
+}
+bool cml_graphics_mmio_config(struct cml_graphics_mmio *b,unsigned o,unsigned n,bool w,uint32_t *v) {
+    if(!buffer(b,v,sizeof *v))return false;
+    return cml_gtt_bus_config(&b->gtt,o,n,w,v);
+}
+bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
+                              uint64_t a,unsigned n,bool w,uint64_t *v) {
+    if(!buffer(b,v,sizeof *v) || !r || (b->gtt.bar.base>>39))return false;
+    uint64_t o;
+    if(!pci_memory_bar_translate(&b->gtt.bar,e,a,n,&o))return false;
+    if(o>=0x800000)return gen9_gtt_window_access(b->gtt.window,o,n,w,v);
+    if(n!=4 || (w && *v>UINT32_MAX))return false;
+    uint32_t data=w?(uint32_t)*v:0;
+    bool ok;
+    if(o>=0x100000 && o<0x100100)
+        ok=gen9_fences_access(&b->fences,q,o,n,w,&data);
+    else
+        ok=gen9_forcewake_access(&b->wake,o,n,w,&data);
+    if(ok && !w)*v=data;
+    return ok;
+}

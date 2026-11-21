@@ -356,6 +356,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gen9 forcewake build failed' }
     & ./build/test-gen9-forcewake.exe
     if ($LASTEXITCODE -ne 0) { throw 'Gen9 forcewake tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_graphics_mmio.c src/cml_graphics_mmio.c src/cml_gtt_bus.c src/pci_memory_bar.c src/gen9_fences.c src/gen9_forcewake.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-cml-graphics-mmio.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Unified Intel graphics MMIO build failed' }
+    & ./build/test-cml-graphics-mmio.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Unified Intel graphics MMIO tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gmadr.c src/cml_gmadr.c src/gen9_fences.c src/gen9_gtt_window.c src/gen9_gtt.c src/pci_memory_bar.c src/boot.c -o build/test-cml-gmadr.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR build failed' }
     & ./build/test-cml-gmadr.exe

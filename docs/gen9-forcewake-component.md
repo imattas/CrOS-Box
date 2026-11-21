@@ -83,3 +83,7 @@ The next integration dependency is an actual domain owner and MMIO dispatch
 with applicable shadow-register exclusions, followed by the coherent Intel
 PCI/chipset profile. Unknown physical reset and CPU acknowledgement-write
 semantics remain unsupported.
+
+Follow-up: [unified BAR0 dispatch](cml-graphics-mmio.md) now routes the known
+wake, fence, and GGTT blocks. It does not attach a PCI function, implement
+shadowed register effects, or supply the actual domain power owner.

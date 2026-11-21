@@ -9,6 +9,9 @@ struct gen9_gtt_window;
  * Calls are serialized with memory, CPU and engine activity. */
 struct gen9_gtt_window *gen9_gtt_window_create(size_t gsm_bytes);
 void gen9_gtt_window_destroy(struct gen9_gtt_window *);
+/* Check that a host buffer does not overlap opaque window storage. For bus
+ * adapters that route other registers while sharing this allocation. */
+bool gen9_gtt_window_disjoint(const struct gen9_gtt_window *,const void *,size_t);
 /* BAR0 relative [8 MiB,16 MiB), aligned qwords only. Other widths, unknown
  * reads, unbacked offsets and all non-GTT registers explicitly fail.
  * PTE writes complete synchronously; there is no translation cache.
