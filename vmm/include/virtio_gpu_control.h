@@ -17,7 +17,7 @@ bool virtio_gpu_control(struct virtio_gpu_pci *,struct virtio_gpu_2d *,unsigned,
  * Supports UPDATE/MOVE without fences or contexts. MOVE ignores unused image
  * fields as specified. Caller has copied the request via pci_take and holds
  * the same serialization as controlq. False leaves work uncompleted.
- * Not yet wired to the WHP dispatcher or a cursor presenter. */
+ * WHP dispatches queue 1 here; presentation follows completed state changes. */
 bool virtio_gpu_cursor_control(struct virtio_gpu_pci *,struct virtio_gpu_2d *,
     const void *,size_t);
 #endif

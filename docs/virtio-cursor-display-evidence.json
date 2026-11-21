@@ -1,0 +1,142 @@
+{
+  "scope": "Windows cursor presentation and original Eve modetest integration; no Chrome graphical login or host pointer input",
+  "suite_exit": 0,
+  "suite_log": "logs/native-suite-virtio-cursor-display.log",
+  "suite_log_sha256": "bec5f25a8efb55e3a98c2ab5e3cb81bbabd902e3d3851621099ee44a714c2345",
+  "boot_logs": [
+    {
+      "path": "logs/virtio-cursor-display-installed-boot.log",
+      "sha256": "57ecfca2c574262339bbe28ce0532db5f617872b918523df5c7217a918b4d0e3",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    {
+      "path": "logs/virtio-cursor-display-fresh-boot.log",
+      "sha256": "3a8f22d75c81f0e10efc9299e43e3c4ee8b279c56ecd6b48d2ad2c5d8f3525c1",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "vmm/include/win_display.h": {
+      "raw_sha256": "c6dfa6d21ed6f7249004860a8fc13a08d9a8132cb7efd0094a2c029807c2ce19",
+      "lf_normalized_sha256": "c6dfa6d21ed6f7249004860a8fc13a08d9a8132cb7efd0094a2c029807c2ce19"
+    },
+    "vmm/include/virtio_gpu_control.h": {
+      "raw_sha256": "e9f93b712418a400d06dbb0bd2e4bad3b8d9b085754348ee0c3237f3d2062c08",
+      "lf_normalized_sha256": "e9f93b712418a400d06dbb0bd2e4bad3b8d9b085754348ee0c3237f3d2062c08"
+    },
+    "vmm/src/win_display.c": {
+      "raw_sha256": "63a648efe4bf44d56e074d52f326a17103d9b43c1a49a21feeabdf322454d7b5",
+      "lf_normalized_sha256": "63a648efe4bf44d56e074d52f326a17103d9b43c1a49a21feeabdf322454d7b5"
+    },
+    "vmm/src/windows.c": {
+      "raw_sha256": "1f40a56e23e9f5826aba672fcb55914386e4549a5dc1273724af7b20658c40f3",
+      "lf_normalized_sha256": "9e38c9bd6eae7c2d7c589a6f53b2022a7ec132572ebde19c5394b59037de03fd"
+    },
+    "vmm/tests/test_win_display.c": {
+      "raw_sha256": "643869e5da08773d9c6e33c4b2a59642d21c9e0eb9b0ccee17dc6eb42066a9ed",
+      "lf_normalized_sha256": "643869e5da08773d9c6e33c4b2a59642d21c9e0eb9b0ccee17dc6eb42066a9ed"
+    },
+    "vmm/tests/test_eve_display.py": {
+      "raw_sha256": "9eb2a93e30c15b1db3f9e38caa2a2cbf25d2a5bb32a7ec1f25f7514417926c1b",
+      "lf_normalized_sha256": "9eb2a93e30c15b1db3f9e38caa2a2cbf25d2a5bb32a7ec1f25f7514417926c1b"
+    }
+  },
+  "reference_sha256": {
+    "eve-virtgpu_gem.c": "91122d8ac732b7e2f35aad34cf8f4c37e5153e65a2a655bb32fd135753e303d2",
+    "eve-virtgpu_plane.c": "395f2885a775a4d2928028be37f4f24829cf28948babf0301d11bcc239963fa1",
+    "eve-drm_blend.c": "8e53d4a437fbd0d9bee85d138bc8c1c8de293e301899adaa77b65943c1a4d0d3",
+    "reference-modetest.c": "0d03db29618feca4c9fe9e856c1de528cac330101bc92479d7df0268ebdcf367",
+    "reference-pattern.c": "3f489dc86ec7858f6e4b0fcfc5fe4aa40227e22abe1f70c5be1b16720ec8e3e6",
+    "qemu-8.2-virtio-gpu.c": "2e41205b8edb5641947fce0ae9842bd22112d92b86b2a8de1c5de9866b60a636"
+  },
+  "static_analysis_diagnostics": 0,
+  "mutations_rejected": [
+    "missing_blend",
+    "missing_hotspot",
+    "reject_dumb_cursor"
+  ],
+  "original_guest": {
+    "scope": "Original Eve modetest cursor rendering and movement; diagnostic init, no graphical login or mouse input",
+    "commands": [
+      [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; connector=$(/usr/bin/modetest -M virtio_gpu -c | awk '$3 ~ /^connected$/ {print $1; exit}'); echo CONNECTOR_ID=$connector; { { sleep 15; printf '\\n'; } | /usr/bin/modetest -M virtio_gpu -s ${connector}:1024x768; echo MODETEST_RC=$?; } | while read line; do echo $line; done; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "8",
+        "--display"
+      ],
+      [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; echo CROSBOX_MODULE_DIAGNOSTIC; mount -t proc proc /proc; mount -t sysfs sysfs /sys; /sbin/modprobe -v virtio_gpu; echo MODPROBE_RC=$?; ls /dev/dri; ls /sys/class/drm; connector=$(/usr/bin/modetest -M virtio_gpu -c | awk '$3 ~ /^connected$/ {print $1; exit}'); echo CONNECTOR_ID=$connector; { { sleep 15; printf '\\n'; } | /usr/bin/modetest -M virtio_gpu -s ${connector}:1024x768 -C; echo MODETEST_RC=$?; } | while read line; do echo $line; done; grep virtio /proc/interrupts; cat /sys/class/drm/card0-Virtual-1/status; sleep 60\"",
+        "--amd-conservative-cpu",
+        "--virtio-gpu-2d",
+        "--run-seconds",
+        "8",
+        "--display"
+      ]
+    ],
+    "source_sha256": [
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78"
+    ],
+    "logs": [
+      {
+        "path": "logs\\eve-cursor-base.log",
+        "sha256": "740de85e25d3f8a2e8bb5f6ff6bc4223470d73ec4cda79951ee85b6c979896a1"
+      },
+      {
+        "path": "logs\\eve-cursor-visible.log",
+        "sha256": "3532418450e73b5ca16172fba2b932d0f12db0604d28c3ac87f4b04edb5adb18"
+      }
+    ],
+    "cursor_bounds": [
+      [
+        85,
+        85,
+        148,
+        148
+      ],
+      [
+        117,
+        117,
+        180,
+        180
+      ]
+    ],
+    "capture_sha256": [
+      "ec14650a9f1792056a3ab1fb1e743b1c641c0c76387b5dcb8cf9c034d9b32cc1",
+      "4d1cfdd435cc02031e4735756d9db767cd7d8c27848db49015c9fd002ac1d0cb",
+      "2317449ed37cd0724761f9e2a6d75d5d81b143e6c9438a2ae0742278d4dcb092"
+    ]
+  },
+  "live_dispatch_connected": true,
+  "original_guest_cursor": true,
+  "graphical_login": false,
+  "remaining_blockers": [
+    "Eve original Chrome lacks a usable renderer for this VirtIO device",
+    "Gumboz STRAP0 0xD10034BC and firmware ASF01 0xFED80901 remain explicit stops",
+    "No host pointer-input routing or authentic firmware-to-kernel boot"
+  ]
+}

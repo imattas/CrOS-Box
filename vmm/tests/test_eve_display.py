@@ -5,6 +5,61 @@ import hashlib,json,subprocess,time,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 class Display(unittest.TestCase):
+    def test_original_cursor(self):
+        record=json.loads((ROOT/'docs/virtio-control-evidence.json').read_text())['original_guest_modeset_regression']
+        cmd=record['command'].copy();cmd[0]=str(ROOT/'vmm/build/cros-box.exe')
+        for flag in ('--kernel','--disk'):cmd[cmd.index(flag)+1]=str(ROOT/'images'/Path(cmd[cmd.index(flag)+1]).name)
+        a=cmd.index('--append')+1
+        cmd[a]=cmd[a].replace("printf '\\n' |", "{ sleep 15; printf '\\n'; } |")
+        cmd[cmd.index('--run-seconds')+1]='8';cmd+=['--display']
+        def sha(p):
+            with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+        sources=[Path(cmd[cmd.index(f)+1]) for f in ('--kernel','--disk')]
+        before=list(map(sha,sources));self.assertEqual(before,[record['kernel_sha256'],record['image_sha256']])
+        captures=[];logs=[];commands=[]
+        for cursor in (False,True):
+            run=cmd.copy()
+            if cursor:run[a]=run[a].replace('-s ${connector}:1024x768','-s ${connector}:1024x768 -C')
+            log=ROOT/('logs/eve-cursor-visible.log' if cursor else 'logs/eve-cursor-base.log')
+            with log.open('wb') as out:
+                p=subprocess.Popen(run,stdout=out,stderr=subprocess.STDOUT,cwd=ROOT)
+                try:
+                    marker=b'VirtIO cursor state applied opcode=0x301' if cursor else b'Windows scanout presented 1024x768'
+                    deadline=time.monotonic()+6
+                    while time.monotonic()<deadline and p.poll() is None:
+                        if marker in log.read_bytes():break
+                        time.sleep(.05)
+                    self.assertIn(marker,log.read_bytes())
+                    time.sleep(.6);captures.append(capture(p.pid))
+                    if cursor:time.sleep(.4);captures.append(capture(p.pid))
+                    self.assertEqual(p.wait(timeout=15),0)
+                finally:
+                    if p.poll() is None:p.kill();p.wait()
+            raw=log.read_bytes()
+            for bad in (b'GPU command rejected',b'presenter failed',b'Kernel panic',b'MMIO emulation failed'):self.assertNotIn(bad,raw)
+            logs.append(dict(path=str(log.relative_to(ROOT)),sha256=sha(log)));commands.append(run)
+        base= captures[0];bounds=[]
+        for data in captures[1:]:
+            changed=[i//4 for i in range(0,len(data),4) if data[i:i+3]!=base[i:i+3]]
+            self.assertEqual(len(changed),64*64)
+            xs=[i%1024 for i in changed];ys=[i//1024 for i in changed]
+            bounds.append([min(xs),min(ys),max(xs),max(ys)])
+            self.assertEqual(max(xs)-min(xs),63);self.assertEqual(max(ys)-min(ys),63)
+            # Original modetest's 0x77 translucent white square, blended over
+            # its independently captured original SMPTE frame; no trails.
+            for pixel in changed:
+                for channel in range(3):
+                    i=pixel*4+channel
+                    self.assertEqual(data[i],119+(136*base[i]+127)//255)
+        self.assertNotEqual(bounds[0],bounds[1])
+        raw=(ROOT/'logs/eve-cursor-visible.log').read_bytes()
+        self.assertIn(b'queue=1 opcode=0x300',raw);self.assertIn(b'format=2',raw)
+        self.assertGreater(raw.count(b'VirtIO cursor state applied opcode=0x301'),20)
+        self.assertEqual(before,list(map(sha,sources)))
+        (ROOT/'logs/eve-cursor-display.json').write_text(json.dumps(dict(
+            scope='Original Eve modetest cursor rendering and movement; diagnostic init, no graphical login or mouse input',
+            commands=commands,source_sha256=before,logs=logs,cursor_bounds=bounds,
+            capture_sha256=[hashlib.sha256(c).hexdigest() for c in captures]),indent=2)+'\n')
     def test_original_frecon(self):
         record=json.loads((ROOT/'docs/virtio-control-evidence.json').read_text())['original_guest_modeset_regression']
         cmd=record['command'].copy();cmd[0]=str(ROOT/'vmm/build/cros-box.exe')

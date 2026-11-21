@@ -9,6 +9,12 @@ struct win_display;
  * is opt-in through a scan-code callback; focus loss releases tracked keys. */
 struct win_display *win_display_new(bool visible);
 bool win_display_frame(struct win_display *,const void *,size_t,uint32_t,uint32_t,uint32_t);
+/* Original Eve cursor: 64x64 BGRA bytes (resource format 1 or 2), premultiplied
+ * alpha. Copies pixels, clips signed 32-bit position minus hotspot against
+ * scanout before scaling. NULL/zero size hides. Other formats fail explicitly.
+ * Host-owned input, same creating-thread ownership as frame(). */
+bool win_display_cursor(struct win_display *,const void *,size_t,uint32_t,
+                        uint32_t,uint32_t,uint32_t,uint32_t);
 void win_display_clear(struct win_display *);
 void win_display_keyboard(struct win_display *,bool (*)(void *,unsigned,bool,bool),void *);
 bool win_display_pump(struct win_display *); /* false after close or paint failure */

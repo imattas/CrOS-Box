@@ -16,6 +16,11 @@ The [Windows presenter](windows-scanout.md) now displays original modetest color
 bars through the unmodified driver. This remains a diagnostic boot; graphical
 login is not achieved. Intel work below is retained as a separate track.
 
+The [cursor presenter](virtio-cursor-display.md) additionally shows Eve's original
+modetest cursor moving and blending over those color bars through cursorq.
+This is original-driver display integration, not host mouse input or a fix for
+Chrome's renderer dependency.
+
 The [explicit Eve-userspace profile](eve-userspace-profile.md) now derives RO
 firmware identity from the attached original AP ROM while retaining a CrOS-Box
 running FWID and virtual platform identity. Original configuration selection

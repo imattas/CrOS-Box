@@ -34,8 +34,52 @@ int main(void) {
         SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
         assert(GetPixel(dc,100,100)==RGB(10,20,30));
     }
+    unsigned char base[64*64*4],cursor[64*64*4]={0};
+    for(unsigned i=0;i<sizeof base;i+=4){base[i]=100;base[i+1]=80;base[i+2]=60;base[i+3]=0;}
+    assert(win_display_frame(d,base,sizeof base,64,64,2));
+    cursor[0]=10;cursor[1]=20;cursor[2]=30;cursor[3]=128;
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,2,3,0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,60,60));
+    assert(GetPixel(dc,4,4)==RGB(60,80,100));
+    /* Replacement/hotspot and negative position clip without old-image trails. */
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,3,4,1,1));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,60,60));
+    memset(cursor,0,sizeof cursor);cursor[4]=0;cursor[5]=0;cursor[6]=255;cursor[7]=255;
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,UINT32_MAX,0,0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(255,0,0));
+    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,80,100));
+    assert(!win_display_cursor(d,cursor,sizeof cursor-1,1,0,0,0,0));
+    assert(!win_display_cursor(d,cursor,sizeof cursor,3,0,0,0,0));
+    assert(!win_display_cursor(d,cursor,sizeof cursor,1,0,0,64,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(255,0,0));
+    /* Original dumb resource format 2 retains cursor alpha, unlike scanout. */
+    assert(win_display_cursor(d,cursor,sizeof cursor,2,UINT32_MAX,0,0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(255,0,0));
+    assert(GetPixel(dc,20,4)==RGB(60,80,100));
+    assert(win_display_cursor(d,NULL,0,0,0,0,0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(60,80,100));
+    assert(!win_display_cursor(d,NULL,sizeof cursor,1,0,0,0,0));
+    assert(!win_display_cursor(d,cursor,0,1,0,0,0,0));
+    assert(!win_display_cursor(d,cursor,sizeof cursor,1,0,0,0,64));
+    /* Both signed extremes clip safely; clearing also discards cursor state. */
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,INT32_MAX,0,0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(60,80,100));
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,0,UINT32_C(0x80000000),0,0));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,4,4)==RGB(60,80,100));
+    assert(win_display_cursor(d,cursor,sizeof cursor,1,0,0,0,0));
     win_display_clear(d);SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
     assert(GetPixel(dc,100,100)==RGB(0,0,0));
+    assert(win_display_frame(d,base,sizeof base,64,64,2));
+    SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
+    assert(GetPixel(dc,20,4)==RGB(60,80,100));
     assert((GetClassLongPtrW(w,GCL_STYLE)&(CS_HREDRAW|CS_VREDRAW))==(CS_HREDRAW|CS_VREDRAW));
     assert(SetWindowPos(w,NULL,0,0,640,480,SWP_NOMOVE|SWP_NOZORDER));
     assert(win_display_frame(d,samples[0],4,1,1,1));

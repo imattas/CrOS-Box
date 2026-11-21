@@ -3,18 +3,30 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-struct win_display {HWND window;uint8_t *pixels;uint32_t w,h;bool closed,failed;
+struct win_display {HWND window;uint8_t *pixels,*composed;uint32_t w,h;bool closed,failed;
+ uint8_t cursor[64*64*4];bool cursor_visible;int64_t cursor_x,cursor_y;
  bool held[512];bool (*key)(void *,unsigned,bool,bool);void *key_context;};
 static void paint(struct win_display *d,HDC dc) {
     RECT r;if(!GetClientRect(d->window,&r)){d->failed=true;return;}
     if(!d->pixels){if(!FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)))d->failed=true;return;}
+    memcpy(d->composed,d->pixels,(size_t)d->w*d->h*4);
+    if(d->cursor_visible)for(unsigned cy=0;cy<64;cy++)for(unsigned cx=0;cx<64;cx++) {
+        int64_t x=d->cursor_x+cx,y=d->cursor_y+cy;
+        if(x<0||y<0||x>=d->w||y>=d->h)continue;
+        const uint8_t *s=d->cursor+4*(cy*64+cx);
+        uint8_t *p=d->composed+4*((size_t)y*d->w+(size_t)x);
+        for(unsigned c=0;c<3;c++) {
+            unsigned value=s[c]+((255-s[3])*p[c]+127)/255;
+            p[c]=(uint8_t)(value>255?255:value);
+        }
+    }
     BITMAPINFO info={0};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth=(LONG)d->w;info.bmiHeader.biHeight=-(LONG)d->h;
     info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;
     if(r.right<=0||r.bottom<=0)return;
     SetStretchBltMode(dc,COLORONCOLOR);
     int lines=StretchDIBits(dc,0,0,r.right,r.bottom,0,0,(int)d->w,(int)d->h,
-                          d->pixels,&info,DIB_RGB_COLORS,SRCCOPY);
+                          d->composed,&info,DIB_RGB_COLORS,SRCCOPY);
     if(!lines||lines==(int)GDI_ERROR)d->failed=true;
 }
 static LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
@@ -60,14 +72,31 @@ bool win_display_frame(struct win_display *d,const void *raw,size_t n,uint32_t w
     case 68:case 121:b=1;g=2;r=3;break;
     default:return false;
     }
-    uint8_t *copy=malloc(n);if(!copy)return false;
+    uint8_t *copy=malloc(n),*composed=malloc(n);
+    if(!copy||!composed){free(copy);free(composed);return false;}
     const uint8_t *src=raw;
     for(size_t i=0;i<n;i+=4){copy[i]=src[i+b];copy[i+1]=src[i+g];copy[i+2]=src[i+r];copy[i+3]=0;}
-    free(d->pixels);d->pixels=copy;d->w=w;d->h=h;
+    free(d->pixels);free(d->composed);d->pixels=copy;d->composed=composed;d->w=w;d->h=h;
+    InvalidateRect(d->window,NULL,FALSE);UpdateWindow(d->window);return !d->failed;
+}
+bool win_display_cursor(struct win_display *d,const void *raw,size_t n,uint32_t format,
+                        uint32_t x,uint32_t y,uint32_t hot_x,uint32_t hot_y) {
+    if(!d||d->closed||d->failed)return false;
+    if(!raw&&!n){d->cursor_visible=false;memset(d->cursor,0,sizeof d->cursor);}
+    else {
+        /* Eve dumb buffers are created as B8G8R8X8, even when the cursor
+         * plane uses ARGB8888. Cursor upload retains all four raw bytes. */
+        if(!raw||n!=sizeof d->cursor||(format!=1&&format!=2)||hot_x>=64||hot_y>=64)return false;
+        memcpy(d->cursor,raw,n);
+        d->cursor_x=(x<=INT32_MAX?(int64_t)x:(int64_t)x-INT64_C(4294967296))-hot_x;
+        d->cursor_y=(y<=INT32_MAX?(int64_t)y:(int64_t)y-INT64_C(4294967296))-hot_y;
+        d->cursor_visible=true;
+    }
     InvalidateRect(d->window,NULL,FALSE);UpdateWindow(d->window);return !d->failed;
 }
 void win_display_clear(struct win_display *d) {
-    if(!d)return;free(d->pixels);d->pixels=NULL;d->w=d->h=0;
+    if(!d)return;free(d->pixels);free(d->composed);d->pixels=d->composed=NULL;d->w=d->h=0;
+    d->cursor_visible=false;memset(d->cursor,0,sizeof d->cursor);
     if(d->window){InvalidateRect(d->window,NULL,FALSE);UpdateWindow(d->window);}
 }
 bool win_display_pump(struct win_display *d) {
@@ -76,5 +105,5 @@ bool win_display_pump(struct win_display *d) {
     return !d->closed&&!d->failed;
 }
 void win_display_destroy(struct win_display *d) {
-    if(!d)return;if(d->window)DestroyWindow(d->window);free(d->pixels);free(d);
+    if(!d)return;if(d->window)DestroyWindow(d->window);free(d->pixels);free(d->composed);free(d);
 }

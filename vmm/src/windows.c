@@ -152,6 +152,17 @@ static bool virtio_probe_reset(void *ctx) {
     struct machine *m=ctx;
     virtio_gpu_2d_reset(m->virtio_core);win_display_clear(m->display);return true;
 }
+static bool display_cursor(struct machine *m) {
+    if(!m->display)return true;
+    struct virtio_gpu_cursor_info info;
+    if(!virtio_gpu_2d_cursor_info(m->virtio_core,&info))return false;
+    if(!info.resource_id)return win_display_cursor(m->display,NULL,0,0,0,0,0,0);
+    uint8_t pixels[64*64*4];
+    fprintf(stderr,"Windows cursor resource=%u format=%u position=%u,%u hotspot=%u,%u\n",
+        info.resource_id,info.format,info.x,info.y,info.hot_x,info.hot_y);
+    return virtio_gpu_2d_cursor_pixels(m->virtio_core,pixels,sizeof pixels)&&
+        win_display_cursor(m->display,pixels,sizeof pixels,info.format,info.x,info.y,info.hot_x,info.hot_y);
+}
 static bool display_scanout(struct machine *m,uint32_t opcode) {
     if(!m->display)return true;
     struct virtio_gpu_frame_info info;
@@ -159,7 +170,7 @@ static bool display_scanout(struct machine *m,uint32_t opcode) {
     size_t n=(size_t)info.width*info.height*4;void *pixels=malloc(n);if(!pixels)return false;
     bool ok=virtio_gpu_2d_frame(m->virtio_core,pixels,n)&&
         win_display_frame(m->display,pixels,n,info.width,info.height,info.format);
-    free(pixels);
+    free(pixels);if(ok)ok=display_cursor(m);
     if(ok&&opcode==0x104)fprintf(stderr,"Windows scanout presented %ux%u format=%u resource=%u\n",info.width,info.height,info.format,info.resource_id);
     return ok;
 }
@@ -173,10 +184,17 @@ static bool virtio_probe_commands(struct machine *m) {
         if(result<0){fprintf(stderr,"VirtIO GPU queue %d DMA/descriptor access rejected\n",queue);return false;}
         uint32_t opcode=UINT32_MAX;if(bytes>=4)memcpy(&opcode,request,4);
         if(m->virtio_2d) {
-            if(!virtio_gpu_control(m->virtio_gpu,m->virtio_core,(unsigned)queue,request,bytes,1024,768)) {
+            bool completed=queue==1 ?
+                (capacity==0&&virtio_gpu_cursor_control(m->virtio_gpu,m->virtio_core,request,bytes)):
+                virtio_gpu_control(m->virtio_gpu,m->virtio_core,(unsigned)queue,request,bytes,1024,768);
+            if(!completed) {
                 fprintf(stderr,"VirtIO GPU command rejected queue=%d opcode=0x%x request=%zu response-capacity=%zu; no completion\n",queue,opcode,bytes,capacity);return false;
             }
             if(++m->virtio_commands<=128)fprintf(stderr,"VirtIO GPU completed queue=%d opcode=0x%x after device operation and DMA preflight\n",queue,opcode);
+            if(queue==1) {
+                if(!display_cursor(m)){fprintf(stderr,"Windows cursor presenter failed after completed GPU operation\n");return false;}
+                fprintf(stderr,"VirtIO cursor state applied opcode=0x%x\n",opcode);
+            }
             if(opcode>=0x102&&opcode<=0x104&&!display_scanout(m,opcode)) {
                 fprintf(stderr,"Windows presenter failed after completed GPU operation\n");return false;
             }

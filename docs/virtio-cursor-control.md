@@ -64,6 +64,7 @@ STRAP0 and ASF01 stop regressions passed. The
 the suite log and preserved boot-log copies. No original guest has exercised
 this adapter, and no visible cursor or graphical-login result is claimed.
 
-Next: connect cursor state to Windows pixel presentation with correct hotspot,
-clipping and alpha behavior, then expose cursorq in the live dispatcher and
-test the original driver. Eve's missing guest renderer remains independent.
+The subsequent [cursor presentation work](virtio-cursor-display.md) connects
+this adapter to WHP and tests the original driver's visible cursor. The results
+above describe this adapter's original checkpoint; Eve's missing guest renderer
+remains independent.
