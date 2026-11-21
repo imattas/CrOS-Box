@@ -87,3 +87,9 @@ assumption based solely on its kernel configuration.
 Intel emulation matching Eve's packaged `iris` renderer remains an independent,
 substantial alternative. Neither that alternative nor the current VirtIO path
 is a demonstrated graphical login. The overall project goal remains active.
+
+The [subsequent public-profile audit](renderer-profile-audit.md) found explicit
+virtual/software renderer settings for the excluded Flex target and generic
+development profiles, but no validated replacement recovery image. It also
+identifies original i8042 keyboard support as an independent implementation
+opportunity; VirtIO input is disabled in Eve's original kernel.

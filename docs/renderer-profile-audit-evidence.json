@@ -1,0 +1,788 @@
+{
+  "date_utc": "2026-11-21T06:02:16.074070+00:00",
+  "base_commit": "a568b2b",
+  "scope": "Bounded public R126 profile scan, not exhaustive effective USE resolution or a replacement-image validation",
+  "board_repository_commit": "a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3",
+  "requested_profiles": 112,
+  "read_profiles": 108,
+  "records": [
+    {
+      "path": "baseboard-asurada/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-asurada/profiles/base/make.defaults",
+      "sha256": "6abccb3b4795fae33cf65a8aa69ad4c842dd3a527ab7aeca065aec51202c1f94",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-brox/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-brox/profiles/base/make.defaults",
+      "sha256": "82aab4a17710d324025b23ae7480598ecca420478e108444ebd7887be7fd9add",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-brya/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-brya/profiles/base/make.defaults",
+      "sha256": "5691f75b1947bd7bbdf45e3d3278b43a62ba156390b6cf3050d17a2d35f54a92",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-cherry/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-cherry/profiles/base/make.defaults",
+      "sha256": "44659cc00c0afddea252c0955e6f099a61f25ab9d263c594862e584e8ac787f0",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-coral/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-coral/profiles/base/make.defaults",
+      "sha256": "b5e48037396b72c5afc365bce6e38067843a898df939fb5dbedffb4c8490848a",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-corsola/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-corsola/profiles/base/make.defaults",
+      "sha256": "505201ec5c6990061a76429b563b86bc0675856b302e015104d8a559577bf025",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-dedede/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-dedede/profiles/base/make.defaults",
+      "sha256": "f5d0e27de0f8677eb68750aeedd339e12ce3f9675a276d1a0b24d9e51578c6bf",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-drallion/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-drallion/profiles/base/make.defaults",
+      "sha256": "77169b566b2d8939a549182a2f5a3f157523b556ca63de94eb70ee71fb89536d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-fizz/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-fizz/profiles/base/make.defaults",
+      "sha256": "e5cab3366da9457811436180d64c0ca72530242f4ed8195e5fa1161e01dea074",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-geralt/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-geralt/profiles/base/make.defaults",
+      "sha256": "2454462b1e7a9aa68e26a3bfc1295b0e5c5f9f196f30bebfda18a58cb4d3f282",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-glados/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-glados/profiles/base/make.defaults",
+      "sha256": "5deaaabb8054f1de4bb8e9a3edab527a08eeb00cd9b2bbb69611a8fca1e0e59d",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-gru/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-gru/profiles/base/make.defaults",
+      "sha256": "ee7fd3669a36d1654e88f907a9bac06a0adeac62d02164f1bc4d8faae9b2bc38",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-grunt/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-grunt/profiles/base/make.defaults",
+      "sha256": "ad2cb149ddd5d21a774639c7ee31876ff3b1c0ea53ac78b698bf6c44721582e2",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-hatch/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-hatch/profiles/base/make.defaults",
+      "sha256": "7872ccc74334a28b1e6ff1ae7ad30d4f1ffa9760db9d5b32ae24d992b06e6e80",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-jecht/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-jecht/profiles/base/make.defaults",
+      "sha256": "0ca678be723f499bfe61e7532bea3bd28c03fb29fe2501f601c49ab6f3c4a613",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-kalista/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-kalista/profiles/base/make.defaults",
+      "sha256": "3ef2dec273e586eedd1a76ed13eea6de76eeb2738ad661ee19c9487ffd16f4c0",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-keeby/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-keeby/profiles/base/make.defaults",
+      "sha256": "7bde9081d3a9c93d193512ff4aca2f59371c10bdaab8f41c44f92b8c57bc5d97",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-krabbylake/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-krabbylake/profiles/base/make.defaults",
+      "sha256": "ec375983791fe4862b3b19e0043a8c1b5800c89858f2615c237e2adb1ddf6269",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-kukui/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-kukui/profiles/base/make.defaults",
+      "sha256": "396fb76f8cd0bb0aef2986ae0fa1311a2107e1d542af3aa8883204644e4caabe",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-nami/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-nami/profiles/base/make.defaults",
+      "sha256": "36f59f137202aff9cfabadd49cda9731382e26d08c646e35ca4bb4ba835b2900",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-oak/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-oak/profiles/base/make.defaults",
+      "sha256": "2cc397d00b8d13edf3ed0795c532ef9ec642f8a285921320c77899ffd29606a6",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-octopus/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-octopus/profiles/base/make.defaults",
+      "sha256": "f493c1911a8d502011694f7f9a205d80f87a55c7bf440b6727bbcae0ac967a90",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-poppy/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-poppy/profiles/base/make.defaults",
+      "sha256": "b28221407c85bed82c79711bc3084ef4e071834cb85e8ee428ed53ba59f8cebd",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-puff/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-puff/profiles/base/make.defaults",
+      "sha256": "6c0477ecb954b62150a1a2cb9b78ed2ad883e74606376c1e6e8c6308115aa979",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-rammus/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-rammus/profiles/base/make.defaults",
+      "sha256": "ee63a0d1218c54e9dc7218eb577ba3fca315e13c3f3540dfabe4d9a2cf2b639a",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-rauru/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-rauru/profiles/base/make.defaults",
+      "sha256": "2ff6cb44c54cd234f25f319b1291a8cae52789ff7a22548ffbe441e6e007c0e6",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-reef/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-reef/profiles/base/make.defaults",
+      "sha256": "07a0f7f0361382aadc7d59bc5e2c1d157aa5f0e1f08d2a987e7e04982eb5a02d",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-rex/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-rex/profiles/base/make.defaults",
+      "sha256": "ae61b34ec0a6c20781c887906075d0a8902ce064b75e673841640937b6fabaf1",
+      "renderer_assignments": []
+    },
+    {
+      "path": "baseboard-sarien/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-sarien/profiles/base/make.defaults",
+      "sha256": "8aa6dbe8c5ad5659b685996decd5332877f5be3ba60fcc7ab3126f5747fda0a9",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-trogdor/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-trogdor/profiles/base/make.defaults",
+      "sha256": "4e1d6ad8691600efaaa0459bebf50c215e14fc6f6ea96d248bd3992f22a4a1d3",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "baseboard-volteer/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/baseboard-volteer/profiles/base/make.defaults",
+      "sha256": "8aad0ff90107f27e5924b5e78b123f12b555d768ba828d0c5a322810826b8835",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-amd64-generic-embedded/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-amd64-generic-embedded/profiles/base/make.defaults",
+      "sha256": "0f591297b08bbb121dbca16bbb15b0f9fdaf03e045624f06ea5d71ef0d32b58a",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-amd64-generic-koosh/profiles/base/make.defaults",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "path": "overlay-amd64-generic/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-amd64-generic/profiles/base/make.defaults",
+      "sha256": "2fff644e5e42b882f91585b9f6157b88fe8ced1bdaa4eb231d867767c0d4fade",
+      "renderer_assignments": [
+        "USE=\"${USE} containers kvm_host crosvm-gpu virtio_gpu\"",
+        "VIDEO_CARDS=\"intel llvmpipe nouveau radeon\""
+      ]
+    },
+    {
+      "path": "overlay-amd64-host/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-amd64-host/profiles/base/make.defaults",
+      "sha256": "d69eb331341631a59ab6dc734f4ade5a282bad92f55f495ed882b7f24ca32cb6",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-amd64-starnix/profiles/base/make.defaults",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "path": "overlay-arm-generic/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-arm-generic/profiles/base/make.defaults",
+      "sha256": "3342466458930d553c6dee33bc8e9d6b189705de9ad22f51feb417257219e4e7",
+      "renderer_assignments": [
+        "VIDEO_CARDS=\"llvmpipe\""
+      ]
+    },
+    {
+      "path": "overlay-arm64-generic/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-arm64-generic/profiles/base/make.defaults",
+      "sha256": "a1deeae2948c392fec8b5d6c1b786bc8172d01a774b500db76b8c794f3edf834",
+      "renderer_assignments": [
+        "VIDEO_CARDS=\"llvmpipe\""
+      ]
+    },
+    {
+      "path": "overlay-asurada/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-asurada/profiles/base/make.defaults",
+      "sha256": "fd863ab20df01b8b3301268f62d99a1b08afc06fe5c3dceaa2938c9f374d230f",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-asurada64/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-asurada64/profiles/base/make.defaults",
+      "sha256": "13b971c7ad45d060395a7e17ea2fe1dfa74a3dc3dad5f8f77ed9a23ad1cad117",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-atlas/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-atlas/profiles/base/make.defaults",
+      "sha256": "3919caae99049f6a2d7bed14d5f6f7b3feacbbf60ef3d701e3d20e27290fe6ff",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-aurora/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-aurora/profiles/base/make.defaults",
+      "sha256": "01680800d58099901adb83aca32a4d561b5d8a5c1d5587b6d564657e955901bc",
+      "renderer_assignments": [
+        "VIDEO_CARDS=\"-nouveau -radeon -llvmpipe -i965 iHD iHD_g11 iHD_g12\"",
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-brask-labstation/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brask-labstation/profiles/base/make.defaults",
+      "sha256": "7376a02ccf7078f25dab8bedb9b3f71075c049d7314eea879f55a3e7f27b1a86",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-brask/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brask/profiles/base/make.defaults",
+      "sha256": "5622c139b70320ae061e2f711b0896803f0623e09a0dcca9b24ef8cce78db464",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-brox/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brox/profiles/base/make.defaults",
+      "sha256": "13b0072db31e2877b73b93237398642a228bb39b4dd2231cd87d1451ad3eeb14",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-brya-kernel-mainline/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brya-kernel-mainline/profiles/base/make.defaults",
+      "sha256": "a2d21b40ee57a06229ad32ffbcdb2b94f89edd7b0f551614a825dde543392ce0",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-brya-lvm-rootfs/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brya-lvm-rootfs/profiles/base/make.defaults",
+      "sha256": "3eb9c15fb99d5d747c7f0ca07f970da8902c8aeb501c21519164325aafc61d9d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-brya/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-brya/profiles/base/make.defaults",
+      "sha256": "79a31ac5828cd5dfc124ac8f527885f82101959c6f4ec9c85d6b1db880e2e522",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-bubs/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-bubs/profiles/base/make.defaults",
+      "sha256": "10f69758da25cbd65ca3f753b031b85539888e5a7254f0b84cef411fa59dd5c9",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-caroline/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-caroline/profiles/base/make.defaults",
+      "sha256": "bbe58b5cd39fc8c0d2ced9c36429f218b83cd605d6f93f18eaa5d14ba7abfeb3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-cherry/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-cherry/profiles/base/make.defaults",
+      "sha256": "e5559f99314ef1e95b3567f0719031343b8cd83a9461d0b06a17942c4b53d008",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-cherry64/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-cherry64/profiles/base/make.defaults",
+      "sha256": "7c87c5cbdc508eb72c586ed7d118a426b2bf712e97430362aa36cf8c94e0fd55",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-coral/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-coral/profiles/base/make.defaults",
+      "sha256": "0ff858ce4365e37072a1090e6686c8b168af6724fdf59acdcd152b255c4ac20f",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-corsola/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-corsola/profiles/base/make.defaults",
+      "sha256": "feed7a0485fe93a205e05223b585198f30a56f25d6c5cdacafdae47b63b245ec",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-dedede/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-dedede/profiles/base/make.defaults",
+      "sha256": "2e05f32d09713bbfd04e48521e3a3667506c9395d86f820893a5168c35c8a34d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-drallion/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-drallion/profiles/base/make.defaults",
+      "sha256": "bbb600617317b06b794085057ee2b8c8e92646598e7767fee8fc9c4446866708",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-elm/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-elm/profiles/base/make.defaults",
+      "sha256": "66b35ba8f4738b9778c3700dfe29bf02c75f18d21db6a4c62da6b8c3203dcf10",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-eve/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-eve/profiles/base/make.defaults",
+      "sha256": "8e39acc4cf590639af007d0f6afa2333623967809fff2084f577bce7f5dc664f",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-ferrochrome/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-ferrochrome/profiles/base/make.defaults",
+      "sha256": "9db5df15789130e1f4636649a472146545ca6a271639da1af91e5888cdb90426",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-fizz-labstation/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-fizz-labstation/profiles/base/make.defaults",
+      "sha256": "62ec264122aa1289fc505d688c16bb0e7cb8e9411b5dc8dfa917e86703e3b8a3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-fizz-moblab/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-fizz-moblab/profiles/base/make.defaults",
+      "sha256": "5e5ff88274fee75ea084fcbb244ca1b2ad78239475e100a0ff6b5bd9c6487a2e",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-fizz-satlab/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-fizz-satlab/profiles/base/make.defaults",
+      "sha256": "87d5c285fa192a0c0e77de9234dfef143ff7bbee1b598ee38b81e71463858b4b",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-fizz/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-fizz/profiles/base/make.defaults",
+      "sha256": "01a62a3bfc8165ba35e285619be8d0f1291d0c629069dae214c0fe8e931ba5a5",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-geralt/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-geralt/profiles/base/make.defaults",
+      "sha256": "d71480187d4f09ffa98bba3f5efc791e9870eb3680177d57d678182bb9131e7f",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-grunt/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-grunt/profiles/base/make.defaults",
+      "sha256": "f7f05e301c0c50c529b52296b027b14b35033e2e38611732295940df2d91988a",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host -crosvm-wl-dmabuf crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-guado/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-guado/profiles/base/make.defaults",
+      "sha256": "4d420e55e46d195eb85f5675e5d3f8ce8de79b782c460f20dabf49652521d7d9",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-guybrush/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-guybrush/profiles/base/make.defaults",
+      "sha256": "ac26b092bc67e3239e2ab566cf106763d9182361ca390ce3c1eedabb83afb9b3",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-hana/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-hana/profiles/base/make.defaults",
+      "sha256": "67575fb6c7727271f1650a1e7e8c96b807d0f5a8ad2288190447df18e1971cc3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-hana64/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-hana64/profiles/base/make.defaults",
+      "sha256": "9aa51c8e80ed25482b37d3909d4213f6a8f12c66e15c579cdb55ea04e41c7fb3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-hatch/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-hatch/profiles/base/make.defaults",
+      "sha256": "b15d849603a7bc361f67957d7ec92fab95017183f04d09534dced5091ac9dc6b",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-jacuzzi/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-jacuzzi/profiles/base/make.defaults",
+      "sha256": "3e009e711ed10142e0f106fefed2e4f23983eb7cd25cc4b25823665a6c09d5f4",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-jacuzzi64/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-jacuzzi64/profiles/base/make.defaults",
+      "sha256": "e5e2040961aebdaa5b08ac6048f7f277685695973055661a087ebc02065e530f",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-kalista/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-kalista/profiles/base/make.defaults",
+      "sha256": "e9552513dfa9909175b512b5240e2e463d8e767600026be87fb018ef36176025",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-keeby/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-keeby/profiles/base/make.defaults",
+      "sha256": "7db6703483cef36c1e0a712b3c2f7cde929e5b47b7b031952aaeadb8e843bd5c",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-kukui/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-kukui/profiles/base/make.defaults",
+      "sha256": "400d0bb7c87b60cec937de6f3b3aef313124120f3b7eeb1c4dbcf336000bbd9a",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-kukui64/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-kukui64/profiles/base/make.defaults",
+      "sha256": "dfcb2c041b58292dfe5ac6a9a070aa3c9acad223167a0a61054a3bbc2356da11",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-majolica/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-majolica/profiles/base/make.defaults",
+      "sha256": "c260bd4f948dd0a43328fe15435facd97ddcfa896ff55adee75f5cccfe4f96c2",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-mushu/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-mushu/profiles/base/make.defaults",
+      "sha256": "7871ab46cbc3b16cf43d28f901e3245f61b62549bba40d25ec435452ba2ac104",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-myst/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-myst/profiles/base/make.defaults",
+      "sha256": "ceacdf1a546793084db24f7df1245e991e497097a63f186e484b1c3b22036ed1",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-nami/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nami/profiles/base/make.defaults",
+      "sha256": "7ab56fd281592e37d9bb871257a85027a8770e0a7fde4161fbab935a1c7024f7",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-nautilus/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nautilus/profiles/base/make.defaults",
+      "sha256": "646cca27384e45a83f0c953b1b125e7e2a12122facd03ab3b23962256d05d22e",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-nissa/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nissa/profiles/base/make.defaults",
+      "sha256": "e46567285e5f2240b995a64257711e1a7ff1ee9e595deec416592f2d0fed097d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-nocturne/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nocturne/profiles/base/make.defaults",
+      "sha256": "8676fbd81fd7e4ee7a526950d2caf1a4f9f42d832ffe3a56103fad4aa1297080",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-octopus/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-octopus/profiles/base/make.defaults",
+      "sha256": "80f38b6b2ddcf5475fa0ba1e7462f1c8574aadc1e7c5eda00bc8a2cd89759df8",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-ovis/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-ovis/profiles/base/make.defaults",
+      "sha256": "34a285ac2731a09e721410d1a2bd40c013fb007dd2b0d313ac4d9dfee678d2b7",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-passionfruit/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-passionfruit/profiles/base/make.defaults",
+      "sha256": "6d705cce3332c233ec42de02e6086adf39b389977c0665eed6df5a184f88fbb9",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-puff/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-puff/profiles/base/make.defaults",
+      "sha256": "1edb56daf75cfaf0d21cb8383cd43825225ef5d4aa4ae7719add2404c9076bc3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-pyro/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-pyro/profiles/base/make.defaults",
+      "sha256": "d7fd960b25f6fa40e302048877883be0d97b549b77ef94cc15e7cfa12297ae4d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-rammus/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-rammus/profiles/base/make.defaults",
+      "sha256": "bc26b37c89063a581830ffd7411dd5cfbe3201d51a4bdb175cba1466c7e8cc52",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-rauru/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-rauru/profiles/base/make.defaults",
+      "sha256": "3696c492649c7276709a33aa9ca5a2a6246a632577c593af8d3197a2cc6dc3d9",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-reef/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-reef/profiles/base/make.defaults",
+      "sha256": "cb12545952c3f7534a30a73f70a0b069747c68946535cced32868884c9834dc3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-reven/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-reven/profiles/base/make.defaults",
+      "sha256": "84cd4d47a4b734a263fd67bfef5283366eb3628419057e9bc7a4983fb3c69344",
+      "renderer_assignments": [
+        "VIDEO_CARDS=\"${VIDEO_CARDS} llvmpipe virgl vmware\"",
+        "USE=\"${USE} containers kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-rex/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-rex/profiles/base/make.defaults",
+      "sha256": "0964d0cfeb0b1bc232ae15cf0bade188116c72b44198fc45fa2ae429e6b443ad",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-sand/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-sand/profiles/base/make.defaults",
+      "sha256": "17f0706d75a678b75078b711ad95cb497bcd4bec0d68c86740d2356b284efa22",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-sarien/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-sarien/profiles/base/make.defaults",
+      "sha256": "263691674789a248e029b453fcd894449098531deb66b03b69b004aa349f51ca",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-scarlet/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-scarlet/profiles/base/make.defaults",
+      "sha256": "526de1a3280d2e5a9119da4b1e7b07206a0605552002225da2eeb5793a4819c3",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-shotzo/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-shotzo/profiles/base/make.defaults",
+      "sha256": "d7c0e5bf630b08a333606f9bb68e16a2eed969c829921f1c01e367bbf940d128",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-simple-fake-board/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-simple-fake-board/profiles/base/make.defaults",
+      "sha256": "4ef6d2f3dcf8d41bfa1a9a92a04adde2b15df559be63e3c55e846727b51791b7",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-skyrim/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-skyrim/profiles/base/make.defaults",
+      "sha256": "49342e19780202a6436104c8d779e081d4e7ee80cf39474b4b03fbf565ec2911",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    },
+    {
+      "path": "overlay-snappy/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-snappy/profiles/base/make.defaults",
+      "sha256": "55ef18216f81a37b3244ab77b0397451d306b0f161047072d5c086bec9688637",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-soraka-libcamera/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-soraka-libcamera/profiles/base/make.defaults",
+      "sha256": "2aac25d106aeb700fc1848f94e51899f0acc7c010a192a553ec7618b38de000c",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-soraka/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-soraka/profiles/base/make.defaults",
+      "sha256": "ad2ca0e9e229dad4f9af2c78dd1a4d9888a4ea0d75f2580ef6f1b191720789ca",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-staryu/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-staryu/profiles/base/make.defaults",
+      "sha256": "6424ff8b53bde12c3721dd2e7909ab25e49431b35150e7dbbfc42fca86395d71",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-strongbad-kernelnext/profiles/base/make.defaults",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "path": "overlay-strongbad/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-strongbad/profiles/base/make.defaults",
+      "sha256": "845f14d7c833f10c712b9286dde9edab5c27dddb1a6d8ffaf8c5c47d4a5de884",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-tael/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-tael/profiles/base/make.defaults",
+      "sha256": "5e1392626dab2898a36f39216a2bb3e95ed3ba2b59f2c3a4a9a563a588414066",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-tatl/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-tatl/profiles/base/make.defaults",
+      "sha256": "f0032ed7ba5b2ff1fa405ba6eb9f5523585872d5eb44261f810388cf7ea0059d",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-trogdor-kernelnext/profiles/base/make.defaults",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "path": "overlay-trogdor/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-trogdor/profiles/base/make.defaults",
+      "sha256": "6894c9c9f56e49b121c87a15ff0c7b25dd75abb7f2bf0e9a72203e0694dcb737",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-variant-guado-labstation/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-variant-guado-labstation/profiles/base/make.defaults",
+      "sha256": "2013786acf8c505042bc0d64b7e3a8b353a779f2f4e5be4b3d0310d89c04781b",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-volteer/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-volteer/profiles/base/make.defaults",
+      "sha256": "8a5e3787dc0d0e8d9d549c2aa006a755ba1078e395b16e0dd8525ceb19523618",
+      "renderer_assignments": []
+    },
+    {
+      "path": "overlay-zork/profiles/base/make.defaults",
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-zork/profiles/base/make.defaults",
+      "sha256": "c90c64c3d80d0856dec7536ce4719db6949928d29575cc40c418dbb1900a93c7",
+      "renderer_assignments": [
+        "USE=\"${USE} kvm_host crosvm-gpu virtio_gpu\""
+      ]
+    }
+  ],
+  "eve_inheritance": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-eve/profiles/base/parent",
+      "sha256": "4afdb7756315c68485cab980f29ac59aca74ce30e4739bcf934482d06887cf15",
+      "relevant_lines": [
+        "chromiumos:default/linux/amd64/10.0/chromeos",
+        "chipset-kbl:base"
+      ]
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-eve/profiles/base/package.use",
+      "sha256": "3037d685fdab2ff4ea0feb2f9d2a8cc5c08c39a8e53885170b8e305ca24f66e5",
+      "relevant_lines": []
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/chipset-kbl/profiles/base/make.defaults",
+      "sha256": "e004ed0daa7c1bc6ef043abe4c126e0e04024ec9a7ffba5890ebc9c53a2f3ef4",
+      "relevant_lines": []
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/chipset-kbl/profiles/base/package.use.mask",
+      "sha256": "67438719a11ab06c0cb583f8dd443b9debc79f9c097d18359fbc65b99a9142ca",
+      "relevant_lines": []
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/chromiumos-overlay/+/35d8591453eb6db318595e310324235b0052b984/profiles/default/linux/amd64/10.0/chromeos/parent",
+      "sha256": "65e2f0d31ba4fc53d463601f9686ecb9d99dfded750bf4d5d6541661eacc6be2",
+      "relevant_lines": []
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/overlays/chromiumos-overlay/+/35d8591453eb6db318595e310324235b0052b984/profiles/default/linux/amd64/10.0/chromeos/make.defaults",
+      "sha256": "1a23b0f41d66582a4b77f04d5e85c627e4dfc6d52442ebb28d8b930d455ce50a",
+      "relevant_lines": [
+        "VIDEO_CARDS=\"-* intel fbdev\""
+      ]
+    }
+  ],
+  "conclusions": [
+    "Reven explicitly enables virgl and llvmpipe, but Flex is excluded by the user.",
+    "amd64-generic enables llvmpipe; this does not identify an original Google Chromebook recovery image.",
+    "Eve inherits Intel video defaults; its virtio_gpu setting does not prove a packaged VirtIO userspace renderer.",
+    "No qualifying new image was identified or downloaded; private overlays, full profile graph, package overrides and other release versions are outside this scan."
+  ],
+  "independent_input": {
+    "config_path": "downloads/eve-original.config",
+    "config_sha256": "97b99c96c97e9fe6803c417056bc7903e203fb9ae29e9a335804d7f3915ffc98",
+    "config_lines": [
+      "CONFIG_INPUT_EVDEV=y",
+      "CONFIG_KEYBOARD_ATKBD=y",
+      "CONFIG_SERIO_I8042=y",
+      "# CONFIG_VIRTIO_INPUT is not set"
+    ],
+    "boot_log": "logs/eve-normal-startup.log",
+    "boot_log_sha256": "57505335a8b25ffab590f7ac14a335cd342b90ec546cff8aab8973eed625d361",
+    "observed": "i8042: No controller found",
+    "next_acceptance": "Original atkbd driver identifies a documented emulated controller/keyboard and delivers real host key make/break events through evdev; no claim of graphical login."
+  }
+}
