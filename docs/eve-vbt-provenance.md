@@ -60,3 +60,7 @@ its firmware interfaces. Do not substitute Hatch's CML identity or infer
 physical PCI revision/fuses from a VBT signature. A coherent Eve Intel device
 still needs memory, power, clocks, display, rendering and guest integration;
 this audit supplies original configuration evidence only.
+
+Follow-up: the [matching-source table experiment](eve-display-table.md) now
+records the three active connection entries, panel-index-15 timing, original
+handling of the truncated final BDB block, and the OpRegion delivery contract.

@@ -1,0 +1,64 @@
+{
+  "source_revision": "ca5ac6161115",
+  "opregion_source_sha256": "736ef533e04f4db3865e5e397223e98d74a9301be7d7133b29b93f4e77d17ec2",
+  "scope": "Execute pinned Eve i915 table helpers on original VBT; no GPU emulation.",
+  "children": [
+    {
+      "index": 0,
+      "device_type": 6150,
+      "dvo_port": 10,
+      "aux_channel": 64,
+      "ddc_pin": 3,
+      "dp_support": 0,
+      "hdmi_support": 0,
+      "dp_usb_type_c": 0
+    },
+    {
+      "index": 1,
+      "device_type": 26822,
+      "dvo_port": 7,
+      "aux_channel": 16,
+      "ddc_pin": 0,
+      "dp_support": 0,
+      "hdmi_support": 0,
+      "dp_usb_type_c": 0
+    },
+    {
+      "index": 2,
+      "device_type": 26822,
+      "dvo_port": 8,
+      "aux_channel": 32,
+      "ddc_pin": 0,
+      "dp_support": 0,
+      "hdmi_support": 0,
+      "dp_usb_type_c": 0
+    }
+  ],
+  "panel": {
+    "vbt_index": 15,
+    "pixel_dither": 1,
+    "child_record_bytes": 38
+  },
+  "mode": {
+    "hdisplay": 2400,
+    "hsync_start": 2448,
+    "hsync_end": 2480,
+    "htotal": 2560,
+    "vdisplay": 1600,
+    "vsync_start": 1603,
+    "vsync_end": 1613,
+    "vtotal": 1646,
+    "clock_khz": 252750,
+    "width_mm": 259,
+    "height_mm": 173
+  },
+  "truncated_tail": {
+    "vbt_offset": 4429,
+    "block_id": 51,
+    "payload_bytes": 9,
+    "declared_bdb_end": 4440,
+    "required_end": 4441,
+    "original_find_section_returns_null": true
+  },
+  "negative_cases_passed": 3
+}
