@@ -1,0 +1,95 @@
+{
+  "scope": "Configured-state component and original-source discovery; no guest GPU or actual E820 integration",
+  "reference_firmware_sources": {
+    "src/soc/intel/cannonlake/romstage/fsp_params.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/soc/intel/cannonlake/romstage/fsp_params.c",
+      "sha256": "45142598d1504e39775f3974d53741a81a718ee163c26f410a3cdaf6204e4053"
+    },
+    "src/vendorcode/intel/fsp/fsp2_0/cometlake/FspmUpd.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/f9e2befdbe719d212ef5d174ea2bcdcd01370dad/src/vendorcode/intel/fsp/fsp2_0/cometlake/FspmUpd.h",
+      "sha256": "569b34e3502c5324ed4871f5d730b80b6051be37cb883916db637917ed256895"
+    }
+  },
+  "original_source_probe": {
+    "scope": "Run pinned original stolen-memory discovery against explicit PCI fixtures.\n\nHost source execution only. Fixture encodings are not hardware validity claims.\nE820 services record requests; no guest memory map is changed.",
+    "revision": "a4b7ca125cbd",
+    "source_sha256": {
+      "early-quirks.c": "1f0c69a3a2e0ac0351211f501a724cbdd4e43676ee214c2921dd30d51a73c590",
+      "i915_drm.h": "5841afcac1186f52221da2d85efd29dc59591a7ccef98041ec600c0ff97dea5d"
+    },
+    "configured_owner": true,
+    "cases_passed": 6,
+    "representative_cases": [
+      [
+        1,
+        1,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        1,
+        2,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        1,
+        3,
+        3187671040,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        1,
+        3154116608,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        2,
+        3154116608,
+        3221225471,
+        1
+      ],
+      [
+        2,
+        3,
+        3154116608,
+        3221225471,
+        1
+      ]
+    ],
+    "columns": [
+      "gms",
+      "ggms",
+      "resource_start",
+      "resource_end",
+      "e820_add_calls"
+    ]
+  },
+  "validation": {
+    "date": "2026-11-20",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "result": "All native Windows compatibility regressions passed",
+    "guest_scope": "Both original Gumboz installed-system paths reached serial login and TPM ready; no guest Intel GPU integration",
+    "logs": [
+      {
+        "path": "logs/native-suite-cml-igd-memory.log",
+        "sha256": "89d8b10564e41a217255bf173c7ca5486a39db6e569ae7271b9266e257260c85"
+      },
+      {
+        "path": "logs/cros-box-installed-tpm.log",
+        "sha256": "02cefe89101a56ba0e5dc4647fc1dd83dc744aaaf92941a7d21461ebe4956a41"
+      },
+      {
+        "path": "logs/fresh-20261117-regression-boot.log",
+        "sha256": "7b285477c11c75dc6145290a97af7e014098f4b93e42a4fb1429ef512bf2d0ac"
+      }
+    ]
+  }
+}

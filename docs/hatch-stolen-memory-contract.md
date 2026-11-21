@@ -68,3 +68,7 @@ protection and GPU readiness separate: coherent register readback does not
 reserve RAM, authorize DMA, or initialize a GPU. Resolve reset/lock/write
 semantics before advertising those operations. No i915 initialization or
 graphical-login milestone is established by this probe.
+
+Subsequent work: [the configured Comet Lake owner](cml-igd-memory.md) implements
+the bounded, evidenced size combinations and supplies these reads to the
+unchanged discovery functions in a host-source integration test.

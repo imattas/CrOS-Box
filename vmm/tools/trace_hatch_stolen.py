@@ -14,7 +14,7 @@ PINS={
     'early-quirks.c':'1f0c69a3a2e0ac0351211f501a724cbdd4e43676ee214c2921dd30d51a73c590',
     'i915_drm.h':'5841afcac1186f52221da2d85efd29dc59591a7ccef98041ec600c0ff97dea5d',
 }
-def run():
+def run(configured_owner=False):
     sources={}
     for name,pin in PINS.items():
         raw=(ROOT/'downloads'/('hatch-'+name)).read_bytes()
@@ -50,13 +50,27 @@ struct intel_early_ops {
 static struct {uint64_t start,end;} intel_graphics_stolen_res;
 static unsigned ggc,bsm,reads,adds,updates;
 static void *e820_table;
+#ifdef CONFIGURED_OWNER
+#include "cml_igd_memory.h"
+static struct cml_igd_memory memory;
+#endif
 static u16 read_pci_config_16(int bus,int slot,int func,unsigned reg) {
     assert(bus==0 && slot==2 && func==0 && reg==0x50 && reads==0);
-    reads++;return (u16)ggc;
+    reads++;
+#ifdef CONFIGURED_OWNER
+    uint32_t value;assert(cml_igd_memory_read(&memory,true,reg,2,&value));return (u16)value;
+#else
+    return (u16)ggc;
+#endif
 }
 static u32 read_pci_config(int bus,int slot,int func,unsigned reg) {
     assert(bus==0 && slot==2 && func==0 && reg==0x5c && reads==1);
-    reads++;return bsm;
+    reads++;
+#ifdef CONFIGURED_OWNER
+    uint32_t value;assert(cml_igd_memory_read(&memory,true,reg,4,&value));return value;
+#else
+    return bsm;
+#endif
 }
 static void e820__range_add(uint64_t base,uint64_t size,unsigned type) {
     assert(reads==2 && adds==0 && type==2);
@@ -70,6 +84,20 @@ static void e820__update_table(void *table) {
     main=r'''
 int main(void) {
     const struct intel_early_ops ops={gen9_stolen_size,gen3_stolen_base};
+#ifdef CONFIGURED_OWNER
+    for(unsigned field=1;field<=2;field++)for(unsigned table=1;table<=3;table++) {
+        ggc=(field<<8)|(table<<6);bsm=0xc0000000-field*MB(32);
+        assert(cml_igd_memory_configure(&memory,(uint16_t)ggc,0xc0000000,bsm,
+                                       bsm-(1u<<table)*MB(1),0x100000000ULL));
+        reads=adds=updates=0;intel_graphics_stolen_res.start=11;intel_graphics_stolen_res.end=22;
+        intel_graphics_stolen(0,2,0,&ops);
+        assert(reads==2 && adds==1 && updates==1);
+        assert(intel_graphics_stolen_res.start==bsm && intel_graphics_stolen_res.end==0xbfffffff);
+        printf("%u %u %llu %llu %u\n",field,table,
+               (unsigned long long)intel_graphics_stolen_res.start,
+               (unsigned long long)intel_graphics_stolen_res.end,adds);
+    }
+#else
     for(unsigned field=0;field<256;field++)for(unsigned basecase=0;basecase<2;basecase++) {
         ggc=(field<<8)|0xc7;bsm=basecase?0x800abcde:0xabcde;
         reads=adds=updates=0;intel_graphics_stolen_res.start=11;intel_graphics_stolen_res.end=22;
@@ -86,18 +114,22 @@ int main(void) {
                (unsigned long long)intel_graphics_stolen_res.start,
                (unsigned long long)intel_graphics_stolen_res.end,adds);
     }
+#endif
 }
 '''
     with tempfile.TemporaryDirectory(prefix='cros-stolen-') as temp:
         src,exe=Path(temp)/'probe.c',Path(temp)/'probe.exe'
         src.write_text(shim+definitions+'\n'+bodies+main,encoding='utf-8')
+        owner_args=['-DCONFIGURED_OWNER','-I'+str(ROOT/'vmm/include'),
+                    str(ROOT/'vmm/src/cml_igd_memory.c')] if configured_owner else []
         subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror',
-                        '-Wno-unused-parameter',str(src),'-o',str(exe)],check=True)
+                        '-Wno-unused-parameter',str(src),*owner_args,'-o',str(exe)],check=True)
         output=subprocess.run([str(exe)],check=True,capture_output=True,text=True,timeout=10).stdout
     rows=[list(map(int,l.split())) for l in output.splitlines()]
-    if len(rows)!=512:raise AssertionError('Missing fixture cases')
+    if len(rows)!=(6 if configured_owner else 512):raise AssertionError('Missing fixture cases')
     return dict(scope=__doc__.strip(),revision='a4b7ca125cbd',source_sha256=PINS,
-                cases_passed=len(rows),representative_cases=[r for r in rows if r[0] in [0,1,5,239,240,254,255]],
-                columns=['gms','nonzero_base','resource_start','resource_end','e820_add_calls'])
+                configured_owner=configured_owner,
+                cases_passed=len(rows),representative_cases=rows if configured_owner else [r for r in rows if r[0] in [0,1,5,239,240,254,255]],
+                columns=['gms','ggms' if configured_owner else 'nonzero_base','resource_start','resource_end','e820_add_calls'])
 
 if __name__=='__main__':print(json.dumps(run(),indent=2))
