@@ -62,14 +62,50 @@ now lets the original Eve recovery kernel discover NVMe and start `/init` and
 headless frecon with WHP architectural faults. This is recovery-only evidence;
 the historical stop above still applies to the unmodified default CPU policy.
 
-Next audit the original Eve kernel's required CPU behavior and the virtual
-CPU's advertised features, then establish a consistent boot path. In parallel
-with that engineering direction, pin the Eve VirtIO driver and graphics
-userspace requirements before selecting the device's feature set. Preserve
-explicit stops rather than manufacturing CPU values or GPU completion.
-If CPU execution remains evidence-blocked, another original image with a
-packaged VirtIO driver is needed; a generic ChromiumOS or container-VM config
-alone is not evidence about a Google recovery image.
+The recovery CPU prerequisite has now been exercised under the opt-in profile.
+The next implementation milestone is modern VirtIO PCI transport and a basic
+2D GPU device, tested against Eve's original driver. Preserve explicit stops
+rather than manufacturing CPU values or GPU completion. This does not select
+a working ChromeOS compositor or establish an installed Eve boot.
+
+## Original driver and userspace audit
+
+The original kernel source at revision `ca5ac6161115` provides a concrete
+non-VirGL path:
+
+* [virtgpu_kms.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/virtio/virtgpu_kms.c)
+  conditionally enables VirGL, requests two queues (control and cursor),
+  rejects zero scanouts, and requests display information. Capset and EDID
+  requests are conditional. Decoded source SHA-256:
+  `fba1ad3c0656ed11ee2fe1e8db1faa31b6be8393c933f9b0dc830fbf2df89b02`.
+* [virtgpu_drv.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/virtio/virtgpu_drv.c)
+  lists optional graphics features and provides dumb-buffer operations.
+  Decoded source SHA-256:
+  `7abb2eb286faae16ba44a639c2d5eac3f1c51516c6c3229339d3dd8a2d1c77a2`.
+
+The retained [userspace inventory](eve-graphics-userspace.json) records
+read-only inspection of the hash-verified original ROOT-A. ELF metadata was
+read using `llvm-readelf --dynamic --dyn-syms` on temporary extracted copies;
+directory listings and string markers are packaging evidence only.
+
+The only file in `/usr/lib64/dri` is `iris_dri.so`, whose defined DRI driver
+export is `__driDriverGetExtensions_iris`. Minigbm contains VirtIO-related
+strings, and Chrome's GLES library contains SwiftShader-related strings.
+Neither observation demonstrates successful rendering. The packaged
+`libvirglrenderer` is not proof of a guest Mesa VirGL driver. Frecon links
+libdrm, but its ability to display through this proposed device remains untested.
+
+Start with correctly negotiated 2D features, real resource/backing transfers,
+scanout and flush, both queues, fencing and interrupts. Do not advertise
+VirGL, EDID, blob resources, UUID or context initialization before implementing
+their contracts. The first guest acceptance gate is original-driver binding,
+DRM device creation and visible frecon output. ChromeOS compositor rendering
+and graphical login are separate later gates.
+
+This audit changes no virtual device or guest software. No new guest graphics
+test or full Windows regression run accompanied it; the passing suite at
+`89a26b9` remains the latest runtime validation. Neither Gumboz's STRAP0 nor
+its ASF01 explicit stop is changed.
 
 ## Reproduction
 

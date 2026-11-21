@@ -1,0 +1,162 @@
+{
+  "scope": "Original userspace packaging, ELF metadata and string presence; not execution",
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "files": [
+    {
+      "path": "/usr/lib64/libminigbm.so.1.0.0",
+      "bytes": 59280,
+      "sha256": "be7a1f16067445f04decdd85a3dab4422afe4104935cf66d3e69a4a7a34cfb1d",
+      "needed": [
+        "libdrm.so.2",
+        "libc.so.6"
+      ],
+      "driver_exports": [],
+      "string_markers": {
+        "virtio_gpu": true,
+        "virgl": true,
+        "swiftshader": false,
+        "llvmpipe": false,
+        "swrast": false
+      }
+    },
+    {
+      "path": "/usr/lib64/dri/iris_dri.so",
+      "bytes": 20978472,
+      "sha256": "a348ef9235607a0287bd2a6194ff16b31647ba6a11fe52468d6c62fa7bac8ae4",
+      "needed": [
+        "libglapi.so.0",
+        "libdrm.so.2",
+        "libexpat.so.1",
+        "libz.so.1",
+        "libm.so.6",
+        "libzstd.so.1",
+        "libc++.so.1",
+        "libc++abi.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "driver_exports": [
+        "__driDriverGetExtensions_iris"
+      ],
+      "string_markers": {
+        "virtio_gpu": true,
+        "virgl": false,
+        "swiftshader": false,
+        "llvmpipe": false,
+        "swrast": true
+      }
+    },
+    {
+      "path": "/usr/lib64/libvirglrenderer.so.1.8.9",
+      "bytes": 538800,
+      "sha256": "77242280bdcac0f70fb92a35a0d53cf4bf6790d1c5e25f1972cd2198f063b7c9",
+      "needed": [
+        "libm.so.6",
+        "libepoxy.so.0",
+        "libdrm.so.2",
+        "libpercetto.so",
+        "libgbm.so.1",
+        "libvulkan.so.1",
+        "libc.so.6"
+      ],
+      "driver_exports": [],
+      "string_markers": {
+        "virtio_gpu": false,
+        "virgl": true,
+        "swiftshader": false,
+        "llvmpipe": true,
+        "swrast": false
+      }
+    },
+    {
+      "path": "/sbin/frecon",
+      "bytes": 92032,
+      "sha256": "a648d6fda9322cefbb3e4751c5a4303d242aecd8d85c325d69fc9bce61fda3ad",
+      "needed": [
+        "libdrm.so.2",
+        "libpng16.so.16",
+        "libtsm.so.3",
+        "libdbus-1.so.3",
+        "libudev.so.1",
+        "libc.so.6"
+      ],
+      "driver_exports": [],
+      "string_markers": {
+        "virtio_gpu": false,
+        "virgl": false,
+        "swiftshader": false,
+        "llvmpipe": false,
+        "swrast": false
+      }
+    },
+    {
+      "path": "/opt/google/chrome/libEGL.so",
+      "bytes": 276952,
+      "sha256": "54386718ca3f6f2744ea6cbf6399509531987881ed939f06a44bdc7f2ccc943c",
+      "needed": [
+        "libc.so.6"
+      ],
+      "driver_exports": [],
+      "string_markers": {
+        "virtio_gpu": false,
+        "virgl": false,
+        "swiftshader": false,
+        "llvmpipe": false,
+        "swrast": false
+      }
+    },
+    {
+      "path": "/opt/google/chrome/libGLESv2.so",
+      "bytes": 6144744,
+      "sha256": "b393cde6153e7f8eadcfeb7d8281ef3155a16439453f7222dd35450c751ee1db",
+      "needed": [
+        "libdrm.so.2",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "driver_exports": [],
+      "string_markers": {
+        "virtio_gpu": true,
+        "virgl": false,
+        "swiftshader": true,
+        "llvmpipe": false,
+        "swrast": false
+      }
+    }
+  ],
+  "directories": {
+    "/usr/lib64/dri": [
+      "iris_dri.so"
+    ],
+    "/opt/google/chrome": [
+      "WidevineCdm",
+      "chrome",
+      "chrome-wrapper",
+      "chrome_100_percent.pak",
+      "chrome_200_percent.pak",
+      "chrome_crashpad_handler",
+      "dbus",
+      "icudtl.dat",
+      "icudtl.dat.hash",
+      "keyboard_resources.pak",
+      "libEGL.so",
+      "libGLESv2.so",
+      "liboptimization_guide_internal.so",
+      "locales",
+      "metadata.json",
+      "ml_models",
+      "mojo_service_manager",
+      "nacl_helper",
+      "nacl_helper_bootstrap",
+      "nacl_irt_x86_64.nexe",
+      "plugins",
+      "pnacl",
+      "product_logo_48.png",
+      "resources",
+      "resources.pak",
+      "snapshot_blob.bin",
+      "xdg-settings"
+    ]
+  }
+}
