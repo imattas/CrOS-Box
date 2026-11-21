@@ -95,3 +95,7 @@ No device-model code changed, so the native Windows suite and original guests
 were not rerun for this audit. Existing serial-login, VirtIO console and explicit
 STRAP0/ASF01 results remain prior evidence; no new i915/DRM or graphical-login
 integration is claimed. The overall ChromeOS VM goal remains unfinished.
+
+Follow-up: the [manual DPLL port-routing model](kbl-dpll-routing.md) implements
+selection/gate storage and documented reset behavior, while leaving actual PLL
+readiness and automatic routing unresolved.
