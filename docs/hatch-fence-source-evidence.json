@@ -1,0 +1,35 @@
+{
+  "scope": "Execute unchanged pinned i915 fence programming against recording services.\n\nThis proves driver transactions, not register reset/readback, detiling or guest GPU behavior.",
+  "revision": "a4b7ca125cbd",
+  "source_sha256": {
+    "intel_ggtt_fencing.c": "0a07888fef7f120628b0cc84bc1786c8c370510faa4b0b55d6466531a5e9f2de",
+    "intel_ggtt_fencing.h": "eeb1f6e039066badb1c0f3b4ee532010fb35f2db41d6270d6ae2cf7c106524b6",
+    "i915_reg.h": "9f7a8fdae0a6d81e6eb88a8202d484c4056c211abd4811d2c9c4e7d50601efd4",
+    "uapi-i915_drm.h": "439b0ed38f6946c361fe65f0bcc4d0dce499fd46bd89e3cc09833a13e6ce5abb"
+  },
+  "cases_passed": 1728,
+  "negative_controls": [
+    "misaligned stride rejected",
+    "dropped disable write detected"
+  ],
+  "transaction_order": [
+    "write low=0",
+    "posting read low",
+    "write high",
+    "write low",
+    "posting read low"
+  ],
+  "source_paths": {
+    "intel_ggtt_fencing.c": "drivers/gpu/drm/i915/gt/intel_ggtt_fencing.c",
+    "intel_ggtt_fencing.h": "drivers/gpu/drm/i915/gt/intel_ggtt_fencing.h",
+    "i915_reg.h": "drivers/gpu/drm/i915/i915_reg.h",
+    "uapi-i915_drm.h": "include/uapi/drm/i915_drm.h"
+  },
+  "source_base": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/",
+  "prm": {
+    "url": "https://www.x.org/docs/intel/KBL/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf",
+    "local_sha256": "8b15ca979b4f356888dd0b4b46482cd05457949974c1dde1abd6914f911fd8e0",
+    "printed_page": 28,
+    "discrepancy": "PRM says sixteen fences; pinned non-vGPU Gen9 init selects 32"
+  }
+}
