@@ -130,6 +130,9 @@ contract and its real state effects before implementing it.
 For the now-observed character-device path, implement `GET_VERSION` from the
 original image and a coherent modeled firmware-copy/lifecycle state. Do not
 fabricate a running firmware identity or imply verified EC firmware execution.
+The [original-code version-query characterization](eve-ec-version-contract.md)
+now establishes resident-versus-flash metadata, cookie validation and retained
+reply-byte behavior in 36 controlled cases; native implementation remains pending.
 Flash geometry/protection, erase/write and reset remain necessary for installer
 completion. Chrome rendering and original firmware execution remain independent
 unfinished requirements.
