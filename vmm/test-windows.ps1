@@ -161,6 +161,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original atkbd keymap comparison failed' }
     & python vmm/tests/test_ec_packet_original.py
     if ($LASTEXITCODE -ne 0) { throw 'Original EC packet differential tests failed' }
+    & python vmm/tests/test_eve_ec_inventory.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve EC inventory tests failed' }
     & python vmm/tests/test_eve_keyboard.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve PS/2 evdev regression failed' }
     & python vmm/tests/test_eve_console.py

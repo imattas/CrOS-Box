@@ -1,0 +1,153 @@
+{
+  "sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/config_chip.h",
+      "sha256": "c4506c6604c90758b072d8c586a0925dcc7716e341d49faa02381e73ed9ed6d6"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/config_chip-npcx5.h",
+      "sha256": "2340ba80f546c0ad8c768d497e3aa8abce1b402e97bc557e97a6d9c46a5b800c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/flash.c",
+      "sha256": "5af911e6746f6dfdf7dc927ebd08447c5716e2ec9c9ea443811f93da566b537c"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/system.c",
+      "sha256": "b754afd189286b9b9f37f27144d154af225078fa6d76ac989dbca00c622ce99e"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/include/host_command.h",
+      "sha256": "5c7d21d2544726292ea87f304f8f228aa410fd332885aefbf2e044a615fd6cb0"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/config_flash_layout.h",
+      "sha256": "b988b9682ffa15acda5a22eac9d13c8b28b3df6cb34b3c943356709fb91c92ba"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/chip/npcx/registers.h",
+      "sha256": "4312c6ca9ab74258da2578812fcf68e1dc7ec65e93970b30a17171448f3ca8d8"
+    }
+  ],
+  "fmap_offset": 139264,
+  "areas": [
+    {
+      "name": "EC_RO",
+      "offset": 64,
+      "size": 229376,
+      "flags": 5
+    },
+    {
+      "name": "FR_MAIN",
+      "offset": 64,
+      "size": 229376,
+      "flags": 5
+    },
+    {
+      "name": "RO_FRID",
+      "offset": 388,
+      "size": 32,
+      "flags": 5
+    },
+    {
+      "name": "FMAP",
+      "offset": 139264,
+      "size": 350,
+      "flags": 5
+    },
+    {
+      "name": "WP_RO",
+      "offset": 0,
+      "size": 262144,
+      "flags": 5
+    },
+    {
+      "name": "EC_RW",
+      "offset": 262144,
+      "size": 229376,
+      "flags": 5
+    },
+    {
+      "name": "RW_FWID",
+      "offset": 262468,
+      "size": 32,
+      "flags": 1
+    }
+  ],
+  "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+  "base_commit": "66a8981",
+  "inventory": {
+    "scope": "Read-only inventory of the original Eve EC package; not EC emulation.",
+    "package_sha256": "fec94200e1e7378ed560538f2f32049cb66b84b55aeb11dca88e7c3d096baf0e",
+    "member": "images/ec-eve.ro-1-1-6585.rw-1-1-6659.bin",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "fmap": {
+      "offset": 139264,
+      "version": [
+        1,
+        0
+      ],
+      "base": 268992512,
+      "size": 524288,
+      "name": "EC_FMAP",
+      "areas": {
+        "EC_RO": {
+          "offset": 64,
+          "size": 229376,
+          "flags": 5,
+          "sha256": "ca1d48bb2d86f6c4bc8ad962d119e87dfe87f0bbe8bd5fd7d6daf76e5d8808aa"
+        },
+        "FR_MAIN": {
+          "offset": 64,
+          "size": 229376,
+          "flags": 5,
+          "sha256": "ca1d48bb2d86f6c4bc8ad962d119e87dfe87f0bbe8bd5fd7d6daf76e5d8808aa"
+        },
+        "RO_FRID": {
+          "offset": 388,
+          "size": 32,
+          "flags": 5,
+          "sha256": "65843d2bd61332ea5d13258b677a21807d3311595bfca9fdef8bc8740d795e4b"
+        },
+        "FMAP": {
+          "offset": 139264,
+          "size": 350,
+          "flags": 5,
+          "sha256": "18e7330b112f20bdc916687439ea257ccc3e66ee0f4c29847b3f117da072a5bf"
+        },
+        "WP_RO": {
+          "offset": 0,
+          "size": 262144,
+          "flags": 5,
+          "sha256": "7ce632a9876ea1ad153b5dd767367721ffd1bebadeb02ea6fb2a1dadde80576e"
+        },
+        "EC_RW": {
+          "offset": 262144,
+          "size": 229376,
+          "flags": 5,
+          "sha256": "9b73538ad8632e923b64c45cdd9d699a7be972db40813142259b43286d286bdd"
+        },
+        "RW_FWID": {
+          "offset": 262468,
+          "size": 32,
+          "flags": 1,
+          "sha256": "f2c9e947124a4560a4fb73ebbc72adf1565440389cd486f919165ca3567672b9"
+        }
+      }
+    },
+    "versions": {
+      "RO_FRID": "eve_v1.1.6585-859d2ea99",
+      "RW_FWID": "eve_v1.1.6659-ba2088ed3"
+    }
+  },
+  "validation": {
+    "command": "python vmm/tests/test_eve_ec_inventory.py",
+    "result": "3 passed",
+    "scope": "Read-only original package inventory; no device behavior or original guest boot",
+    "existing_ap_inventory": {
+      "command": "python vmm/tests/test_firmware_stage_inventory.py",
+      "result": "3 passed"
+    }
+  },
+  "tool_sha256": "209720ebacb53f6e3ab2b7db3829710a121a860b23160aa2f6dcc256fe034b41"
+}

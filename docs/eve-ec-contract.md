@@ -124,3 +124,7 @@ Full EC firmware execution and hardware-security equivalence are separate claims
 
 All source URLs, hashes and retained lookup failures are in
 [the contract evidence](eve-ec-contract-evidence.json).
+
+The subsequent [flash/lifecycle intake](eve-ec-lifecycle.md) adds a pinned
+read-only EC image inspector, validates the image's FMAP 1.0 layout, and records
+the distinction between protected storage and active executable ranges.
