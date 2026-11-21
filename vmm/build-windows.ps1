@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force build | Out-Null
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_split.c src/virtio_split.c -o build/test-virtio-split.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO split queue build failed' }
+    & ./build/test-virtio-split.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO split queue tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_intel_idma.c src/intel_idma.c src/intel_idma_chain.c src/intel_idma_block.c src/intel_idma_irq.c -o build/test-intel-idma.exe
     if ($LASTEXITCODE -ne 0) { throw 'Intel IDMA register model build failed' }
     & ./build/test-intel-idma.exe

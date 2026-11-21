@@ -109,6 +109,11 @@ its ASF01 explicit stop is changed.
 
 ## Reproduction
 
+Implementation follow-up: the [direct split-queue component](virtio-split-queue.md)
+now provides validated scatter/gather requests, response DMA and used-ring
+publication with notification suppression. It is not yet attached through PCI
+and is not evidence of original-driver graphics initialization.
+
 From the repository root:
 
 ```powershell
