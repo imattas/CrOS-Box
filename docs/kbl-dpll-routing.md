@@ -114,3 +114,7 @@ The [clock arithmetic audit](kbl-dp-clock-contract.md) distinguishes DP symbol
 rate from pixel rate. Neither component establishes a running clock, working
 i915 GPU, usable Intel DRM node or graphical login. The VirtIO renderer dependency,
 Gumboz STRAP0 and original-firmware ASF01 remain separate blockers.
+
+The [startup failure-path probe](kbl-clock-startup.md) establishes that PCODE
+approval precedes CDCLK programming and that driver cached VCO can change even
+when PLL lock polling fails. Neither routing state nor that cache proves readiness.
