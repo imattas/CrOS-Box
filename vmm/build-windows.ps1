@@ -336,6 +336,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus build failed' }
     & ./build/test-e1000-rx-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 RX bus tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_gen9_gtt.c src/gen9_gtt.c src/boot.c -o build/test-gen9-gtt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen9 GTT build failed' }
+    & ./build/test-gen9-gtt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen9 GTT tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ivb_gtt.c src/ivb_gtt.c src/boot.c -o build/test-ivb-gtt.exe
     if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT build failed' }
     & ./build/test-ivb-gtt.exe

@@ -19,6 +19,11 @@ and the Ivy Bridge profile has not been relabeled as a newer Intel GPU.
 
 ## Original image evidence
 
+The newer candidate now has an independent [Gen9 client GGTT component](gen9-gtt.md):
+64-bit PTE translation and bounded RAM transfers checked against the pinned
+Hatch encoder. It is not an attached GPU and does not replace Link's Ivy Bridge
+format. The Helios platform and original i915 integration gates remain open.
+
 Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_i915_targets.py`.
 The tool verifies both original image SHA-256 values and both GPT copies,
 reads ROOT-A without mounting or changing it, hashes the three module

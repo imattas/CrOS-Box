@@ -1,0 +1,34 @@
+{
+  "scope": "Gen9 client component and original-source encoder agreement; no guest GPU integration",
+  "sources": {
+    "intel_ggtt.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_ggtt.c",
+      "sha256": "a9b297f32d57fa4109bb0ccef9bde6ce2c9025872577fb08653d08a98740a7d2"
+    },
+    "intel_gtt.h": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gt/intel_gtt.h",
+      "sha256": "f2bd43e576866708702d7ec4a7a38cbaddab0c3ee0e4a6654080694e40bdced5"
+    },
+    "i915_pci.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/i915_pci.c",
+      "sha256": "714b6258e6354a78fca2d9754434679b7d5a7a4b42acbae86ec518d04fb7149a"
+    },
+    "prm": {
+      "url": "https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf",
+      "sha256": "8b15ca979b4f356888dd0b4b46482cd05457949974c1dde1abd6914f911fd8e0",
+      "document": "IHD-OS-KBL-Vol 5-1.17",
+      "printed_page": 75,
+      "pdf_page_one_based": 89
+    }
+  },
+  "validation": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "process_exit": 0,
+    "logs": {
+      "native-suite-gen9-gtt.log": "896e8c118d8bab2e39c277706a055c5dff3efc15bee991660cb19f7ab1f5c8e2",
+      "cros-box-installed-tpm.log": "53676b67da11cd9227a25d0de8cfef830b2128d0bb90cd094cfff65e49e82d28",
+      "fresh-20261117-regression-boot.log": "bc84ca43a6d1872884f339ad416ffefc72c78e7d0b48190b3745969fa1eb1e91"
+    },
+    "original_guest_scope": "Both preserved Gumboz installed-system serial-login paths; no Intel GPU attached"
+  }
+}
