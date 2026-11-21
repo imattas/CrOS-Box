@@ -1,0 +1,246 @@
+{
+  "base_commit": "c7a9212",
+  "scope": "Bounded opt-in PS/2 input; original Eve atkbd/evdev integration, not a desktop milestone",
+  "artifacts": [
+    {
+      "path": "vmm/src/ps2_keyboard.c",
+      "sha256": "f5fe84bbaf5671a668cf1a696fdb4751393f87d94112cec93f16f37aafb1d9c6"
+    },
+    {
+      "path": "vmm/include/ps2_keyboard.h",
+      "sha256": "053697f37f60f7eccb69b9edb34bb04e64e364b7d9c66e58dd0d86a42e5ed136"
+    },
+    {
+      "path": "vmm/src/windows.c",
+      "sha256": "1921d7086b397eba1ea003cc02e78b49488717a1939272ce13fefa517ca5746f"
+    },
+    {
+      "path": "vmm/src/win_display.c",
+      "sha256": "3bbbf93a14ba63ee58cacf9882aa8d9ba0f2280c1301781160d7a95027ed2a56"
+    },
+    {
+      "path": "vmm/include/win_display.h",
+      "sha256": "f67e0d8824e3193f7fdbc827baedc1366241b0d1a868e18adecc81b77f1bef13"
+    },
+    {
+      "path": "vmm/tests/test_ps2_keyboard.c",
+      "sha256": "14b4c6156bb7e3be05e89dbabd2d66f5526313a73694c6236e8f706264d2e6c5"
+    },
+    {
+      "path": "vmm/tests/test_ps2_original_keymap.py",
+      "sha256": "b62a2415fdcadd03aed14cca2e89802ca9cc98261757e3498ebb5ac4f799820e"
+    },
+    {
+      "path": "vmm/tests/test_eve_keyboard.py",
+      "sha256": "863144fb26c612d95443f9b3dabb1c8ecf84abcf77d8f9510ac0bd7e131cec32"
+    },
+    {
+      "path": "vmm/tests/test_win_display.c",
+      "sha256": "e8db104064c5f8fd0a100b092d2f5fb656b647bf41c036f1f3d02fe1f2dd030c"
+    },
+    {
+      "path": "vmm/build-windows.ps1",
+      "sha256": "8f4fe5f92eca6d46b56c801e7965dcdad7d998ea5b14aa97ca502effd04662df"
+    },
+    {
+      "path": "vmm/test-windows.ps1",
+      "sha256": "5e45e43061982ab131b84b0b892310915f9188aa3ae86de51e77312822f94755"
+    },
+    {
+      "path": "vmm/build/cros-box.exe",
+      "sha256": "a014c2fd76a0af1f1a51a63fc645888486841a63094a29e79faa6c23b243b48e"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/serio/i8042.c",
+      "sha256": "e1f7c59dd509b249ef049ba9396b0c2c846db0f2af300360bb4e877b1e27ed5a"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/serio/i8042.h",
+      "sha256": "877065d712cf7588f6cd6c1cc1a92ecb5c744153ec7c678c75d001af0922e7e5"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/keyboard/atkbd.c",
+      "sha256": "86768eef4fe7250f0a9ec34f469e039678787b1da1eb1b12c30f4b23e3f50e19"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/include/linux/i8042.h",
+      "sha256": "1618cbb5ec55e05e4c8647a1ae1eb2044ce57acd1449fb70e150c259252b4a0e"
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/input/serio/i8042-x86ia64io.h",
+      "sha256": "c11d0530f2570ff1dbcabb1305ff44e3865b333bf9a51d222c1e57823bbebc99"
+    },
+    {
+      "url": "https://www.ardent-tool.com/docs/pdf/ps2_50-60_techref_ch6_keyboard.pdf",
+      "sha256": "e2c3a3fbfd62db3b6c8ea09a7e1910eb441ca55ff43953f4f5cece18aa04bad3",
+      "pages": "Printed 6-22 through 6-27 and 6-33 through 6-35, visually inspected"
+    }
+  ],
+  "frecon_reference": {
+    "commit": "13e7b8e271043fb2454b786bb991c3ef07cef0fa",
+    "scope": "R126 release reference; exact installed binary build-source identity not proven",
+    "files": [
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/frecon/+/13e7b8e271043fb2454b786bb991c3ef07cef0fa/input.c",
+        "sha256": "76597a67aab9aed55c5730fec175a9639ad9b3e6091a30935ce6db26e3c485de"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/frecon/+/13e7b8e271043fb2454b786bb991c3ef07cef0fa/term.c",
+        "sha256": "04c82e12e6e57a630a8e3acec6681a2cf83a47b7ebc7b692082b9ae35880d0af"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/frecon/+/13e7b8e271043fb2454b786bb991c3ef07cef0fa/main.c",
+        "sha256": "061a83a886f362cde7ae03a1393ed138c016fee05600b0b92006c59b30e2d1ca"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/frecon/+/13e7b8e271043fb2454b786bb991c3ef07cef0fa/dev_full.c",
+        "sha256": "842e97e21544c216582f9b3f28880b6b185473c2ae4597482d5ce7959f3ee655"
+      }
+    ]
+  },
+  "full_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "path": "logs/native-suite-ps2-keyboard-verified.log",
+    "sha256": "a8724c8ebe98e9a03f157b276532472bfbe1ce7c4852f8a8bdf22d832cdcd012"
+  },
+  "gumboz_serial_login": [
+    {
+      "path": "logs/cros-box-installed-tpm.log",
+      "sha256": "b439864dc5decae0917c51feff9d496c980976a116ab0c34ce7b52f85c4ee51a"
+    },
+    {
+      "path": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "efabd7e26e70f7af0c740a956f8fe6ae648d374161d7576538d138e02e41ef48"
+    }
+  ],
+  "original_guest": {
+    "scope": "Original atkbd/evdev receiving synthetic Windows window key events; not a desktop.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"exec >/dev/kmsg 2>&1; mount -t proc proc /proc; mount -t sysfs sysfs /sys; cat /proc/bus/input/devices; echo PS2_READY; dd if=/dev/input/event0 bs=24 count=6 | od -An -tx1 -v -N144 | while read line; do echo EVHEX=$line; done; echo PS2_CAPTURE_DONE; sleep 60\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "12",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--display",
+      "--ps2-keyboard"
+    ],
+    "exit_code": 0,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "log_sha256": "d0db8496d604b929ec089b7724db5d53a04d5d2a429c185010c8d02834e325df",
+    "evdev_events": [
+      [
+        4,
+        4,
+        28
+      ],
+      [
+        1,
+        30,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        28
+      ],
+      [
+        1,
+        30,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "mutations": {
+    "source_sha256": "f5fe84bbaf5671a668cf1a696fdb4751393f87d94112cec93f16f37aafb1d9c6",
+    "results": [
+      {
+        "mutation": "missing-break-prefix",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: read_data(&k)==0xf0, file vmm/tests/test_ps2_keyboard.c, line 17\r\n"
+      },
+      {
+        "mutation": "lost-irq",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: level, file vmm/tests/test_ps2_keyboard.c, line 13\r\n"
+      },
+      {
+        "mutation": "early-bat",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: !k.scanning&&!k.count, file vmm/tests/test_ps2_keyboard.c, line 32\r\n"
+      },
+      {
+        "mutation": "discard-controller-reply",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: !ps2_keyboard_write(&k,0x60,0xf4), file vmm/tests/test_ps2_keyboard.c, line 51\r\n"
+      },
+      {
+        "mutation": "led-cancels-repeat",
+        "compile_exit": 0,
+        "test_exit": 3221226505,
+        "stderr": "Assertion failed: k.repeat==0x1c, file vmm/tests/test_ps2_keyboard.c, line 21\r\n"
+      }
+    ]
+  },
+  "static_analysis": {
+    "diagnostics": 0,
+    "path": "logs/ps2-analyze.plist",
+    "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+  },
+  "negative_frecon_probes": [
+    {
+      "path": "logs/eve-frecon-keyboard.json",
+      "sha256": "9a2e43c821e6a04aaa0b9fdbce3927e0663ecbb95fc9288c34ad8d6ad3ce52cd"
+    },
+    {
+      "path": "logs/eve-frecon-keyboard-udev.json",
+      "sha256": "6771578e4ff11c6475d79d6ad4973dad45c65e2b89e36a3b538e5c92deb27515"
+    },
+    {
+      "path": "logs/eve-interactive-keyboard.json",
+      "sha256": "d1b788d350a47a09c8cb16c78a838b8c69cb103fdcc0e2a5853b78a8e6d5eea9"
+    },
+    {
+      "path": "logs/eve-keyboard-udev-inspect.json",
+      "sha256": "7ae5b7e7f152b49abc9f7aa6232736e69b55a69bbba7312b18a2967e92694367"
+    }
+  ],
+  "superseded_runs": {
+    "native-suite-ps2-keyboard.log": "Stale pre-timed-BAT executable failed the updated test; not final validation",
+    "native-suite-ps2-keyboard-final.log": "Terminated for unread-controller-reply fix; not final validation"
+  },
+  "remaining": [
+    "No interactive frecon input established; diagnostic udev monitor returned EPERM and ID_INPUT_KEYBOARD was absent",
+    "Original Chrome renderer remains blocked; no graphical login",
+    "No AUX, controller translation, full keyboard coverage or physical Eve EC claim",
+    "Gumboz STRAP0 and ASF01 explicit stops retained"
+  ],
+  "next": "Establish input discovery in normal original userspace and resolve original userspace rendering compatibility without adding guest modules"
+}

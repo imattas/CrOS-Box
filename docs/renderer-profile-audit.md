@@ -49,6 +49,10 @@ IRQ delivery and real evdev key events. Window focus loss must release held
 keys. Unknown commands must remain explicit rather than receiving success
 bytes. Host tests alone will not establish original-driver integration.
 
+Follow-up: the [opt-in keyboard implementation](ps2-keyboard.md) now passes
+original atkbd/evdev key-event testing. Its incomplete controller/special-key
+scope and separate frecon input limitation remain explicit.
+
 This input work does not solve the renderer dependency. A working original
 renderer, completed installation, functional graphical login and authentic
 firmware boot remain separate unfinished requirements. Preserve the VirtIO

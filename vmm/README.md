@@ -17,6 +17,9 @@ remains incomplete. See the [Windows scanout evidence](../docs/windows-scanout.m
 The opt-in [Eve-userspace profile](../docs/eve-userspace-profile.md) uses the
 attached original AP ROM's actual RO identity and 2 GiB RAM. Original init now
 loads the GPU driver automatically; normal graphical login remains incomplete.
+The opt-in [PS/2 keyboard](../docs/ps2-keyboard.md), enabled with `--ps2-keyboard`
+and explicit `i8042.noaux`, forwards supported Windows keys through original
+atkbd/evdev. It requires `--display`; mouse and full keyboard coverage remain incomplete.
 **Link is an independent software-CPU research track**;
 Intel-hosted WHP is not an available dependency, and changing the AMD host's
 reported vendor is not the Link execution strategy. Establish a coherent Intel

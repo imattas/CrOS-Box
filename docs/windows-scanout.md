@@ -101,10 +101,11 @@ hashes, captured-image hashes and baseline hashes are recorded in
 
 ## Remaining work
 
-Input forwarding, hardware cursor commands, accelerated 3D and dynamic display
-events remain unimplemented. Normal Eve identity/startup and installation
-finalization remain separate unresolved work. Next, connect normal ChromeOS
-startup and graphics services to this working output path and record the first
-concrete missing operation. Preserve Gumboz's serial-login baseline and
+The subsequent [PS/2 input path](ps2-keyboard.md) provides original atkbd/evdev
+events for supported keys; complete input coverage remains unfinished. Hardware
+cursor commands, accelerated 3D and dynamic display events remain unimplemented.
+The [Eve userspace profile](eve-userspace-profile.md) establishes configuration
+selection and normal GPU-driver loading, but [userspace rendering](eve-ui-rendering.md)
+and installation finalization remain unresolved. Preserve Gumboz's serial-login baseline and
 the explicit STRAP0/ASF01 stops. Visible color bars do not demonstrate Chrome,
 authentication, graphical login, or firmware Verified Boot.

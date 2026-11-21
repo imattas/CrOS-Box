@@ -157,6 +157,10 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python vmm/tests/test_eve_display.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Windows scanout regression failed' }
+    & python vmm/tests/test_ps2_original_keymap.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original atkbd keymap comparison failed' }
+    & python vmm/tests/test_eve_keyboard.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve PS/2 evdev regression failed' }
     & python vmm/tests/test_eve_tpm_polling.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Cr50 polling regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe

@@ -30,6 +30,11 @@ Original driver availability and diagnostic scanout do not establish a usable
 Chrome renderer; that userspace dependency must be resolved before claiming a
 VirtIO route to graphical login.
 
+The opt-in [PS/2 keyboard](ps2-keyboard.md) now provides original Eve atkbd/evdev
+input integration from synthetic Windows key messages, including focus-loss
+release. This independent input capability does not resolve the renderer or
+establish a functioning graphical login.
+
 ## Work classification
 
 | Category | Current scope | Evidence required to change status |

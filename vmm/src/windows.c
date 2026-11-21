@@ -24,6 +24,7 @@
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
 #include "win_display.h"
+#include "ps2_keyboard.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -32,6 +33,8 @@ _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport c
 #include <share.h>
 
 struct machine {
+    bool ps2_enabled;
+    struct ps2_keyboard keyboard;
     bool debug_stack;
     bool gpu_probe;
     bool virtio_probe;
@@ -226,6 +229,29 @@ static uint8_t rtc(uint8_t index) {
     case 0x15:return 0x80;case 0x16:return 2;default:return 0;
     }
 }
+static bool keyboard_key(void *context,unsigned scan,bool ext,bool down) {
+    static const uint8_t set2[128]={
+      [1]=0x76,[2]=0x16,[3]=0x1e,[4]=0x26,[5]=0x25,[6]=0x2e,[7]=0x36,[8]=0x3d,[9]=0x3e,[10]=0x46,[11]=0x45,
+      [12]=0x4e,[13]=0x55,[14]=0x66,[15]=0x0d,[16]=0x15,[17]=0x1d,[18]=0x24,[19]=0x2d,[20]=0x2c,[21]=0x35,
+      [22]=0x3c,[23]=0x43,[24]=0x44,[25]=0x4d,[26]=0x54,[27]=0x5b,[28]=0x5a,[29]=0x14,[30]=0x1c,[31]=0x1b,
+      [32]=0x23,[33]=0x2b,[34]=0x34,[35]=0x33,[36]=0x3b,[37]=0x42,[38]=0x4b,[39]=0x4c,[40]=0x52,[41]=0x0e,
+      [42]=0x12,[43]=0x5d,[44]=0x1a,[45]=0x22,[46]=0x21,[47]=0x2a,[48]=0x32,[49]=0x31,[50]=0x3a,[51]=0x41,
+      [52]=0x49,[53]=0x4a,[54]=0x59,[55]=0x7c,[56]=0x11,[57]=0x29,[58]=0x58,[59]=0x05,[60]=0x06,[61]=0x04,
+      [62]=0x0c,[63]=0x03,[64]=0x0b,[65]=0x83,[66]=0x0a,[67]=0x01,[68]=0x09,[69]=0x77,[70]=0x7e,[71]=0x6c,
+      [72]=0x75,[73]=0x7d,[74]=0x7b,[75]=0x6b,[76]=0x73,[77]=0x74,[78]=0x79,[79]=0x69,[80]=0x72,[81]=0x7a,
+      [82]=0x70,[83]=0x71,[86]=0x61,[87]=0x78,[88]=0x07};
+    struct machine *m=context;
+    if(scan>=128||!set2[scan]||(ext&&scan!=28&&scan!=29&&scan!=53&&scan!=56&&scan!=71&&scan!=72&&scan!=73&&scan!=75&&scan!=77&&scan!=79&&scan!=80&&scan!=81&&scan!=82&&scan!=83)) {
+        fprintf(stderr,"Unsupported host keyboard scan=0x%x extended=%u\n",scan,ext);return false;
+    }
+    if(ext&&(scan==53||scan>=71)&&((m->keyboard.leds&2)||m->keyboard.held[0x12]||m->keyboard.held[0x59])) {
+        fprintf(stderr,"PS/2 shifted/NumLock navigation sequence unsupported\n");return false;
+    }
+    bool repeat=scan!=29&&scan!=42&&scan!=54&&scan!=56&&scan!=58&&scan!=69&&scan!=70;
+    bool ok=ps2_keyboard_key(&m->keyboard,set2[scan],ext,down,repeat,now_ns());
+    if(!ok)fprintf(stderr,"PS/2 key transfer failed (disabled clock or full queue)\n");return ok;
+}
+static void keyboard_irq(void *context,bool level){legacy_irq(&((struct machine *)context)->legacy,1,level);}
 static void serial_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,4,level);}
 static int report(HRESULT hr,const char *operation) {
     if(SUCCEEDED(hr))return 0;
@@ -244,7 +270,13 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         fprintf(stderr,"GPU probe legacy VGA I/O unsupported at 0x%x\n",io->Port);
         return E_INVALIDARG;
     }
-    if(io->Port==0x80 && m->picasso_bootblock) {
+    if(m->ps2_enabled&&(io->Port==0x60||io->Port==0x64)) {
+        uint8_t value=0;bool ok=io->AccessSize==1&&(io->Direction?
+            ps2_keyboard_write(&m->keyboard,io->Port,(uint8_t)io->Data):ps2_keyboard_read(&m->keyboard,io->Port,&value));
+        if(!ok)fprintf(stderr,"PS/2 unsupported I/O port=0x%x write=%u value=0x%x\n",io->Port,io->Direction,io->Data);
+        if(ok&&io->Direction&&io->Port==0x60&&io->Data==0xff&&m->keyboard.reset_ack)fprintf(stderr,"PS/2 keyboard reset acknowledged by device\n");
+        if(!io->Direction)io->Data=value;return ok?S_OK:E_INVALIDARG;
+    } else if(io->Port==0x80 && m->picasso_bootblock) {
         if(io->Direction)fprintf(stderr,"Firmware POST: 0x%02x\n",io->Data & 0xff);
         else io->Data=0xff;
     } else if(io->Port==0x64 && io->AccessSize==1 && io->Direction && (uint8_t)io->Data==0xfe) {
@@ -432,6 +464,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
+        else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
         else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
@@ -464,8 +497,11 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--ps2-keyboard] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
+    const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
+    bool noaux_on=noaux&&(noaux==command||noaux[-1]==' ')&&(!noaux[noaux_len]||noaux[noaux_len]==' ');
+    if(m.ps2_enabled&&(!m.display_requested||!noaux_on)){fprintf(stderr,"PS/2 keyboard requires --display and explicit i8042.noaux kernel option\n");return 2;}
     if(eve_profile&&(!kernel||!m.virtio_2d||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
         fprintf(stderr,"Eve userspace profile requires an AMD-conservative VirtIO 2D kernel boot and read-only Eve AP ROM\n");return 2;
     }
@@ -522,13 +558,14 @@ int main(int argc,char **argv) {
         if(tpm_os_handoff && !tpm_boot_os_handoff(tpm_engine_execute,NULL))goto cleanup;
     }
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
     if(m.virtio_probe) {
         m.virtio_gpu=virtio_gpu_pci_create(m.memory,0xd2000000,10,virtio_probe_dma,virtio_probe_place,virtio_probe_irq,virtio_probe_config,virtio_probe_reset,&m);
         if(!m.virtio_gpu)goto cleanup;
         if(m.virtio_2d) {
             m.virtio_core=virtio_gpu_2d_new(m.memory,64u*1024u*1024u,virtio_backing_dma,&m);
             if(!m.virtio_core)goto cleanup;
-            if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;}
+            if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;if(m.ps2_enabled)win_display_keyboard(m.display,keyboard_key,&m);}
             fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, presenter=%s\n",m.display?"Windows":"off");
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
     }
@@ -734,6 +771,10 @@ boot_again:
         }
         input(&m);
         legacy_tick(&m.legacy,now_ns());
+        if(m.ps2_enabled){bool bat=m.keyboard.bat_pending;
+            if(!ps2_keyboard_tick(&m.keyboard,now_ns())){fprintf(stderr,"PS/2 timer/queue transition unsupported\n");goto cleanup;}
+            if(bat&&!m.keyboard.bat_pending)fprintf(stderr,"PS/2 timed BAT completed\n");
+        }
         if(legacy_pending(&m.legacy)>=0) {
             WHV_REGISTER_NAME state_names[]={WHvX64RegisterRflags,WHvRegisterInterruptState,
                 WHvRegisterPendingEvent,WHvRegisterPendingInterruption};
@@ -850,6 +891,7 @@ boot_again:
                 bootblock?"Picasso x86 bootblock entry (PSP not executed)":"direct kernel boot (no firmware execution)");
         memset(ram,0,m.memory.size);
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
         dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
         amd_gpio_init(&m.gpio,gpio_irq,&m);
         if(tpm_active && !tpm_engine_reset()){fprintf(stderr,"TPM reset failed\n");goto cleanup;}

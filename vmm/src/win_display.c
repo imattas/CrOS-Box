@@ -2,7 +2,9 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
-struct win_display {HWND window;uint8_t *pixels;uint32_t w,h;bool closed,failed;};
+#include <stdio.h>
+struct win_display {HWND window;uint8_t *pixels;uint32_t w,h;bool closed,failed;
+ bool held[512];bool (*key)(void *,unsigned,bool,bool);void *key_context;};
 static void paint(struct win_display *d,HDC dc) {
     RECT r;if(!GetClientRect(d->window,&r)){d->failed=true;return;}
     if(!d->pixels){if(!FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH)))d->failed=true;return;}
@@ -19,6 +21,15 @@ static LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     struct win_display *d=(void *)GetWindowLongPtrW(w,GWLP_USERDATA);
     if(msg==WM_NCCREATE){d=((CREATESTRUCTW *)lp)->lpCreateParams;d->window=w;SetWindowLongPtrW(w,GWLP_USERDATA,(LONG_PTR)d);}
     if(d) {
+        if(d->key&&(msg==WM_KEYDOWN||msg==WM_KEYUP||msg==WM_SYSKEYDOWN||msg==WM_SYSKEYUP)) {
+            if(wp==VK_PAUSE||wp==VK_SNAPSHOT){fprintf(stderr,"PS/2 Pause/PrintScreen sequences unsupported\n");d->failed=true;return 0;}
+            unsigned scan=((uintptr_t)lp>>16)&255;bool ext=((uintptr_t)lp&(1u<<24))!=0;
+            bool down=msg==WM_KEYDOWN||msg==WM_SYSKEYDOWN;unsigned index=scan+(ext?256:0);
+            if(d->held[index]!=down){if(!d->key(d->key_context,scan,ext,down))d->failed=true;else d->held[index]=down;}
+            return 0;
+        }
+        if(d->key&&msg==WM_KILLFOCUS){for(unsigned i=0;i<512;i++)if(d->held[i]){
+            if(!d->key(d->key_context,i&255,i>=256,false))d->failed=true;d->held[i]=false;}}
         if(msg==WM_CLOSE){d->closed=true;DestroyWindow(w);return 0;}
         if(msg==WM_NCDESTROY){d->window=NULL;SetWindowLongPtrW(w,GWLP_USERDATA,0);}
         if(msg==WM_PAINT){PAINTSTRUCT ps;HDC dc=BeginPaint(w,&ps);if(dc)paint(d,dc);else d->failed=true;EndPaint(w,&ps);return 0;}
@@ -27,6 +38,7 @@ static LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     }
     return DefWindowProcW(w,msg,wp,lp);
 }
+void win_display_keyboard(struct win_display *d,bool (*key)(void *,unsigned,bool,bool),void *ctx){if(d){d->key=key;d->key_context=ctx;}}
 struct win_display *win_display_new(bool visible) {
     WNDCLASSW c={0};c.style=CS_HREDRAW|CS_VREDRAW;c.lpfnWndProc=procedure;c.hInstance=GetModuleHandleW(NULL);
     c.lpszClassName=L"CrOSBoxScanout";c.hCursor=LoadCursorW(NULL,MAKEINTRESOURCEW(32512));
