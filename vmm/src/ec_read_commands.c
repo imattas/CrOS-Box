@@ -11,11 +11,26 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
     const struct ec_read_backend *backend = context;
     if (!backend || !backend->read || !reply || (!params && size) || size > EC_PACKET_DATA_MAX)
         return false;
-    if (command != 1 && command != 11 && command != 17)
+    if (command != 1 && command != 8 && command != 11 && command != 17 && command != 0x400b)
         return false;
     struct ec_packet_reply next = {0};
-    if (version) {
-        next.result = 6; /* EC_RES_INVALID_VERSION: only version 0 is registered. */
+    if (command == 0x400b) {
+        /* Both pinned original RO/RW dispatch tables lack this command;
+         * original machine-code lookup returns EC_RES_INVALID_COMMAND. */
+        next.result = 1;
+    } else if (version > (command == 8 ? 1 : 0)) {
+        next.result = 6; /* EC_RES_INVALID_VERSION: reject before entering the handler. */
+    } else if (command == 8) {
+        if (size < (version ? 2u : 1u)) return false;
+        uint16_t target = params[0] | (version ? (uint16_t)params[1] << 8 : 0);
+        /* Deliberately bounded discovery subset, common to original RO and RW.
+         * Other queries remain unsupported, NOT blanket invalid-command replies. */
+        switch (target) {
+        case 1: case 11: case 17: case 0x67: write32(next.data, 1); next.size = 4; break;
+        case 8: write32(next.data, 3); next.size = 4; break;
+        case 0xa9: next.result = 3; break; /* Original lookup: INVALID_PARAM. */
+        default: return false;
+        }
     } else if (command == 1) {
         if (size < 4) return false; /* Original handler assumes a full parameter block. */
         write32(next.data, read32(params) + UINT32_C(0x01020304));

@@ -84,3 +84,6 @@ the actual discovery command sequence, including feature/event handling, before
 advertising an EC. Then require original-driver discovery and original flashrom
 reads as guest-integration evidence. Flash update, complete installation,
 original firmware execution and graphical login remain separate unfinished work.
+
+The subsequent [discovery extension](eve-ec-discovery.md) adds original-machine-code
+validated PD-query rejection and a bounded command-version query subset.

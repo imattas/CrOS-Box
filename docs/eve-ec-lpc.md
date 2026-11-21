@@ -107,3 +107,9 @@ ARM target and assembly-header mode, avoiding C declarations; it is a configurat
 experiment, not a reproduction of the shipped build or command table. Source URLs,
 hashes, commands and output hashes are retained in the evidence manifest.
 Next establish command lookup for 0x400b before changing its response.
+
+## Subsequent discovery progress
+
+The [original dispatch comparison](eve-ec-discovery.md) supersedes the historical
+0x400b stop above: pinned original RO/RW machine code now supports its rejection
+and bounded version-query responses. The current original-kernel stop is 0x008d.

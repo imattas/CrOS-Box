@@ -1,0 +1,1279 @@
+{
+  "base_commit": "fd45278",
+  "scope": "Original Eve EC absent-PD rejection and bounded version discovery; no complete EC registration, updating, graphical login or firmware boot.",
+  "source_byte_hashes": {
+    "vmm/src/ec_read_commands.c": "1657d93aa36fad95b890375fe5e376b6a630b6594376872d0552e200790169f0",
+    "vmm/include/ec_read_commands.h": "e6b32995b1d0880ab4436ed53cd87bcb2ce4c590c47d443f68f6c1e0f1fe1896",
+    "vmm/tests/test_ec_read_commands.c": "8dc9d6de47df00fbfe6bc6212a300cf47945f3b5e969a58260a35ba59d1572b3",
+    "vmm/tests/test_ec_dispatch_original.py": "d343f9a8998a149e2a72158a47103a836fa324c40e0dd13d3b178e095f102a41",
+    "vmm/tests/test_ec_lpc_original.py": "e865b9c4eded740ee205b9cb92142a76ffb85a0fc532b1f6285fe0cf13611365",
+    "vmm/test-windows.ps1": "7cf2940b437e6a284ec5e7710bd84b0c3439dbd8da67a21b068da120d48fca68"
+  },
+  "original_thumb_comparison": {
+    "scope": "Execute bounded original Eve Thumb dispatch/lookup code against the C model.\nThis is a host harness, not EC firmware boot or whole-device emulation.\n",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "records": [
+      {
+        "section": {
+          "name": "RO",
+          "offset": 64,
+          "table": 269104248,
+          "end": 269105172,
+          "load_end": 269029458,
+          "lookup": 269029708,
+          "dispatch_stop": 269029750,
+          "versions": 269028040
+        },
+        "table_sha256": "370e44c97bfbc2657c4903e47751332547a285873d0861cbfa4ca6db2633c44c",
+        "code_sha256": "ca1d48bb2d86f6c4bc8ad962d119e87dfe87f0bbe8bd5fd7d6daf76e5d8808aa",
+        "entries": [
+          {
+            "handler": 269028293,
+            "command": 0,
+            "versions": 1
+          },
+          {
+            "handler": 269028233,
+            "command": 1,
+            "versions": 1
+          },
+          {
+            "handler": 269077561,
+            "command": 2,
+            "versions": 1
+          },
+          {
+            "handler": 269028133,
+            "command": 3,
+            "versions": 1
+          },
+          {
+            "handler": 269077527,
+            "command": 4,
+            "versions": 1
+          },
+          {
+            "handler": 269077467,
+            "command": 5,
+            "versions": 1
+          },
+          {
+            "handler": 269077441,
+            "command": 6,
+            "versions": 1
+          },
+          {
+            "handler": 269028041,
+            "command": 8,
+            "versions": 3
+          },
+          {
+            "handler": 269031123,
+            "command": 10,
+            "versions": 1
+          },
+          {
+            "handler": 269021789,
+            "command": 11,
+            "versions": 1
+          },
+          {
+            "handler": 269031081,
+            "command": 13,
+            "versions": 1
+          },
+          {
+            "handler": 269031317,
+            "command": 16,
+            "versions": 7
+          },
+          {
+            "handler": 269032125,
+            "command": 17,
+            "versions": 1
+          },
+          {
+            "handler": 269033673,
+            "command": 18,
+            "versions": 3
+          },
+          {
+            "handler": 269033329,
+            "command": 19,
+            "versions": 1
+          },
+          {
+            "handler": 269034497,
+            "command": 21,
+            "versions": 3
+          },
+          {
+            "handler": 269031213,
+            "command": 22,
+            "versions": 2
+          },
+          {
+            "handler": 269079813,
+            "command": 34,
+            "versions": 1
+          },
+          {
+            "handler": 269079359,
+            "command": 35,
+            "versions": 1
+          },
+          {
+            "handler": 269079749,
+            "command": 37,
+            "versions": 1
+          },
+          {
+            "handler": 269080253,
+            "command": 38,
+            "versions": 1
+          },
+          {
+            "handler": 269044949,
+            "command": 41,
+            "versions": 2
+          },
+          {
+            "handler": 269057009,
+            "command": 42,
+            "versions": 1
+          },
+          {
+            "handler": 269052983,
+            "command": 43,
+            "versions": 14
+          },
+          {
+            "handler": 269044681,
+            "command": 44,
+            "versions": 1
+          },
+          {
+            "handler": 269070969,
+            "command": 45,
+            "versions": 1
+          },
+          {
+            "handler": 269070989,
+            "command": 72,
+            "versions": 3
+          },
+          {
+            "handler": 269054697,
+            "command": 73,
+            "versions": 1
+          },
+          {
+            "handler": 269054845,
+            "command": 74,
+            "versions": 1
+          },
+          {
+            "handler": 269054801,
+            "command": 75,
+            "versions": 1
+          },
+          {
+            "handler": 269035417,
+            "command": 98,
+            "versions": 1
+          },
+          {
+            "handler": 269095557,
+            "command": 103,
+            "versions": 1
+          },
+          {
+            "handler": 269077009,
+            "command": 112,
+            "versions": 1
+          },
+          {
+            "handler": 269027801,
+            "command": 135,
+            "versions": 1
+          },
+          {
+            "handler": 269027909,
+            "command": 136,
+            "versions": 1
+          },
+          {
+            "handler": 269027873,
+            "command": 137,
+            "versions": 1
+          },
+          {
+            "handler": 269028601,
+            "command": 138,
+            "versions": 1
+          },
+          {
+            "handler": 269028521,
+            "command": 139,
+            "versions": 1
+          },
+          {
+            "handler": 269029061,
+            "command": 140,
+            "versions": 1
+          },
+          {
+            "handler": 269027837,
+            "command": 141,
+            "versions": 1
+          },
+          {
+            "handler": 269028561,
+            "command": 142,
+            "versions": 1
+          },
+          {
+            "handler": 269028489,
+            "command": 143,
+            "versions": 1
+          },
+          {
+            "handler": 269017141,
+            "command": 144,
+            "versions": 1
+          },
+          {
+            "handler": 269056889,
+            "command": 145,
+            "versions": 3
+          },
+          {
+            "handler": 269031769,
+            "command": 146,
+            "versions": 1
+          },
+          {
+            "handler": 269031837,
+            "command": 147,
+            "versions": 3
+          },
+          {
+            "handler": 269041565,
+            "command": 150,
+            "versions": 2
+          },
+          {
+            "handler": 269099629,
+            "command": 151,
+            "versions": 1
+          },
+          {
+            "handler": 269099585,
+            "command": 152,
+            "versions": 3
+          },
+          {
+            "handler": 269023849,
+            "command": 153,
+            "versions": 3
+          },
+          {
+            "handler": 269047849,
+            "command": 158,
+            "versions": 1
+          },
+          {
+            "handler": 269043565,
+            "command": 160,
+            "versions": 1
+          },
+          {
+            "handler": 269040977,
+            "command": 161,
+            "versions": 1
+          },
+          {
+            "handler": 269027297,
+            "command": 162,
+            "versions": 2
+          },
+          {
+            "handler": 269101609,
+            "command": 168,
+            "versions": 1
+          },
+          {
+            "handler": 269098717,
+            "command": 170,
+            "versions": 1
+          },
+          {
+            "handler": 269023537,
+            "command": 180,
+            "versions": 1
+          },
+          {
+            "handler": 269028001,
+            "command": 182,
+            "versions": 1
+          },
+          {
+            "handler": 269047781,
+            "command": 183,
+            "versions": 1
+          },
+          {
+            "handler": 269078861,
+            "command": 210,
+            "versions": 1
+          },
+          {
+            "handler": 269092153,
+            "command": 211,
+            "versions": 1
+          },
+          {
+            "handler": 269059021,
+            "command": 257,
+            "versions": 3
+          },
+          {
+            "handler": 269058265,
+            "command": 258,
+            "versions": 1
+          },
+          {
+            "handler": 269023257,
+            "command": 259,
+            "versions": 1
+          },
+          {
+            "handler": 269027945,
+            "command": 260,
+            "versions": 1
+          },
+          {
+            "handler": 269058589,
+            "command": 272,
+            "versions": 1
+          },
+          {
+            "handler": 269059841,
+            "command": 273,
+            "versions": 1
+          },
+          {
+            "handler": 269059749,
+            "command": 274,
+            "versions": 1
+          },
+          {
+            "handler": 269083705,
+            "command": 275,
+            "versions": 1
+          },
+          {
+            "handler": 269022385,
+            "command": 276,
+            "versions": 1
+          },
+          {
+            "handler": 269092721,
+            "command": 277,
+            "versions": 1
+          },
+          {
+            "handler": 269083865,
+            "command": 278,
+            "versions": 1
+          },
+          {
+            "handler": 269058445,
+            "command": 279,
+            "versions": 1
+          },
+          {
+            "handler": 269072001,
+            "command": 280,
+            "versions": 1
+          },
+          {
+            "handler": 269058279,
+            "command": 281,
+            "versions": 1
+          },
+          {
+            "handler": 269086529,
+            "command": 282,
+            "versions": 1
+          },
+          {
+            "handler": 269059679,
+            "command": 283,
+            "versions": 1
+          }
+        ],
+        "cases": [
+          {
+            "command": 16395,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          }
+        ]
+      },
+      {
+        "section": {
+          "name": "RW",
+          "offset": 262144,
+          "table": 269106108,
+          "end": 269107044,
+          "load_end": 269033406,
+          "lookup": 269033656,
+          "dispatch_stop": 269033698,
+          "versions": 269031760
+        },
+        "table_sha256": "5557964180fd7f377dd05644f8f356e4b2a5286cf3385b4e372168a81c751903",
+        "code_sha256": "9b73538ad8632e923b64c45cdd9d699a7be972db40813142259b43286d286bdd",
+        "entries": [
+          {
+            "handler": 269032013,
+            "command": 0,
+            "versions": 1
+          },
+          {
+            "handler": 269031953,
+            "command": 1,
+            "versions": 1
+          },
+          {
+            "handler": 269077133,
+            "command": 2,
+            "versions": 1
+          },
+          {
+            "handler": 269031853,
+            "command": 3,
+            "versions": 1
+          },
+          {
+            "handler": 269076259,
+            "command": 4,
+            "versions": 1
+          },
+          {
+            "handler": 269076199,
+            "command": 5,
+            "versions": 1
+          },
+          {
+            "handler": 269076173,
+            "command": 6,
+            "versions": 1
+          },
+          {
+            "handler": 269031761,
+            "command": 8,
+            "versions": 3
+          },
+          {
+            "handler": 269035231,
+            "command": 10,
+            "versions": 1
+          },
+          {
+            "handler": 269021729,
+            "command": 11,
+            "versions": 1
+          },
+          {
+            "handler": 269035189,
+            "command": 13,
+            "versions": 1
+          },
+          {
+            "handler": 269035425,
+            "command": 16,
+            "versions": 7
+          },
+          {
+            "handler": 269036397,
+            "command": 17,
+            "versions": 1
+          },
+          {
+            "handler": 269037501,
+            "command": 18,
+            "versions": 3
+          },
+          {
+            "handler": 269037157,
+            "command": 19,
+            "versions": 1
+          },
+          {
+            "handler": 269038325,
+            "command": 21,
+            "versions": 3
+          },
+          {
+            "handler": 269035321,
+            "command": 22,
+            "versions": 2
+          },
+          {
+            "handler": 269084005,
+            "command": 34,
+            "versions": 1
+          },
+          {
+            "handler": 269083547,
+            "command": 35,
+            "versions": 1
+          },
+          {
+            "handler": 269083941,
+            "command": 37,
+            "versions": 1
+          },
+          {
+            "handler": 269084107,
+            "command": 38,
+            "versions": 1
+          },
+          {
+            "handler": 269042941,
+            "command": 41,
+            "versions": 2
+          },
+          {
+            "handler": 269058581,
+            "command": 42,
+            "versions": 1
+          },
+          {
+            "handler": 269054407,
+            "command": 43,
+            "versions": 14
+          },
+          {
+            "handler": 269042473,
+            "command": 44,
+            "versions": 1
+          },
+          {
+            "handler": 269063401,
+            "command": 45,
+            "versions": 1
+          },
+          {
+            "handler": 269063421,
+            "command": 72,
+            "versions": 3
+          },
+          {
+            "handler": 269056197,
+            "command": 73,
+            "versions": 1
+          },
+          {
+            "handler": 269056345,
+            "command": 74,
+            "versions": 1
+          },
+          {
+            "handler": 269056301,
+            "command": 75,
+            "versions": 1
+          },
+          {
+            "handler": 269052069,
+            "command": 98,
+            "versions": 1
+          },
+          {
+            "handler": 269090609,
+            "command": 103,
+            "versions": 1
+          },
+          {
+            "handler": 269090885,
+            "command": 105,
+            "versions": 1
+          },
+          {
+            "handler": 269075985,
+            "command": 112,
+            "versions": 1
+          },
+          {
+            "handler": 269031521,
+            "command": 135,
+            "versions": 1
+          },
+          {
+            "handler": 269031629,
+            "command": 136,
+            "versions": 1
+          },
+          {
+            "handler": 269031593,
+            "command": 137,
+            "versions": 1
+          },
+          {
+            "handler": 269032321,
+            "command": 138,
+            "versions": 1
+          },
+          {
+            "handler": 269032281,
+            "command": 139,
+            "versions": 1
+          },
+          {
+            "handler": 269033009,
+            "command": 140,
+            "versions": 1
+          },
+          {
+            "handler": 269031557,
+            "command": 141,
+            "versions": 1
+          },
+          {
+            "handler": 269032241,
+            "command": 142,
+            "versions": 1
+          },
+          {
+            "handler": 269032209,
+            "command": 143,
+            "versions": 1
+          },
+          {
+            "handler": 269016593,
+            "command": 144,
+            "versions": 1
+          },
+          {
+            "handler": 269058461,
+            "command": 145,
+            "versions": 3
+          },
+          {
+            "handler": 269036041,
+            "command": 146,
+            "versions": 1
+          },
+          {
+            "handler": 269036109,
+            "command": 147,
+            "versions": 3
+          },
+          {
+            "handler": 269046033,
+            "command": 150,
+            "versions": 2
+          },
+          {
+            "handler": 269099777,
+            "command": 151,
+            "versions": 1
+          },
+          {
+            "handler": 269099733,
+            "command": 152,
+            "versions": 3
+          },
+          {
+            "handler": 269023145,
+            "command": 153,
+            "versions": 3
+          },
+          {
+            "handler": 269041137,
+            "command": 158,
+            "versions": 1
+          },
+          {
+            "handler": 269048105,
+            "command": 160,
+            "versions": 1
+          },
+          {
+            "handler": 269045433,
+            "command": 161,
+            "versions": 1
+          },
+          {
+            "handler": 269025821,
+            "command": 162,
+            "versions": 2
+          },
+          {
+            "handler": 269103453,
+            "command": 168,
+            "versions": 1
+          },
+          {
+            "handler": 269102361,
+            "command": 170,
+            "versions": 1
+          },
+          {
+            "handler": 269022805,
+            "command": 180,
+            "versions": 1
+          },
+          {
+            "handler": 269031721,
+            "command": 182,
+            "versions": 1
+          },
+          {
+            "handler": 269038649,
+            "command": 183,
+            "versions": 1
+          },
+          {
+            "handler": 269077969,
+            "command": 210,
+            "versions": 1
+          },
+          {
+            "handler": 269099081,
+            "command": 211,
+            "versions": 1
+          },
+          {
+            "handler": 269060641,
+            "command": 257,
+            "versions": 3
+          },
+          {
+            "handler": 269059837,
+            "command": 258,
+            "versions": 1
+          },
+          {
+            "handler": 269023981,
+            "command": 259,
+            "versions": 1
+          },
+          {
+            "handler": 269031665,
+            "command": 260,
+            "versions": 1
+          },
+          {
+            "handler": 269060209,
+            "command": 272,
+            "versions": 1
+          },
+          {
+            "handler": 269061505,
+            "command": 273,
+            "versions": 1
+          },
+          {
+            "handler": 269061413,
+            "command": 274,
+            "versions": 1
+          },
+          {
+            "handler": 269078525,
+            "command": 275,
+            "versions": 1
+          },
+          {
+            "handler": 269022301,
+            "command": 276,
+            "versions": 1
+          },
+          {
+            "handler": 269066545,
+            "command": 277,
+            "versions": 1
+          },
+          {
+            "handler": 269078685,
+            "command": 278,
+            "versions": 1
+          },
+          {
+            "handler": 269060065,
+            "command": 279,
+            "versions": 1
+          },
+          {
+            "handler": 269064433,
+            "command": 280,
+            "versions": 1
+          },
+          {
+            "handler": 269059851,
+            "command": 281,
+            "versions": 1
+          },
+          {
+            "handler": 269081405,
+            "command": 282,
+            "versions": 1
+          },
+          {
+            "handler": 269061343,
+            "command": 283,
+            "versions": 1
+          }
+        ],
+        "cases": [
+          {
+            "command": 16395,
+            "version": 0,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 1,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 31,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 16395,
+            "version": 255,
+            "target": 0,
+            "result": 1,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 0,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 1,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 8,
+            "result": 0,
+            "size": 4,
+            "payload": "03000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 11,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 17,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 103,
+            "result": 0,
+            "size": 4,
+            "payload": "01000000"
+          },
+          {
+            "command": 8,
+            "version": 1,
+            "target": 169,
+            "result": 3,
+            "size": 0,
+            "payload": ""
+          }
+        ]
+      }
+    ]
+  },
+  "original_guest": {
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--disk",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashtree=PARTUUID=9277966e-9bf8-f341-ba66-ff4165b18e37/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr printk.devkmsg=on ",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "15",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--ec-lpc-probe",
+      "C:\\Users\\imattas\\AppData\\Local\\Temp\\tmp2wnjnamo\\ec.bin"
+    ],
+    "exit_code": 1,
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "rom_sha256": "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32",
+    "ec_sha256": "253fadd84c48be3e20cc2c8f2fddc9b70c1cbec4dcd596777f3ae0a3fd35a4eb",
+    "log_sha256": "cd065b72db66816277fb0240164efc9fa9e35d13f79373e61696d1c2ced1e611",
+    "retained_log": "logs/eve-ec-lpc-regression.log"
+  },
+  "next_dependency": {
+    "sources": [
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/859d2ea997356b7d78cc21be280cbb69dae17908/common/host_event_commands.c",
+        "path": "downloads\\eve-ec-859d2ea99-common_host_event_commands.c",
+        "sha256": "87b092cd31ee9df0fd5ed53c746809cc074cb513818c2db2cc3f144d9561cc0d"
+      },
+      {
+        "url": "https://chromium.googlesource.com/chromiumos/platform/ec/+/ba2088ed3d597dee2dbe53419fc769c885aa5b1a/common/host_event_commands.c",
+        "path": "downloads\\eve-ec-ba2088ed3-common_host_event_commands.c",
+        "sha256": "87b092cd31ee9df0fd5ed53c746809cc074cb513818c2db2cc3f144d9561cc0d"
+      }
+    ],
+    "getter_experiment": {
+      "scope": "Bounded original getter reads synthetic mutable RAM; no reset/init/interrupt semantics proven.",
+      "cases": [
+        {
+          "section": "RO",
+          "handler": 269027836,
+          "state_address": 537660836,
+          "code_sha256": "a91c3b977ac2998f75f7eeff491c1d9cc247b29a2e94d1a846ffc58be417cb19",
+          "input_and_output_masks": [
+            0,
+            1,
+            305419896,
+            2147483648,
+            4294967295
+          ]
+        },
+        {
+          "section": "RW",
+          "handler": 269031556,
+          "state_address": 537660916,
+          "code_sha256": "1304d890e2a32b5a98acb4d147b9927ded00e07bf6323f692d1904bd6a01bceb",
+          "input_and_output_masks": [
+            0,
+            1,
+            305419896,
+            2147483648,
+            4294967295
+          ]
+        }
+      ]
+    }
+  },
+  "clang_analysis": {
+    "exit_code": 0,
+    "path": "logs/ec-discovery-analysis.plist",
+    "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
+  },
+  "validation_status": "Passed: complete native Windows suite exited 0 with final success marker",
+  "date_utc": "2026-11-21T08:20:20.408488+00:00",
+  "native_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "exit_code": 0,
+    "log": "logs/native-suite-ec-discovery.log",
+    "log_sha256": "c496c3d152f49d36622138680a56775bad067c583eeb118f8bb24ed308bbd419"
+  },
+  "mutations": {
+    "wrong_pd_error": {
+      "input": {
+        "command": 16395,
+        "version": 0,
+        "target": 0,
+        "result": 1,
+        "size": 0,
+        "payload": ""
+      },
+      "observed": [
+        "1",
+        "6",
+        "0"
+      ],
+      "expected": [
+        "1",
+        "1",
+        "0"
+      ]
+    },
+    "wrong_version_mask": {
+      "input": {
+        "command": 8,
+        "version": 0,
+        "target": 8,
+        "result": 0,
+        "size": 4,
+        "payload": "03000000"
+      },
+      "observed": [
+        "1",
+        "0",
+        "4",
+        "01000000"
+      ],
+      "expected": [
+        "1",
+        "0",
+        "4",
+        "03000000"
+      ]
+    }
+  },
+  "preserved_serial_login": {
+    "logs/cros-box-installed-tpm.log": {
+      "sha256": "a1cedfe5a6b79c6660db903e0631c0fb10a5f8ab2029122b9e4bfc58e3ab7a68",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    },
+    "logs/fresh-20261117-regression-boot.log": {
+      "sha256": "f35f09dcd38db7f925edfe3f823bde75ca9b316ad8379bacab1bbbcc2ae47884",
+      "markers": [
+        "Run /sbin/init as init process",
+        "device-mapper: verity:",
+        "TPM ready",
+        "localhost login:"
+      ]
+    }
+  },
+  "console_regression": {
+    "scope": "Original Eve console key echo after instrumented init; not graphical login.",
+    "command": [
+      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "--kernel",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
+      "--target",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img",
+      "--nvram",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.nvram",
+      "--append",
+      "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm=\"1 vroot none ro 1,0 5324800 verity payload=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashtree=PARTUUID=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa/PARTNROFF=1 hashstart=5324800 alg=sha256 root_hexdigest=a86c8685ab85a1e27990cb60dde0aff66dcc5c03c385dc38275443e9f67c3853 salt=2e47a42a28559da0b489a5d76d97a909ca9786cace9a0503bab71a43299ca2c7\" noinitrd vt.global_cursor_default=0 kern_guid=9ee9e76e-45cd-f44d-898f-82ac7a80e7aa cros_lsb_release_hash=GepomiC3dzj0l9Z28EnxYm1OeD3jHBlUuGJE68uCSQk= add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr clocksource=acpi_pm printk.devkmsg=on i8042.noaux atkbd.reset=1 init=/bin/sh -- -c \"/bin/sh -c 'sleep 70; { echo NORMAL_INPUT_BEGIN; date; initctl status udev; initctl status ui; cat /proc/bus/input/devices; udevadm info --query=property --name=/dev/input/event0; ls -l /run/udev/data /run/frecon; ps -ef; tail -n 120 /var/log/messages; echo NORMAL_INPUT_END; } 2>&1 | while read line; do echo $line >/dev/kmsg; done' & exec /sbin/init\"",
+      "--amd-conservative-cpu",
+      "--virtio-gpu-2d",
+      "--run-seconds",
+      "125",
+      "--tpm-state",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\cros-box-eve.img.tpm-v2",
+      "--tpm-os-handoff",
+      "--tpm-polling",
+      "--eve-userspace-profile",
+      "--flash-readonly",
+      "C:\\Users\\imattas\\CrOS-vm\\images\\eve-stock-ap.bin",
+      "--display",
+      "--ps2-keyboard"
+    ],
+    "exit_code": 0,
+    "source_hashes": [
+      "a94a54114ae19b837efe790f78895c6e8cc54e4bd4c8a0abfb13bad95e61bc8e",
+      "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+      "c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32"
+    ],
+    "log_sha256": "d50bd70b6b9dacd6f41f6216d161184e97c230bbccfba39fc16dd4cdf49215a1",
+    "screenshots": {
+      "prompt": {
+        "path": "logs\\eve-console-regression-prompt.bmp",
+        "sha256": "e6dd8ceae25ff23400238597bd77f3855408be6915d567e65c09302ee687b1f9"
+      },
+      "typed": {
+        "path": "logs\\eve-console-regression-typed.bmp",
+        "sha256": "9cf66348693ab4b6ec22bde4ea01415de7b8cdaed9567ba876e0c6674dbe9451"
+      }
+    },
+    "glyph_check": "Echoed a matches original Have-line a; preceding text unchanged"
+  }
+}

@@ -8,7 +8,9 @@ struct ec_read_backend {
     bool (*read)(void *, uint32_t, uint8_t *, size_t);
     void *context;
 };
-/* Version-0 HELLO, GET_PROTOCOL_INFO and FLASH_READ for a 256-byte LPC packet.
+/* Read commands for the pinned original Eve RO/RW profile and 256-byte LPC packet.
+ * HELLO, protocol info, flash reads, bounded GET_CMD_VERSIONS discovery and the
+ * source/binary-verified rejection of the absent PD protocol query (0x400b).
  * Unknown operations and short unsafe parameter blocks return false without
  * publishing a reply. This is not a complete EC or a capability table. */
 bool ec_read_commands(void *, uint16_t, uint8_t, const uint8_t *, size_t,
