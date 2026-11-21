@@ -50,9 +50,9 @@ class LinkMsrStop(unittest.TestCase):
         self.assertEqual(digest(kernel), expected)
         output = result.stdout.decode(errors='replace')
         samples = re.findall(r'Diagnostic CPUID leaf=([0-9a-f]{8}) eax=([0-9a-f]{8}) ebx=([0-9a-f]{8}) ecx=([0-9a-f]{8}) edx=([0-9a-f]{8})', output)
-        self.assertEqual(len(samples), 4, output)
+        self.assertEqual(len(samples), 5, output)
         cpuid = {int(row[0],16): [int(x,16) for x in row[1:]] for row in samples}
-        self.assertEqual(set(cpuid), {0,1,0x80000000,0x80000007})
+        self.assertEqual(set(cpuid), {0,1,0x80000000,0x80000001,0x80000007})
         vendor = struct.pack('<III', cpuid[0][1], cpuid[0][3], cpuid[0][2]).decode('ascii')
         self.assertEqual(vendor, 'AuthenticAMD')
         signature = cpuid[1][0]
@@ -63,6 +63,7 @@ class LinkMsrStop(unittest.TestCase):
         self.assertEqual(signature, 0x00a60f12)  # Current diagnostic host, not a Link profile.
         self.assertGreaterEqual(cpuid[0x80000000][0], 0x80000007)
         self.assertTrue(cpuid[0x80000007][3] & 0x100)
+        self.assertTrue(cpuid[0x80000001][2] & (1 << 9))  # Default OSVW remains advertised.
         report['same_vp_cpuid_at_msr_stop'] = {
             'vendor': vendor, 'signature': hex(signature), 'family': family,
             'model': model, 'stepping': signature & 15,

@@ -1,0 +1,129 @@
+{
+  "scope": "Original Eve recovery only; no target, TPM state, GPU, or guest modifications",
+  "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+  "kernel_sha256": "fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d",
+  "executable_sha256": "ce0ead26e0dd187cfe28938732e3e138993ef38a293af49f6ae6a0d2ef1fb174",
+  "results": [
+    {
+      "case": "default",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+        "--run-seconds",
+        "20",
+        "--trap-unhandled-msrs"
+      ],
+      "exit_code": 1,
+      "log": "logs\\eve-policy-default.log",
+      "log_sha256": "5c78c9471f5411e2b142e68c71e0d639698b1ee081f31a59b00919bd81b13aa7"
+    },
+    {
+      "case": "filtered-stop",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+        "--run-seconds",
+        "20",
+        "--amd-conservative-cpu",
+        "--trap-unhandled-msrs"
+      ],
+      "exit_code": 1,
+      "log": "logs\\eve-policy-filtered-stop.log",
+      "log_sha256": "a1c46de5bd8fd8827e7357c180e8db8a501b45ef37111f3a72130de7df2377e8"
+    },
+    {
+      "case": "filtered-faults",
+      "command": [
+        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "--kernel",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
+        "--disk",
+        "C:\\Users\\imattas\\CrOS-vm\\images\\chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
+        "--append",
+        "console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/sbin/init cros_secure drm.trace=0x106 root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1  noinitrd panic=60 cros_recovery kern_b_hash=85c32a2159f8fd3980d921f95ac0428c8912ea4907462e7111e15b687de2c214 vt.global_cursor_default=0 kern_guid=9277966e-9bf8-f341-ba66-ff4165b18e37 add_efi_memmap noresume i915.modeset=1 disablevmx=off kvm-intel.vmentry_l1d_flush=always i915.enable_dpcd_backlight=1 i915.enable_dbc=1 i915.enable_guc_loading=1 i915.enable_guc_submission=0 nokaslr",
+        "--run-seconds",
+        "20",
+        "--amd-conservative-cpu"
+      ],
+      "exit_code": 0,
+      "log": "logs\\eve-policy-filtered-faults.log",
+      "log_sha256": "35dcd1e208f3263b8055e5e4358c1bc44632ad102ba5ab4208fc35b7bd46f022"
+    }
+  ],
+  "native_probe_output": [
+    "masked=0 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=0 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=0 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004003f3 edx=2fd3fbff",
+    "masked=0 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000100",
+    "masked=0 rdmsr=c0010140 unhandled stop rip=0",
+    "masked=0 rdmsr=c0010141 unhandled stop rip=0",
+    "masked=0 rdmsr=c0010015 unhandled stop rip=0",
+    "masked=0 rdmsr=c0010112 unhandled stop rip=0",
+    "masked=1 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=1 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=1 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004001f3 edx=2fd3fbff",
+    "masked=1 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000100",
+    "masked=1 rdmsr=c0010140 unhandled stop rip=0",
+    "masked=1 rdmsr=c0010141 unhandled stop rip=0",
+    "masked=1 rdmsr=c0010015 unhandled stop rip=0",
+    "masked=1 rdmsr=c0010112 unhandled stop rip=0",
+    "masked=2 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=2 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=2 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004001f3 edx=2fd3fbff",
+    "masked=2 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000000",
+    "masked=2 rdmsr=c0010140 unhandled stop rip=0",
+    "masked=2 rdmsr=c0010141 unhandled stop rip=0",
+    "masked=2 rdmsr=c0010015 unhandled stop rip=0",
+    "masked=2 rdmsr=c0010112 unhandled stop rip=0",
+    "masked=3 cpuid=00000000 eax=0000000d ebx=68747541 ecx=444d4163 edx=69746e65",
+    "masked=3 cpuid=00000001 eax=00a60f12 ebx=00000800 ecx=76d83203 edx=078bfbff",
+    "masked=3 cpuid=80000001 eax=00a60f12 ebx=00000000 ecx=004001f3 edx=2fd3fbff",
+    "masked=3 cpuid=80000007 eax=00000000 ebx=00000000 ecx=00000000 edx=00000000",
+    "masked=3 rdmsr=c0010140 GP stop rip=0",
+    "masked=3 rdmsr=c0010141 GP stop rip=0",
+    "masked=3 rdmsr=c0010015 GP stop rip=0",
+    "masked=3 rdmsr=c0010112 GP stop rip=0",
+    "Diagnostic CPUID mask comparison complete; no ChromeOS boot or MSR implementation claimed"
+  ],
+  "native_suite": {
+    "log": "logs/native-suite-eve-cpu-policy.log",
+    "exit_code": 0,
+    "sha256": "49bb04df99ccbc9376bb0972e7530bb97d32f9b8e5923ac1e6f55afc2397a9fe"
+  },
+  "preserved_gumboz": [
+    {
+      "log": "logs/cros-box-installed-tpm.log",
+      "sha256": "a9f61837ae6855ab12cf9592222fe45cbac819b5209b9d1dc9478e24d317ee10",
+      "tpm_ready": true,
+      "serial_login": true
+    },
+    {
+      "log": "logs/fresh-20261117-regression-boot.log",
+      "sha256": "b751caf0abdcf7579a59539bcdf5dd24bb3b75b0a2c95640420016b1991237de",
+      "tpm_ready": true,
+      "serial_login": true
+    }
+  ],
+  "remaining_observed_limits": {
+    "nb_cfg_fault": true,
+    "headless_frecon": true,
+    "tsc_unstable": true,
+    "acpi_pm_fallback": true
+  },
+  "source_sha256": {
+    "downloads/eve-amd.c": "a4f651ee42a511e6d7a0dcbae52b4d660cc92008a70281287ba1e9cbdc2940fd",
+    "downloads/eve-amd_bus.c": "a7cd975e1ac7560594cbc68d9701d8695873f1056a636d27d0661222a3f96a7b",
+    "downloads/eve-cpufeatures.h": "2c34042d0d910775ba2f8f4e3805f6ddc8f09873712f4f864f29bd1cd7258f85",
+    "downloads/eve-msr-index.h": "a17e883ff66364e89b64fa3f0790ba3437d4d74af81263a906abe0568fabb192"
+  }
+}

@@ -20,6 +20,7 @@
 #include "tpm_engine.h"
 #include "tpm_boot.h"
 #include "amd_gpu_probe.h"
+#include "amd_cpu_policy.h"
 _Static_assert(CR50_FIFO_SIZE == TPM_ENGINE_MAX_MESSAGE, "TPM engine/transport capacity mismatch");
 #include <io.h>
 #include <fcntl.h>
@@ -340,6 +341,7 @@ int main(int argc,char **argv) {
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
+    bool amd_conservative=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -347,6 +349,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
+        else if(!strcmp(argv[i],"--amd-conservative-cpu"))amd_conservative=true;
         else if(!strcmp(argv[i],"--tpm-os-handoff"))tpm_os_handoff=true;
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
@@ -373,7 +376,12 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--trap-unhandled-msrs] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--append CMDLINE] [--serial-stdin] [--gpu-probe] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+    }
+    if(amd_conservative) {
+        if(!kernel || bootblock || smoke || probe) {
+            fprintf(stderr,"AMD conservative CPU requires a diagnostic kernel boot\n");return 2;
+        }
     }
     if(reserve_top && (!kernel || bootblock || smoke || probe)) {
         fprintf(stderr,"Memory reservation requires diagnostic kernel boot\n");return 2;
@@ -525,6 +533,10 @@ boot_again:
     TRY(WHvCreatePartition(&m.partition));
     UINT32 cpus=1;
     TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeProcessorCount,&cpus,sizeof cpus));
+    if(amd_conservative) {
+        WHV_X64_CPUID_RESULT2 policy[2];amd_conservative_cpuid(policy);
+        TRY(WHvSetPartitionProperty(m.partition,WHvPartitionPropertyCodeCpuidResultList2,policy,sizeof policy));
+    }
     if(bootblock || trap_unhandled_msrs) {
         WHV_EXTENDED_VM_EXITS exits={0};exits.X64MsrExit=1;exits.ExceptionExit=bootblock!=NULL;
         WHV_X64_MSR_EXIT_BITMAP bitmap={0};bitmap.UnhandledMsrs=1;
@@ -541,6 +553,15 @@ boot_again:
     TRY(WHvMapGpaRange(m.partition,ram,0,m.memory.size,WHvMapGpaRangeFlagRead|WHvMapGpaRangeFlagWrite|WHvMapGpaRangeFlagExecute));
     if(m.flash)TRY(WHvMapGpaRange(m.partition,m.flash,0xff000000,SPI_NOR_SIZE,WHvMapGpaRangeFlagRead));
     TRY(WHvCreateVirtualProcessor(m.partition,0,0));created=true;
+    if(amd_conservative) {
+        WHV_CPUID_OUTPUT identity;
+        TRY(WHvGetVirtualProcessorCpuidOutput(m.partition,0,0,0,&identity));
+        if(identity.Ebx!=0x68747541 || identity.Edx!=0x69746e65 || identity.Ecx!=0x444d4163) {
+            fprintf(stderr,"AMD conservative CPU requires AuthenticAMD; refusing guest execution\n");goto cleanup;
+        }
+        fprintf(stderr,"AMD conservative CPU: OSVW and invariant TSC not advertised; MSR diagnostics %s\n",
+                trap_unhandled_msrs?"enabled":"disabled (WHP architectural faults retained)");
+    }
     WHV_REGISTER_NAME names[]={WHvX64RegisterCs,WHvX64RegisterRip,WHvX64RegisterRflags};
     WHV_REGISTER_VALUE regs[3]={0};
     regs[0].Segment.Limit=0xffff;regs[0].Segment.Attributes=0x9b;
@@ -631,9 +652,9 @@ boot_again:
                         msr->AccessInfo.IsWrite?"write":"read",msr->MsrNumber,
                         (unsigned long long)exit_context.VpContext.Rip,
                         (unsigned long long)msr->Rax,(unsigned long long)msr->Rdx);
-                /* Query this stopped VP, not a separate partition or host
-                 * CPUID. No feature override or synthetic MSR completion. */
-                const UINT32 leaves[]={0,1,0x80000000,0x80000007};
+                /* Query this stopped VP, including any explicitly selected
+                 * CPU policy. Observation changes no state or MSR result. */
+                const UINT32 leaves[]={0,1,0x80000000,0x80000001,0x80000007};
                 for(unsigned i=0;i<sizeof leaves/sizeof leaves[0];i++) {
                     WHV_CPUID_OUTPUT value={0};
                     HRESULT identity=WHvGetVirtualProcessorCpuidOutput(m.partition,0,leaves[i],0,&value);

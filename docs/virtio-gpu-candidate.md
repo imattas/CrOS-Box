@@ -57,6 +57,11 @@ an OSVW advertisement/MSR mismatch and tests an isolated one-bit advertisement
 mask. It also identifies the independent HWCR dependency; production CPU
 behavior and original Eve boot remain unchanged.
 
+Follow-up: the [opt-in reduced AMD capability profile](eve-conservative-cpu.md)
+now lets the original Eve recovery kernel discover NVMe and start `/init` and
+headless frecon with WHP architectural faults. This is recovery-only evidence;
+the historical stop above still applies to the unmodified default CPU policy.
+
 Next audit the original Eve kernel's required CPU behavior and the virtual
 CPU's advertised features, then establish a consistent boot path. In parallel
 with that engineering direction, pin the Eve VirtIO driver and graphics

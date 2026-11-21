@@ -141,6 +141,10 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'CPUID state probe build failed' }
     & python vmm/tests/test_cpuid_osxsave_native.py
     if ($LASTEXITCODE -ne 0) { throw 'Native CPUID OSXSAVE policy comparison failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_amd_contract_probe.c -lwinhvplatform -o vmm/build/whp-amd-contract-probe.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD CPU policy probe build failed' }
+    & python vmm/tests/test_eve_cpu_policy.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Eve CPU policy and recovery regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tests/test_whp_xsave.c -lwinhvplatform -o vmm/build/test-whp-xsave.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP XSAVE test build failed' }
     & python -c "import subprocess; subprocess.run(['vmm/build/test-whp-xsave.exe'], check=True, timeout=10)"

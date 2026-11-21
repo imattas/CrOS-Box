@@ -83,3 +83,9 @@ clear arbitrary feature bits simply until a boot succeeds, invent full HWCR
 contents from one known bit, or present a capability probe as guest boot.
 The VirtIO device implementation and original graphics-userspace integration
 remain separate work; no DRM node or graphical login is demonstrated here.
+
+Subsequent work: [the opt-in capability policy](eve-conservative-cpu.md) uses
+two explicit CPUID masks and preserves architectural MSR faults. It establishes
+original recovery storage/init execution, with remaining NB_CFG and clocksource
+warnings. The probe now includes additional reduced-capability/default-fault
+variants; the evidence file above preserves the earlier two-partition audit.
