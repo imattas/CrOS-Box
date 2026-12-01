@@ -1376,3 +1376,8 @@ admission. This profile is a deterministic integration fixture, not a host
 network adapter or Internet path. The original guest currently emits the ARP
 and ICMP requests without an emulator stop, but the ping reply is not yet
 accepted by the guest stack; RX/interrupt tracing is the next dependency.
+The latest trace narrows this further: peer responses are accepted by the
+queue, written through RX DMA, and advance the guest-visible receive head.
+The stock guest still reports no ping reply, so the remaining contract is the
+driver's interrupt acknowledgement/filter path rather than frame construction
+or DMA bounds.
