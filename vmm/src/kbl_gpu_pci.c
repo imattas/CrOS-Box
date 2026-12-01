@@ -193,6 +193,15 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         if(w)return pv_write(g,(unsigned)(o-0x78000),n,*v);
         return pv_read(g,(unsigned)(o-0x78000),n,v);
     }
+    /* Intel PRM Vol. 13, SW Virtualization Reserved MMIO range: physical
+     * hardware has no register in 0x78000-0x78fff.  Non-SW-virtualized reads
+     * return zero and writes are ignored.  Keep this behavior exclusive to
+     * the native-like profile; the synthetic PVINFO profile above retains its
+     * documented GVT contract. */
+    if(!g->pvinfo_enabled && o>=0x78000 && o<0x79000) {
+        if(!w)*v=0;
+        return true;
+    }
     if(o>=0x800000)return gen9_gtt_window_access(g->window,o,n,w,v);
     if(o==0x101008&&n==4&&w&&*v==1){g->flush_requests++;return true;}
     return false;

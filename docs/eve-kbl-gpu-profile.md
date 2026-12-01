@@ -106,16 +106,22 @@ artifacts are not committed.
 The VMM also provides `--kbl-gpu-native`. This keeps the documented Eve PCI
 identity, BAR sizing, GMADR, display, fence, and DPLL components, while disabling
 the synthetic GVT/PVINFO window. The separation prevents a virtualization-only
-contract from being mistaken for native hardware behavior.
+contract from being mistaken for native hardware behavior. Intel's published
+MMIO PRM states that `0x78000–0x78fff` is reserved for software virtualization:
+real hardware returns zero for reads and ignores writes
+([Volume 13, SW Virtualization Reserved MMIO range](https://kiwitree.net/~lina/intel-gfx-docs/prm/bdw/intel-gfx-prm-osrc-bdw-vol13-mmio_1.pdf#page=8)).
+The native profile implements exactly those read/write semantics, while the
+synthetic profile retains its separate PVINFO contract.
 
 Running the unchanged Eve kernel (`5.4.275-22664-gca5ac6161115`, SHA-256
 `5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b`) in this
 mode reached PCI discovery of `00:02.0` (`8086:591e`, revision `02`), BAR sizing
 and assignment for the 16 MiB MMIO and 256 MiB GMADR apertures, and i915 device
-enablement. The first unsupported access was a 64-bit MMIO read at BAR0+`0x78000`
-(GPA `0xd0078000`). The VMM rejected it explicitly. No native value, DRM node,
-or graphical initialization is claimed; the next dependency is evidence for the
-native meaning of that offset.
+enablement. The guest read BAR0+`0x78000` (GPA `0xd0078000`) and observed zero,
+then entered repeated platform-reset attempts until the diagnostic time limit.
+This removes the previous emulator failure at the reserved range, but it does
+not demonstrate DRM initialization, a usable `/dev/dri`, or graphical login.
+The next dependency is the i915 reset/initialization contract after this probe.
 
 ## Remaining dependency
 
