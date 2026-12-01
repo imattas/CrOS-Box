@@ -15,6 +15,9 @@ int main(void) {
     assert(rd(&g,0x18,4)==0xc000000c); /* documented 256 MiB GMADR default */
     wr(&g,0x18,4,UINT32_MAX);assert(rd(&g,0x18,4)==0xf000000c);
     wr(&g,0x18,4,0xc0000000);assert(rd(&g,0x18,4)==0xc000000c);
+    assert(rd(&g,0x20,4)==0);wr(&g,0x20,4,UINT32_MAX);assert(rd(&g,0x20,4)==0);
+    assert(rd(&g,0x24,4)==0);wr(&g,0x24,4,UINT32_MAX);assert(rd(&g,0x24,4)==0);
+    assert(rd(&g,0x30,4)==0);wr(&g,0x30,4,UINT32_MAX);assert(rd(&g,0x30,4)==0);
     wr(&g,4,2,0x7);uint64_t pte=0x2001;assert(mm(&g,0x800000,8,true,&pte));
     uint64_t got=0;assert(mm(&g,0x800000,8,false,&got)&&got==pte);
     assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);

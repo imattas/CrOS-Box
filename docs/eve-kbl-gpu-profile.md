@@ -26,16 +26,23 @@ and accesses remain explicit failures.
 
 The exact, unmodified Eve kernel and recovery image were run with
 `--kbl-gpu-probe`. The original PCI probe reads the implemented vendor/device,
-class/revision, sizes/restores BAR0 and BAR2, and then attempts to size BAR5
-(PCI configuration offset `0x20`). BAR5 is the first unsupported operation:
+class/revision, sizes/restores BAR0 and BAR2, probes the absent BAR4 at
+configuration offset `0x20`, and then continues into i915 initialization.
+The absent BAR4 probe is handled using the PCI rule that an unimplemented BAR
+reads as zero and ignores sizing writes.
 
-    KBL GPU PCI write offset=0x20 size=4 value=0xffffffff unsupported
+The absent BAR4 and expansion-ROM probes are handled as unimplemented PCI
+resources. The guest then reaches a read at BAR0 offset `0x78000`. Intel's
+published Gen9 MMIO PRM reserves `0x78000`–`0x78fff` for VMM communication and
+states that no real hardware register may occupy that range. The communication
+protocol is not established for this profile, so the read remains an explicit
+unsupported MMIO stop.
 
 The process exits at that explicit boundary. No i915 MMIO initialization, DRM
 node, AMDGPU initialization, or graphical login is claimed.
 
 The regression `vmm/tests/test_eve_kbl_gpu.py` verifies the pinned image/kernel
-hashes, the guest-visible identity reads, and the explicit BAR2 stop. It writes
+hashes, the guest-visible identity reads, and the explicit unsupported boundary. It writes
 the diagnostic log and metadata under `logs/` during the test; those generated
 artifacts are not committed.
 
