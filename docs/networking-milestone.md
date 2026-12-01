@@ -1228,6 +1228,14 @@ window. The run did not bind an e1000 driver or create `/dev` networking, so thi
 is guest-enumeration evidence only; the adapter remains disabled by default and
 has no host packet backend.
 
+The same opt-in adapter was also attached to the installed Gumboz KERN-A/root
+boot. The normal init path repeatedly enumerated `00:04.0 [8086:100e]`, assigned
+the modeled BARs and PCI-X snapshot, and continued into ChromeOS userspace
+without a kernel panic. No e1000 probe, module load, network interface, or
+packet path appeared; `frecon` independently continued to report no suitable
+DRM driver. This strengthens PCI/configuration integration evidence only and
+does not promote the NIC or graphics milestones.
+
 ## Original module-load probe
 
 The recovery guest can mount the original ROOT-A filesystem and confirms the
