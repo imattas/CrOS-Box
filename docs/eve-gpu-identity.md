@@ -139,3 +139,9 @@ applied to GGTT translation.
 completes them for the idle modeled device, clears dynamic engine/status state,
 and returns zero on the following read. PCI identity, inferred topology, and
 immutable firmware-facing data survive reset.
+
+The latest original-guest run completed these accesses without a new
+unsupported-MMIO stop, then entered a repeated i915/reset initialization loop
+until the diagnostic time limit. No `/dev/dri` node, successful DRM
+initialization, or graphical login was observed; this remains a driver-
+progression experiment rather than a complete GPU.
