@@ -31,7 +31,37 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     if(n!=4 || (w && *v>UINT32_MAX))return false;
     uint32_t data=w?(uint32_t)*v:0;
     bool ok;
-    if(o==0x42300) {
+    if(o==0x20b0) {
+        if(!b->dfsm_inferred || (w && data!=0))return false;
+        data=0;ok=true;
+    } else if(o==0x2064) {
+        if(!b->dfsm_inferred || (w && data!=0))return false;
+        data=0;ok=true;
+    } else if(o==0x2024) {
+        if(!b->dfsm_inferred || (w && data!=0))return false;
+        data=0;ok=true;
+    } else if(o==0x4094||o==0x4194||o==0x4294||o==0x4394) {
+        if(!b->dfsm_inferred || w)return false;
+        data=0;ok=true;
+    } else if(o==0x2098||o==0x12098||o==0x1c098||o==0x1a098||o==0x22098) {
+        if(!b->dfsm_inferred)return false;
+        if(w)b->hwstam=data;else data=b->hwstam;ok=true;
+    } else if((o==0x9120)||(o>=0x9134&&o<=0x913c&&!(o&3))) {
+        if(!b->dfsm_inferred || w)return false;
+        data=0;ok=true;
+    } else if(o==0xa26c) {
+        if(!b->dfsm_inferred || w)return false;
+        data=0;ok=true;
+    } else if(o==0xc6204) {
+        if(!b->dfsm_inferred)return false;
+        if(w)b->rawclk=(uint32_t)data;else data=b->rawclk;ok=true;
+    } else if(o==0xc2014) {
+        if(!b->dfsm_inferred || w)return false;
+        data=0;ok=true;
+    } else if(o==0x51000) {
+        if(!b->dfsm_inferred)return false;
+        if(w)b->dfsm=data;else data=b->dfsm;ok=true;
+    } else if(o==0x42300) {
         if(w) { b->fpga_dbg=data & ~UINT32_C(0x80000000); ok=true; }
         else { data=b->fpga_dbg; ok=true; }
     } else if(o==0x101008) {

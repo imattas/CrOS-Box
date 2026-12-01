@@ -33,6 +33,7 @@ bool cml_gpu_pci_init(struct cml_gpu_pci *,struct gen9_gtt_window *,uint64_t);
 bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *);
 /* Intel GVT PVINFO is a software-virtualization contract, not CML hardware. */
 void cml_gpu_pci_set_pvinfo(struct cml_gpu_pci *,bool enabled);
+void cml_gpu_pci_set_inferred(struct cml_gpu_pci *,bool enabled);
 bool cml_gpu_pci_bdf_match(uint32_t config_address);
 bool cml_pch_bdf_match(uint32_t config_address);
 uint32_t cml_pch_config_read(unsigned offset,unsigned width);

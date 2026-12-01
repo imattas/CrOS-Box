@@ -17,6 +17,14 @@ the boundaries established by original Hatch guest execution.
 * `FPGA_DBG` (`BAR0+0x42300`) follows the pinned GVT/i915 behavior: reads
   return modeled state and writes clear `FPGA_DBG_RM_NOCLAIM` (bit 31).
 
+The opt-in `--cml-gpu-inferred` profile additionally exposes `SKL_DFSM` as
+zero, the documented GVT-style read-only `SFUSE_STRAP` zero, and retained
+`PCH_RAWCLK_FREQ` writes. It also models the inferred zero-valued Gen9 fuse,
+ring-fault, page-table-error, IPEIR, and EIR status reads/clears, plus
+documented `HWSTAM` mask state for the render, video, blitter, and VE rings. This is an explicitly
+inferred software profile, not a claim about Hatch silicon; the default CML
+profile still stops at the first unresolved register.
+
 ## Original guest result
 
 The installed, unmodified Hatch kernel reaches i915's GVT/PVINFO detection and
@@ -24,6 +32,10 @@ passes the host-bridge lookup. It then reads `FPGA_DBG` successfully. The next
 guest access is `SKL_DFSM` at `BAR0+0x51000` and remains an explicit unsupported
 MMIO stop. The register's bit definitions are public, but a matching Hatch
 reset/fuse value has not been established; no value is fabricated.
+
+With `--cml-gpu-inferred`, the original guest progresses through the above
+registers and reaches the next unsupported MMIO access after `EIR` in the
+latest integration run. This remains driver-initialization evidence only.
 
 This is component and guest-integration evidence only. It does not demonstrate
 AMDGPU initialization, DRM availability, or a graphical login.

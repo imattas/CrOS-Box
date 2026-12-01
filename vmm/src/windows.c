@@ -94,6 +94,7 @@ struct machine {
     bool cml_gpu_probe;
     bool cml_gpu_preassigned;
     bool cml_gpu_pvinfo;
+    bool cml_gpu_inferred;
     bool e1000_probe;
     bool e1000_loopback;
     bool e1000_loopback_peer;
@@ -761,6 +762,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--cml-gpu-probe"))m.cml_gpu_probe=true;
         else if(!strcmp(argv[i],"--cml-gpu-preassigned")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;}
         else if(!strcmp(argv[i],"--cml-gpu-pvinfo")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;m.cml_gpu_pvinfo=true;}
+        else if(!strcmp(argv[i],"--cml-gpu-inferred")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;m.cml_gpu_pvinfo=true;m.cml_gpu_inferred=true;}
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -937,8 +939,10 @@ int main(int argc,char **argv) {
            (m.cml_gpu_preassigned&&!cml_gpu_pci_preassign_bars(&m.cml_gpu)) ||
            !cml_gpu_pci_bind_guest_memory(&m.cml_gpu,&m.memory))goto cleanup;
         cml_gpu_pci_set_pvinfo(&m.cml_gpu,m.cml_gpu_pvinfo);
-        fprintf(stderr,"Experimental Comet Lake GPU 00:02.0 8086:9b41 rev 02; documented BAR/GGTT profile; %s; ACPI/IRQ/reset remain explicit\n",
-                m.cml_gpu_preassigned?"firmware-style BAR assignment enabled":"BAR assignment left to guest firmware");
+        cml_gpu_pci_set_inferred(&m.cml_gpu,m.cml_gpu_inferred);
+        fprintf(stderr,"Experimental Comet Lake GPU 00:02.0 8086:9b41 rev 02; documented BAR/GGTT profile; %s; %s; ACPI/IRQ/reset remain explicit\n",
+                m.cml_gpu_preassigned?"firmware-style BAR assignment enabled":"BAR assignment left to guest firmware",
+                m.cml_gpu_inferred?"explicit inferred DFSM=0 profile":"DFSM remains explicit stop");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);

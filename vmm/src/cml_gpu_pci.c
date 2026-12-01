@@ -101,6 +101,7 @@ bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *g) {
            cml_gmadr_config(&g->gmadr,0x18,4,true,&gmadr);
 }
 void cml_gpu_pci_set_pvinfo(struct cml_gpu_pci *g,bool enabled) { if(g)g->pvinfo_enabled=enabled; }
+void cml_gpu_pci_set_inferred(struct cml_gpu_pci *g,bool enabled) { if(g){g->graphics.dfsm_inferred=enabled;if(enabled)g->graphics.hwstam=UINT32_MAX;} }
 void cml_gpu_pci_destroy(struct cml_gpu_pci *g) { (void)g; }
 bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *g,struct guest_memory *m) {
     if(!g||!m||!m->data)return false;g->guest_memory=m;return true;

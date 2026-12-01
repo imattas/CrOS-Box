@@ -12,6 +12,10 @@ struct cml_graphics_mmio {
      * this is a request record, not a fabricated hardware acknowledgement. */
     uint32_t flush_requests;
     uint32_t fpga_dbg;
+    uint32_t dfsm;
+    bool dfsm_inferred;
+    uint32_t rawclk;
+    uint32_t hwstam;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,
