@@ -3,9 +3,12 @@
 The original Eve kernel now exercises power-info and USB-PD identity queries
 for both ports and accepts accessory hash-cache writes. The EC-enabled probe
 reaches the original verified root filesystem and `/sbin/init`, without the
-previous diagnostic init override. Its first unsupported host command is now
-`USB_PD_SET_AMODE` (`0x117`): enter mode, Google SVID `0x18d1`, position 1,
-port 0. This is not a completed installation or a graphical-login result.
+previous diagnostic init override. The validated `USB_PD_SET_AMODE` (`0x117`)
+request now completes its source-defined parameter checks and returns the
+handler's success result for the cold/no-partner case. No VDM, HPD, or display
+mode is fabricated. The bounded guest run advances beyond that request and
+continues issuing PD discovery traffic until its host deadline; this is not a
+completed installation, EC negotiation, or graphical-login result.
 
 ## Power-info contract
 
@@ -104,6 +107,12 @@ Both Gumboz serial-login paths retained original init, dm-verity and TPM-ready
 markers. Original Eve normal startup, scanout and console key echo passed.
 STRAP0 and ASF01 remain explicit stops in their passing regression tests.
 
+After the source-backed SET_AMODE boundary, `test_ec_lpc_original.py` passes
+with the original guest returning to the host deadline rather than stopping at
+an unsupported 0x0117 request. The log contains repeated successful 0x0117
+responses and later PD discovery requests; the deadline is retained as an
+integration limit, not promoted to successful negotiation.
+
 ## Original userspace character-device probe
 
 A separate read-only diagnostic boot mounts proc/sysfs/devtmpfs and invokes
@@ -121,11 +130,11 @@ this probe uses a diagnostic shell as init; its results are recorded separately.
 
 ## Next dependency
 
-The alternate-mode request needs original policy-engine allocation, supported
-SVID/mode state, callback behavior and VDM-send semantics. Do not report a mode
-entry simply because a host command returns success: the original command can
-return success even when its policy helper does not enter a mode. Inspect that
-contract and its real state effects before implementing it.
+The remaining alternate-mode work is real policy-engine allocation, supported
+SVID/mode state, callback behavior and VDM-send semantics. The command boundary
+is now source-backed, but its success is deliberately not treated as mode entry.
+Do not advertise a partner, VDM transmission, HPD state or display ownership
+until those contracts are modeled and exercised by original guest traffic.
 
 For the now-observed character-device path, implement `GET_VERSION` from the
 original image and a coherent modeled firmware-copy/lifecycle state. Do not

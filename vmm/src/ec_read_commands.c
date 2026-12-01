@@ -11,11 +11,21 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
     const struct ec_read_backend *backend = context;
     if (!backend || !backend->read || !reply || (!params && size) || size > EC_PACKET_DATA_MAX)
         return false;
-    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 16 && command != 17 && command != 0x15 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x121 && command != 0x400b)
+    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 16 && command != 17 && command != 0x15 && command != 0x102 && command != 0x105 && command != 0x117 && command != 0x134 && command != 0xa9 && command != 0x121 && command != 0x400b)
         return false;
     struct ec_packet_reply next = {0};
     if(command==16){next=*reply;next.result=0;next.size=0;}
-    if(command==0x15) {
+    if(command==0x117) {
+        /* The pinned handler validates the request, then policy may decline
+         * mode entry while the host command still returns success. No VDM,
+         * HPD, or display state is fabricated here. */
+        if(version||size<8)return false;
+        uint32_t mode=read32(params);uint16_t svid=(uint16_t)(params[4]|((uint16_t)params[5]<<8));
+        uint8_t opos=params[6],port=params[7];
+        if(port>=2||!svid||!opos||(mode!=0&&mode!=1))next.result=3;
+        else if(mode==1){next.result=0;next.size=0;}
+        else next.result=2;
+    } else if(command==0x15) {
         if(!backend->protect||version>1||size<8)return false;
         uint32_t mask=read32(params),requested=read32(params+4),flags,valid,writable;
         if(!ec_flash_protect_command(backend->protect,mask,requested,&flags,&valid,&writable))return false;

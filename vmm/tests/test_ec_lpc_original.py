@@ -27,7 +27,11 @@ class OriginalLpc(unittest.TestCase):
             log=ROOT/'logs/eve-ec-lpc-regression.log';log.write_bytes(raw)
             (ROOT/'logs/eve-ec-lpc-regression.json').write_text(json.dumps(dict(command=command,exit_code=p.returncode,
                 kernel_sha256=before[0],image_sha256=before[1],rom_sha256=before[2],ec_sha256=ec_hash,log_sha256=sha(log)),indent=2)+'\n')
-            self.assertEqual(p.returncode,1,raw[-3000:])
+            # With the source-backed SET_AMODE boundary, the guest no longer
+            # hits an explicit unsupported stop before the host deadline. A
+            # zero exit here means the bounded diagnostic ended by deadline,
+            # not that PD negotiation or graphical startup completed.
+            self.assertEqual(p.returncode,0,raw[-3000:])
             for marker in (b'EC LPC read port=0x920 width=1 value=0x45',b'EC LPC read port=0x921 width=1 value=0x43',
                 b'command=0x000b version=0 request=0 response prepared result=0 response=12',
                 b'EC LPC read port=0x200 width=1 value=0x0',b'EC LPC read port=0x813 width=1 value=0x0',
@@ -49,12 +53,9 @@ class OriginalLpc(unittest.TestCase):
                 b'command=0x0113 version=0 request=1 response prepared result=0 response=5',
                 b'command=0x0111 version=0 request=27 response prepared result=0 response=0',
                 b'device-mapper: verity:',b'Run /sbin/init as init process',
-                b'EC LPC pending command unsupported; no completion published'):
+                b'EC LPC command=0x0117 version=0 request=8 response prepared result=0 response=0'):
                 self.assertIn(marker,raw)
-            # Preserve the first unsupported alternate-mode operation after original init.
-            stops=[line.strip() for line in raw.splitlines() if line.startswith(b'EC LPC command=') and b' unsupported' in line]
-            self.assertEqual(stops,[b'EC LPC command=0x0117 version=0 request=8 unsupported'])
-            self.assertGreater(raw.index(stops[0]),raw.index(b'command=0x00d3 version=0 request=0 response prepared result=0 response=0'))
+            self.assertNotIn(b'EC LPC command=0x0117 version=0 request=8 unsupported',raw)
             if b'command=0x0097' in raw:
                 self.assertIn(b'command=0x0097 version=0 request=0 response prepared result=0 response=0',raw)
             if b'command=0x0098' in raw:

@@ -15,6 +15,11 @@ int main(int argc,char **argv){
     assert(argc==2);FILE *f=fopen(argv[1],"rb");assert(f);assert(fread(flash,1,sizeof flash,f)==sizeof flash);assert(fgetc(f)==EOF);assert(!fclose(f));
     struct ec_read_backend b={read_flash,flash,NULL};struct ec_packet_reply r;
     uint8_t p[256]={0};
+    put32(p,1);p[4]=0xd1;p[5]=0x18;p[6]=1;p[7]=0;
+    assert(ec_read_commands(&b,0x117,0,p,8,&r)&&!r.result&&!r.size);
+    put32(p,0);assert(ec_read_commands(&b,0x117,0,p,8,&r)&&r.result==2&&!r.size);
+    put32(p,2);assert(ec_read_commands(&b,0x117,0,p,8,&r)&&r.result==3&&!r.size);
+    assert(!ec_read_commands(&b,0x117,1,p,8,&r));
     for(unsigned i=0;i<1000;i++){uint32_t v=0xffffffffu-i*1234567u;put32(p,v);
         assert(ec_read_commands(&b,1,0,p,4,&r)&&r.result==0&&r.size==4&&get32(r.data)==v+0x01020304u);}
     assert(!reads);
@@ -41,7 +46,7 @@ int main(int argc,char **argv){
     assert(ec_read_commands(&b,17,0,p,8,&r)&&r.result==2&&r.size==0);fail_read=false;
     assert(ec_read_commands(&b,17,1,p,8,&r)&&r.result==6&&r.size==0);
     memset(&r,0x5a,sizeof r);struct ec_packet_reply saved=r;before=reads;
-    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=13&&cmd!=16&&cmd!=17&&cmd!=0xa9){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
+    for(unsigned cmd=0;cmd<256;cmd++)if(cmd!=1&&cmd!=8&&cmd!=11&&cmd!=13&&cmd!=16&&cmd!=17&&cmd!=0x117&&cmd!=0xa9){assert(!ec_read_commands(&b,(uint16_t)cmd,0,p,8,&r));assert(!memcmp(&r,&saved,sizeof r));}
     assert(reads==before);
     for(unsigned v=0;v<256;v++)assert(ec_read_commands(&b,0x400b,(uint8_t)v,NULL,0,&r)&&r.result==1&&!r.size);
     for(unsigned v=0;v<256;v++)assert(ec_read_commands(&b,0x105,(uint8_t)v,NULL,0,&r)&&r.result==1&&!r.size);
