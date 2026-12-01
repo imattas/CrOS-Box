@@ -186,6 +186,10 @@ context-switch side effect is synthesized.
 as an `F_MODE_MASK` control. CrOS-Box now retains its masked DWORD state and
 clears it on graphics reset; HDC coherency and cache effects are not inferred.
 
+`GEN9_WM_CHICKEN3` (`0x5588`) is also registered as `F_MODE_MASK`, with the
+documented `GEN9_FACTOR_IN_CLR_VAL_HIZ` bit. The model retains masked DWORD
+state and clears it on reset without synthesizing HiZ or rendering behavior.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
