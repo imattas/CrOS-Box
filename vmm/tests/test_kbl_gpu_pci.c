@@ -9,6 +9,8 @@ static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){r
 int main(void) {
     struct gen9_gtt_window *window=gen9_gtt_window_create(8388608);assert(window);
     struct kbl_gpu_pci g={0};assert(kbl_gpu_pci_init(&g,window));
+    uint8_t ram[0x10000]={0};struct guest_memory guest={ram,sizeof ram};
+    assert(kbl_gpu_pci_bind_guest_memory(&g,&guest));
     assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
     assert((rd(&g,8,4)&255)==2 && ((rd(&g,8,4)>>24)&255)==3);
     assert(rd(&g,0x10,4)==((uint32_t)bar|4));
@@ -46,6 +48,13 @@ int main(void) {
     assert(g.execlist_context_descriptor_hi==0x12345678);
     assert(!mm(&g,0x78818,8,true,&pdp_lo));
     uint64_t notify=2;assert(!mm(&g,0x787f8,4,true,&notify));
+    pdp_lo=0x4000;assert(mm(&g,0x78818,4,true,&pdp_lo));
+    pdp_hi=0;assert(mm(&g,0x7881c,4,true,&pdp_hi));
+    notify=4;assert(mm(&g,0x787f8,4,true,&notify)&&g.ppgtt_active);
+    assert(g.last_g2v_notify==4&&g.g2v_notifications==1);
+    notify=6;assert(mm(&g,0x787f8,4,true,&notify)&&g.execlist_context_active);
+    notify=7;assert(mm(&g,0x787f8,4,true,&notify)&&!g.execlist_context_active);
+    notify=5;assert(mm(&g,0x787f8,4,true,&notify)&&!g.ppgtt_active);
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");

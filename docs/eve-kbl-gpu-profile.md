@@ -40,8 +40,12 @@ nonzero). The source handler's host uevent has no equivalent Windows presenter
 side effect yet. The passive PDP root DWORDs (`0x78818` through `0x78837`) and
 execlist context descriptor DWORDs (`0x78838` and `0x7883c`) are retained as
 guest-to-host state exactly as the source handler does before notification.
-`g2v_notify` at `0x787f8` remains an explicit failure because PPGTT/execlist
-execution state is not implemented. The allocation
+`g2v_notify` at `0x787f8` now consumes the documented
+full-PPGTT L4 create/destroy and execlist context create/destroy notifications
+when guest RAM is bound and lifecycle ordering is valid. L3 notifications,
+unknown notifications, and requests without an in-range PDP root remain
+explicit failures. This is lifecycle validation only; it does not yet shadow
+page tables or submit GPU work. The allocation
 describes this profile's 256 MiB GMADR; it is not evidence of a physical Eve
 resource map.
 

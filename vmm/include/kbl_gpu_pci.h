@@ -19,11 +19,17 @@ struct kbl_gpu_pci {
     uint64_t pdp[4];
     uint32_t execlist_context_descriptor_lo;
     uint32_t execlist_context_descriptor_hi;
+    struct guest_memory *guest_memory;
+    bool ppgtt_active;
+    bool execlist_context_active;
+    uint32_t last_g2v_notify;
+    uint32_t g2v_notifications;
     /* Intel's published GVT pvinfo page at BAR0+0x78000.  This is a
      * virtualization contract, not a fabricated physical-GPU register. */
     uint8_t pvinfo[0x1000];
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
+bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
 bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *,unsigned,unsigned,uint32_t);
 /* BAR-relative GGTT and documented flush only. Unknown i915 MMIO rejects. */

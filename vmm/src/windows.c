@@ -827,7 +827,8 @@ int main(int argc,char **argv) {
     }
     if(m.kbl_gpu_probe) {
         m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
-        if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window))goto cleanup;
+        if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window) ||
+           !kbl_gpu_pci_bind_guest_memory(&m.kbl_gpu,&m.memory))goto cleanup;
         fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; unsupported i915 MMIO stops explicitly\n");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);

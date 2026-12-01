@@ -16,6 +16,32 @@ static bool pv_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t *
     if(!pv_field(o,n,0,0x18) && !pv_field(o,n,0x40,0x14))return false;
     *v=0;for(unsigned i=0;i<n;i++)*v|=(uint64_t)g->pvinfo[o+i]<<(8*i);return true;
 }
+static bool g2v_notify(struct kbl_gpu_pci *g,uint32_t notification) {
+    uint64_t root=g->pdp[0];
+    switch(notification) {
+    case 1: /* legacy guest probe notification; source handler is a no-op. */
+        return true;
+    case 4: /* VGT_G2V_PPGTT_L4_PAGE_TABLE_CREATE */
+        if(!g->guest_memory || !root || (root&0xfff) ||
+           !guest_ptr(g->guest_memory,root,4096))return false;
+        g->ppgtt_active=true;return true;
+    case 5: /* VGT_G2V_PPGTT_L4_PAGE_TABLE_DESTROY */
+        if(!g->ppgtt_active)return false;
+        g->ppgtt_active=false;g->execlist_context_active=false;return true;
+    case 6: /* VGT_G2V_EXECLIST_CONTEXT_CREATE */
+        if(!g->ppgtt_active ||
+           !((uint64_t)g->execlist_context_descriptor_lo ||
+             (uint64_t)g->execlist_context_descriptor_hi))return false;
+        g->execlist_context_active=true;return true;
+    case 7: /* VGT_G2V_EXECLIST_CONTEXT_DESTROY */
+        if(!g->execlist_context_active)return false;
+        g->execlist_context_active=false;return true;
+    default:
+        /* L3 notifications and unknown values require unsupported resource
+         * types for this full-PPGTT Eve profile. */
+        return false;
+    }
+}
 static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
     /* i915_pvinfo.h (pinned GVT contract): display_ready follows the
      * half-page response padding at offset 0x7e0.  The GVT handler accepts a
@@ -40,9 +66,9 @@ static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
         else if(o==0x83c) g->execlist_context_descriptor_hi=(uint32_t)v;
         return true;
     }
-    /* g2v_notify at 0x7f8 is intentionally not consumed here.  Its source
-     * contract requires PPGTT page-table and execlist state that this profile
-     * does not implement; keep the access an explicit unsupported stop. */
+    if(o==0x7f8 && n==4 && g2v_notify(g,(uint32_t)v)) {
+        pv_put(g,o,v,n);g->last_g2v_notify=(uint32_t)v;g->g2v_notifications++;return true;
+    }
     return false;
 }
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
@@ -61,6 +87,10 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     pv_put(g,0x40,0,4);pv_put(g,0x44,0x10000000,4);
     pv_put(g,0x48,0,4);pv_put(g,0x4c,0,4);pv_put(g,0x50,4,4);
     return true;
+}
+bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *g,struct guest_memory *m) {
+    if(!g || !m || !m->data)return false;
+    g->guest_memory=m;return true;
 }
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
     if(!g||!width(o,n))return UINT32_MAX;
