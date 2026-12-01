@@ -218,6 +218,10 @@ The pinned GVT ring table exposes `RING_TAIL`, `RING_HEAD`, `RING_START`, and
 state for these registers and clears it on graphics reset. It deliberately does
 not fetch, parse, execute, or complete ring commands.
 
+The corresponding `RING_ACTHD` and `RING_ACTHD_UDW` status reads are exposed as
+reset-cleared idle values for each supported ring; writes are rejected. No
+active-head movement is claimed because the model does not execute batches.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

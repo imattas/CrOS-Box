@@ -13,6 +13,8 @@ static bool ring_reg(uint64_t o,unsigned *e,unsigned *r) {
         if(o>=bases[i]+0x30 && o<=bases[i]+0x3c && ((o-(bases[i]+0x30))%4)==0) {
             *e=i;*r=(unsigned)(o-(bases[i]+0x30))/4;return true;
         }
+        if(o==bases[i]+0x74) {*e=i;*r=4;return true;}
+        if(o==bases[i]+0x5c) {*e=i;*r=5;return true;}
     }
     return false;
 }
@@ -485,6 +487,11 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(n==4) {
         unsigned e,r;
         if(ring_reg(o,&e,&r)) {
+            if(r>=4) {
+                if(w)return false;
+                *v=0;
+                return true;
+            }
             uint32_t *state=r==0 ? &g->ring_tail[e] :
                             (r==1 ? &g->ring_head[e] :
                              (r==2 ? &g->ring_start[e] : &g->ring_ctl[e]));
