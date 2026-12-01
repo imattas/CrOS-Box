@@ -1187,3 +1187,10 @@ message address/data registers only when EEPROM word `0x0F` leaves MSI visible.
 Address/data writes persist with the documented alignment and width; setting
 MSI Enable remains rejected because no WHP MSI delivery path is attached.
 Disabled-MSI profiles continue to reject the absent capability range.
+
+`e1000_rx_control.c` adds the pinned driver’s documented RCTL/RSRPD register
+contract: supported filtering and buffer-size fields, RDMTS decoding, EN state,
+RSRPD bounds, and software-reset self-clear that resets receive control state.
+Unsupported bits and widths reject without mutation. This is component evidence
+only; binding RCTL EN to the bus-owned receive lifecycle and guest MMIO remains
+the next integration step.
