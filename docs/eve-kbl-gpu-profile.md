@@ -77,6 +77,12 @@ stored and read back with reserved-bit and quiescence checks. Automatic routing
 changes remain unsupported, and the register never reports PLL lock, CDCLK
 readiness, pixel-clock generation, or DisplayPort link training.
 
+The native and synthetic PCI profiles also route the source-backed Gen9
+forcewake handshake: render `0xa278`/`0x0d84`, GT `0xa188`/`0x130044`, and
+media `0xa270`/`0x0d88`. Masked request writes and acknowledgement reads retain
+the component's owner-driven readiness rules. No domain is marked ready by a
+guest write, and no power transition or GPU work completion is synthesized.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with

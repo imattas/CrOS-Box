@@ -25,6 +25,11 @@ int main(void) {
     uint64_t gmadr=UINT64_C(0xc0000000),value=0;
     assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
     wr(&g,4,2,0x7);
+    uint64_t wake=0xffff0001;assert(mm(&g,0xa278,4,true,&wake));
+    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==0);
+    wake=0x00010001;assert(mm(&g,0xa278,4,true,&wake));
+    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==0);
+    wake=0x55;assert(!mm(&g,0xa278,2,true,&wake)&&wake==0x55);
     assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,false,&value)&&value==0);
     value=UINT64_C(0x11223344);
     assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,true,&value));
