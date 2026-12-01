@@ -57,6 +57,9 @@ struct kbl_gpu_pci {
     uint32_t chicken3;
     uint32_t common_slice_chicken1;
     uint32_t common_slice_chicken2;
+    uint32_t ff_slice_cs_chicken2;
+    uint32_t chicken_20dc;
+    uint32_t chicken_2470;
     uint32_t ring_reset_ctl_blitter;
     uint32_t ring_reset_ctl_bsd;
     uint32_t ring_reset_ctl_vebox;

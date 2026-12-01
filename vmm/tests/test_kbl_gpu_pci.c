@@ -97,7 +97,14 @@ int main(void) {
     chicken=0;assert(mm(&g,0x7010,4,false,&chicken)&&chicken==4);
     chicken=0x00080008;assert(mm(&g,0x7014,4,true,&chicken));
     chicken=0;assert(mm(&g,0x7014,4,false,&chicken)&&chicken==8);
+    chicken=0x00100010;assert(mm(&g,0x20e4,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x20e4,4,false,&chicken)&&chicken==0x10);
+    chicken=0x00200020;assert(mm(&g,0x20dc,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x20dc,4,false,&chicken)&&chicken==0x20);
+    chicken=0x00400040;assert(mm(&g,0x2470,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x2470,4,false,&chicken)&&chicken==0x40);
     chicken=UINT64_C(0x55);assert(!mm(&g,0x2092,4,false,&chicken)&&chicken==UINT64_C(0x55));
+    chicken=UINT64_C(0x55);assert(!mm(&g,0x20e6,4,false,&chicken)&&chicken==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
     fadd=1;assert(!mm(&g,0x40d0,4,true,&fadd)&&fadd==1);
@@ -121,6 +128,9 @@ int main(void) {
     chicken=UINT64_C(0x55);assert(mm(&g,0x2090,4,false,&chicken)&&chicken==0);
     assert(mm(&g,0x7010,4,false,&chicken)&&chicken==0);
     assert(mm(&g,0x7014,4,false,&chicken)&&chicken==0);
+    assert(mm(&g,0x20e4,4,false,&chicken)&&chicken==0);
+    assert(mm(&g,0x20dc,4,false,&chicken)&&chicken==0);
+    assert(mm(&g,0x2470,4,false,&chicken)&&chicken==0);
     resetctl=UINT64_C(0x55);assert(mm(&g,0x220d0,4,false,&resetctl)&&resetctl==2);
     gdrst=0x80;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=0;assert(!mm(&g,0x941c,4,true,&gdrst));

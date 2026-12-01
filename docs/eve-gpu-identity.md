@@ -135,6 +135,13 @@ as independent masked DWORD state. These are register-level workaround controls
 only: no rendering, cache, or execution-unit behavior is inferred from their
 bits, and graphics reset clears them.
 
+The pinned GVT handler table also classifies `FF_SLICE_CS_CHICKEN2` (`0x20e4`)
+and the address-defined controls at `0x20dc` and `0x2470` as `F_MODE_MASK`
+registers. CrOS-Box retains each register independently, applies the documented
+masked-write encoding, rejects unsupported widths/offsets, and clears the state
+on graphics reset. This adds no guessed GPU identity, rendering, cache, or
+workaround effect.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

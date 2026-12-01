@@ -224,6 +224,9 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->chicken3=0;
         g->common_slice_chicken1=0;
         g->common_slice_chicken2=0;
+        g->ff_slice_cs_chicken2=0;
+        g->chicken_20dc=0;
+        g->chicken_2470=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -331,6 +334,18 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if((o==0x2090 || o==0x7010 || o==0x7014) && n==4) {
         uint32_t *state=o==0x2090 ? &g->chicken3 :
                         (o==0x7010 ? &g->common_slice_chicken1 : &g->common_slice_chicken2);
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)*state=(*state & ~mask16)|(x & mask16);
+            else *state=x;
+        } else *v=*state;
+        return true;
+    }
+    /* Additional GVT/i915 F_MODE_MASK controls.  Keep only documented
+     * masked-register state; no rendering or cache effect is inferred. */
+    if((o==0x20e4 || o==0x20dc || o==0x2470) && n==4) {
+        uint32_t *state=o==0x20e4 ? &g->ff_slice_cs_chicken2 :
+                        (o==0x20dc ? &g->chicken_20dc : &g->chicken_2470);
         if(w) {
             uint32_t x=(uint32_t)*v, mask16=x>>16;
             if(mask16)*state=(*state & ~mask16)|(x & mask16);
