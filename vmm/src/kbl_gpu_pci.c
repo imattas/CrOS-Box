@@ -175,6 +175,8 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    if(o==0x6c05c)
+        return kbl_dpll_route_access(&g->dpll,true,o,n,w,(uint32_t *)v);
     if(o>=0x100000&&o<0x100100)
         return gen9_fences_access(&g->fences,true,o,n,w,(uint32_t *)v);
     if((o==0x45400||o==0x45404||o==0x70180||o==0x70188||o==0x70190||

@@ -5,6 +5,7 @@
 #include "pci_memory_bar.h"
 #include "kbl_display_domain.h"
 #include "gen9_fences.h"
+#include "kbl_dpll_route.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -25,6 +26,7 @@ struct kbl_gpu_pci {
     struct guest_memory *guest_memory;
     struct kbl_display_domain *display;
     struct gen9_fences fences;
+    struct kbl_dpll_route dpll;
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;

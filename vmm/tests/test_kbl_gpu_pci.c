@@ -57,6 +57,9 @@ int main(void) {
     uint64_t plane=UINT64_C(0xdeadbeef);
     assert(mm(&g,0x701ac,4,false,&plane)&&plane==0);
     plane=UINT64_C(0xdeadbeef);assert(!mm(&g,0x70184,4,false,&plane)&&plane==UINT64_C(0xdeadbeef));
+    uint64_t route=UINT64_C(0x00008005);
+    assert(mm(&g,0x6c05c,4,true,&route));route=0;
+    assert(mm(&g,0x6c05c,4,false,&route)&&route==UINT64_C(0x00008005));
     uint64_t ready=1;assert(mm(&g,0x787e4,4,true,&ready));
     assert(g.display_ready==1);
     ready=0;assert(mm(&g,0x787e4,4,true,&ready));

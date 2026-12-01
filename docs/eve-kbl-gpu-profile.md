@@ -71,6 +71,12 @@ translation before sparse backing is touched, so tiled reads and writes have
 observable translated memory effects rather than a linear alias. Invalid fence
 state and translations fail atomically; no GPU command completion is implied.
 
+BAR0 `0x6c05c` also exposes the separately validated DPLL-to-DDI routing
+programming register. Manual override, PLL selection, and clock-off state are
+stored and read back with reserved-bit and quiescence checks. Automatic routing
+changes remain unsupported, and the register never reports PLL lock, CDCLK
+readiness, pixel-clock generation, or DisplayPort link training.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with
