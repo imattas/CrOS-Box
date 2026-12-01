@@ -218,6 +218,8 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
          * register boundary. Preserve identity/topology, clear dynamic state. */
         g->gt_mode=0;
         g->gt_mode_gen7=0;
+        g->gfx_mode=0;
+        g->gfx_mode_gen7=0;
         g->cache_mode_0_gen7=0;
         g->cache_mode_1=0;
         g->cache_mode_0=0;
@@ -306,6 +308,17 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             else g->gt_mode=x;
         }
         else *v=g->gt_mode;
+        return true;
+    }
+    /* GFX_MODE is an i915 masked-control register. Retain the selected bits,
+     * but do not claim that a write performed TLB invalidation or GPU work. */
+    if((o==0x2520 || o==0x229c) && n==4) {
+        uint32_t *state=o==0x2520 ? &g->gfx_mode : &g->gfx_mode_gen7;
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)*state=(*state & ~mask16)|(x & mask16);
+            else *state=x;
+        } else *v=*state;
         return true;
     }
     /* Gen7 GT_MODE has the same documented masked-write encoding as the

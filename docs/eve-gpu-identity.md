@@ -142,6 +142,13 @@ masked-write encoding, rejects unsupported widths/offsets, and clears the state
 on graphics reset. This adds no guessed GPU identity, rendering, cache, or
 workaround effect.
 
+The pinned Eve i915 register header defines `GFX_MODE` (`0x2520`) and
+`GFX_MODE_GEN7` (`0x229c`) with masked control bits including explicit TLB
+invalidation, replay mode, surface-fault enable, PPGTT enable, and run-list
+enable. CrOS-Box retains the selected masked bits and clears them on graphics
+reset. The model deliberately does not claim that these writes execute a TLB
+flush, start GuC DMA, render, or complete any other GPU operation.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
