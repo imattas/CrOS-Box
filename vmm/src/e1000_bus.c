@@ -306,6 +306,9 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
     if(a==0x170) {*v=b->flow_control_transmit_timer;return E1000_BUS_OK;}
     if(a==0x2160) {*v=b->flow_control_receive_threshold_low;return E1000_BUS_OK;}
     if(a==0x2168) {*v=b->flow_control_receive_threshold_high;return E1000_BUS_OK;}
+    if(a==0x3828) {*v=b->tx_descriptor_control;return E1000_BUS_OK;}
+    if(a==0x4000) {*v=b->tx_configuration_word;return E1000_BUS_OK;}
+    if(a==0x4008) {*v=b->rx_configuration_word;return E1000_BUS_OK;}
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
@@ -353,6 +356,9 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
     if(a==0x170) {if(v&0xffff0000u)return E1000_BUS_UNSUPPORTED;b->flow_control_transmit_timer=v;return E1000_BUS_OK;}
     if(a==0x2160) {b->flow_control_receive_threshold_low=v;return E1000_BUS_OK;}
     if(a==0x2168) {b->flow_control_receive_threshold_high=v;return E1000_BUS_OK;}
+    if(a==0x3828) {b->tx_descriptor_control=v;return E1000_BUS_OK;}
+    if(a==0x4000) {b->tx_configuration_word=v;return E1000_BUS_OK;}
+    if(a==0x4008) {b->rx_configuration_word=v;return E1000_BUS_OK;}
     if(a==0x400) {
         if(v&~TCTL_DEFINED)return E1000_BUS_UNSUPPORTED;
         if(v&1u) b->tx_control=0; /* TCTL.RST self-clears after TX reset. */

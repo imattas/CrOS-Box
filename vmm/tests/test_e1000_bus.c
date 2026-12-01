@@ -335,6 +335,15 @@ int main(void) {
     assert(e1000_bus_mmio_read(&b,0xd2002168,4,&v)==E1000_BUS_OK && v==0);
     assert(e1000_bus_mmio_write(&b,0xd2002168,4,0x5678)==E1000_BUS_OK);
     assert(e1000_bus_mmio_read(&b,0xd2002168,4,&v)==E1000_BUS_OK && v==0x5678);
+    assert(e1000_bus_mmio_read(&b,0xd2003828,4,&v)==E1000_BUS_OK && v==0);
+    assert(e1000_bus_mmio_write(&b,0xd2003828,4,0x01020304)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2003828,4,&v)==E1000_BUS_OK && v==0x01020304);
+    assert(e1000_bus_mmio_read(&b,0xd2004000,4,&v)==E1000_BUS_OK && v==0);
+    assert(e1000_bus_mmio_write(&b,0xd2004000,4,0x12345678)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2004000,4,&v)==E1000_BUS_OK && v==0x12345678);
+    assert(e1000_bus_mmio_read(&b,0xd2004008,4,&v)==E1000_BUS_OK && v==0);
+    assert(e1000_bus_mmio_write(&b,0xd2004008,4,0x87654321)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2004008,4,&v)==E1000_BUS_OK && v==0x87654321);
     v=99;assert(e1000_bus_mmio_read(&b,0xd2000400,4,&v)==E1000_BUS_OK && v==0);
     assert(e1000_bus_mmio_write(&b,0xd2000400,4,8)==E1000_BUS_OK);
     assert(e1000_bus_mmio_read(&b,0xd2000400,4,&v)==E1000_BUS_OK && v==8);

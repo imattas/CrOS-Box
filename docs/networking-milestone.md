@@ -1290,7 +1290,9 @@ and then exercised the standard flow-control registers: FCT (`0x0030`), FCAH
 (`0x2168`). Each has persistent state, width/reserved-bit checks where
 documented, and host regression coverage.
 
-The latest original-driver run bound the stock module and reached the next
-explicit unsupported access at `0x3828` (TXDCTL). This is the current guest
-integration boundary. It does not establish a configured network interface,
-host packet backend, link negotiation, or end-to-end connectivity.
+The model also now exposes TXDCTL (`0x3828`), TXCW (`0x4000`), and RXCW
+(`0x4008`) as persistent state. The latest original-driver run bound the stock
+module and reached the next explicit unsupported access at `0x4010`. This is
+the current guest integration boundary. It does not establish a configured
+network interface, host packet backend, link negotiation, or end-to-end
+connectivity.

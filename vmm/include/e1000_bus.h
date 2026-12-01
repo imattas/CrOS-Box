@@ -59,6 +59,9 @@ struct e1000_bus {
     uint32_t flow_control_transmit_timer;
     uint32_t flow_control_receive_threshold_low;
     uint32_t flow_control_receive_threshold_high;
+    uint32_t tx_descriptor_control;
+    uint32_t tx_configuration_word;
+    uint32_t rx_configuration_word;
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;
