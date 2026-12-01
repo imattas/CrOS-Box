@@ -19,6 +19,8 @@ struct cml_gpu_pci {
  * component model: callers still own platform readiness, RAM reservations,
  * serialization and DMA policy. */
 bool cml_gpu_pci_init(struct cml_gpu_pci *,struct gen9_gtt_window *,uint64_t);
+/* Firmware-style resource assignment for the documented virtual ranges. */
+bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *);
 bool cml_gpu_pci_bdf_match(uint32_t config_address);
 void cml_gpu_pci_destroy(struct cml_gpu_pci *);
 bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *,struct guest_memory *);

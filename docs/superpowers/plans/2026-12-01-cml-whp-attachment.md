@@ -50,6 +50,10 @@
 
 ### Task 3: Documentation and publication
 
-- [ ] Record exact hashes, command line, profile, logs, and result category.
-- [ ] Commit only source, tests, and documentation; exclude generated images and temporary logs unless they are deliberate evidence artifacts.
-- [ ] Push the commit and create a descriptive milestone tag.
+- [x] Record exact hashes, command line, profiles, logs, and result categories.
+- [x] Commit only source, tests, and documentation; exclude generated images and temporary logs unless they are deliberate evidence artifacts.
+- [ ] Push the follow-up commit and create a descriptive milestone tag.
+
+The preassigned diagnostic is recorded in `docs/cml-whp-integration.md`; its
+first guest stop is BAR0 offset `0x78000`, while the normal profile remains
+unchanged and stops before MMIO because the guest does not assign resources.

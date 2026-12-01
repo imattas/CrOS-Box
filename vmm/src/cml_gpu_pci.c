@@ -24,6 +24,15 @@ bool cml_gpu_pci_init(struct cml_gpu_pci *g,struct gen9_gtt_window *w,uint64_t r
     gen9_fences_reset(&g->fences,true);
     return true;
 }
+bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *g) {
+    uint32_t gtt=0xd0000000u,gmadr=0xc0000000u;
+    if(!g)return false;
+    /* These are the component's already-tested virtual apertures.  This
+     * helper models firmware assigning resources; it does not claim they are
+     * physical CML reset values. */
+    return cml_gtt_bus_config(&g->graphics.gtt,0x10,4,true,&gtt) &&
+           cml_gmadr_config(&g->gmadr,0x18,4,true,&gmadr);
+}
 void cml_gpu_pci_destroy(struct cml_gpu_pci *g) { (void)g; }
 bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *g,struct guest_memory *m) {
     if(!g||!m||!m->data)return false;g->guest_memory=m;return true;

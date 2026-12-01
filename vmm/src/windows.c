@@ -92,6 +92,7 @@ struct machine {
     bool kbl_gpu_probe;
     bool kbl_eve_inferred;
     bool cml_gpu_probe;
+    bool cml_gpu_preassigned;
     bool e1000_probe;
     bool e1000_loopback;
     bool e1000_loopback_peer;
@@ -740,6 +741,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-eve-inferred")){m.kbl_gpu_probe=true;m.kbl_eve_inferred=true;}
         else if(!strcmp(argv[i],"--cml-gpu-probe"))m.cml_gpu_probe=true;
+        else if(!strcmp(argv[i],"--cml-gpu-preassigned")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;}
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -778,7 +780,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -912,8 +914,10 @@ int main(int argc,char **argv) {
     if(m.cml_gpu_probe) {
         m.cml_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.cml_window||!cml_gpu_pci_init(&m.cml_gpu,m.cml_window,m.memory.size) ||
+           (m.cml_gpu_preassigned&&!cml_gpu_pci_preassign_bars(&m.cml_gpu)) ||
            !cml_gpu_pci_bind_guest_memory(&m.cml_gpu,&m.memory))goto cleanup;
-        fprintf(stderr,"Experimental Comet Lake GPU 00:02.0 8086:9b41 rev 02; documented BAR/GGTT profile; ACPI/IRQ/reset remain explicit\n");
+        fprintf(stderr,"Experimental Comet Lake GPU 00:02.0 8086:9b41 rev 02; documented BAR/GGTT profile; %s; ACPI/IRQ/reset remain explicit\n",
+                m.cml_gpu_preassigned?"firmware-style BAR assignment enabled":"BAR assignment left to guest firmware");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);

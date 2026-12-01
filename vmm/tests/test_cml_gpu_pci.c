@@ -14,6 +14,10 @@ int main(void) {
     struct cml_gpu_pci g;assert(cml_gpu_pci_init(&g,w,UINT64_C(0x40000000)));
     assert(cml_gpu_pci_config_read(&g,0,4)==0x9b418086);
     assert(cml_gpu_pci_config_read(&g,8,4)==0x03000002);
+    assert(cml_gpu_pci_config_read(&g,0x10,4)==4);
+    assert(cml_gpu_pci_preassign_bars(&g));
+    assert(cml_gpu_pci_config_read(&g,0x10,4)==0xd0000004);
+    assert(cml_gpu_pci_config_read(&g,0x18,4)==0xc000000c);
     assert(cml_gpu_pci_config_write(&g,4,2,2));
     uint32_t v=0;assert(cml_gpu_pci_config_write(&g,0x10,4,0xd0000004));
     assert(cml_gpu_pci_config_write(&g,0x18,4,0xc0000000));

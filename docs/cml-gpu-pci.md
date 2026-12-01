@@ -41,3 +41,11 @@ integration still requires an explicit profile for Hatch's host
 bridge/resource windows, ACPI/VBT, stolen-memory reservations, and
 guest-visible interrupt/reset behavior; none of those contracts is fabricated
 here.
+
+For diagnostic firmware-style assignment, `--cml-gpu-preassigned` starts from
+the same component but assigns the tested virtual BAR bases before guest boot.
+This is deliberately separate from the default profile and does not represent
+physical CML reset state. With the unchanged Hatch guest it reaches the first
+BAR0 MMIO access at offset `0x78000` and stops explicitly because that 8-byte
+register contract is not yet documented in this profile. No i915/DRM or
+graphical-login result is claimed.

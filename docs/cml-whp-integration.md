@@ -40,3 +40,18 @@ the Hatch platform's host-bridge/resource-window and ACPI/VBT contract, which
 must be established before the guest can enable and map the GPU. The CML device
 model remains opt-in and reports platform reset/unsupported operations
 explicitly.
+
+## Firmware-style BAR assignment diagnostic
+
+The separate `--cml-gpu-preassigned` option assigns the component's documented
+virtual apertures before the guest starts: BAR0 `0xd0000000` (16 MiB) and BAR2
+`0xc0000000` (256 MiB). This is an explicit virtual-firmware configuration; it
+is not a claim about Comet Lake reset defaults and does not change the default
+`--cml-gpu-probe` profile.
+
+With the same unmodified Hatch kernel and image, this mode makes the guest
+enable memory space and issue its first CML MMIO transaction. The run stops at
+BAR0 offset `0x78000` (`0xd0078000`), an unsupported 8-byte access. No value is
+fabricated and no i915/DRM initialization or `/dev/dri` availability is claimed.
+This narrows the next dependency to the documented register contract at that
+offset (and subsequent platform/IRQ/VBT behavior).
