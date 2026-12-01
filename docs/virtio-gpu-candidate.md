@@ -96,9 +96,10 @@ Neither observation demonstrates successful rendering. The packaged
 libdrm, but its ability to display through this proposed device remains untested.
 
 Start with correctly negotiated 2D features, real resource/backing transfers,
-scanout and flush, both queues, fencing and interrupts. Do not advertise
-VirGL, EDID, blob resources, UUID or context initialization before implementing
-their contracts. The first guest acceptance gate is original-driver binding,
+scanout and flush, both queues, fencing and interrupts. The EDID feature is now
+implemented as a deterministic virtual-output contract and has an original
+guest integration trace. Do not advertise VirGL, blob resources, UUID or context
+initialization before implementing their contracts. The first guest acceptance gate is original-driver binding,
 DRM device creation and visible frecon output. ChromeOS compositor rendering
 and graphical login are separate later gates.
 

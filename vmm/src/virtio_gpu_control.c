@@ -1,4 +1,5 @@
 #include "virtio_gpu_control.h"
+#include "virtio_gpu_edid.h"
 #include <stdlib.h>
 #include <string.h>
 static uint64_t get(const uint8_t *p,unsigned n){uint64_t v=0;for(unsigned i=0;i<n;i++)v|=(uint64_t)p[i]<<(8*i);return v;}
@@ -33,7 +34,7 @@ struct operation {
 static bool apply(void *ctx) {
     struct operation *o=ctx;
     switch(o->opcode) {
-    case 0x100:return true; /* response is the owner's actual configured mode */
+    case 0x100:case 0x10a:return true; /* response carries owner state */
     case 0x101:return virtio_gpu_2d_create(o->core,o->id,o->format,o->w,o->h);
     case 0x102:return virtio_gpu_2d_unref(o->core,o->id);
     case 0x103:return virtio_gpu_2d_scanout(o->core,o->index,o->id,o->rect);
@@ -53,6 +54,10 @@ bool virtio_gpu_control(struct virtio_gpu_pci *pci,struct virtio_gpu_2d *core,un
     size_t expected=0,response_size=24;
     switch(opcode) {
     case 0x100:expected=24;response_size=408;break;
+    case 0x10a:
+        if(!virtio_gpu_pci_feature_enabled(pci,1))return false;
+        if(get(p+24,4)||get(p+28,4))return false;
+        expected=32;response_size=1056;break;
     case 0x101:expected=40;break;
     case 0x102:case 0x107:expected=32;break;
     case 0x103:case 0x104:expected=48;break;
@@ -81,9 +86,14 @@ bool virtio_gpu_control(struct virtio_gpu_pci *pci,struct virtio_gpu_2d *core,un
         o.backing=calloc(o.count,sizeof *o.backing);if(!o.backing)return false;
         for(unsigned i=0;i<o.count;i++)o.backing[i]=(struct virtio_gpu_backing){get(p+32+16*i,8),(uint32_t)get(p+40+16*i,4)};
     }
-    uint8_t response[408]={0};put(response,opcode==0x100?0x1101:0x1100,4);
+    uint8_t response[1056]={0};put(response,opcode==0x100?0x1101:0x1100,4);
     if(flags){put(response+4,1,4);put(response+8,get(p+8,8),8);}
     if(opcode==0x100){put(response+32,width,4);put(response+36,height,4);put(response+40,1,4);}
+    if(opcode==0x10a) {
+        uint8_t edid[128];
+        if(!virtio_gpu_virtual_edid_1024x768(edid))return false;
+        put(response+24,sizeof edid,4);memcpy(response+32,edid,sizeof edid);
+    }
     bool ok=virtio_gpu_pci_finish_apply(pci,queue,response,response_size,apply,&o);
     free(o.backing);return ok;
 }

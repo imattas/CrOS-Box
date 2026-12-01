@@ -1,4 +1,5 @@
 #include "virtio_gpu_control.h"
+#include "virtio_gpu_edid.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -51,6 +52,15 @@ static void finish(size_t n){
     assert(load(ram+1026,2)==(uint16_t)seq&&level);
     uint64_t v=0;assert(virtio_gpu_pci_mmio(pci,0xc0000200,1,false,&v)&&v==1&&!level);
 }
+static void finish_edid(size_t n){
+    assert(virtio_gpu_control(pci,core,0,request,n,1024,768));
+    assert(load(ram+8192,4)==0x1100&&load(ram+8192+24,4)==128);
+    unsigned sum=0;for(unsigned i=0;i<128;i++)sum+=ram[8192+32+i];
+    assert((sum&255)==0);
+    assert(ram[8192+32]==0&&ram[8192+33]==0xff&&ram[8192+32+95]=='C');
+    assert(load(ram+1026,2)==(uint16_t)seq&&level);
+    uint64_t v=0;assert(virtio_gpu_pci_mmio(pci,0xc0000200,1,false,&v)&&v==1&&!level);
+}
 static size_t offer_cursor(void) {
     memcpy(ram+4096,cmd,56);
     store(ram+16384,4096,8);store(ram+16392,56,4);store(ram+16396,0,2);
@@ -69,10 +79,11 @@ static void finish_cursor(size_t n) {
     assert(v==(expected?1u:0u)&&!level);
 }
 int main(void){
+    size_t n;
     pci=virtio_gpu_pci_create((struct guest_memory){ram,sizeof ram},0xc0000000,10,policy,place,irq,config,reset,NULL);assert(pci);
     core=virtio_gpu_2d_new((struct guest_memory){ram,sizeof ram},32768,backing,NULL);assert(core);
     assert(virtio_gpu_pci_write(pci,4,2,6));
-    mw(20,1,1);mw(20,1,3);mw(8,4,1);mw(12,4,1);mw(20,1,11);
+    mw(20,1,1);mw(20,1,3);mw(8,4,0);mw(12,4,2);mw(8,4,1);mw(12,4,1);mw(20,1,11);
     mw(24,2,8);mw(32,8,0);mw(40,8,512);mw(48,8,1024);mw(28,2,1);
     mw(22,2,1);mw(24,2,8);mw(32,8,16384);mw(40,8,16896);mw(48,8,17408);mw(28,2,1);
     mw(22,2,0);mw(20,1,15);
@@ -88,8 +99,10 @@ int main(void){
     assert(load(ram+8196,4)==1&&load(ram+8200,8)==0x123456789abcdef0ULL);
     assert(load(ram+8192+32,4)==1024&&load(ram+8192+36,4)==768&&load(ram+8192+40,4)==1);
     for(unsigned i=48;i<408;i++)assert(!ram[8192+i]);
+    begin(0x10a);store(cmd+24,0,4);store(cmd+28,0,4);n=offer(32,1056);finish_edid(n);
+    assert(!virtio_gpu_pci_feature_enabled(pci,2));
     begin(0x101);store(cmd+24,7,4);store(cmd+28,2,4);store(cmd+32,4,4);store(cmd+36,2,4);
-    size_t n=offer(40,24);denied=8192;memcpy(saved,ram,sizeof ram);
+    n=offer(40,24);denied=8192;memcpy(saved,ram,sizeof ram);
     assert(!virtio_gpu_control(pci,core,0,request,n,1024,768));
     uint8_t pixels[32];assert(!virtio_gpu_2d_pixels(core,7,pixels,32));assert(!memcmp(saved,ram,sizeof ram));
     denied=1026;assert(!virtio_gpu_control(pci,core,0,request,n,1024,768));

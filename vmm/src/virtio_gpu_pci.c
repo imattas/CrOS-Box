@@ -33,7 +33,8 @@ struct virtio_gpu_pci *virtio_gpu_pci_create(struct guest_memory mem,uint32_t ba
     if(!place || !irq || !config || !reset || !place(ctx,bar,4096))return NULL;
     struct virtio_gpu_pci *d=calloc(1,sizeof(*d));if(!d)return NULL;
     if(!pci_memory_bar_init(&d->bar,4096,bar,false,false) ||
-       !(d->common=virtio_common_create(mem,allow,ctx))){free(d);return NULL;}
+       !(d->common=virtio_common_create_with_features(mem,allow,ctx,
+           (UINT64_C(1)<<1)|(UINT64_C(1)<<32)))){free(d);return NULL;}
     d->mem=mem;d->place=place;d->irq=irq;d->config=config;d->reset=reset;d->ctx=ctx;d->line=line;
     return d;
 }
@@ -136,6 +137,9 @@ bool virtio_gpu_pci_finish_apply(struct virtio_gpu_pci *d,unsigned i,const void 
 }
 bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *d,uint64_t a,size_t n,bool write){
     return d && (d->command&4) && virtio_common_payload_allowed(d->common,a,n,write);
+}
+bool virtio_gpu_pci_feature_enabled(const struct virtio_gpu_pci *d,unsigned bit) {
+    return d && virtio_common_feature_enabled(d->common,bit);
 }
 int virtio_gpu_pci_hint(struct virtio_gpu_pci *d){
     if(!d || !d->hints)return -1;

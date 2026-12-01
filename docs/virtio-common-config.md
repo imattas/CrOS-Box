@@ -32,8 +32,9 @@ Google's kernel binary or original-driver integration in the guest**.
 
 ## Implemented behavior
 
-Only VERSION_1 is offered. Unsupported accepted feature bits or omission of
-VERSION_1 prevent FEATURES_OK from remaining set. Accepted features cannot be
+The generic common wrapper offers only VERSION_1. The VirtIO GPU owner adds the
+documented EDID bit (feature 1) and consumes it in its command layer.
+Unsupported accepted feature bits or omission of VERSION_1 prevent FEATURES_OK from remaining set. Accepted features cannot be
 changed after that point. Illegal status-bit clearing and invalid access widths
 are rejected. Writing status zero synchronously destroys both queues and clears
 feature/status/interrupt state without mutating guest RAM or fabricating a

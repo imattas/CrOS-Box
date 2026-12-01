@@ -14,6 +14,7 @@ struct virtio_common {
     void *ctx;
     uint32_t device_select,driver_select;
     uint64_t features;
+    uint64_t device_features;
     uint16_t selected;
     uint8_t status,isr;
     struct queue_state queues[2];
@@ -46,10 +47,13 @@ static void reset(struct virtio_common *d) {
     d->device_select=0;d->driver_select=0;d->features=0;
     d->selected=0;d->status=0;d->isr=0;
 }
-struct virtio_common *virtio_common_create(struct guest_memory mem,virtio_dma_allow allow,void *ctx) {
+struct virtio_common *virtio_common_create_with_features(struct guest_memory mem,virtio_dma_allow allow,void *ctx,uint64_t device_features) {
     if(!allow || !mem.data || !mem.size || mem.size>UINTPTR_MAX-(uintptr_t)mem.data) return NULL;
     struct virtio_common *d=calloc(1,sizeof(*d));if(!d)return NULL;
-    d->mem=mem;d->allow=allow;d->ctx=ctx;reset(d);return d;
+    d->mem=mem;d->allow=allow;d->ctx=ctx;d->device_features=device_features;reset(d);return d;
+}
+struct virtio_common *virtio_common_create(struct guest_memory mem,virtio_dma_allow allow,void *ctx) {
+    return virtio_common_create_with_features(mem,allow,ctx,VERSION_1);
 }
 void virtio_common_destroy(struct virtio_common *d) {if(d){reset(d);free(d);}}
 static bool field(unsigned o,unsigned n) {
@@ -67,7 +71,7 @@ bool virtio_common_read(struct virtio_common *d,unsigned o,unsigned n,uint64_t *
     uint64_t v=0;
     switch(o) {
     case 0:v=d->device_select;break;
-    case 4:v=d->device_select==1?1:0;break;
+    case 4:v=d->device_select<2?(uint32_t)(d->device_features>>(32*d->device_select)):0;break;
     case 8:v=d->driver_select;break;
     case 12:v=d->driver_select<2?(uint32_t)(d->features>>(32*d->driver_select)):0;break;
     case 16:v=65535;break;
@@ -91,7 +95,9 @@ bool virtio_common_write(struct virtio_common *d,unsigned o,unsigned n,uint64_t 
         if((v&~UINT64_C(0x8f)) || (d->status&~v) ||
            ((v&2) && !(d->status&1)) || ((v&8) && !(d->status&2)) ||
            ((v&4) && !(d->status&8)))return false;
-        if((v&8) && !(d->status&8) && d->features!=VERSION_1)v&=~UINT64_C(8);
+        if((v&8) && !(d->status&8) &&
+           (!(d->features&VERSION_1) || (d->features&~d->device_features)))
+            v&=~UINT64_C(8);
         d->status=(uint8_t)v;return true;
     }
     if(o==0){d->device_select=(uint32_t)v;return true;}
@@ -154,3 +160,6 @@ bool virtio_common_isr_read(struct virtio_common *d,unsigned n,uint8_t *v) {
     *v=d->isr;d->isr=0;return true;
 }
 bool virtio_common_irq(const struct virtio_common *d,bool masked) {return d && d->isr && !masked;}
+bool virtio_common_feature_enabled(const struct virtio_common *d,unsigned bit) {
+    return d && bit<64 && (d->features&(UINT64_C(1)<<bit))!=0;
+}

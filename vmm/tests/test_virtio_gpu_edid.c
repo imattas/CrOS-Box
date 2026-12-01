@@ -8,7 +8,7 @@ int main(void) {
     assert(!virtio_gpu_virtual_edid_1024x768(NULL));
     assert(virtio_gpu_virtual_edid_1024x768(edid));
     assert(edid[0]==0 && edid[1]==0xff && edid[7]==0);
-    assert(edid[18]==0x80 && edid[19]==0x78 && edid[20]==0x0a);
+    assert(edid[18]==1 && edid[19]==4 && edid[20]==0x80 && edid[21]==0x78 && edid[22]==0x0a);
     /* 1024x768 standard timing and 65 MHz detailed timing. */
     assert(edid[38]==0x61 && edid[39]==0x40);
     assert(edid[54]==0x64 && edid[55]==0x19);

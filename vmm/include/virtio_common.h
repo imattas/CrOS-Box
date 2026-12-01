@@ -2,7 +2,8 @@
 #define CROS_VIRTIO_COMMON_H
 #include "virtio_split.h"
 /* Modern PCI common configuration for two direct queues (GPU control/cursor).
- * VERSION_1 is the sole feature. No MSI-X, EVENT_IDX, INDIRECT or ring reset.
+ * The owner supplies the device feature bits; the generic wrapper offers only
+ * VERSION_1. No MSI-X, EVENT_IDX, INDIRECT or ring reset.
  * All calls and guest RAM accesses are serialized; backing memory and pure
  * DMA policy remain valid through destroy. Reset is synchronous: owner must
  * quiesce command work first and reset its GPU resources in the same operation.
@@ -10,6 +11,8 @@
  * configuration-space interrupt status and actual INTx routing. */
 struct virtio_common;
 struct virtio_common *virtio_common_create(struct guest_memory,virtio_dma_allow,void *);
+struct virtio_common *virtio_common_create_with_features(struct guest_memory,
+    virtio_dma_allow,void *,uint64_t device_features);
 void virtio_common_destroy(struct virtio_common *);
 /* Byte offsets in the original 56-byte common configuration structure.
  * Natural field widths only; queue addresses accept aligned 32-bit halves
@@ -32,4 +35,5 @@ bool virtio_common_payload_allowed(struct virtio_common *,uint64_t,size_t,bool);
  * No device-specific configuration changes are generated in this component. */
 bool virtio_common_isr_read(struct virtio_common *,unsigned width,uint8_t *);
 bool virtio_common_irq(const struct virtio_common *,bool pci_interrupt_disable);
+bool virtio_common_feature_enabled(const struct virtio_common *,unsigned bit);
 #endif

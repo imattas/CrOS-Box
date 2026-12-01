@@ -44,6 +44,7 @@ entry counts and padding before reaching the core.
 | Command | Request bytes | Actual operation |
 | --- | ---: | --- |
 | GET_DISPLAY_INFO `0x100` | 24 | Return configured software-output geometry |
+| GET_EDID `0x10a` | 32 | Return the negotiated virtual-output EDID block |
 | RESOURCE_CREATE_2D `0x101` | 40 | Allocate bounded resource storage |
 | RESOURCE_UNREF `0x102` | 32 | Release storage/backing and disable its scanout |
 | SET_SCANOUT `0x103` | 48 | Select and snapshot a resource rectangle, or disable |
@@ -52,8 +53,8 @@ entry counts and padding before reaching the core.
 | RESOURCE_ATTACH_BACKING `0x106` | 32 + 16 per entry | Validate and retain the scatter/gather list |
 | RESOURCE_DETACH_BACKING `0x107` | 32 | Release backing while retaining resource pixels |
 
-Display-info responses are 408 bytes; other implemented successes return the
-24-byte NODATA header. A requested fence flag/token is echoed only after the
+Display-info responses are 408 bytes and EDID responses are 1056 bytes; other
+implemented successes return the 24-byte NODATA header. A requested fence flag/token is echoed only after the
 corresponding operation succeeds. No completion is fabricated for a failed
 allocation, invalid resource, blocked DMA, malformed request or unsupported
 command. These currently stop explicitly rather than producing protocol error
@@ -68,21 +69,30 @@ The configured endpoint is a **virtual software output** with a preferred
 1024x768 mode and one scanout. Its mode comes from the owner configuration,
 not guessed physical Chromebook or Windows-monitor data. It has real host
 resource/scanout storage but **no Windows presenter yet**. This does not claim
-visible pixels, EDID, a physical connector, hotplug, cursor support, VirGL,
+visible pixels, a physical connector, hotplug, VirGL,
 blob resources, context handling, or full GPU protocol conformance.
 
-## Virtual-output EDID component
+## Virtual-output EDID and original-driver integration
 
-`virtio_gpu_edid.c` now builds a deterministic 128-byte EDID for this explicitly
+`virtio_gpu_edid.c` builds a deterministic 128-byte EDID for this explicitly
 virtual 1024x768 output. The block uses the standard EDID header, a digital
 display descriptor, a 1024x768@60 standard timing, a 65 MHz detailed timing,
 the `CrOS-Box Virtual` monitor-name descriptor, and a valid checksum. The
 component test checks identity, timing fields, checksum and byte-for-byte
-repeatability. It is intentionally not advertised through VirtIO feature
-negotiation or returned for `GET_EDID` yet: doing so requires the guest-visible
-feature/configuration contract and an original-driver integration test. This
-therefore adds validated virtual display metadata without pretending that a
-physical panel or ChromeOS graphical login exists.
+repeatability.
+
+The GPU now advertises only the documented `VIRTIO_GPU_F_EDID` optional feature
+in addition to VERSION_1. After the original guest negotiates it, command
+`0x010a` (`GET_EDID`) requires the 32-byte request with scanout 0 and publishes
+the 1056-byte `virtio_gpu_resp_edid` response through the existing DMA and used
+ring transaction. The 128-byte block is copied at the response's `edid` field;
+the response `size` is 128. Invalid scanouts, padding, missing negotiation or
+blocked response DMA still reject without completion.
+
+The unchanged original Eve VirtIO module now exercises this path in the opt-in
+2D diagnostic. The trace records `VirtIO GPU completed queue=0 opcode=0x10a`
+and no longer reports an invalid EDID. This proves guest integration of EDID
+transport and parsing, not browser rendering or graphical login.
 
 ## Original guest result
 

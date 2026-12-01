@@ -83,7 +83,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter build failed' }
     & ./build/test-win-display.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_control.c src/virtio_gpu_control.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/virtio_gpu_2d.c -o build/test-virtio-gpu-control.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_control.c src/virtio_gpu_control.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/virtio_gpu_2d.c src/virtio_gpu_edid.c -o build/test-virtio-gpu-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU control build failed' }
     & ./build/test-virtio-gpu-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU control tests failed' }
@@ -204,6 +204,7 @@ try {
     $t = '../downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
     $gpuSources += 'src/gen8_ppgtt.c'
+    $gpuSources += 'src/virtio_gpu_edid.c'
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_reset_chain.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-reset-chain.exe
     if ($LASTEXITCODE -ne 0) { throw "AHCI reset chain build failed" }
     & ./build/test-ahci-reset-chain.exe

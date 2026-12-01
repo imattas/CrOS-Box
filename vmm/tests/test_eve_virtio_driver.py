@@ -50,7 +50,7 @@ class EveVirtioDriver(unittest.TestCase):
                        b'[drm] virgl 3d acceleration not supported by host',
                        b'[drm] number of scanouts: 1', b'[drm] number of cap sets: 0',
                        b'GPA=0xd2000014 size=1 value=0xf',
-                       b'VirtIO GPU unsupported command queue=0 opcode=0x100 request=24 response-capacity=408; no completion'):
+                       b'VirtIO GPU unsupported command queue=0 opcode=0x10a request=32 response-capacity=1056; no completion'):
             self.assertIn(marker, raw)
         # Both queues must actually have been enabled by the original driver.
         self.assertEqual(raw.count(b'GPA=0xd200001c size=2 value=0x1'), 2)

@@ -9,7 +9,10 @@
  * Completion DMA is preflighted before effects. Fences echo only after apply.
  * False leaves the pending command uncompleted and must stop guest execution;
  * it does not synthesize a protocol error or ignore an unsupported command.
- * Cursor, 3D, EDID, blob, context and malformed requests stop explicitly. */
+ * Cursor, 3D, blob, context and malformed requests stop explicitly. GET_EDID
+ * is accepted only after the device's EDID feature is negotiated and returns
+ * the deterministic virtual-output block in the 1056-byte response defined by
+ * the original Eve kernel. */
 bool virtio_gpu_control(struct virtio_gpu_pci *,struct virtio_gpu_2d *,unsigned,
     const void *,size_t,uint32_t width,uint32_t height);
 /* Cursorq (queue 1) adapter for original Eve's output-only 56-byte requests.

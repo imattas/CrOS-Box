@@ -6,9 +6,9 @@ retains the `--virtio-gpu-probe` stop-control evidence, which still passes.
 
 The original installed-system Eve kernel and original ROOT-A now execute the
 packaged VirtIO GPU module in a deliberately isolated diagnostic boot. The
-driver negotiates VERSION_1, configures and enables both queues, writes
-DRIVER_OK and submits GET_DISPLAY_INFO. CrOS-Box rejects that unsupported GPU
-command without a completion. This is new original-driver integration evidence,
+driver negotiates VERSION_1 plus EDID support, configures and enables both
+queues, writes DRIVER_OK and submits GET_EDID. The stop-only profile rejects
+that command without a completion. This is original-driver integration evidence,
 not completed GPU initialization, normal ChromeOS startup or a working display.
 
 ## Exact boundary
@@ -28,8 +28,8 @@ failed predecessor experiment. The successful diagnostic observes:
 * No VirGL acceleration advertised; one scanout and zero capsets.
 * Both 256-entry queues programmed and enabled through common configuration.
 * Device status `0xf`, followed by queue-0 notification.
-* An actual readable descriptor request: opcode `0x100`, 24 bytes, with 408
-  bytes of writable response capacity. No response is written.
+* An actual readable descriptor request: opcode `0x10a`, 32 bytes, with 1056
+  bytes of writable response capacity. No response is written in stop-only mode.
 
 The host exits 1 at the explicit unsupported-command stop. This exit is the
 expected diagnostic boundary, not GPU success. No used-ring completion,
