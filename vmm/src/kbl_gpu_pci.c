@@ -221,6 +221,9 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->cache_mode_0_gen7=0;
         g->cache_mode_1=0;
         g->cache_mode_0=0;
+        g->chicken3=0;
+        g->common_slice_chicken1=0;
+        g->common_slice_chicken2=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -317,6 +320,17 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if((o==0x7000 || o==0x7004 || o==0x2120) && n==4) {
         uint32_t *state=o==0x7000 ? &g->cache_mode_0_gen7 :
                         (o==0x7004 ? &g->cache_mode_1 : &g->cache_mode_0);
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)*state=(*state & ~mask16)|(x & mask16);
+            else *state=x;
+        } else *v=*state;
+        return true;
+    }
+    /* GVT/i915 marks these Gen7 workaround controls F_MODE_MASK as well. */
+    if((o==0x2090 || o==0x7010 || o==0x7014) && n==4) {
+        uint32_t *state=o==0x2090 ? &g->chicken3 :
+                        (o==0x7010 ? &g->common_slice_chicken1 : &g->common_slice_chicken2);
         if(w) {
             uint32_t x=(uint32_t)*v, mask16=x>>16;
             if(mask16)*state=(*state & ~mask16)|(x & mask16);

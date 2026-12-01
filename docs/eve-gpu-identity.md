@@ -129,6 +129,12 @@ independent retained DWORD state with the same mask-enable encoding. Their
 values are not applied to memory timing or cache policy, and reset clears them;
 unsupported widths and offsets still fail explicitly.
 
+The same source-backed contract now covers `_3D_CHICKEN3` (`0x2090`),
+`GEN7_COMMON_SLICE_CHICKEN1` (`0x7010`) and `COMMON_SLICE_CHICKEN2` (`0x7014`)
+as independent masked DWORD state. These are register-level workaround controls
+only: no rendering, cache, or execution-unit behavior is inferred from their
+bits, and graphics reset clears them.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

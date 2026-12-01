@@ -89,6 +89,15 @@ int main(void) {
     cache_mode=0x00010001;assert(mm(&g,0x2120,4,true,&cache_mode));
     cache_mode=0;assert(mm(&g,0x2120,4,false,&cache_mode)&&cache_mode==1);
     cache_mode=UINT64_C(0x55);assert(!mm(&g,0x7002,4,false,&cache_mode)&&cache_mode==UINT64_C(0x55));
+    uint64_t chicken=0x55;
+    assert(mm(&g,0x2090,4,false,&chicken)&&chicken==0);
+    chicken=0x00200020;assert(mm(&g,0x2090,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x2090,4,false,&chicken)&&chicken==0x20);
+    chicken=0x00040004;assert(mm(&g,0x7010,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x7010,4,false,&chicken)&&chicken==4);
+    chicken=0x00080008;assert(mm(&g,0x7014,4,true,&chicken));
+    chicken=0;assert(mm(&g,0x7014,4,false,&chicken)&&chicken==8);
+    chicken=UINT64_C(0x55);assert(!mm(&g,0x2092,4,false,&chicken)&&chicken==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
     fadd=1;assert(!mm(&g,0x40d0,4,true,&fadd)&&fadd==1);
@@ -109,6 +118,9 @@ int main(void) {
     cache_mode=UINT64_C(0x55);assert(mm(&g,0x7000,4,false,&cache_mode)&&cache_mode==0);
     assert(mm(&g,0x7004,4,false,&cache_mode)&&cache_mode==0);
     assert(mm(&g,0x2120,4,false,&cache_mode)&&cache_mode==0);
+    chicken=UINT64_C(0x55);assert(mm(&g,0x2090,4,false,&chicken)&&chicken==0);
+    assert(mm(&g,0x7010,4,false,&chicken)&&chicken==0);
+    assert(mm(&g,0x7014,4,false,&chicken)&&chicken==0);
     resetctl=UINT64_C(0x55);assert(mm(&g,0x220d0,4,false,&resetctl)&&resetctl==2);
     gdrst=0x80;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=0;assert(!mm(&g,0x941c,4,true,&gdrst));
