@@ -86,6 +86,14 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     g->hwstam_vebox=UINT32_MAX;
     g->pvinfo_enabled=true;
     gen9_forcewake_init(&g->forcewake,0);
+    /* The pinned GVT mul_force_wake_write handler publishes the low-half
+     * request into its paired ACK register immediately. Mark the virtual KBL
+     * domains ready for that documented virtual-GPU contract; this does not
+     * claim physical power-well timing. */
+    for(unsigned d=0;d<GEN9_FW_COUNT;d++)
+        if(!gen9_forcewake_ready(&g->forcewake,d,true,false)) {
+            kbl_gpu_pci_destroy(g);return false;
+        }
     if(!pci_memory_bar_init(&g->bar,0x1000000,0xd0000000,true,false))return false;
     /* Intel documents 256 MiB as the default IGD aperture for this generation.
      * GMADR is a separate prefetchable BAR; its surface translation remains an

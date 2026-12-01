@@ -149,6 +149,18 @@ enable. CrOS-Box retains the selected masked bits and clears them on graphics
 reset. The model deliberately does not claim that these writes execute a TLB
 flush, start GuC DMA, render, or complete any other GPU operation.
 
+The KBL virtual-GVT profile initializes the three documented Gen9 forcewake
+domains as ready. This follows the pinned GVT `mul_force_wake_write` handler,
+which mirrors each masked request into its paired acknowledgement register
+immediately (`0xd84`, `0x130044`, or `0xd88`). Component tests cover request
+masking and acknowledgement readback. This is virtual-GPU acknowledgement
+behavior, not a claim about physical power-well timing.
+
+The original unmodified Eve kernel now exercises this contract: its forcewake
+poll observes the published acknowledgement and advances to the next explicit
+boundary, `GEN6_FUSE2` at BAR0+`0x9120`. The integration regression records that
+stop; it does not treat the fuse value as known or fabricate a topology result.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

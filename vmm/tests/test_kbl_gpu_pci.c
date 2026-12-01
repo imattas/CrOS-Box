@@ -11,6 +11,7 @@ static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){r
 int main(void) {
     struct gen9_gtt_window *window=gen9_gtt_window_create(8388608);assert(window);
     struct kbl_gpu_pci g={0};assert(kbl_gpu_pci_init(&g,window));
+    uint64_t fw=0x00010001;
     uint8_t ram[0x10000]={0};struct guest_memory guest={ram,sizeof ram};
     assert(kbl_gpu_pci_bind_guest_memory(&g,&guest));
     assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
@@ -35,6 +36,10 @@ int main(void) {
     uint64_t gmadr=UINT64_C(0xc0000000),value=0;
     assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
     wr(&g,4,2,0x7);
+    fw=0x00010001;assert(mm(&g,0xa188,4,true,&fw));
+    fw=0;assert(mm(&g,0x130044,4,false,&fw)&&fw==1);
+    fw=0x00010000;assert(mm(&g,0xa188,4,true,&fw));
+    fw=0;assert(mm(&g,0x130044,4,false,&fw)&&fw==0);
     uint64_t hwstam=0;
     assert(mm(&g,0x2098,4,false,&hwstam)&&hwstam==UINT32_MAX);
     hwstam=0x0000ff00;assert(mm(&g,0x2098,4,true,&hwstam));
@@ -159,9 +164,9 @@ int main(void) {
     pat=0;assert(mm(&g,0x40e4,4,false,&pat)&&pat==0x1234);
     pat=UINT64_C(0x55);assert(!mm(&g,0x40e2,4,false,&pat)&&pat==UINT64_C(0x55));
     uint64_t wake=0xffff0001;assert(mm(&g,0xa278,4,true,&wake));
-    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==0);
+    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==1);
     wake=0x00010001;assert(mm(&g,0xa278,4,true,&wake));
-    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==0);
+    wake=UINT64_MAX;assert(mm(&g,0xd84,4,false,&wake)&&wake==1);
     wake=0x55;assert(!mm(&g,0xa278,2,true,&wake)&&wake==0x55);
     assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,false,&value)&&value==0);
     value=UINT64_C(0x11223344);
