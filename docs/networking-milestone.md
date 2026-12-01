@@ -1296,5 +1296,7 @@ original-driver run progressed beyond the prior explicit stops: the stock
 module initialized `eth0` and logged `Intel(R) PRO/1000 Network Connection`.
 This is guest driver/device initialization evidence only. Host packet
 transport, link negotiation, DHCP, and end-to-end connectivity remain
-unverified; the run also logged a hardware-error message that requires a
-separate investigation.
+unverified. The read-only guest state probe reports `eth0` operational state
+`down`, carrier `0`, and the deterministic virtual MAC `02:00:00:10:00:00`.
+The run also logged a hardware-error message that requires a separate
+investigation; no automatic link-up value is injected.

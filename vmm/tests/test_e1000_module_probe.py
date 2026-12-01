@@ -63,6 +63,12 @@ def main():
                                  b"echo E1000_INSMOD_RC=$?\n"
                                  b"modprobe e1000\n"
                                  b"echo E1000_MODPROBE_RC=$?\n")
+                if installed:
+                    load_commands += (b"echo E1000_LINK_STATE\n"
+                                      b"cat /sys/class/net/eth0/operstate 2>/dev/null || true\n"
+                                      b"cat /sys/class/net/eth0/carrier 2>/dev/null || true\n"
+                                      b"cat /sys/class/net/eth0/address 2>/dev/null || true\n"
+                                      b"ip link show eth0 2>/dev/null || true\n")
                 process.stdin.write(
                     b"mount -t proc proc /proc\n"
                     b"mount -t sysfs sysfs /sys\n"
