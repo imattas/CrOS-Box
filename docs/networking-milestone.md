@@ -1349,6 +1349,13 @@ ChromeOS guest reaches `NIC Link is Up 1000 Mbps Full Duplex` without an MDIC
 service failure. This is link-state and driver-initialization evidence only;
 packet transport, DHCP, and end-to-end connectivity remain unverified.
 
+The optional `--packet` guest probe now assigns `192.0.2.2/24` and sends one
+stock-kernel ping request in the loopback profile. The original guest reaches
+the ping command and the VM completes the TX/RX descriptor path without an
+emulator stop; the request receives no reply because no peer or ARP responder
+is modeled. This is original-driver packet-path evidence, not successful
+network connectivity.
+
 The loopback owner now also dispatches actual legacy TX descriptors when the
 guest writes TDT: descriptor DMA assembles an EOP-terminated frame, publishes
 TX completion causes, queues the accepted bytes, and delivers them through the

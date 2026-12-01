@@ -547,6 +547,7 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
                 } else if(offset==0x100) {
                     m->e1000_rx_enabled=e1000_rx_control_enabled(&m->e1000.rx_control);
                     m->e1000_rx_programming=!m->e1000_rx_enabled;
+                    m->e1000_rx_ring.buffer_size=e1000_rx_control_buffer_size(&m->e1000.rx_control);
                 }
             }
         }

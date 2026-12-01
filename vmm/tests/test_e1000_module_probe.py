@@ -75,6 +75,10 @@ def main():
                                           b"echo E1000_BRINGUP_STATE\n"
                                           b"cat /sys/class/net/eth0/operstate 2>/dev/null || true\n"
                                           b"cat /sys/class/net/eth0/carrier 2>/dev/null || true\n")
+                    if "--packet" in sys.argv[1:] and "--loopback" in sys.argv[1:]:
+                        load_commands += (b"ip addr add 192.0.2.2/24 dev eth0 2>&1 || true\n"
+                                          b"ping -c 1 -W 1 192.0.2.1 2>&1 || true\n"
+                                          b"echo E1000_PACKET_PROBE_DONE\n")
                 process.stdin.write(
                     b"mount -t proc proc /proc\n"
                     b"mount -t sysfs sysfs /sys\n"
