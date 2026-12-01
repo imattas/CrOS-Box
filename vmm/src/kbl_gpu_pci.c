@@ -112,7 +112,9 @@ bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *g,bool ready,uint64_t a,
     if(write) {
         uint8_t bytes[8];memcpy(bytes,v,n);
         for(unsigned i=0;i<n;i++) {
-            size_t page=(size_t)((o+i)/GMADR_PAGE),in=(size_t)((o+i)%GMADR_PAGE);
+            uint64_t translated;if(!gen9_fences_translate(&g->fences,o+i,&translated) ||
+                translated>=g->gmadr.size)return false;
+            size_t page=(size_t)(translated/GMADR_PAGE),in=(size_t)(translated%GMADR_PAGE);
             if(!g->gmadr_pages[page]) {
                 g->gmadr_pages[page]=calloc(1,GMADR_PAGE);
                 if(!g->gmadr_pages[page])return false;
@@ -122,7 +124,9 @@ bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *g,bool ready,uint64_t a,
     } else {
         uint8_t bytes[8]={0};
         for(unsigned i=0;i<n;i++) {
-            size_t page=(size_t)((o+i)/GMADR_PAGE),in=(size_t)((o+i)%GMADR_PAGE);
+            uint64_t translated;if(!gen9_fences_translate(&g->fences,o+i,&translated) ||
+                translated>=g->gmadr.size)return false;
+            size_t page=(size_t)(translated/GMADR_PAGE),in=(size_t)(translated%GMADR_PAGE);
             if(g->gmadr_pages[page])bytes[i]=g->gmadr_pages[page][in];
         }
         memcpy(v,bytes,n);
@@ -171,6 +175,8 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    if(o>=0x100000&&o<0x100100)
+        return gen9_fences_access(&g->fences,true,o,n,w,(uint32_t *)v);
     if((o==0x45400||o==0x45404||o==0x70180||o==0x70188||o==0x70190||
         o==0x7019c||o==0x701a4||o==0x701ac) && n==4) {
         uint32_t value=(uint32_t)*v;

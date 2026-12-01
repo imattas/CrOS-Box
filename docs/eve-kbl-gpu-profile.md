@@ -64,6 +64,13 @@ an owner reports real fuse/power completion; no completion, clock lock, vblank,
 or scanout is synthesized. Plane state is therefore gated by the same documented
 power ownership and lifecycle rules as the standalone component.
 
+Gen9 FENCE_0 through FENCE_31 are also connected at BAR0 `0x100000–0x1000ff`.
+The existing documented fence model validates reserved bits, bounds, pitch,
+overlap, and quiescent updates. GMADR byte accesses now pass through its X/Y
+translation before sparse backing is touched, so tiled reads and writes have
+observable translated memory effects rather than a linear alias. Invalid fence
+state and translations fail atomically; no GPU command completion is implied.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with

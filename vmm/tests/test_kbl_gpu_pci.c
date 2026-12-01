@@ -36,6 +36,11 @@ int main(void) {
     assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr+1,3,false,&value));
     wr(&g,4,2,0);assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
     wr(&g,4,2,0x7);uint64_t pte=0x2001;assert(mm(&g,0x800000,8,true,&pte));
+    uint64_t fence_lo=UINT64_C(0x00002001),fence_hi=UINT64_C(0x00003003);
+    assert(mm(&g,0x100004,4,true,&fence_hi));assert(mm(&g,0x100000,4,true,&fence_lo));
+    uint64_t tiled=UINT64_C(0x5a);assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x2000+128,1,true,&tiled));
+    tiled=0;assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x2000+128,1,false,&tiled)&&tiled==0x5a);
+    uint64_t bad_fence=UINT64_MAX;assert(!mm(&g,0x100000,4,true,&bad_fence));
     uint64_t got=0;assert(mm(&g,0x800000,8,false,&got)&&got==pte);
     assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);
     uint64_t bad=2;assert(!mm(&g,0x101008,4,true,&bad)&&g.flush_requests==1);
