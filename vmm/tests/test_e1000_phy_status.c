@@ -16,6 +16,15 @@ int main(void) {
     assert(e1000_phy_status_init(&p));
     r=(struct e1000_mdi_request){.phy=1,.reg=0};
     assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1140);
+    r.reg=2;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0141);
+    r.reg=3;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0c50);
+    r.reg=4;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x01e1);
+    r.write=true;r.data=0x1200;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE);
+    r.write=false;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1200);
+    r.reg=9;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0300);
+    r.reg=16;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
+    r.reg=17;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
+    r.reg=0;
     r.write=true;r.data=0x9100;
     assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && p.control==0x1100);
     bool level=false;struct e1000_interrupt i;assert(e1000_interrupt_init(&i,0,irq,&level));
@@ -41,11 +50,10 @@ int main(void) {
     for(unsigned invalid=0;invalid<4;invalid++) {
         r=(struct e1000_mdi_request){.phy=1,.reg=1};out=0xbeef;
         if(invalid==0)r.phy=0;
-        if(invalid==1)r.reg=3; /* Unknown revision must not be fabricated. */
+        if(invalid==1)r.reg=30; /* Unknown register must not be fabricated. */
         if(invalid==2)r.write=true;
         if(invalid==3)r.reg=32;
-        assert(e1000_phy_status_transfer(&p,&r,&out)==
-            (invalid==1?E1000_MDI_READ_ERROR:E1000_MDI_UNSUPPORTED) && out==0xbeef);
+        assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_UNSUPPORTED && out==0xbeef);
         assert(p.link_loss && p.jabber_latch && p.fault_latch);
     }
     assert(e1000_phy_status_reset(&p));
