@@ -122,6 +122,10 @@ bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *)
 /* Advance the owner-supplied display clock and publish a real modeled vblank
  * source into DEISR/DEIIR. No event is generated unless timing is configured. */
 bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *,uint64_t ticks);
+bool kbl_gpu_pci_display_frame_info(const struct kbl_gpu_pci *,
+    uint32_t *width,uint32_t *height,uint32_t *control);
+bool kbl_gpu_pci_display_fetch_line(struct kbl_gpu_pci *,unsigned row,
+    void *out,size_t capacity,gen9_gtt_allow,void *context);
 bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *,bool platform_ready,uint64_t,
     unsigned,bool,uint64_t *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);

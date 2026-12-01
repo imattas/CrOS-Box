@@ -205,6 +205,16 @@ bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *g,uint64_t ticks) {
     }
     return true;
 }
+bool kbl_gpu_pci_display_frame_info(const struct kbl_gpu_pci *g,
+    uint32_t *width,uint32_t *height,uint32_t *control) {
+    return g && kbl_display_domain_frame_info(g->display,width,height,control);
+}
+bool kbl_gpu_pci_display_fetch_line(struct kbl_gpu_pci *g,unsigned row,
+    void *out,size_t capacity,gen9_gtt_allow allow,void *context) {
+    return g && g->guest_memory &&
+        kbl_display_domain_fetch(g->display,g->window,g->guest_memory,row,
+                                 out,capacity,allow,context);
+}
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
     if(!g||!width(o,n))return UINT32_MAX;
     uint32_t v=0;

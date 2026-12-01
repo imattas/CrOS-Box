@@ -180,6 +180,16 @@ width/address rejection, and clearing through `GEN6_GDRST`. This extends the
 documented Intel register surface without inferring a Kaby Lake fuse value; the
 original guest has not yet reached this register.
 
+The KBL PCI owner now exposes the established active-plane pixel path through
+`kbl_gpu_pci_display_frame_info()` and
+`kbl_gpu_pci_display_fetch_line()`. These APIs only operate after the existing
+power-well, plane-latch, pipe, and clock prerequisites are satisfied; they use
+the configured GGTT and guest-memory policy and return real source bytes. The
+PCI regression maps a surface, fetches a complete row, verifies the bytes, and
+rejects an out-of-range row. This is component/owner display evidence, not
+proof that the unmodified Eve driver has reached modesetting or graphical
+login.
+
 The adjacent GVT/i915 `F_MODE_MASK` controls `CACHE_MODE_0_GEN7` (`0x7000`),
 `CACHE_MODE_1` (`0x7004`) and legacy `CACHE_MODE_0` (`0x2120`) are modeled as
 independent retained DWORD state with the same mask-enable encoding. Their

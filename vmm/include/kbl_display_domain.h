@@ -37,4 +37,8 @@ bool kbl_display_domain_take_vblank(struct kbl_display_domain *);
 bool kbl_display_domain_clock_lost(struct kbl_display_domain *);
 bool kbl_display_domain_fetch(struct kbl_display_domain *,struct gen9_gtt_window *,
     struct guest_memory *,unsigned,void *,size_t,gen9_gtt_allow,void *);
+/* Snapshot the active linear plane dimensions/control for an established
+ * clocked display. No mode or pixel state is synthesized. */
+bool kbl_display_domain_frame_info(const struct kbl_display_domain *,
+    uint32_t *width,uint32_t *height,uint32_t *control);
 #endif

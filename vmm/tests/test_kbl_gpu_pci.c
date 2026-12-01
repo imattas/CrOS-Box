@@ -5,6 +5,10 @@
 
 static uint64_t bar=UINT64_C(0xd0000000);
 #define PAIR(a,b) (((a)-1)|(((b)-1)<<16))
+static bool display_allow(void *ctx,uint64_t address,size_t size,bool write) {
+    struct guest_memory *m=ctx;
+    return m && !write && address<=m->size && size<=m->size-address;
+}
 static void wr64(struct guest_memory *m,uint64_t a,uint64_t v){assert(a+8<=m->size);memcpy(m->data+a,&v,8);}
 static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
@@ -13,7 +17,7 @@ int main(void) {
     struct gen9_gtt_window *window=gen9_gtt_window_create(8388608);assert(window);
     struct kbl_gpu_pci g={0};assert(kbl_gpu_pci_init(&g,window));
     uint64_t fw=0x00010001;
-    uint8_t ram[0x10000]={0};struct guest_memory guest={ram,sizeof ram};
+    static uint8_t ram[0x100000];struct guest_memory guest={ram,sizeof ram};
     assert(kbl_gpu_pci_bind_guest_memory(&g,&guest));
     assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
     assert((rd(&g,8,4)&255)==2 && ((rd(&g,8,4)>>24)&255)==3);
@@ -32,7 +36,7 @@ int main(void) {
     assert(eve_opregion_build(&op,vbt,sizeof vbt,2,1,0,1));
     assert(kbl_gpu_pci_map_opregion(&g,&op,0x2000));
     assert(rd(&g,0xfc,4)==0x2000 && !memcmp(ram+0x2000,op.bytes,EVE_OPREGION_SIZE));
-    assert(kbl_gpu_pci_map_opregion(&g,&op,0xf000)==false);
+    assert(kbl_gpu_pci_map_opregion(&g,&op,0xff000)==false);
     assert(rd(&g,0xfc,4)==0x2000);
     uint64_t gmadr=UINT64_C(0xc0000000),value=0;
     assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
@@ -405,6 +409,9 @@ int main(void) {
     display_reg=1;assert(kbl_display_domain_access(g.display,0x70188,4,true,&display_reg));
     display_reg=3;assert(kbl_display_domain_access(g.display,0x70190,4,true,&display_reg));
     display_reg=0x40000;assert(kbl_display_domain_access(g.display,0x7019c,4,true,&display_reg));
+    uint64_t display_pte=0x40001;
+    assert(gen9_gtt_window_access(window,0x800000+64*8,8,true,&display_pte));
+    for(unsigned i=0;i<16;i++)ram[0x40000+i]=(uint8_t)(0xa0+i);
     assert(kbl_display_domain_pipe(g.display,true));
     assert(kbl_display_domain_timing(g.display,&display_timing,0));
     uint64_t irq=1;assert(mm(&g,0x4400c,4,true,&irq)); /* DEIER pipe A. */
@@ -412,6 +419,15 @@ int main(void) {
     uint64_t pipe_enable=1u<<17;assert(mm(&g,0x70024,4,true,&pipe_enable));
     g.de_iir=0;
     assert(kbl_gpu_pci_display_advance(&g,383856));
+    uint32_t display_width=0,display_height=0,display_control=0;
+    assert(kbl_gpu_pci_display_frame_info(&g,&display_width,&display_height,&display_control));
+    assert(display_width==4 && display_height==1 && display_control==0x84002000);
+    uint8_t display_pixels[16]={0};
+    assert(kbl_gpu_pci_display_fetch_line(&g,0,display_pixels,sizeof display_pixels,
+        display_allow,&guest));
+    assert(!memcmp(display_pixels,ram+0x40000,sizeof display_pixels));
+    assert(!kbl_gpu_pci_display_fetch_line(&g,1,display_pixels,sizeof display_pixels,
+        display_allow,&guest));
     uint64_t status=0;assert(mm(&g,0x70024,4,false,&status)&&status==((1u<<17)|(1u<<1)));
     irq=0;assert(mm(&g,0x44000,4,false,&irq)&&irq==1);
     irq=0;assert(mm(&g,0x44008,4,false,&irq)&&irq==1);

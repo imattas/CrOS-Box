@@ -114,3 +114,13 @@ bool kbl_display_domain_fetch(struct kbl_display_domain *d,struct gen9_gtt_windo
        !gen9_gtt_window_disjoint(g,d,sizeof *d))return false;
     return kbl_plane_latch_fetch(&d->plane,g,m,row,out,n,allow,ctx);
 }
+bool kbl_display_domain_frame_info(const struct kbl_display_domain *d,
+    uint32_t *width,uint32_t *height,uint32_t *control) {
+    if(!d || !width || !height || !control || !d->known ||
+       d->clock_mode==UNSYNCHRONIZED || !d->plane.pipe_enabled ||
+       !(d->plane.active.control&0x80000000u))return false;
+    *width=(d->plane.active.size&0x1fffu)+1;
+    *height=((d->plane.active.size>>16)&0xfffu)+1;
+    *control=d->plane.active.control;
+    return true;
+}
