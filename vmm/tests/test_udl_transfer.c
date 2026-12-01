@@ -23,7 +23,9 @@ int main(void) {
     assert(mode_cmd[mode_size-9]==0xaf&&mode_cmd[mode_size-8]==0x6a&&
            mode_cmd[mode_size-4]==0x01&&mode_cmd[mode_size-1]==0x00);
     assert(!udl_encode_mode_setup(&(struct udl_mode_timing){640,800,752,656,480,525,490,492,25175},mode_cmd,sizeof mode_cmd,&mode_size));
+    memset(mode_cmd,0xa5,sizeof mode_cmd);
     assert(!udl_encode_mode_setup(&mode,mode_cmd,8,&mode_size));
+    for(size_t i=0;i<sizeof mode_cmd;i++) assert(mode_cmd[i]==0xa5);
 
     struct udl_control_request request;
     assert(udl_build_standard_channel_request(&request));

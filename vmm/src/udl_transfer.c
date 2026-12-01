@@ -67,22 +67,23 @@ bool udl_encode_mode_setup(const struct udl_mode_timing *mode,
     uint32_t hs=(uint32_t)mode->hsync_end-mode->hsync_start+1u;
     uint32_t vs=(uint32_t)mode->vsync_end-mode->vsync_start;
     if(xde>UINT16_MAX||yde>UINT16_MAX||hs>UINT16_MAX||vs>UINT16_MAX) return false;
-    size_t p=0;
-    if(!append_reg(out,out_capacity,&p,0xff,0x00)||!append_reg(out,out_capacity,&p,0x00,0x00)||
-       !append_reg(out,out_capacity,&p,0x20,0x00)||!append_reg(out,out_capacity,&p,0x21,0x00)||
-       !append_reg(out,out_capacity,&p,0x22,0x00)||!append_reg(out,out_capacity,&p,0x26,(uint8_t)(base8>>16))||
-       !append_reg(out,out_capacity,&p,0x27,(uint8_t)(base8>>8))||!append_reg(out,out_capacity,&p,0x28,(uint8_t)base8)||
-       !append_lfsr16(out,out_capacity,&p,0x01,(uint16_t)xds)||!append_lfsr16(out,out_capacity,&p,0x03,(uint16_t)xde)||
-       !append_lfsr16(out,out_capacity,&p,0x05,(uint16_t)yds)||!append_lfsr16(out,out_capacity,&p,0x07,(uint16_t)yde)||
-       !append_lfsr16(out,out_capacity,&p,0x09,(uint16_t)(mode->htotal-1u))||!append_lfsr16(out,out_capacity,&p,0x0b,1)||
-       !append_lfsr16(out,out_capacity,&p,0x0d,(uint16_t)hs)||!append_reg16(out,out_capacity,&p,0x0f,mode->hdisplay,true)||
-       !append_lfsr16(out,out_capacity,&p,0x11,mode->vtotal)||!append_lfsr16(out,out_capacity,&p,0x13,0)||
-       !append_lfsr16(out,out_capacity,&p,0x15,(uint16_t)vs)||!append_reg16(out,out_capacity,&p,0x17,mode->vdisplay,true)||
-       !append_reg16(out,out_capacity,&p,0x1b,(uint16_t)(mode->clock_khz/5u),false)||
-       !append_reg(out,out_capacity,&p,0x1f,UDL_BLANK_MODE_ON)||!append_reg(out,out_capacity,&p,0xff,0xff)) return false;
-    if(out_capacity-p<9) return false;
-    out[p++]=0xaf;out[p++]=0x6a;out[p++]=0;out[p++]=0;out[p++]=0;out[p++]=1;out[p++]=0;out[p++]=0;out[p++]=0;
-    *out_size=p; return true;
+    uint8_t tmp[160]; size_t p=0;
+    if(!append_reg(tmp,sizeof tmp,&p,0xff,0x00)||!append_reg(tmp,sizeof tmp,&p,0x00,0x00)||
+       !append_reg(tmp,sizeof tmp,&p,0x20,0x00)||!append_reg(tmp,sizeof tmp,&p,0x21,0x00)||
+       !append_reg(tmp,sizeof tmp,&p,0x22,0x00)||!append_reg(tmp,sizeof tmp,&p,0x26,(uint8_t)(base8>>16))||
+       !append_reg(tmp,sizeof tmp,&p,0x27,(uint8_t)(base8>>8))||!append_reg(tmp,sizeof tmp,&p,0x28,(uint8_t)base8)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x01,(uint16_t)xds)||!append_lfsr16(tmp,sizeof tmp,&p,0x03,(uint16_t)xde)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x05,(uint16_t)yds)||!append_lfsr16(tmp,sizeof tmp,&p,0x07,(uint16_t)yde)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x09,(uint16_t)(mode->htotal-1u))||!append_lfsr16(tmp,sizeof tmp,&p,0x0b,1)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x0d,(uint16_t)hs)||!append_reg16(tmp,sizeof tmp,&p,0x0f,mode->hdisplay,true)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x11,mode->vtotal)||!append_lfsr16(tmp,sizeof tmp,&p,0x13,0)||
+       !append_lfsr16(tmp,sizeof tmp,&p,0x15,(uint16_t)vs)||!append_reg16(tmp,sizeof tmp,&p,0x17,mode->vdisplay,true)||
+       !append_reg16(tmp,sizeof tmp,&p,0x1b,(uint16_t)(mode->clock_khz/5u),false)||
+       !append_reg(tmp,sizeof tmp,&p,0x1f,UDL_BLANK_MODE_ON)||!append_reg(tmp,sizeof tmp,&p,0xff,0xff)) return false;
+    if(sizeof tmp-p<9 || out_capacity<p) return false;
+    tmp[p++]=0xaf;tmp[p++]=0x6a;tmp[p++]=0;tmp[p++]=0;tmp[p++]=0;tmp[p++]=1;tmp[p++]=0;tmp[p++]=0;tmp[p++]=0;
+    if(out_capacity<p) return false;
+    memcpy(out,tmp,p); *out_size=p; return true;
 }
 
 bool udl_build_standard_channel_request(struct udl_control_request *out) {
