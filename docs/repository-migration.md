@@ -23,3 +23,8 @@ headers now live in `devices/amdgpu/`; thin compatibility wrappers remain under
 `vmm/src` and `vmm/include` so every existing Windows test command remains
 reproducible while its explicit paths are retired. This avoids a risky global
 rename and gives each family a build-and-regression checkpoint.
+
+i915 is migrated with the same bounded method. Kaby Lake, Cannon Lake,
+Gen8/Gen9, and Ivy Bridge GTT/display sources now live under `devices/i915/`;
+compatibility wrappers preserve the existing explicit Clang commands until the
+build entry point is rewritten in a dedicated follow-up.

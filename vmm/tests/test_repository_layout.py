@@ -31,11 +31,12 @@ class RepositoryLayoutTests(unittest.TestCase):
         for family, names in {
             "amdgpu": ("amd_gpu_regs", "amd_sdma", "amd_ih_controller"),
             "virtio_gpu": ("virtio_gpu_pci", "virtio_gpu_2d"),
+            "i915": ("kbl_gpu_pci", "gen9_gtt", "cml_gpu_pci"),
         }.items():
             for name in names:
                 owned = ROOT / "devices" / family / f"{name}.c"
                 self.assertTrue(owned.is_file(), str(owned))
-                if family == "amdgpu":
+                if family in ("amdgpu", "i915"):
                     wrapper = ROOT / "vmm" / "src" / f"{name}.c"
                     self.assertIn(f"../../devices/{family}/{name}.c", wrapper.read_text())
 

@@ -3,7 +3,7 @@
   "compatibility_root": "vmm",
   "devices": {
     "virtio_gpu": {"source": "devices/virtio_gpu/*.c;devices/virtio_gpu/*.h", "tests": "tests/component/test_virtio_gpu_*.c;tests/component/test_virtio_common.c;tests/component/test_virtio_split.c"},
-    "i915": {"source": "vmm/src/kbl_*.c;vmm/src/cml_*.c;vmm/src/gen*.c", "tests": "vmm/tests/test_kbl_*.c;vmm/tests/test_cml_*.c"},
+    "i915": {"source": "devices/i915/*.c;devices/i915/*.h", "compatibility_wrappers": "vmm/src/{kbl,cml,gen,ivb}_*.c;vmm/include/{kbl,cml,gen,ivb}_*.h", "tests": "vmm/tests/test_kbl_*.c;vmm/tests/test_cml_*.c;vmm/tests/test_gen*.c;vmm/tests/test_ivb_*.c"},
     "amdgpu": {"source": "devices/amdgpu/*.c;devices/amdgpu/*.h", "compatibility_wrappers": "vmm/src/amd_*.c;vmm/include/amd_*.h", "tests": "vmm/tests/test_amd_*.c;vmm/tests/test_ih_*.py"},
     "nvme": {"source": "vmm/src/nvme.c", "tests": "vmm/tests/test_nvme.c"},
     "ahci": {"source": "vmm/src/ahci_*.c;vmm/src/ata_*.c", "tests": "vmm/tests/test_ahci_*.c"},

@@ -1,5 +1,6 @@
 # Intel i915 profiles
 
-Current implementation: `vmm/src/kbl_*.c`, `vmm/src/cml_*.c`,
-`vmm/src/gen8_ppgtt.c`, `vmm/src/gen9_*.c`, and related OpRegion/GTT models.
-Eve and Hatch topology, reset, and display gaps remain explicit.
+Current implementation: `devices/i915/*.c` and `devices/i915/*.h`.
+The old `vmm/src` and `vmm/include` paths are compatibility wrappers while
+the native Windows build is migrated family by family. Eve and Hatch topology,
+reset, and display gaps remain explicit.
