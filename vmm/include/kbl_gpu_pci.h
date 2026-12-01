@@ -33,6 +33,22 @@ struct kbl_gpu_pci {
     struct kbl_dpll_route dpll;
     bool pvinfo_enabled;
     uint32_t fpga_dbg;
+    uint32_t eve_fuse2;
+    uint32_t eve_eu_disable[3];
+    uint32_t eve_dfsm;
+    bool eve_topology_inferred;
+    /* HWSTAM (i915 HW status-page interrupt mask), reset/default all masked. */
+    uint32_t hwstam;
+    uint32_t hwstam_bsd;
+    uint32_t hwstam_blitter;
+    uint32_t hwstam_vebox;
+    uint32_t ring_fault[8];
+    uint32_t pgtbl_er;
+    uint32_t ipeir;
+    uint32_t eir;
+    uint32_t emr;
+    uint32_t esr;
+    uint32_t ring_dma_fadd[8];
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;
@@ -45,6 +61,8 @@ struct kbl_gpu_pci {
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
 void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *,bool);
+/* Opt-in topology inferred from public Eve GT2 observations; not a raw dump. */
+void kbl_gpu_pci_set_eve_topology(struct kbl_gpu_pci *,bool);
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *,const struct eve_opregion *,uint64_t);

@@ -157,3 +157,14 @@ requires a published Kaby Lake/Eve fuse/topology or resource contract before
 resuming original i915 initialization.
 
 The Gumboz AMD STRAP0 and ASF01 explicit stops remain unchanged.
+
+## Inferred-topology diagnostic path
+
+`--kbl-gpu-eve-inferred` selects the separately labeled public-evidence
+inference described in `eve-gpu-identity.md`. It is not enabled by default and
+does not change the stock guest. In a run with the original Eve kernel it
+advanced past the unresolved topology reads (`0x9120`, `0x9134`) and reached
+the next i915 operation, a write of `0xffffffff` to BAR0+`0x2098` (`HWSTAM`).
+That write is now modeled as documented mask state. The same run remains
+blocked at later unsupported i915 MMIO, so no DRM node or graphical login is
+claimed.

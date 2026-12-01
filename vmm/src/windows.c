@@ -84,6 +84,7 @@ struct machine {
     bool virtio_probe;
     bool virtio_2d;
     bool kbl_gpu_probe;
+    bool kbl_eve_inferred;
     bool e1000_probe;
     bool e1000_loopback;
     bool e1000_loopback_peer;
@@ -694,6 +695,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
+        else if(!strcmp(argv[i],"--kbl-gpu-eve-inferred")){m.kbl_gpu_probe=true;m.kbl_eve_inferred=true;}
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -732,7 +734,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -744,6 +746,7 @@ int main(int argc,char **argv) {
     if(m.kbl_gpu_probe&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
         fprintf(stderr,"Kaby Lake GPU probe is an opt-in kernel-only path and cannot be combined with another GPU or boot mode\n");return 2;
     }
+    if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
     }
@@ -854,9 +857,11 @@ int main(int argc,char **argv) {
         m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window) ||
            !kbl_gpu_pci_bind_guest_memory(&m.kbl_gpu,&m.memory))goto cleanup;
+        if(m.kbl_eve_inferred)kbl_gpu_pci_set_eve_topology(&m.kbl_gpu,true);
         if(kbl_native)kbl_gpu_pci_set_pvinfo(&m.kbl_gpu,false);
-        fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; %s; unsupported i915 MMIO stops explicitly\n",
-                kbl_native?"native PCI/display profile (PVINFO disabled)":"GVT/PVINFO profile");
+        fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; %s; %s\n",
+                kbl_native?"native PCI/display profile (PVINFO disabled)":"GVT/PVINFO profile",
+                m.kbl_eve_inferred?"explicit inferred Eve GT2 topology (not raw fuse evidence)":"unsupported i915 MMIO stops explicitly");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);

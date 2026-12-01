@@ -78,6 +78,12 @@ static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!g||!w)return false;
     memset(g,0,sizeof *g);g->window=w;
+    /* Intel PRM: HWSTAM default is 0xffffffff (all HWSP interrupt bits
+     * masked).  i915 programs this register during IRQ setup. */
+    g->hwstam=UINT32_MAX;
+    g->hwstam_bsd=UINT32_MAX;
+    g->hwstam_blitter=UINT32_MAX;
+    g->hwstam_vebox=UINT32_MAX;
     g->pvinfo_enabled=true;
     gen9_forcewake_init(&g->forcewake,0);
     if(!pci_memory_bar_init(&g->bar,0x1000000,0xd0000000,true,false))return false;
@@ -100,6 +106,20 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
 }
 void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *g,bool enabled) {
     if(g)g->pvinfo_enabled=enabled;
+}
+void kbl_gpu_pci_set_eve_topology(struct kbl_gpu_pci *g,bool enabled) {
+    if(!g)return;
+    g->eve_topology_inferred=enabled;
+    if(enabled) {
+        /* Public Eve reports identify Kaby Lake-Y GT2/24 EU graphics. This is
+         * an explicit inferred profile, not a physical fuse dump. */
+        g->eve_fuse2=UINT32_C(1)<<25;
+        g->eve_eu_disable[0]=g->eve_eu_disable[1]=g->eve_eu_disable[2]=0;
+        g->eve_dfsm=0;
+    } else {
+        g->eve_fuse2=0;g->eve_eu_disable[0]=g->eve_eu_disable[1]=g->eve_eu_disable[2]=0;
+        g->eve_dfsm=0;
+    }
 }
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *g) {
     if(!g)return;
@@ -191,10 +211,67 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
     if(o==0x6c05c)
         return kbl_dpll_route_access(&g->dpll,true,o,n,w,(uint32_t *)v);
+    if((o==0x2098 || o==0x12098 || o==0x22098 || o==0x1a098) && n==4) {
+        uint32_t *state=o==0x2098 ? &g->hwstam :
+                        (o==0x12098 ? &g->hwstam_bsd :
+                         (o==0x22098 ? &g->hwstam_blitter : &g->hwstam_vebox));
+        if(w) *state=(uint32_t)*v;
+        else *v=*state;
+        return true;
+    }
+    /* Gen8 RING_FAULT_REG(engine): status is reset-cleared and is not writable
+     * through this profile.  Do not synthesize a fault or acknowledge one. */
+    if(o>=0x4094 && o<=0x4794 && ((o-0x4094)%0x100)==0 && n==4) {
+        if(w)return false;
+        *v=g->ring_fault[(o-0x4094)/0x100];
+        return true;
+    }
+    /* PGTBL_ER is a reset-cleared page-table error status register.  It is
+     * observable state only; no error or write-to-clear transition is inferred
+     * for this profile. */
+    if(o==0x2024 && n==4) {
+        if(w)return false;
+        *v=g->pgtbl_er;
+        return true;
+    }
+    /* IPEIR_I965 is reset-cleared instruction-parser error status. */
+    if(o==0x2064 && n==4) {
+        if(w)return false;
+        *v=g->ipeir;
+        return true;
+    }
+    /* EIR is reset-cleared error-interrupt status. */
+    if(o==0x20b0 && n==4) {
+        if(w)return false;
+        *v=g->eir;
+        return true;
+    }
+    if((o==0x20b4 || o==0x20b8) && n==4) {
+        if(w)return false;
+        *v=(o==0x20b4)?g->emr:g->esr;
+        return true;
+    }
+    /* DMA_FADD_I8XX(base) is a per-ring fault-address status register. */
+    {
+        static const unsigned fadd[] = {0x20d0,0x40d0,0x120d0,0x1a0d0,
+                                        0x1c0d0,0x1c40d0,0x220d0,0x1d0d0};
+        for(unsigned i=0;i<sizeof fadd/sizeof fadd[0];i++) {
+            if(o==fadd[i] && n==4) {
+                if(w)return false;
+                *v=g->ring_dma_fadd[i];
+                return true;
+            }
+        }
+    }
     if(o==0x42300 && n==4) {
         if(w)g->fpga_dbg=(uint32_t)*v & UINT32_C(0x7fffffff);
         else *v=g->fpga_dbg;
         return true;
+    }
+    if(g->eve_topology_inferred && n==4 && !w) {
+        if(o==0x9120){*v=g->eve_fuse2;return true;}
+        if(o==0x9134||o==0x9138||o==0x913c){*v=g->eve_eu_disable[(o-0x9134)/4];return true;}
+        if(o==0x51000){*v=g->eve_dfsm;return true;}
     }
     if(o>=0x100000&&o<0x100100)
         return gen9_fences_access(&g->fences,true,o,n,w,(uint32_t *)v);

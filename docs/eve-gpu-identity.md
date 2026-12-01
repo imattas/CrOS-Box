@@ -79,6 +79,42 @@ existing CML adapter, while retaining the unresolved fuse values explicitly.
 That comparison can establish which existing components are reusable without
 fabricating physical silicon state.
 
+## Opt-in inferred Eve topology
+
+Public Pixelbook Eve reports identify the device as Kaby Lake-Y GT2 with 24
+execution units and a working i915 display stack, but do not publish raw fuse
+registers. CrOS-Box therefore has an explicit `--kbl-gpu-eve-inferred` profile
+for advancing driver discovery without presenting an inference as a hardware
+dump. It exposes `GEN8_FUSE2` as one enabled slice with no disabled subslices,
+three zero `GEN9_EU_DISABLE` registers, and zero `SKL_DFSM`. These values are a
+testable GT2/24-EU inference only; the default profile still stops at each
+unresolved register.
+
+The profile then implements the documented i915 `HWSTAM` register at BAR0
+offset `0x2098`. The register resets to `0xffffffff` (all hardware-status-page
+interrupt bits masked), accepts aligned 32-bit writes, and returns the retained
+mask on reads. Unsupported widths remain explicit failures. This is mask state
+only; no interrupt is generated or acknowledged by a register access.
+
+Evidence: the pinned Eve i915 header names `HWSTAM` at `0x2098`; ChromiumOS
+i915 IRQ setup programs the register; and Intel's PRM documents the default and
+mask semantics ([header](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/chromeos-3.8/drivers/gpu/drm/i915/i915_reg.h),
+[i915 IRQ setup](https://android.googlesource.com/kernel/common/+/77a829804e5c5723bcc86a50febd4179aea39c98/drivers/gpu/drm/i915/i915_irq.c),
+[Intel PRM](https://cdrdv2-public.intel.com/690873/intel-gfx-prm-osrc-hsw-commandreference-registers_0.pdf#page=38)).
+
+The inferred guest trace then reaches `GEN8_RING_FAULT_REG` at BAR0+`0x4094`.
+The pinned header defines per-engine status registers at `0x4094 + 0x100*n`.
+CrOS-Box exposes their reset-cleared status as read-only; writes and
+misaligned offsets remain explicit failures. No fault, engine ID, or
+acknowledgement is synthesized.
+
+The same trace now reads reset-cleared `PGTBL_ER` (`0x2024`), `IPEIR_I965`
+(`0x2064`), `EIR`/`EMR`/`ESR` (`0x20b0`/`0x20b4`/`0x20b8`), and the render
+ring `DMA_FADD_I8XX` status (`0x20d0`). These reads are modeled as retained
+status with zero reset state. The next guest operation is a write of `0x10001`
+to `DMA_FADD_I8XX`; its write/clear contract is not established by the pinned
+Eve source, so it remains an explicit unsupported stop.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
