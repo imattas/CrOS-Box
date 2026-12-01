@@ -1181,3 +1181,9 @@ not support PCI-X operating mode, and F0h is the optional MSI capability. The
 bus model exposes the read-only E8h snapshot (`0x0000fff8`) and keeps status
 writes side-effect-free. PCI-X transaction behavior and MSI enablement remain
 explicit stops, so guest NIC initialization is still not claimed.
+
+The same evidence-backed slice now exposes MSI capability ID/control and the
+message address/data registers only when EEPROM word `0x0F` leaves MSI visible.
+Address/data writes persist with the documented alignment and width; setting
+MSI Enable remains rejected because no WHP MSI delivery path is attached.
+Disabled-MSI profiles continue to reject the absent capability range.

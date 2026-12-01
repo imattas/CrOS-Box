@@ -38,6 +38,8 @@ struct e1000_bus {
     uint16_t pci_errors;
     uint16_t pcix_command; /* Conventional PCI: visible storage, no PCI-X engine. */
     uint32_t pcix_status;  /* Read-only requester identity snapshot. */
+    uint32_t msi_address,msi_upper_address;
+    uint16_t msi_data;
     bool status_known;
     uint32_t mac_status;
     /* Initial software configuration is zero; this is not a PCI reset model.

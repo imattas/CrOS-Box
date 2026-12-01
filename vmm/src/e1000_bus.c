@@ -63,6 +63,10 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
         base=0xe4;value=7|((b->identity.init2&0x80)?0:0xf000)|((uint32_t)b->pcix_command<<16);
     }
     else if(field(a,n,0xe8,4)) {base=0xe8;value=b->pcix_status;}
+    else if(field(a,n,0xf0,4)) {if(b->identity.init2&0x80)return false;base=0xf0;value=0x00800005u;}
+    else if(field(a,n,0xf4,4)) {if(b->identity.init2&0x80)return false;base=0xf4;value=b->msi_address;}
+    else if(field(a,n,0xf8,4)) {if(b->identity.init2&0x80)return false;base=0xf8;value=b->msi_upper_address;}
+    else if(field(a,n,0xfc,4)) {if(b->identity.init2&0x80)return false;base=0xfc;value=b->msi_data;}
     else if(field(a,n,0xe0,4)) {
         if(!pm_disabled(b))return false;
         base=0xe0;value=0; /* D0, no PME, data select/scale/data/BSE zero. */
@@ -114,6 +118,14 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
     }
     if(field(a,n,0x34,8) || field(a,n,0xdc,4))return true; /* RO metadata and reserved header bytes. */
     if(field(a,n,0xe8,4))return true; /* PCI-X status is read-only in this slice. */
+    if(field(a,n,0xf0,4)) {
+        /* MSI enable would require WHP message-signalled routing. The
+         * capability is visible, but enabling it is an explicit stop. */
+        return !(b->identity.init2&0x80) && !(v&1u);
+    }
+    if(field(a,n,0xf4,4)) {if(b->identity.init2&0x80)return false;b->msi_address=v&~3u;return true;}
+    if(field(a,n,0xf8,4)) {if(b->identity.init2&0x80)return false;b->msi_upper_address=v;return true;}
+    if(field(a,n,0xfc,4)) {if(b->identity.init2&0x80)return false;b->msi_data=(uint16_t)v;return true;}
     if(field(a,n,0xe0,4))return pm_disabled(b); /* Documented discarded writes. */
     if(field(a,n,0xe4,4)) {
         unsigned shift=8*(a-0xe4);

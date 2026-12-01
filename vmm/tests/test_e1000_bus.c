@@ -234,7 +234,16 @@ int main(void) {
         v=99;
         if(pm)assert(!e1000_bus_config_read(&b,0xdc,4,&v) && v==99);
         else assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x002ae401);
-        assert(!e1000_bus_config_read(&b,0xf0,4,&v)); /* MSI engine still absent. */
+        if(!msi)assert(!e1000_bus_config_read(&b,0xf0,4,&v));
+        else {
+            assert(e1000_bus_config_read(&b,0xf0,4,&v) && v==0x00800005);
+            assert(e1000_bus_config_write(&b,0xf4,4,0xfee00003));
+            assert(e1000_bus_config_read(&b,0xf4,4,&v) && v==0xfee00000);
+            assert(e1000_bus_config_write(&b,0xf8,4,0x12345678));
+            assert(e1000_bus_config_write(&b,0xfc,4,0x12345678));
+            assert(e1000_bus_config_read(&b,0xfc,4,&v) && v==0x5678);
+            assert(!e1000_bus_config_write(&b,0xf0,4,1));
+        }
     }
     /* PM-disabled is a decoded EEPROM configuration, not a universal zero stub. */
     for(unsigned dependency=0;dependency<5;dependency++) {
