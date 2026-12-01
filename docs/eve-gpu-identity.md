@@ -172,6 +172,11 @@ accessible. The KBL model now retains aligned DWORD reads/writes and clears the
 register on graphics reset. Its documented workaround bits are not applied to
 cache, TLB, or execution behavior.
 
+The same table exposes `GEN8_CS_CHICKEN1` (`0x2580`) as an `F_MODE_MASK`
+control. The model applies the documented masked DWORD state transition and
+clears it on graphics reset; preemption and command-execution effects remain
+outside the implemented contract.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
