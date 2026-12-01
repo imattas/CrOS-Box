@@ -13,4 +13,14 @@ bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
                         uint8_t *out, size_t out_capacity, size_t *out_size,
                         uint32_t *next_device_byte_offset);
 
+struct udl_vendor_descriptor {
+    bool recognized;
+    bool max_area_present;
+    uint32_t max_area;
+};
+
+/* Parse the vendor descriptor consumed by the pinned Linux UDL driver. */
+bool udl_parse_vendor_descriptor(const uint8_t *data, size_t size,
+                                 struct udl_vendor_descriptor *out);
+
 #endif

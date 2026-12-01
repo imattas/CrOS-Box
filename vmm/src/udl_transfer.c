@@ -78,3 +78,31 @@ bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
     *next_device_byte_offset=device_byte_offset+(uint32_t)(pixel_count*bytes);
     return true;
 }
+
+bool udl_parse_vendor_descriptor(const uint8_t *data, size_t size,
+                                 struct udl_vendor_descriptor *out) {
+    if (!data || !out || size < 5) return false;
+    struct udl_vendor_descriptor next={0};
+    size_t length=data[0];
+    if (length < 5 || length > size) return false;
+    if (data[1]!=0x5f || data[2]!=1 || data[3]!=0 || data[4]!=length-2) {
+        *out=next;
+        return true; /* The kernel permits an unrecognized descriptor. */
+    }
+    next.recognized=true;
+    size_t pos=5;
+    while (pos<length) {
+        if (length-pos<3) return false;
+        uint16_t key=(uint16_t)data[pos]|(uint16_t)data[pos+1]<<8;
+        size_t value_length=data[pos+2]; pos+=3;
+        if (value_length>length-pos) return false;
+        if (key==0x0200 && value_length==4) {
+            next.max_area=(uint32_t)data[pos]|(uint32_t)data[pos+1]<<8|
+                          (uint32_t)data[pos+2]<<16|(uint32_t)data[pos+3]<<24;
+            next.max_area_present=true;
+        }
+        pos+=value_length;
+    }
+    *out=next;
+    return true;
+}

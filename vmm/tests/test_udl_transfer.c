@@ -23,6 +23,18 @@ int main(void) {
     assert(udl_encode_hline16(rgb,1,2,0x20,out,sizeof out,&n,&next));
     assert(out[2]==0x00 && out[3]==0x00 && out[4]==0x10 && next==0x24);
     assert(!udl_encode_hline16(pixels,1,1,UINT32_MAX-1,out,sizeof out,&n,&next));
+    uint8_t descriptor[]={12,0x5f,1,0,10,0x00,0x02,4,0x00,0x00,0x10,0x00};
+    struct udl_vendor_descriptor parsed;
+    assert(udl_parse_vendor_descriptor(descriptor,sizeof descriptor,&parsed));
+    assert(parsed.recognized && parsed.max_area_present && parsed.max_area==0x100000);
+    uint8_t unknown[]={5,0x5f,1,0,3};
+    assert(udl_parse_vendor_descriptor(unknown,sizeof unknown,&parsed));
+    assert(parsed.recognized && !parsed.max_area_present);
+    uint8_t foreign[]={5,0x00,0,0,3};
+    assert(udl_parse_vendor_descriptor(foreign,sizeof foreign,&parsed));
+    assert(!parsed.recognized);
+    uint8_t truncated[]={8,0x5f,1,0,6,0x00,0x02,4};
+    assert(!udl_parse_vendor_descriptor(truncated,sizeof truncated,&parsed));
     puts("UDL 16-bit extended-RLE encoding and bounds passed");
     return 0;
 }

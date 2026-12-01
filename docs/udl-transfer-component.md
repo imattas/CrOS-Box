@@ -13,6 +13,12 @@ capacity and device-address overflow, and has no USB side effects. Tests cover
 exact bytes, RGB565 conversion, repeated runs, malformed formats, short output
 buffers, pixel-count bounds, and address overflow.
 
+The same component parses the UDL vendor descriptor used by the pinned driver:
+descriptor type `0x5f`, version `1.0`, bounded key/length/value records, and the
+little-endian `0x0200` `max_area` field. Malformed lengths fail atomically;
+well-formed foreign descriptors are reported as unrecognized, matching the
+driver's permissive probe behavior.
+
 This is component evidence only. The VM still has no USB host controller,
 DisplayLink device descriptor, bulk endpoint, or UDL DRM attachment. The
 encoder therefore does not claim UDL initialization, `/dev/dri`, scanout, or a
