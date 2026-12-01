@@ -3,6 +3,19 @@
 
 static uint32_t mask(unsigned n){return n==4?UINT32_MAX:(1u<<(n*8))-1u;}
 static bool width(unsigned o,unsigned n){return (n==1||n==2||n==4)&&o<=256-n;}
+static void pv_put(struct kbl_gpu_pci *g,unsigned o,uint64_t v,unsigned n) {
+    for(unsigned i=0;i<n;i++)g->pvinfo[o+i]=(uint8_t)(v>>(8*i));
+}
+static bool pv_field(unsigned o,unsigned n,unsigned base,unsigned size) {
+    return o>=base && o+n<=base+size;
+}
+static bool pv_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t *v) {
+    if(!v || o+n>0x1000 || !n)return false;
+    /* i915_pvinfo.h: only the header and resource description are exposed
+     * here. Reserved bytes remain an explicit unsupported access. */
+    if(!pv_field(o,n,0,0x18) && !pv_field(o,n,0x40,0x14))return false;
+    *v=0;for(unsigned i=0;i<n;i++)*v|=(uint64_t)g->pvinfo[o+i]<<(8*i);return true;
+}
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!g||!w)return false;
     memset(g,0,sizeof *g);g->window=w;
@@ -11,6 +24,13 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
      * GMADR is a separate prefetchable BAR; its surface translation remains an
      * explicit stop until Eve-specific GGTT/fence evidence is available. */
     if(!pci_memory_bar_init(&g->gmadr,0x10000000,0xc0000000,true,true))return false;
+    /* Values and offsets are from Intel's published i915_pvinfo.h/GVT
+     * contract.  The virtual profile exposes its 256 MiB GMADR as the
+     * mappable allocation and no hidden allocation. */
+    pv_put(g,0,UINT64_C(0x4776544776544776),8);
+    pv_put(g,8,1,2);pv_put(g,10,0,2);pv_put(g,12,1,4);pv_put(g,16,0x1c,4);
+    pv_put(g,0x40,0,4);pv_put(g,0x44,0x10000000,4);
+    pv_put(g,0x48,0,4);pv_put(g,0x4c,0,4);pv_put(g,0x50,4,4);
     return true;
 }
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
@@ -47,6 +67,10 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    if(o>=0x78000 && o<0x79000) {
+        if(w)return false;
+        return pv_read(g,(unsigned)(o-0x78000),n,v);
+    }
     if(o>=0x800000)return gen9_gtt_window_access(g->window,o,n,w,v);
     if(o==0x101008&&n==4&&w&&*v==1){g->flush_requests++;return true;}
     return false;

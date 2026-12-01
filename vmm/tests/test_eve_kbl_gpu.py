@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 class EveKblGpu(unittest.TestCase):
-    def test_identity_and_first_unsupported_bar(self):
+    def test_identity_and_pvinfo_boundary(self):
         meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
         image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
@@ -25,12 +25,15 @@ class EveKblGpu(unittest.TestCase):
         (ROOT/'logs/eve-kbl-gpu-probe.json').write_text(json.dumps({
             'command':command,'exit_code':p.returncode,'image_sha256':sha(image),
             'kernel_sha256':sha(kernel),'log_sha256':hashlib.sha256(raw).hexdigest()},indent=2)+'\n')
-        self.assertEqual(p.returncode,1,raw[-5000:])
+        self.assertEqual(p.returncode,0,raw[-5000:])
         for marker in (b'Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02',
                        b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
                        b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
                        b'KBL GPU PCI read offset=0x8 size=4 value=0x3000002',
-                       b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x0 unsupported'):
+                       b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x4776544776544776',
+                       b'KBL GPU MMIO read GPA=0xd0078008 size=2 value=0x1',
+                       b'KBL GPU MMIO read GPA=0xd0078010 size=4 value=0x1c',
+                       b'Diagnostic platform reset'):
             self.assertIn(marker,raw)
         self.assertNotIn(b'graphical login',raw.lower())
 

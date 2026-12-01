@@ -22,6 +22,13 @@ records the documented GGTT invalidation request at BAR0 offset `0x101008` only
 when the guest writes the aligned DWORD value `1`; unsupported widths, values,
 and accesses remain explicit failures.
 
+The Intel-published GVT contract at BAR0 offset `0x78000` is exposed as a
+read-only PVINFO page. Its magic (`0x4776544776544776`), version 1.0, vGPU id,
+capability bits, mappable GMADR allocation, and fence count come from the
+unchanged `i915_pvinfo.h`/`populate_pvinfo_page()` definitions. Reserved bytes
+and writes remain explicit failures. The allocation describes this profile's
+256 MiB GMADR; it is not evidence of a physical Eve resource map.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with
@@ -32,17 +39,17 @@ The absent BAR4 probe is handled using the PCI rule that an unimplemented BAR
 reads as zero and ignores sizing writes.
 
 The absent BAR4 and expansion-ROM probes are handled as unimplemented PCI
-resources. The guest then reaches BAR0 offset `0x78000`. Intel's Gen9 PRM
-reserves `0x78000`–`0x78fff` for VMM communication; implementing only the page
-header makes i915 enter GVT-g mode and reset repeatedly because the scheduler,
-resource ballooning, and display-owner contract are absent. The range remains
-an explicit stop.
+resources. The guest then reads the documented PVINFO header at BAR0 offset
+`0x78000`. This is a real guest-visible virtualization transition, but i915
+immediately resets repeatedly because the scheduler, resource ballooning,
+submission, and display-owner contract are absent. No fabricated completion is
+returned; the diagnostic ends at the reset/time-limit boundary.
 
-The process exits at that explicit boundary. No DRM node, AMDGPU initialization,
-or graphical login is claimed.
+The process reaches the PVINFO contract and then exits at the reset/time-limit
+boundary. No DRM node, i915 rendering, or graphical login is claimed.
 
 The regression `vmm/tests/test_eve_kbl_gpu.py` verifies the pinned image/kernel
-hashes, the guest-visible identity reads, and the explicit unsupported boundary. It writes
+hashes, the guest-visible identity/PVINFO reads, and the reset boundary. It writes
 the diagnostic log and metadata under `logs/` during the test; those generated
 artifacts are not committed.
 

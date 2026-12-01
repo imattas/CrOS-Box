@@ -23,6 +23,12 @@ int main(void) {
     assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);
     uint64_t bad=2;assert(!mm(&g,0x101008,4,true,&bad)&&g.flush_requests==1);
     uint64_t out=0x55;assert(!mm(&g,0x40000,4,false,&out)&&out==0x55);
+    uint64_t magic=0;assert(mm(&g,0x78000,8,false,&magic)&&magic==UINT64_C(0x4776544776544776));
+    uint64_t version=0;assert(mm(&g,0x78008,4,false,&version)&&version==1);
+    uint64_t caps=0;assert(mm(&g,0x78010,4,false,&caps)&&caps==0x1c);
+    uint64_t aperture=0;assert(mm(&g,0x78044,4,false,&aperture)&&aperture==0x10000000);
+    out=0x55;assert(!mm(&g,0x78020,4,false,&out)&&out==0x55);
+    out=0x55;assert(!mm(&g,0x78000,4,true,&out)&&out==0x55);
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");

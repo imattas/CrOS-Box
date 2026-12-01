@@ -13,6 +13,9 @@ struct kbl_gpu_pci {
     struct pci_memory_bar gmadr;
     uint16_t command;
     uint32_t flush_requests;
+    /* Intel's published GVT pvinfo page at BAR0+0x78000.  This is a
+     * virtualization contract, not a fabricated physical-GPU register. */
+    uint8_t pvinfo[0x1000];
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
