@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+struct guest_memory;
+
 #define EVE_OPREGION_SIZE UINT32_C(0x2000)
 #define EVE_OPREGION_VBT_OFFSET UINT32_C(0x400)
 #define EVE_OPREGION_ASLE_EXT_OFFSET UINT32_C(0x1c00)
@@ -21,5 +23,9 @@ bool eve_opregion_build(struct eve_opregion *, const uint8_t *vbt,
                         size_t vbt_size, uint8_t major, uint8_t minor,
                         uint8_t revision, uint32_t mailboxes);
 bool eve_opregion_read(const struct eve_opregion *, size_t, void *, size_t);
+/* Materialize the already-built OpRegion at an explicit guest physical ASLS
+ * address. The caller owns address selection and PCI ASLS programming. */
+bool eve_opregion_map(const struct eve_opregion *, struct guest_memory *,
+                      uint64_t asls);
 
 #endif

@@ -1,4 +1,5 @@
 #include "eve_opregion.h"
+#include "crosvm.h"
 #include <string.h>
 
 #define OPREGION_SIGNATURE "IntelGraphicsMem"
@@ -33,5 +34,14 @@ bool eve_opregion_read(const struct eve_opregion *o, size_t offset,
     if (!o || !out || !range_ok(offset, length))
         return false;
     memcpy(out, o->bytes + offset, length);
+    return true;
+}
+
+bool eve_opregion_map(const struct eve_opregion *o, struct guest_memory *m,
+                      uint64_t asls) {
+    if (!o || !m || !m->data || asls > (uint64_t)m->size ||
+        EVE_OPREGION_SIZE > m->size - (size_t)asls)
+        return false;
+    memcpy(m->data + (size_t)asls, o->bytes, EVE_OPREGION_SIZE);
     return true;
 }

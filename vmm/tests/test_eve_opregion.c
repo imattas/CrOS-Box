@@ -1,4 +1,5 @@
 #include "eve_opregion.h"
+#include "crosvm.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,14 @@ int main(void) {
         EVE_OPREGION_ASLE_EXT_OFFSET - EVE_OPREGION_VBT_OFFSET + 1,
         2, 1, 0, 0));
     assert(!eve_opregion_read(&o, EVE_OPREGION_SIZE - 1, out, 2));
+    uint8_t ram[0x5000];
+    memset(ram, 0xa5, sizeof ram);
+    struct guest_memory m={ram,sizeof ram};
+    assert(eve_opregion_map(&o,&m,0x1000));
+    assert(!memcmp(ram+0x1000,o.bytes,EVE_OPREGION_SIZE));
+    memset(ram,0xa5,sizeof ram);
+    assert(!eve_opregion_map(&o,&m,0x4000));
+    for(size_t i=0;i<sizeof ram;i++)assert(ram[i]==0xa5);
     puts("Eve OpRegion header, mailbox, VBT placement and bounds passed");
     return 0;
 }

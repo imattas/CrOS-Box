@@ -99,6 +99,12 @@ offset `0xfc`: it resets to zero and retains an explicitly programmed guest
 address. It does not automatically select that address, map the OpRegion, or
 claim mailbox ownership.
 
+`eve_opregion_map()` now provides the corresponding explicit materialization
+step. A caller supplies guest RAM and the ASLS physical address; the function
+copies the validated 8 KiB envelope only when the complete destination range is
+inside guest RAM. Out-of-range mappings fail without changing memory. This does
+not allocate an address, program PCI ASLS, or implement SWSCI/ASLE behavior.
+
 `tests/test_eve_opregion.c` covers the header fields, mailbox placement, VBT
 copy, size limits, and out-of-range reads.
 
