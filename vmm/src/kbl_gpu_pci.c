@@ -239,6 +239,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->chicken_2470=0;
         g->gam_ecochk=0;
         g->gen8_cs_chicken1=0;
+        g->gen9_csfe_chicken1=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -390,6 +391,16 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             if(mask16)g->gen8_cs_chicken1=(g->gen8_cs_chicken1&~mask16)|(x&mask16);
             else g->gen8_cs_chicken1=x;
         } else *v=g->gen8_cs_chicken1;
+        return true;
+    }
+    /* The RCS CSFE_CHICKEN1 ring register is an F_MODE_MASK control at
+     * base 0x2000 + 0xd4. */
+    if(o==0x20d4 && n==4) {
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)g->gen9_csfe_chicken1=(g->gen9_csfe_chicken1&~mask16)|(x&mask16);
+            else g->gen9_csfe_chicken1=x;
+        } else *v=g->gen9_csfe_chicken1;
         return true;
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:

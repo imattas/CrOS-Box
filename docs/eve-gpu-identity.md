@@ -177,6 +177,11 @@ control. The model applies the documented masked DWORD state transition and
 clears it on graphics reset; preemption and command-execution effects remain
 outside the implemented contract.
 
+The RCS ring handler also classifies `GEN9_CSFE_CHICKEN1_RCS` at
+`0x2000 + 0xd4` (`0x20d4`) as `F_MODE_MASK`; its documented bit 2 is retained
+with the same masked DWORD semantics and reset clearing. No preemption or
+context-switch side effect is synthesized.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
