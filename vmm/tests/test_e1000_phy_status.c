@@ -14,6 +14,10 @@ int main(void) {
     struct e1000_mdi_request r={.phy=1,.reg=1};
     assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_UNSUPPORTED && out==0xbeef);
     assert(e1000_phy_status_init(&p));
+    r=(struct e1000_mdi_request){.phy=1,.reg=0};
+    assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1140);
+    r.write=true;r.data=0x9100;
+    assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && p.control==0x1100);
     bool level=false;struct e1000_interrupt i;assert(e1000_interrupt_init(&i,0,irq,&level));
     struct e1000_mdic m;assert(e1000_mdic_init(&m,&i,e1000_phy_status_transfer,&p));
     assert(read_status(&m)==0x7949);

@@ -1300,3 +1300,8 @@ unverified. The read-only guest state probe reports `eth0` operational state
 `down`, carrier `0`, and the deterministic virtual MAC `02:00:00:10:00:00`.
 The run also logged a hardware-error message that requires a separate
 investigation; no automatic link-up value is injected.
+
+The PHY slice additionally supports the standard MII BMCR register (MDI
+register 0), including persistent control readback and the documented
+self-clearing reset bit. This is component evidence only; the Windows owner
+does not publish link-up state unless a future, real link producer is attached.

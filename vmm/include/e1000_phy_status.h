@@ -7,6 +7,7 @@
 struct e1000_phy_status {
     bool initialized,link_up,autoneg_complete,jabber,remote_fault;
     bool link_loss,jabber_latch,fault_latch;
+    uint16_t control;
 };
 bool e1000_phy_status_init(struct e1000_phy_status *);
 /* Reset of this status slice only, not completion of a PHY reset command. */

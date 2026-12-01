@@ -5,7 +5,7 @@
 #define CAPABILITIES 0x7949u
 bool e1000_phy_status_init(struct e1000_phy_status *p) {
     if(!p)return false;
-    *p=(struct e1000_phy_status){.initialized=true,.link_loss=true};return true;
+    *p=(struct e1000_phy_status){.initialized=true,.link_loss=true,.control=0x1140};return true;
 }
 bool e1000_phy_status_reset(struct e1000_phy_status *p) {
     if(!p || !p->initialized)return false;
@@ -20,8 +20,13 @@ bool e1000_phy_status_observe(struct e1000_phy_status *p,bool link,bool complete
 }
 enum e1000_mdi_result e1000_phy_status_transfer(void *ctx,const struct e1000_mdi_request *r,uint16_t *out) {
     struct e1000_phy_status *p=ctx;
-    if(!p || !p->initialized || !r || !out || r->phy!=1 || r->write)
+    if(!p || !p->initialized || !r || !out || r->phy!=1)
         return E1000_MDI_UNSUPPORTED;
+    if(r->reg==0) {
+        if(r->write) {p->control=(uint16_t)(r->data&0x7fff);return E1000_MDI_DONE;}
+        *out=p->control;return E1000_MDI_DONE;
+    }
+    if(r->write)return E1000_MDI_UNSUPPORTED;
     /* PHY-ID and vendor registers are not established for this profile.
      * Return a real MDIC read error so the guest sees completion with ERROR;
      * never invent an identifier value. */
