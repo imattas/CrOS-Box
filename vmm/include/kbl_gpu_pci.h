@@ -27,6 +27,7 @@ struct kbl_gpu_pci {
     struct kbl_display_domain *display;
     struct gen9_fences fences;
     struct kbl_dpll_route dpll;
+    bool pvinfo_enabled;
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;
@@ -38,6 +39,7 @@ struct kbl_gpu_pci {
     uint8_t pvinfo[0x1000];
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
+void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *,bool);
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);

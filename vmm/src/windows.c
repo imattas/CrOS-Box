@@ -670,6 +670,7 @@ int main(int argc,char **argv) {
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
+    bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false;
     const char *ec_path=NULL;
     for(int i=1;i<argc;i++) {
@@ -680,6 +681,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
+        else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -718,7 +720,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -839,7 +841,9 @@ int main(int argc,char **argv) {
         m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window) ||
            !kbl_gpu_pci_bind_guest_memory(&m.kbl_gpu,&m.memory))goto cleanup;
-        fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; unsupported i915 MMIO stops explicitly\n");
+        if(kbl_native)kbl_gpu_pci_set_pvinfo(&m.kbl_gpu,false);
+        fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; %s; unsupported i915 MMIO stops explicitly\n",
+                kbl_native?"native PCI/display profile (PVINFO disabled)":"GVT/PVINFO profile");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);

@@ -78,6 +78,7 @@ static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!g||!w)return false;
     memset(g,0,sizeof *g);g->window=w;
+    g->pvinfo_enabled=true;
     if(!pci_memory_bar_init(&g->bar,0x1000000,0xd0000000,true,false))return false;
     /* Intel documents 256 MiB as the default IGD aperture for this generation.
      * GMADR is a separate prefetchable BAR; its surface translation remains an
@@ -95,6 +96,9 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     pv_put(g,0x40,0,4);pv_put(g,0x44,0x10000000,4);
     pv_put(g,0x48,0,4);pv_put(g,0x4c,0,4);pv_put(g,0x50,4,4);
     return true;
+}
+void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *g,bool enabled) {
+    if(g)g->pvinfo_enabled=enabled;
 }
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *g) {
     if(!g)return;
@@ -185,7 +189,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         if(!kbl_display_domain_access(g->display,o,4,w,&value))return false;
         *v=value;return true;
     }
-    if(o>=0x78000 && o<0x79000) {
+    if(g->pvinfo_enabled && o>=0x78000 && o<0x79000) {
         if(w)return pv_write(g,(unsigned)(o-0x78000),n,*v);
         return pv_read(g,(unsigned)(o-0x78000),n,v);
     }

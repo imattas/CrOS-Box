@@ -51,6 +51,8 @@ int main(void) {
     uint64_t aperture=0;assert(mm(&g,0x78044,4,false,&aperture)&&aperture==0x10000000);
     out=0x55;assert(!mm(&g,0x78020,4,false,&out)&&out==0x55);
     out=0x55;assert(!mm(&g,0x78000,4,true,&out)&&out==0x55);
+    kbl_gpu_pci_set_pvinfo(&g,false);out=0x55;assert(!mm(&g,0x78000,8,false,&out)&&out==0x55);
+    kbl_gpu_pci_set_pvinfo(&g,true);
     uint64_t power=UINT64_C(0xdeadbeef);
     assert(mm(&g,0x45400,4,false,&power)&&power==0);
     power=UINT64_C(0xdeadbeef);assert(!mm(&g,0x45400,2,false,&power)&&power==UINT64_C(0xdeadbeef));

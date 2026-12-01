@@ -101,6 +101,22 @@ hashes, the guest-visible identity/PVINFO reads, and the reset boundary. It writ
 the diagnostic log and metadata under `logs/` during the test; those generated
 artifacts are not committed.
 
+## Native-profile probe
+
+The VMM also provides `--kbl-gpu-native`. This keeps the documented Eve PCI
+identity, BAR sizing, GMADR, display, fence, and DPLL components, while disabling
+the synthetic GVT/PVINFO window. The separation prevents a virtualization-only
+contract from being mistaken for native hardware behavior.
+
+Running the unchanged Eve kernel (`5.4.275-22664-gca5ac6161115`, SHA-256
+`5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b`) in this
+mode reached PCI discovery of `00:02.0` (`8086:591e`, revision `02`), BAR sizing
+and assignment for the 16 MiB MMIO and 256 MiB GMADR apertures, and i915 device
+enablement. The first unsupported access was a 64-bit MMIO read at BAR0+`0x78000`
+(GPA `0xd0078000`). The VMM rejected it explicitly. No native value, DRM node,
+or graphical initialization is claimed; the next dependency is evidence for the
+native meaning of that offset.
+
 ## Remaining dependency
 
 Eve-specific reset behavior and the complete GMADR surface/fence translation

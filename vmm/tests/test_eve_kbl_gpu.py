@@ -37,4 +37,23 @@ class EveKblGpu(unittest.TestCase):
             self.assertIn(marker,raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
+    def test_native_profile_stops_at_first_unimplemented_mmio(self):
+        meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
+        image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
+        kernel=ROOT/'images/eve-kern-b-vmlinuz'
+        append=meta['command'][5]
+        command=[str(ROOT/'vmm/build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
+                 '--append',append,'--amd-conservative-cpu','--kbl-gpu-native','--run-seconds','20']
+        p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
+        raw=p.stdout+p.stderr
+        (ROOT/'logs/eve-kbl-gpu-native-probe.log').write_bytes(raw)
+        self.assertEqual(p.returncode,1,raw[-5000:])
+        for marker in (b'native PCI/display profile (PVINFO disabled)',
+                       b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
+                       b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
+                       b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x0 unsupported',
+                       b'MMIO emulation failed at GPA 0xd0078000: 0x8'):
+            self.assertIn(marker,raw)
+        self.assertNotIn(b'graphical login',raw.lower())
+
 if __name__=='__main__': unittest.main()
