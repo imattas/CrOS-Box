@@ -1137,6 +1137,13 @@ rejection, missing EOP and out-of-range buffers. The remaining dependency is a
 real Windows packet backend plus the controller's TX register/lifecycle
 integration.
 
+`e1000_tx_completion.c` now publishes TXDW only after an accepted packet
+sink operation and adds TXQE when the post-operation ring is empty. The focused
+test verifies interrupt masking/acknowledgement and that sink rejection emits
+neither completion nor descriptor retirement. This is still component evidence;
+the WHP owner must provide a real sink and invoke it from the guest-visible
+controller lifecycle before original ChromeOS networking can be claimed.
+
 The same bus adapter now exposes documented TDBAL/TDBAH/TDLEN/TDH/TDT state
 through a bound transmit ring. Setup-window writes establish the real base and
 length; live tail posting is allowed, while `e1000_bus_tx_ready()` requires PCI
