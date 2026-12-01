@@ -16,6 +16,20 @@ static bool pv_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t *
     if(!pv_field(o,n,0,0x18) && !pv_field(o,n,0x40,0x14))return false;
     *v=0;for(unsigned i=0;i<n;i++)*v|=(uint64_t)g->pvinfo[o+i]<<(8*i);return true;
 }
+static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
+    /* i915_pvinfo.h (pinned GVT contract): display_ready follows the
+     * half-page response padding at offset 0x7e0.  The GVT handler accepts a
+     * DWORD and emits a host display-owner event with boolean semantics. */
+    if(o==0x7e4 && n==4) {
+        g->display_ready = v ? 1u : 0u;
+        pv_put(g,o,v,n);
+        return true;
+    }
+    /* g2v_notify at 0x7f8 is intentionally not consumed here.  Its source
+     * contract requires PPGTT page-table and execlist state that this profile
+     * does not implement; keep the access an explicit unsupported stop. */
+    return false;
+}
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!g||!w)return false;
     memset(g,0,sizeof *g);g->window=w;
@@ -68,7 +82,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
     if(o>=0x78000 && o<0x79000) {
-        if(w)return false;
+        if(w)return pv_write(g,(unsigned)(o-0x78000),n,*v);
         return pv_read(g,(unsigned)(o-0x78000),n,v);
     }
     if(o>=0x800000)return gen9_gtt_window_access(g->window,o,n,w,v);

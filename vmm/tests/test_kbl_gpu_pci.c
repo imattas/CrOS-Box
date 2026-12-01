@@ -29,6 +29,14 @@ int main(void) {
     uint64_t aperture=0;assert(mm(&g,0x78044,4,false,&aperture)&&aperture==0x10000000);
     out=0x55;assert(!mm(&g,0x78020,4,false,&out)&&out==0x55);
     out=0x55;assert(!mm(&g,0x78000,4,true,&out)&&out==0x55);
+    uint64_t ready=1;assert(mm(&g,0x787e4,4,true,&ready));
+    assert(g.display_ready==1);
+    ready=0;assert(mm(&g,0x787e4,4,true,&ready));
+    assert(g.display_ready==0);
+    ready=0xdeadbeef;assert(mm(&g,0x787e4,4,true,&ready));
+    assert(g.display_ready==1);
+    ready=1;assert(!mm(&g,0x787e4,2,true,&ready));
+    uint64_t notify=2;assert(!mm(&g,0x787f8,4,true,&notify));
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");

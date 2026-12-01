@@ -22,12 +22,17 @@ records the documented GGTT invalidation request at BAR0 offset `0x101008` only
 when the guest writes the aligned DWORD value `1`; unsupported widths, values,
 and accesses remain explicit failures.
 
-The Intel-published GVT contract at BAR0 offset `0x78000` is exposed as a
-read-only PVINFO page. Its magic (`0x4776544776544776`), version 1.0, vGPU id,
-capability bits, mappable GMADR allocation, and fence count come from the
-unchanged `i915_pvinfo.h`/`populate_pvinfo_page()` definitions. Reserved bytes
-and writes remain explicit failures. The allocation describes this profile's
-256 MiB GMADR; it is not evidence of a physical Eve resource map.
+The Intel-published GVT contract at BAR0 offset `0x78000` exposes the PVINFO
+header and resource fields. Its magic (`0x4776544776544776`), version 1.0,
+vGPU id, capability bits, mappable GMADR allocation, and fence count come from
+the unchanged `i915_pvinfo.h`/`populate_pvinfo_page()` definitions. The
+documented `display_ready` DWORD at offset `0x787e4` is also modeled: a valid
+DWORD write records the source-defined boolean display-owner state (zero or
+nonzero). The source handler's host uevent has no equivalent Windows presenter
+side effect yet. Reserved bytes and `g2v_notify` at `0x787f8` remain explicit
+failures because PPGTT/execlist state is not implemented. The allocation
+describes this profile's 256 MiB GMADR; it is not evidence of a physical Eve
+resource map.
 
 ## Original-guest result
 
