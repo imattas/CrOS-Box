@@ -1144,6 +1144,17 @@ neither completion nor descriptor retirement. This is still component evidence;
 the WHP owner must provide a real sink and invoke it from the guest-visible
 controller lifecycle before original ChromeOS networking can be claimed.
 
+## Bounded loopback backend
+
+`e1000_loopback.c` connects the accepted TX sink to the existing RX completion
+path through a four-packet bounded queue. It copies only accepted packet bytes,
+delivers them through real RX descriptor DMA and interrupt publication, and
+retains the queued packet if RX validation or completion fails. Queue-full
+admission is rejected without claiming delivery. This proves a complete
+host-side packet handoff, but it is intentionally not Internet connectivity or
+an original-guest NIC attachment; the next dependency is a Windows packet
+backend and WHP controller wiring.
+
 The same bus adapter now exposes documented TDBAL/TDBAH/TDLEN/TDH/TDT state
 through a bound transmit ring. Setup-window writes establish the real base and
 length; live tail posting is allowed, while `e1000_bus_tx_ready()` requires PCI

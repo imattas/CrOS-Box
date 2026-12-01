@@ -439,6 +439,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 transmit completion build failed' }
     & ./build/test-e1000-tx-completion.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 transmit completion tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_loopback.c src/e1000_loopback.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_tx_completion.c src/e1000_tx_dma.c src/e1000_interrupt.c src/boot.c -o build/test-e1000-loopback.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 loopback build failed' }
+    & ./build/test-e1000-loopback.exe
+    if ($LASTEXITCODE -ne 0) { throw 'E1000 loopback tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_rx_completion.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_interrupt.c src/boot.c -o build/test-e1000-rx-completion.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 receive completion build failed' }
     & ./build/test-e1000-rx-completion.exe
