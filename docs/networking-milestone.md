@@ -1365,3 +1365,14 @@ stock driver, including `0x8b` (EOP/IFCS/RS/IDE), while still rejecting
 unsupported extended/VLAN/segmentation forms. Host loopback tests and the full
 Windows suite pass. The current original-guest probe does not generate a test
 frame, so guest packet exchange and DHCP remain unclaimed.
+
+## Deterministic loopback Ethernet peer
+
+The opt-in `--e1000-loopback-peer` profile adds a standards-defined synthetic
+peer at `192.0.2.1`/`02:00:00:00:00:01`. It answers Ethernet ARP requests and
+IPv4 ICMP echo requests using real queued frames, RX descriptor DMA, and the
+existing interrupt path. Host tests cover ARP response construction and queue
+admission. This profile is a deterministic integration fixture, not a host
+network adapter or Internet path. The original guest currently emits the ARP
+and ICMP requests without an emulator stop, but the ping reply is not yet
+accepted by the guest stack; RX/interrupt tracing is the next dependency.

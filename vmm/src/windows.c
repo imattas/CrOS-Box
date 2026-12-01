@@ -34,10 +34,12 @@
 #include "e1000_rx_dma.h"
 #include "e1000_rx_control.h"
 #include "e1000_loopback.h"
+#include "e1000_loopback_peer.h"
 /* The native Windows target is built from one translation-unit source list;
  * retain the tested PHY slice in that owner without a second build target. */
 #include "e1000_phy_status.c"
 #include "e1000_loopback.c"
+#include "e1000_loopback_peer.c"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -82,6 +84,7 @@ struct machine {
     bool kbl_gpu_probe;
     bool e1000_probe;
     bool e1000_loopback;
+    bool e1000_loopback_peer;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
@@ -100,6 +103,7 @@ struct machine {
     struct e1000_tx_ring e1000_tx_ring;
     struct e1000_rx_ring e1000_rx_ring;
     struct e1000_loopback e1000_loopback_queue;
+    struct e1000_loopback_peer e1000_peer;
     bool e1000_tx_enabled,e1000_tx_programming;
     bool e1000_tx_kick;
     bool e1000_rx_enabled,e1000_rx_programming;
@@ -668,6 +672,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
+        else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
@@ -796,6 +801,8 @@ int main(int argc,char **argv) {
                                   &m.e1000_rx_programming))goto cleanup;
         if(m.e1000_loopback &&
            (!e1000_loopback_init(&m.e1000_loopback_queue) ||
+            (m.e1000_loopback_peer && !e1000_loopback_peer_init(&m.e1000_peer,&m.e1000_loopback_queue,
+                (const uint8_t[]){2,0,0,0,0,1},(const uint8_t[]){192,0,2,1})) ||
             !e1000_phy_status_observe(&m.e1000_phy,true,true,false,false) ||
             !e1000_bus_status_inputs(&m.e1000,&(struct e1000_status_inputs){
                 .full_duplex=true,.link_up=true,.speed_code=2,.asd_code=2})))goto cleanup;
@@ -803,6 +810,7 @@ int main(int argc,char **argv) {
          * same conventional PCI interrupt-line value to the guest. */
         m.e1000.interrupt_line=10;
         fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; %s\n",
+                m.e1000_loopback_peer?"explicit loopback peer profile":
                 m.e1000_loopback?"explicit loopback link profile":"host packet backend absent");
     }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
@@ -1066,8 +1074,9 @@ boot_again:
              * published a valid receive ring.  The normal profile never runs
              * this path and therefore remains link-down/backend-absent. */
             if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000) &&
-               !e1000_bus_transmit(&m.e1000,&m.memory,e1000_loopback_sink,
-                                   &m.e1000_loopback_queue)) {
+               !e1000_bus_transmit(&m.e1000,&m.memory,
+                    m.e1000_loopback_peer?e1000_loopback_peer_sink:e1000_loopback_sink,
+                    m.e1000_loopback_peer?(void *)&m.e1000_peer:(void *)&m.e1000_loopback_queue)) {
                 fprintf(stderr,"e1000 loopback TX descriptor processing failed; no completion published\n");goto cleanup;
             }
             if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000))m.e1000_tx_kick=false;

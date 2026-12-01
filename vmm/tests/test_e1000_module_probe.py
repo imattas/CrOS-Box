@@ -38,7 +38,8 @@ def main():
              "--disk", str(disk),
              "--nvram", str(ROOT / "images/cros-box-installed.img.e1000mod.nvram"),
             "--append", command, "--serial-stdin",
-            "--e1000-loopback" if "--loopback" in sys.argv[1:] else "--e1000-probe",
+            ("--e1000-loopback-peer" if "--peer" in sys.argv[1:] else "--e1000-loopback")
+            if "--loopback" in sys.argv[1:] else "--e1000-probe",
              "--run-seconds", "12"],
             stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)
         try:
