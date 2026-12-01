@@ -569,6 +569,16 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
             (unsigned long long)value,ok?"":"unsupported");
         return ok?S_OK:E_INVALIDARG;
     }
+    if(m->kbl_gpu_probe && memory->GpaAddress>=0xc0000000 && memory->GpaAddress<0xd0000000) {
+        uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
+        bool ok=kbl_gpu_pci_gmadr_access(&m->kbl_gpu,true,memory->GpaAddress,
+            memory->AccessSize,memory->Direction!=0,&value);
+        if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
+        if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"KBL GPU GMADR %s GPA=0x%llx size=%u value=0x%llx %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
+            memory->AccessSize,(unsigned long long)value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(m->virtio_gpu && memory->GpaAddress>=0xd2000000 && memory->GpaAddress<0xd2010000) {
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=virtio_gpu_pci_mmio(m->virtio_gpu,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
@@ -1296,6 +1306,7 @@ cleanup:
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     virtio_gpu_pci_destroy(m.virtio_gpu);
+    kbl_gpu_pci_destroy(&m.kbl_gpu);
     gen9_gtt_window_destroy(m.kbl_window);
     return result;
 }

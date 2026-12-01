@@ -49,6 +49,14 @@ page tables or submit GPU work. The allocation
 describes this profile's 256 MiB GMADR; it is not evidence of a physical Eve
 resource map.
 
+The 256 MiB GMADR is backed by a sparse, bounds-checked linear aperture for
+CPU-visible component testing. Reads from untouched pages return zero; writes
+persist within the aperture, including accesses crossing a 4 KiB page boundary.
+Accesses require PCI memory decoding, reject unsupported widths and out-of-range
+addresses, and do not allocate or translate hidden GPU resources. This is an
+aperture and memory-safety capability only; it is not evidence of Eve's surface
+tiling, fence, GGTT, or submission semantics.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with
@@ -75,11 +83,11 @@ artifacts are not committed.
 
 ## Remaining dependency
 
-The default aperture size is documented, but Eve-specific reset behavior and
-the complete GMADR surface/fence translation contract are not established. BAR2
-surface accesses therefore remain explicit failures; do not copy CML surface
+Eve-specific reset behavior and the complete GMADR surface/fence translation
+contract are not established. GPU surface operations, tiling, fences, and
+submission therefore remain explicit failures; do not copy CML surface
 semantics or invent completion. The next implementation milestone requires a
-published Kaby Lake/Eve resource or fence contract, then focused tests before
-servicing GMADR accesses and resuming original i915 initialization.
+published Kaby Lake/Eve resource or fence contract before resuming original
+i915 initialization.
 
 The Gumboz AMD STRAP0 and ASF01 explicit stops remain unchanged.

@@ -21,6 +21,8 @@ struct kbl_gpu_pci {
     uint32_t execlist_context_descriptor_lo;
     uint32_t execlist_context_descriptor_hi;
     struct guest_memory *guest_memory;
+    /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
+    uint8_t **gmadr_pages;
     bool ppgtt_active;
     bool execlist_context_active;
     uint32_t last_g2v_notify;
@@ -30,8 +32,11 @@ struct kbl_gpu_pci {
     uint8_t pvinfo[0x1000];
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
+void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);
+bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *,bool platform_ready,uint64_t,
+    unsigned,bool,uint64_t *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
 bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *,unsigned,unsigned,uint32_t);
 /* BAR-relative GGTT and documented flush only. Unknown i915 MMIO rejects. */

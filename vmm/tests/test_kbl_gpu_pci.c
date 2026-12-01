@@ -22,6 +22,19 @@ int main(void) {
     assert(rd(&g,0x20,4)==0);wr(&g,0x20,4,UINT32_MAX);assert(rd(&g,0x20,4)==0);
     assert(rd(&g,0x24,4)==0);wr(&g,0x24,4,UINT32_MAX);assert(rd(&g,0x24,4)==0);
     assert(rd(&g,0x30,4)==0);wr(&g,0x30,4,UINT32_MAX);assert(rd(&g,0x30,4)==0);
+    uint64_t gmadr=UINT64_C(0xc0000000),value=0;
+    assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
+    wr(&g,4,2,0x7);
+    assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,false,&value)&&value==0);
+    value=UINT64_C(0x11223344);
+    assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,true,&value));
+    value=0;assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x1234,4,false,&value)&&value==UINT64_C(0x11223344));
+    value=UINT64_C(0xaabbccdd);
+    assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0xffe,4,true,&value));
+    value=0;assert(kbl_gpu_pci_gmadr_access(&g,true,gmadr+0xffe,4,false,&value)&&value==UINT64_C(0xaabbccdd));
+    value=0x55;assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr+0x10000000,4,false,&value)&&value==0x55);
+    assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr+1,3,false,&value));
+    wr(&g,4,2,0);assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
     wr(&g,4,2,0x7);uint64_t pte=0x2001;assert(mm(&g,0x800000,8,true,&pte));
     uint64_t got=0;assert(mm(&g,0x800000,8,false,&got)&&got==pte);
     assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);
@@ -68,5 +81,5 @@ int main(void) {
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");
-    gen9_gtt_window_destroy(window);return 0;
+    kbl_gpu_pci_destroy(&g);gen9_gtt_window_destroy(window);return 0;
 }

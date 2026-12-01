@@ -1,5 +1,9 @@
 #include "kbl_gpu_pci.h"
 #include <string.h>
+#include <stdlib.h>
+
+#define GMADR_PAGE 4096u
+#define GMADR_PAGES (0x10000000u/GMADR_PAGE)
 
 static uint32_t mask(unsigned n){return n==4?UINT32_MAX:(1u<<(n*8))-1u;}
 static bool width(unsigned o,unsigned n){return (n==1||n==2||n==4)&&o<=256-n;}
@@ -79,6 +83,8 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
      * GMADR is a separate prefetchable BAR; its surface translation remains an
      * explicit stop until Eve-specific GGTT/fence evidence is available. */
     if(!pci_memory_bar_init(&g->gmadr,0x10000000,0xc0000000,true,true))return false;
+    g->gmadr_pages=calloc(GMADR_PAGES,sizeof *g->gmadr_pages);
+    if(!g->gmadr_pages)return false;
     /* Values and offsets are from Intel's published i915_pvinfo.h/GVT
      * contract.  The virtual profile exposes its 256 MiB GMADR as the
      * mappable allocation and no hidden allocation. */
@@ -86,6 +92,36 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     pv_put(g,8,1,2);pv_put(g,10,0,2);pv_put(g,12,1,4);pv_put(g,16,0x1c,4);
     pv_put(g,0x40,0,4);pv_put(g,0x44,0x10000000,4);
     pv_put(g,0x48,0,4);pv_put(g,0x4c,0,4);pv_put(g,0x50,4,4);
+    return true;
+}
+void kbl_gpu_pci_destroy(struct kbl_gpu_pci *g) {
+    if(!g||!g->gmadr_pages)return;
+    for(size_t i=0;i<GMADR_PAGES;i++)free(g->gmadr_pages[i]);
+    free(g->gmadr_pages);g->gmadr_pages=NULL;
+}
+bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *g,bool ready,uint64_t a,
+                              unsigned n,bool write,uint64_t *v) {
+    if(!g||!ready||!v||!g->gmadr_pages||(n!=1&&n!=2&&n!=4&&n!=8))return false;
+    uint64_t o;if(!pci_memory_bar_translate(&g->gmadr,(g->command&2)!=0,a,n,&o))return false;
+    if(o>=g->gmadr.size||n>g->gmadr.size-o)return false;
+    if(write) {
+        uint8_t bytes[8];memcpy(bytes,v,n);
+        for(unsigned i=0;i<n;i++) {
+            size_t page=(size_t)((o+i)/GMADR_PAGE),in=(size_t)((o+i)%GMADR_PAGE);
+            if(!g->gmadr_pages[page]) {
+                g->gmadr_pages[page]=calloc(1,GMADR_PAGE);
+                if(!g->gmadr_pages[page])return false;
+            }
+            g->gmadr_pages[page][in]=bytes[i];
+        }
+    } else {
+        uint8_t bytes[8]={0};
+        for(unsigned i=0;i<n;i++) {
+            size_t page=(size_t)((o+i)/GMADR_PAGE),in=(size_t)((o+i)%GMADR_PAGE);
+            if(g->gmadr_pages[page])bytes[i]=g->gmadr_pages[page][in];
+        }
+        memcpy(v,bytes,n);
+    }
     return true;
 }
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *g,struct guest_memory *m) {
