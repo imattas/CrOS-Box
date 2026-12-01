@@ -13,6 +13,11 @@ struct cml_gpu_pci {
     struct guest_memory *guest_memory;
     uint16_t command;
     uint32_t asls;
+    bool pvinfo_enabled;
+    uint8_t pvinfo[0x1000];
+    uint32_t display_ready;
+    uint32_t last_g2v_notify;
+    uint32_t g2v_notifications;
 };
 
 /* Evidence-backed CML-U GT2 identity (8086:9b41, revision 2).  This is a
@@ -21,6 +26,8 @@ struct cml_gpu_pci {
 bool cml_gpu_pci_init(struct cml_gpu_pci *,struct gen9_gtt_window *,uint64_t);
 /* Firmware-style resource assignment for the documented virtual ranges. */
 bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *);
+/* Intel GVT PVINFO is a software-virtualization contract, not CML hardware. */
+void cml_gpu_pci_set_pvinfo(struct cml_gpu_pci *,bool enabled);
 bool cml_gpu_pci_bdf_match(uint32_t config_address);
 void cml_gpu_pci_destroy(struct cml_gpu_pci *);
 bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *,struct guest_memory *);

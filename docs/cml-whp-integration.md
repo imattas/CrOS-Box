@@ -55,3 +55,23 @@ BAR0 offset `0x78000` (`0xd0078000`), an unsupported 8-byte access. No value is
 fabricated and no i915/DRM initialization or `/dev/dri` availability is claimed.
 This narrows the next dependency to the documented register contract at that
 offset (and subsequent platform/IRQ/VBT behavior).
+
+## Opt-in Intel PVINFO contract
+
+The follow-up `--cml-gpu-pvinfo` profile combines the preassigned apertures
+with the Intel GVT PVINFO software page at BAR0+`0x78000`. Its magic, version,
+resource fields, and guarded notification fields follow the pinned
+`downloads/hatch-gvt-handlers.c` contract; PVINFO is a virtualization ABI, not
+a claim about a physical Comet Lake reset register.
+
+With the unchanged Hatch kernel, the guest reads:
+
+| Access | Result |
+| --- | --- |
+| BAR0+`0x78000`, 8 bytes | `0x4776544776544776` |
+| BAR0+`0x78008`, 2 bytes | version `1` |
+| BAR0+`0x78010`, 4 bytes | resource field `0x1c` |
+
+The guest then remains running until the bounded time limit. No unsupported
+GPU access, DRM node, or graphical login was observed. Native CML behavior
+still leaves PVINFO disabled unless this explicit profile is selected.

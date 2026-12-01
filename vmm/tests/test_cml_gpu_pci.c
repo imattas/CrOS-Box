@@ -26,6 +26,14 @@ int main(void) {
     assert(cml_gpu_pci_host_memory_read(&g,0xb0,4,&v)&&v==0x3c000000);
     assert(cml_gpu_pci_config_read(&g,0x50,2)==0x2c0);
     assert(cml_gpu_pci_config_read(&g,0x5c,4)==0x3c000000);
+    uint64_t pv=0;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078000,8,false,&pv));
+    cml_gpu_pci_set_pvinfo(&g,true);
+    assert(cml_gpu_pci_mmio(&g,true,true,0xd0078000,8,false,&pv));
+    assert(pv==UINT64_C(0x4776544776544776));
+    uint64_t pv_bad=0x55;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078020,4,false,&pv_bad)&&pv_bad==0x55);
+    uint64_t ready=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787e4,4,true,&ready)&&g.display_ready==1);
+    uint64_t notify=4;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787f8,4,true,&notify)&&g.last_g2v_notify==4&&g.g2v_notifications==1);
+    uint64_t unsupported=0;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078000,4,true,&unsupported));
     uint64_t mmio=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd0101008,4,true,&mmio));
     assert(!cml_gpu_pci_mmio(&g,true,true,0xd0101008,4,false,&mmio));
     uint8_t ram[4096]={0},pixel[4]={1,2,3,4};struct guest_memory m={ram,sizeof ram};

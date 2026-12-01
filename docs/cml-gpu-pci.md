@@ -49,3 +49,10 @@ physical CML reset state. With the unchanged Hatch guest it reaches the first
 BAR0 MMIO access at offset `0x78000` and stops explicitly because that 8-byte
 register contract is not yet documented in this profile. No i915/DRM or
 graphical-login result is claimed.
+
+The separate `--cml-gpu-pvinfo` profile enables only the pinned Intel GVT
+PVINFO software contract at BAR0+`0x78000` after assigning those same virtual
+BARs. This lets the unchanged Hatch guest consume the documented PVINFO header
+without treating it as physical CML hardware. The guest currently reaches the
+bounded time limit after reading the header; DRM and graphical login remain
+unproven.

@@ -1,6 +1,25 @@
 #include "cml_gpu_pci.h"
 #include <string.h>
 
+static void cml_pv_put(struct cml_gpu_pci *g,unsigned o,uint64_t v,unsigned n) {
+    for(unsigned i=0;i<n;i++)g->pvinfo[o+i]=(uint8_t)(v>>(8*i));
+}
+static bool cml_pv_field(unsigned o,unsigned n,unsigned base,unsigned size) {
+    return o>=base && n<=size && o-base<=size-n;
+}
+static bool cml_pv_read(const struct cml_gpu_pci *g,unsigned o,unsigned n,uint64_t *v) {
+    if(!g||!v||!(n==1||n==2||n==4||n==8)||o&(n-1)||o>0x1000-n)return false;
+    if(!cml_pv_field(o,n,0,0x18) && !cml_pv_field(o,n,0x40,0x14))return false;
+    *v=0;for(unsigned i=0;i<n;i++)*v|=(uint64_t)g->pvinfo[o+i]<<(8*i);return true;
+}
+static bool cml_pv_write(struct cml_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
+    if(!g||n!=4||(o&3)||o>0x1000-n||v>UINT32_MAX)return false;
+    if(o==0x7e4) { g->display_ready=(uint32_t)(v?1:0);cml_pv_put(g,o,v,n);return true; }
+    if(o==0x7f8) { g->last_g2v_notify=(uint32_t)v;g->g2v_notifications++;cml_pv_put(g,o,v,n);return true; }
+    if(o>=0x818&&o<0x840&&!(o&3)) { cml_pv_put(g,o,v,n);return true; }
+    return false;
+}
+
 static uint32_t cml_pci_mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u; }
 static bool cml_pci_width(unsigned o,unsigned n) {
     return (n==1||n==2||n==4) && o<=256-n && !(o&(n-1));
@@ -22,6 +41,10 @@ bool cml_gpu_pci_init(struct cml_gpu_pci *g,struct gen9_gtt_window *w,uint64_t r
        !cml_graphics_mmio_init(&g->graphics,w,0) ||
        !cml_gmadr_init(&g->gmadr,w,1))return false;
     gen9_fences_reset(&g->fences,true);
+    cml_pv_put(g,0,UINT64_C(0x4776544776544776),8);
+    cml_pv_put(g,8,1,2);cml_pv_put(g,10,0,2);cml_pv_put(g,12,1,4);cml_pv_put(g,16,0x1c,4);
+    cml_pv_put(g,0x40,0,4);cml_pv_put(g,0x44,0x10000000,4);
+    cml_pv_put(g,0x48,0,4);cml_pv_put(g,0x4c,0,4);cml_pv_put(g,0x50,4,4);
     return true;
 }
 bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *g) {
@@ -33,6 +56,7 @@ bool cml_gpu_pci_preassign_bars(struct cml_gpu_pci *g) {
     return cml_gtt_bus_config(&g->graphics.gtt,0x10,4,true,&gtt) &&
            cml_gmadr_config(&g->gmadr,0x18,4,true,&gmadr);
 }
+void cml_gpu_pci_set_pvinfo(struct cml_gpu_pci *g,bool enabled) { if(g)g->pvinfo_enabled=enabled; }
 void cml_gpu_pci_destroy(struct cml_gpu_pci *g) { (void)g; }
 bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *g,struct guest_memory *m) {
     if(!g||!m||!m->data)return false;g->guest_memory=m;return true;
@@ -72,6 +96,11 @@ bool cml_gpu_pci_config_write(struct cml_gpu_pci *g,unsigned o,unsigned n,uint32
 bool cml_gpu_pci_mmio(struct cml_gpu_pci *g,bool ready,bool quiescent,
                       uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!(g->command&2))return false;
+    if(g->pvinfo_enabled && a>=g->graphics.gtt.bar.base+0x78000 &&
+       a<g->graphics.gtt.bar.base+0x79000) {
+        unsigned o=(unsigned)(a-g->graphics.gtt.bar.base-0x78000);
+        return w?cml_pv_write(g,o,n,*v):cml_pv_read(g,o,n,v);
+    }
     return cml_graphics_mmio_access(&g->graphics,true,ready,quiescent,a,n,w,v);
 }
 bool cml_gpu_pci_gmadr(struct cml_gpu_pci *g,bool ready,uint64_t a,unsigned n,
