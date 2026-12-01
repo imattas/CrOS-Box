@@ -1204,3 +1204,8 @@ guest-memory-bounded RX DMA/completion and interrupt path. Invalid guest-memory
 access leaves the ring and interrupt state unchanged. This is a deterministic
 device-model injection API, not a host-network backend or evidence of guest
 network connectivity.
+
+The bus also exposes `e1000_bus_service()` as the owner-scheduled MDIC progress
+boundary. It advances only a bound transaction through the real MDIC backend;
+an absent or failed PHY binding remains an explicit failure rather than a
+fabricated probe result.

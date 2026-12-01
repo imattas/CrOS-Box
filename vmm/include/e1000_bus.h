@@ -63,6 +63,9 @@ bool e1000_bus_config_write(struct e1000_bus *,unsigned,unsigned,uint32_t);
 bool e1000_bus_record_pci_errors(struct e1000_bus *,uint16_t observed);
 bool e1000_bus_master(const struct e1000_bus *);
 bool e1000_bus_bind_mdic(struct e1000_bus *,struct e1000_mdic *);
+/* Advance one owner-scheduled MDIC transaction. No PHY timing or backend is
+ * synthesized; an absent binding is an explicit failure. */
+bool e1000_bus_service(struct e1000_bus *);
 /* Optional stationary receive ring and actual lifecycle signals. The owner
  * supplies known length/head/tail values; base halves remain unknown until
  * programmed. programming means a genuine safe post-reset setup window, not

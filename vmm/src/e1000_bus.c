@@ -244,6 +244,10 @@ bool e1000_bus_bind_mdic(struct e1000_bus *b,struct e1000_mdic *m) {
        m->interrupt!=b->interrupt || !m->transfer || m->pending || m->stopped)return false;
     b->mdic=m;return true;
 }
+bool e1000_bus_service(struct e1000_bus *b) {
+    if(!valid(b) || !b->mdic)return false;
+    return e1000_mdic_service(b->mdic);
+}
 bool e1000_bus_status_inputs(struct e1000_bus *b,const struct e1000_status_inputs *s) {
     if(!valid(b) || !b->interrupt->line || !s || (b->identity.init3&3) ||
        s->speed_code>3 || s->asd_code>3 || (s->tx_paused && !s->full_duplex))return false;

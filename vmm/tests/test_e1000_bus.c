@@ -337,6 +337,7 @@ int main(void) {
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     assert(e1000_bus_config_write(&b,4,2,3));
     assert(e1000_bus_mmio_write(&b,0xd2000020,4,0x08250000)==E1000_BUS_UNSUPPORTED);
+    assert(!e1000_bus_service(&b));
     uint16_t cell=0;
     struct e1000_mdic mdi;assert(e1000_mdic_init(&mdi,&intr,mdi_cell,&cell));
     assert(e1000_bus_bind_mdic(&b,&mdi));
@@ -344,13 +345,13 @@ int main(void) {
     assert(e1000_bus_mmio_write(&b,0xd2000020,4,0x24251234)==E1000_BUS_OK);
     assert(e1000_bus_io_write(&b,0xc000,4,0x20)==E1000_BUS_OK);
     assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x24251234 && cell==0);
-    assert(e1000_mdic_service(&mdi) && cell==0x1234 && intr.causes==0x200);
+    assert(e1000_bus_service(&b) && cell==0x1234 && intr.causes==0x200);
     assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_OK && v==0x34251234);
     assert(e1000_bus_io_write(&b,0xc004,4,0x08250000)==E1000_BUS_OK);
-    assert(e1000_mdic_service(&mdi));
+    assert(e1000_bus_service(&b));
     assert(e1000_bus_mmio_read(&b,0xd2000020,4,&v)==E1000_BUS_OK && v==0x18251234);
     assert(e1000_bus_io_write(&b,0xc004,4,0x08260000)==E1000_BUS_OK);
-    assert(!e1000_mdic_service(&mdi));
+    assert(!e1000_bus_service(&b));
     v=99;assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
     struct e1000_tx_ring tx={0}; bool tx_enabled=false,tx_programming=true;
     assert(e1000_bus_bind_tx_ring(&b,&tx,&tx_enabled,&tx_programming));
