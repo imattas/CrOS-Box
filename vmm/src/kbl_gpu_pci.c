@@ -218,6 +218,9 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
          * register boundary. Preserve identity/topology, clear dynamic state. */
         g->gt_mode=0;
         g->gt_mode_gen7=0;
+        g->cache_mode_0_gen7=0;
+        g->cache_mode_1=0;
+        g->cache_mode_0=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -307,6 +310,18 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             if(mask16)g->gt_mode_gen7=(g->gt_mode_gen7 & ~mask16) | (x & mask16);
             else g->gt_mode_gen7=x;
         } else *v=g->gt_mode_gen7;
+        return true;
+    }
+    /* GVT/i915 exposes the Gen7 cache-mode controls as F_MODE_MASK registers.
+     * Keep each register independent; no cache policy or timing is inferred. */
+    if((o==0x7000 || o==0x7004 || o==0x2120) && n==4) {
+        uint32_t *state=o==0x7000 ? &g->cache_mode_0_gen7 :
+                        (o==0x7004 ? &g->cache_mode_1 : &g->cache_mode_0);
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)*state=(*state & ~mask16)|(x & mask16);
+            else *state=x;
+        } else *v=*state;
         return true;
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:

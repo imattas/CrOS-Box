@@ -123,6 +123,12 @@ width/address rejection, and clearing through `GEN6_GDRST`. This extends the
 documented Intel register surface without inferring a Kaby Lake fuse value; the
 original guest has not yet reached this register.
 
+The adjacent GVT/i915 `F_MODE_MASK` controls `CACHE_MODE_0_GEN7` (`0x7000`),
+`CACHE_MODE_1` (`0x7004`) and legacy `CACHE_MODE_0` (`0x2120`) are modeled as
+independent retained DWORD state with the same mask-enable encoding. Their
+values are not applied to memory timing or cache policy, and reset clears them;
+unsupported widths and offsets still fail explicitly.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
