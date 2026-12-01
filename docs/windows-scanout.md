@@ -48,7 +48,9 @@ and [BITMAPINFOHEADER](https://learn.microsoft.com/en-us/windows/win32/api/wingd
 The regression captures the real window with
 [PrintWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-printwindow),
 which asks the owning application to render into the destination context.
-It does not read emulator pixel buffers to produce its screenshot.
+The capture harness uses the actual Win32 client rectangle, so assertions remain
+valid when the host constrains the window below the guest's preferred 1024x768
+mode. It does not read emulator pixel buffers to produce its screenshot.
 
 `test_win_display.c` renders all eight formats through the same window paint
 path into a GDI bitmap, checks channel order and vertical orientation, verifies

@@ -38,13 +38,19 @@ class Display(unittest.TestCase):
             raw=log.read_bytes()
             for bad in (b'GPU command rejected',b'presenter failed',b'Kernel panic',b'MMIO emulation failed'):self.assertNotIn(bad,raw)
             logs.append(dict(path=str(log.relative_to(ROOT)),sha256=sha(log)));commands.append(run)
-        base= captures[0];bounds=[]
-        for data in captures[1:]:
+        base,cap_w,cap_h=captures[0];bounds=[]
+        for data,w,h in captures[1:]:
+            self.assertEqual((w,h),(cap_w,cap_h))
             changed=[i//4 for i in range(0,len(data),4) if data[i:i+3]!=base[i:i+3]]
-            self.assertEqual(len(changed),64*64)
-            xs=[i%1024 for i in changed];ys=[i//1024 for i in changed]
+            expected_w=round(64*cap_w/1024);expected_h=round(64*cap_h/768)
+            # PrintWindow can include one antialiased edge row/column when the
+            # guest cursor is scaled to a non-native client area.
+            self.assertGreaterEqual(len(changed),expected_w*expected_h)
+            self.assertLessEqual(len(changed),(expected_w+1)*(expected_h+1))
+            xs=[i%cap_w for i in changed];ys=[i//cap_w for i in changed]
             bounds.append([min(xs),min(ys),max(xs),max(ys)])
-            self.assertEqual(max(xs)-min(xs),63);self.assertEqual(max(ys)-min(ys),63)
+            self.assertIn(max(xs)-min(xs)+1,(expected_w,expected_w+1))
+            self.assertIn(max(ys)-min(ys)+1,(expected_h,expected_h+1))
             # Original modetest's 0x77 translucent white square, blended over
             # its independently captured original SMPTE frame; no trails.
             for pixel in changed:
@@ -59,7 +65,7 @@ class Display(unittest.TestCase):
         (ROOT/'logs/eve-cursor-display.json').write_text(json.dumps(dict(
             scope='Original Eve modetest cursor rendering and movement; diagnostic init, no graphical login or mouse input',
             commands=commands,source_sha256=before,logs=logs,cursor_bounds=bounds,
-            capture_sha256=[hashlib.sha256(c).hexdigest() for c in captures]),indent=2)+'\n')
+            capture_sha256=[hashlib.sha256(c[0]).hexdigest() for c in captures]),indent=2)+'\n')
     def test_original_frecon(self):
         record=json.loads((ROOT/'docs/virtio-control-evidence.json').read_text())['original_guest_modeset_regression']
         cmd=record['command'].copy();cmd[0]=str(ROOT/'vmm/build/cros-box.exe')
@@ -85,17 +91,17 @@ class Display(unittest.TestCase):
                     if b'] FRECON_READY' in log.read_bytes():break
                     time.sleep(.1)
                 self.assertIn(b'] FRECON_READY',log.read_bytes())
-                blank=capture(p.pid)
+                blank,cap_w,cap_h=capture(p.pid)
                 while time.monotonic()<deadline and p.poll() is None:
                     raw=log.read_bytes()
                     if b'] WRITE_RC=0' in raw and raw.count(b'Windows scanout presented')>=3:break
                     time.sleep(.1)
                 self.assertIn(b'] WRITE_RC=0',log.read_bytes())
-                data=capture(p.pid);self.assertNotEqual(data,blank)
-                self.assertGreater(sum(data[(y*1024+x)*4]>0 for y in range(16) for x in range(240)),100)
-                self.assertFalse(any(data[1024*32*4:]))
+                data,w,h=capture(p.pid);self.assertEqual((w,h),(cap_w,cap_h));self.assertNotEqual(data,blank)
+                self.assertGreater(sum(data[(y*w+x)*4]>0 for y in range(min(16,h)) for x in range(min(240,w))),100)
+                self.assertFalse(any(data[w*32*4:]))
                 import struct
-                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,len(data),0,0,0,0)
+                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,w,-h,1,32,0,len(data),0,0,0,0)
                 screenshot.write_bytes(header+data)
                 self.assertEqual(p.wait(timeout=20),0)
             finally:
@@ -131,9 +137,9 @@ class Display(unittest.TestCase):
                     time.sleep(.1)
                 self.assertIn(b'Windows scanout presented 1024x768',log.read_bytes())
                 # Capture the actual window through PrintWindow, not device RAM.
-                data=capture(p.pid)
+                data,w,h=capture(p.pid)
                 import struct
-                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,len(data),0,0,0,0)
+                header=struct.pack('<2sIHHI',b'BM',54+len(data),0,0,54)+struct.pack('<IiiHHIIiiII',40,w,-h,1,32,0,len(data),0,0,0,0)
                 screenshot.write_bytes(header+data)
                 self.assertGreater(len(set(data[i:i+4] for i in range(0,len(data),4))),4)
                 # Retained original modetest SMPTE pattern: validates channel order
@@ -142,7 +148,8 @@ class Display(unittest.TestCase):
                     (350,100,(192,192,0)),(500,100,(0,192,0)),(650,100,(192,0,192)),
                     (800,100,(0,0,192)),(950,100,(192,0,0)),(210,650,(255,255,255)),
                     (70,550,(192,0,0))]:
-                    start=(y*1024+x)*4;self.assertEqual(data[start:start+3],bytes(bgr))
+                    sx=min(w-1,int((x+0.5)*w/1024));sy=min(h-1,int((y+0.5)*h/768))
+                    start=(sy*w+sx)*4;self.assertEqual(data[start:start+3],bytes(bgr))
                 self.assertEqual(p.wait(timeout=35),0)
             finally:
                 if p.poll() is None:p.kill();p.wait()
@@ -166,14 +173,16 @@ def capture(pid):
     w=u.FindWindowW('CrOSBoxScanout',None);assert w
     owner=W.DWORD();u.GetWindowThreadProcessId(w,C.byref(owner));assert owner.value==pid
     import struct
-    info=C.create_string_buffer(struct.pack('<IiiHHIIiiII',40,1024,-768,1,32,0,0,0,0,0,0))
+    rect=W.RECT();assert u.GetClientRect(w,C.byref(rect));width,height=rect.right-rect.left,rect.bottom-rect.top
+    assert width>0 and height>0
+    info=C.create_string_buffer(struct.pack('<IiiHHIIiiII',40,width,-height,1,32,0,0,0,0,0,0))
     screen=u.GetDC(w);dc=g.CreateCompatibleDC(screen);bits=C.c_void_p()
     bitmap=g.CreateDIBSection(screen,info,0,C.byref(bits),None,0);assert bitmap and bits.value
     old=g.SelectObject(dc,bitmap)
     try:
         assert u.PrintWindow(w,dc,1) # PW_CLIENTONLY marshals drawing across processes
         g.GdiFlush()
-        return C.string_at(bits,1024*768*4)
+        return C.string_at(bits,width*height*4),width,height
     finally:
         g.SelectObject(dc,old);g.DeleteObject(bitmap);g.DeleteDC(dc);u.ReleaseDC(w,screen)
 if __name__=='__main__':unittest.main()
