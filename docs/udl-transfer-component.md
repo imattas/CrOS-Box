@@ -1,0 +1,19 @@
+# UDL transfer component
+
+CrOS-Box now contains a standalone DisplayLink UDL 16-bit extended run-length
+encoder in `vmm/src/udl_transfer.c`. It follows the pinned ChromiumOS Linux
+`drivers/gpu/drm/udl/udl_transfer.c` contract: the command begins with `AF 6B`,
+uses a three-byte device address, carries a command-pixel count and raw-span
+count, encodes RGB565 pixels big-endian, and represents a repeated run with a
+run-length-minus-one byte.
+
+The API encodes one complete line of at most 255 pixels into caller-owned
+memory. It accepts the driver's 16-bpp and 32-bpp input forms, checks output
+capacity and device-address overflow, and has no USB side effects. Tests cover
+exact bytes, RGB565 conversion, repeated runs, malformed formats, short output
+buffers, pixel-count bounds, and address overflow.
+
+This is component evidence only. The VM still has no USB host controller,
+DisplayLink device descriptor, bulk endpoint, or UDL DRM attachment. The
+encoder therefore does not claim UDL initialization, `/dev/dri`, scanout, or a
+graphical login. Those require a separately evidenced USB transport contract.

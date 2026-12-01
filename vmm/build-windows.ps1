@@ -83,6 +83,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter build failed' }
     & ./build/test-win-display.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_udl_transfer.c src/udl_transfer.c -o build/test-udl-transfer.exe
+    if ($LASTEXITCODE -ne 0) { throw 'UDL transfer build failed' }
+    & ./build/test-udl-transfer.exe
+    if ($LASTEXITCODE -ne 0) { throw 'UDL transfer tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_control.c src/virtio_gpu_control.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/virtio_gpu_2d.c src/virtio_gpu_edid.c -o build/test-virtio-gpu-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU control build failed' }
     & ./build/test-virtio-gpu-control.exe

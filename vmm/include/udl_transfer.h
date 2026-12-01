@@ -1,0 +1,16 @@
+#ifndef CROS_UDL_TRANSFER_H
+#define CROS_UDL_TRANSFER_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* Encode one complete DisplayLink UDL extended-RLE command for a horizontal
+ * line. This is the bounded, host-side protocol primitive from the pinned
+ * Linux udl_transfer.c source; it does not submit USB traffic. */
+bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
+                        unsigned log_bpp, uint32_t device_byte_offset,
+                        uint8_t *out, size_t out_capacity, size_t *out_size,
+                        uint32_t *next_device_byte_offset);
+
+#endif

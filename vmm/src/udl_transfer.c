@@ -1,0 +1,78 @@
+#include "udl_transfer.h"
+#include <string.h>
+
+#define UDL_MAX_CMD_PIXELS 255u
+#define UDL_RLX_HEADER 7u
+#define UDL_RLX_MIN_PIXELS 2u
+
+static uint16_t pixel32_to_565(uint32_t p) {
+    return (uint16_t)(((p >> 3) & 0x001fu) |
+                      ((p >> 5) & 0x07e0u) |
+                      ((p >> 8) & 0xf800u));
+}
+
+static uint16_t pixel_value(const uint8_t *p, unsigned log_bpp) {
+    if (log_bpp == 1) return (uint16_t)p[0] | (uint16_t)p[1] << 8;
+    uint32_t v=(uint32_t)p[0] | (uint32_t)p[1] << 8 |
+               (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+    return pixel32_to_565(v);
+}
+
+static void put_be16(uint8_t *p, uint16_t v) {
+    p[0]=(uint8_t)(v >> 8); p[1]=(uint8_t)v;
+}
+
+bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
+                        unsigned log_bpp, uint32_t device_byte_offset,
+                        uint8_t *out, size_t cap, size_t *out_size,
+                        uint32_t *next_device_byte_offset) {
+    if (!pixels || !pixel_count || pixel_count > UDL_MAX_CMD_PIXELS ||
+        (log_bpp != 1 && log_bpp != 2) || !out || !out_size ||
+        !next_device_byte_offset || cap < UDL_RLX_HEADER + UDL_RLX_MIN_PIXELS)
+        return false;
+    size_t bytes=(size_t)1u << log_bpp;
+    if (pixel_count > SIZE_MAX / bytes) return false;
+    if (device_byte_offset > UINT32_MAX - (uint32_t)(pixel_count*2u))return false;
+
+    /* Header and the two count bytes. The command count describes all pixels;
+     * raw count is patched as each raw span is closed, matching udl_transfer.c. */
+    size_t pos=0;
+    out[pos++]=0xaf; out[pos++]=0x6b;
+    out[pos++]=(uint8_t)(device_byte_offset >> 16);
+    out[pos++]=(uint8_t)(device_byte_offset >> 8);
+    out[pos++]=(uint8_t)device_byte_offset;
+    size_t command_count=pos++; size_t raw_count=pos++;
+    size_t raw_start=0, i=0;
+    while (i<pixel_count) {
+        uint16_t value=pixel_value(pixels+i*bytes,log_bpp);
+        size_t run=1;
+        while (i+run<pixel_count && run<256 &&
+               pixel_value(pixels+(i+run)*bytes,log_bpp)==value)run++;
+        if (pos + 2 + (run>1 ? 1 : 0) > cap) return false;
+        put_be16(out+pos,value); pos+=2;
+        if (run>1) {
+            size_t raw_span=i+1-raw_start;
+            if (!raw_span || raw_span>256)return false;
+            out[raw_count]=(uint8_t)(raw_span & 0xffu);
+            out[pos++]=(uint8_t)((run-1)&0xffu);
+            i+=run; raw_start=i;
+            if (i<pixel_count) {
+                if (pos>=cap)return false;
+                raw_count=pos++;
+            }
+        } else {
+            i++;
+        }
+    }
+    size_t raw_span=pixel_count-raw_start;
+    if (raw_span) {
+        if (raw_span>256)return false;
+        out[raw_count]=(uint8_t)(raw_span&0xffu);
+    } else if (raw_count==pos) {
+        /* A trailing repeat has no unused raw-count byte. */
+    }
+    out[command_count]=(uint8_t)(pixel_count&0xffu);
+    *out_size=pos;
+    *next_device_byte_offset=device_byte_offset+(uint32_t)(pixel_count*2u);
+    return true;
+}
