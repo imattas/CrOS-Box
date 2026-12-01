@@ -39,5 +39,14 @@ class Startup(unittest.TestCase):
         for marker in (b'cros_configfs pre-start process',b'Kernel panic',b'Out of memory:',b'tpm_try_transmit: send(): error',
                        b'probe of i2c-GOOG0005:00 failed',b'VirtIO GPU command rejected'):
             self.assertNotIn(marker,raw)
+        # This is the concrete startup boundary: frecon runs before the
+        # modular driver is loaded, so the normal path must not be described
+        # as a graphical-login success or a presenter failure.
+        headless=raw.find(b'No monitor available, running headless!')
+        initialized=raw.find(b'[drm] Initialized virtio_gpu')
+        self.assertGreaterEqual(headless,0)
+        self.assertGreaterEqual(initialized,0)
+        self.assertLess(headless,initialized)
+        self.assertNotIn(b'Windows scanout presented',raw)
         self.assertEqual(before,(root_hash(target),sha(kernel),sha(rom)))
 if __name__=='__main__':unittest.main()
