@@ -24,6 +24,7 @@
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
 #include "kbl_gpu_pci.h"
+#include "cml_gpu_pci.h"
 #include "kbl_host_bridge.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
@@ -42,6 +43,11 @@
 #include "e1000_loopback.c"
 #include "e1000_loopback_peer.c"
 #include "kbl_host_bridge.c"
+#include "cml_gpu_pci.c"
+#include "cml_graphics_mmio.c"
+#include "cml_gmadr.c"
+#include "cml_gtt_bus.c"
+#include "cml_igd_memory.c"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -85,6 +91,7 @@ struct machine {
     bool virtio_2d;
     bool kbl_gpu_probe;
     bool kbl_eve_inferred;
+    bool cml_gpu_probe;
     bool e1000_probe;
     bool e1000_loopback;
     bool e1000_loopback_peer;
@@ -97,6 +104,8 @@ struct machine {
     struct gen9_gtt_window *kbl_window;
     struct kbl_gpu_pci kbl_gpu;
     struct kbl_host_bridge kbl_host;
+    struct gen9_gtt_window *cml_window;
+    struct cml_gpu_pci cml_gpu;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
     struct e1000_eecd e1000_eecd;
@@ -179,6 +188,10 @@ static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
 }
 static bool virtio_probe_place(void *ctx,uint64_t a,size_t n) {
     (void)ctx;return a>=0xd2000000 && a<0xd2010000 && n<=0xd2010000-a;
+}
+static bool cml_gpu_dma_allow(void *ctx,uint64_t a,size_t n,bool write) {
+    struct machine *m=ctx;(void)write;
+    return m && m->memory.data && a<=m->memory.size && n<=m->memory.size-a;
 }
 static void virtio_probe_irq(void *ctx,bool level) {legacy_irq(&((struct machine *)ctx)->legacy,10,level);}
 static bool virtio_probe_config(void *ctx,unsigned o,unsigned n,bool write,uint64_t *v) {
@@ -479,6 +492,14 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                 io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
+        if(m->cml_gpu_probe && cml_gpu_pci_bdf_match(m->pci_address)) {
+            bool ok=io->Direction?
+                cml_gpu_pci_config_write(&m->cml_gpu,offset,io->AccessSize,io->Data):
+                ((io->Data=cml_gpu_pci_config_read(&m->cml_gpu,offset,io->AccessSize)),true);
+            if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"CML GPU PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->kbl_gpu_probe && (m->pci_address&0x80ffff00)==0x80000000) {
             bool ok=io->Direction?
                 kbl_host_bridge_config_write(&m->kbl_host,offset,io->AccessSize,io->Data):
@@ -582,6 +603,16 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
             (unsigned long long)value,ok?"":"unsupported");
         return ok?S_OK:E_INVALIDARG;
     }
+    if(m->cml_gpu_probe && memory->GpaAddress>=0xd0000000 && memory->GpaAddress<0xd1000000) {
+        uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
+        bool ok=cml_gpu_pci_mmio(&m->cml_gpu,true,true,memory->GpaAddress,
+            memory->AccessSize,memory->Direction!=0,&value);
+        if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
+        if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"CML GPU MMIO %s GPA=0x%llx size=%u value=0x%llx %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
+            memory->AccessSize,(unsigned long long)value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(m->kbl_gpu_probe && memory->GpaAddress>=0xc0000000 && memory->GpaAddress<0xd0000000) {
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=kbl_gpu_pci_gmadr_access(&m->kbl_gpu,true,memory->GpaAddress,
@@ -590,6 +621,18 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
         if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"KBL GPU GMADR %s GPA=0x%llx size=%u value=0x%llx %s\n",
             memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
             memory->AccessSize,(unsigned long long)value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
+    if(m->cml_gpu_probe && memory->GpaAddress>=0xc0000000 && memory->GpaAddress<0xd0000000) {
+        uint8_t bytes[8]={0};
+        if(memory->AccessSize>sizeof bytes)return E_INVALIDARG;
+        memcpy(bytes,memory->Data,memory->AccessSize);
+        bool ok=cml_gpu_pci_gmadr(&m->cml_gpu,true,memory->GpaAddress,
+            memory->AccessSize,memory->Direction!=0,bytes,cml_gpu_dma_allow,m);
+        if(ok&&!memory->Direction)memcpy(memory->Data,bytes,memory->AccessSize);
+        if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"CML GPU GMADR %s GPA=0x%llx size=%u %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
+            memory->AccessSize,ok?"":"unsupported");
         return ok?S_OK:E_INVALIDARG;
     }
     if(m->virtio_gpu && memory->GpaAddress>=0xd2000000 && memory->GpaAddress<0xd2010000) {
@@ -696,6 +739,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-eve-inferred")){m.kbl_gpu_probe=true;m.kbl_eve_inferred=true;}
+        else if(!strcmp(argv[i],"--cml-gpu-probe"))m.cml_gpu_probe=true;
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -734,7 +778,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -743,9 +787,10 @@ int main(int argc,char **argv) {
     bool bare_on=bare&&(bare==command||bare[-1]==' ')&&(!bare[bare_len]||bare[bare_len]==' ');
     if(m.mouse_enabled&&(!m.ps2_enabled||!bare_on||noaux_on)){fprintf(stderr,"PS/2 mouse requires --ps2-keyboard, psmouse.proto=bare and enabled AUX discovery\n");return 2;}
     if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
-    if(m.kbl_gpu_probe&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
+    if((m.kbl_gpu_probe||m.cml_gpu_probe)&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
         fprintf(stderr,"Kaby Lake GPU probe is an opt-in kernel-only path and cannot be combined with another GPU or boot mode\n");return 2;
     }
+    if(m.kbl_gpu_probe&&m.cml_gpu_probe){fprintf(stderr,"Choose one Intel GPU profile\n");return 2;}
     if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
@@ -787,7 +832,8 @@ int main(int argc,char **argv) {
     }
     puts("CrOS-Box: native Windows Hypervisor Platform available");
     if(probe && !smoke && !kernel)return 0;
-    m.memory.size=smoke?2*1024*1024:eve_profile?UINT64_C(2)*1024*1024*1024:512*1024*1024;
+    m.memory.size=smoke?2*1024*1024:eve_profile?UINT64_C(2)*1024*1024*1024:
+        m.cml_gpu_probe?UINT64_C(1)*1024*1024*1024:512*1024*1024;
     void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
@@ -862,6 +908,12 @@ int main(int argc,char **argv) {
         fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; %s; %s\n",
                 kbl_native?"native PCI/display profile (PVINFO disabled)":"GVT/PVINFO profile",
                 m.kbl_eve_inferred?"explicit inferred Eve GT2 topology (not raw fuse evidence)":"unsupported i915 MMIO stops explicitly");
+    }
+    if(m.cml_gpu_probe) {
+        m.cml_window=gen9_gtt_window_create(8u*1024u*1024u);
+        if(!m.cml_window||!cml_gpu_pci_init(&m.cml_gpu,m.cml_window,m.memory.size) ||
+           !cml_gpu_pci_bind_guest_memory(&m.cml_gpu,&m.memory))goto cleanup;
+        fprintf(stderr,"Experimental Comet Lake GPU 00:02.0 8086:9b41 rev 02; documented BAR/GGTT profile; ACPI/IRQ/reset remain explicit\n");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);
@@ -1229,6 +1281,7 @@ boot_again:
     }
     if(m.reset_requested && !InterlockedCompareExchange(&m.stopping,0,0)) {
         if(m.gpu_probe){fprintf(stderr,"GPU probe hardware reset unsupported\n");goto cleanup;}
+        if(m.cml_gpu_probe){fprintf(stderr,"CML GPU probe platform reset unsupported\n");goto cleanup;}
         if(m.ec_flash){fprintf(stderr,"EC LPC warm platform reset unsupported\n");goto cleanup;}
         if(m.virtio_probe){fprintf(stderr,"VirtIO GPU probe platform reset unsupported\n");goto cleanup;}
         if(!kernel && !bootblock){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
@@ -1331,5 +1384,7 @@ cleanup:
     virtio_gpu_pci_destroy(m.virtio_gpu);
     kbl_gpu_pci_destroy(&m.kbl_gpu);
     gen9_gtt_window_destroy(m.kbl_window);
+    cml_gpu_pci_destroy(&m.cml_gpu);
+    gen9_gtt_window_destroy(m.cml_window);
     return result;
 }

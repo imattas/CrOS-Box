@@ -7,6 +7,9 @@ static bool allow(void *ctx,uint64_t a,size_t n,bool write) {
     return m&&a<=m->size&&n<=m->size-a;
 }
 int main(void) {
+    assert(cml_gpu_pci_bdf_match(0x80001000));
+    assert(!cml_gpu_pci_bdf_match(0x80001800));
+    assert(cml_gpu_pci_bdf_match(0x80001008));
     struct gen9_gtt_window *w=gen9_gtt_window_create(8u*1024u*1024u);assert(w);
     struct cml_gpu_pci g;assert(cml_gpu_pci_init(&g,w,UINT64_C(0x40000000)));
     assert(cml_gpu_pci_config_read(&g,0,4)==0x9b418086);

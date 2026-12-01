@@ -1,5 +1,5 @@
 #include "cml_igd_memory.h"
-static bool valid(const struct cml_igd_memory *m) {
+static bool cml_memory_valid(const struct cml_igd_memory *m) {
     if(!m || (m->ggc&0x38) || !m->tolud || !m->bdsm || !m->bgsm ||
        ((m->tolud|m->bdsm|m->bgsm)&0xfffff) || m->tolud>m->ram_bytes)return false;
     unsigned d=m->ggc>>8,g=(m->ggc>>6)&3;
@@ -11,12 +11,12 @@ static bool valid(const struct cml_igd_memory *m) {
 bool cml_igd_memory_configure(struct cml_igd_memory *m,uint16_t ggc,
                              uint32_t top,uint32_t data,uint32_t table,uint64_t ram) {
     struct cml_igd_memory next={ggc,top,data,table,ram};
-    if(!m || !valid(&next))return false;
+    if(!m || !cml_memory_valid(&next))return false;
     *m=next;return true;
 }
 bool cml_igd_memory_read(const struct cml_igd_memory *m,bool gpu,
                         unsigned o,unsigned n,uint32_t *v) {
-    if(!v || !valid(m) || (n!=1 && n!=2 && n!=4) || (o&(n-1)))return false;
+    if(!v || !cml_memory_valid(m) || (n!=1 && n!=2 && n!=4) || (o&(n-1)))return false;
     unsigned base,size;uint32_t value;
     if(o>=0x50 && o<0x52){base=0x50;size=2;value=m->ggc;}
     else if(gpu && o>=0x5c && o<0x60){base=0x5c;size=4;value=m->bdsm;}

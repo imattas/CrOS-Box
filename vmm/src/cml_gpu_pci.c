@@ -1,9 +1,13 @@
 #include "cml_gpu_pci.h"
 #include <string.h>
 
-static uint32_t mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u; }
-static bool width(unsigned o,unsigned n) {
+static uint32_t cml_pci_mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u; }
+static bool cml_pci_width(unsigned o,unsigned n) {
     return (n==1||n==2||n==4) && o<=256-n && !(o&(n-1));
+}
+bool cml_gpu_pci_bdf_match(uint32_t a) {
+    /* CF8 address: enable bit, bus 0, device 2, function 0, register 0. */
+    return (a&0x80ffff00u)==0x80001000u;
 }
 
 bool cml_gpu_pci_init(struct cml_gpu_pci *g,struct gen9_gtt_window *w,uint64_t ram_bytes) {
@@ -26,9 +30,9 @@ bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *g,struct guest_memory *m)
 }
 uint32_t cml_gpu_pci_config_read(const struct cml_gpu_pci *g,unsigned o,unsigned n) {
     uint32_t v=0;
-    if(!g||!width(o,n))return UINT32_MAX;
+    if(!g||!cml_pci_width(o,n))return UINT32_MAX;
     if(o<4) { uint32_t id=0x9b418086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
-    if(o==4&&n<=2)return g->command&mask(n);
+    if(o==4&&n<=2)return g->command&cml_pci_mask(n);
     if(o==8&&n==4)return 0x03000002;
     if((o>=0x50&&o<0x52)||(o>=0x5c&&o<0x60))
         return cml_igd_memory_read(&g->stolen,true,o,n,&v)?v:UINT32_MAX;
@@ -46,7 +50,7 @@ uint32_t cml_gpu_pci_config_read(const struct cml_gpu_pci *g,unsigned o,unsigned
     return 0;
 }
 bool cml_gpu_pci_config_write(struct cml_gpu_pci *g,unsigned o,unsigned n,uint32_t v) {
-    if(!g||!width(o,n)||v&~mask(n))return false;
+    if(!g||!cml_pci_width(o,n)||v&~cml_pci_mask(n))return false;
     if(o==4&&(n==2||n==4)) { g->command=(uint16_t)(v&0x407);return true; }
     if(o>=0x10&&o<0x18&&o+n<=0x18)
         return cml_gtt_bus_config(&g->graphics.gtt,o,n,true,&v);

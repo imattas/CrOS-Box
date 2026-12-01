@@ -33,8 +33,11 @@ readback, the documented flush request, GGTT-backed GMADR writes, invalid MMIO,
 and rejected configuration accesses. The test is part of the native Windows
 regression script.
 
-This is a host-component milestone. The adapter is not yet attached to WHP PCI
-enumeration or a Hatch guest boot, and it does not claim i915 initialization,
-DRM-node creation, rendering, scanout, or graphical login. Attaching it requires
-an explicit platform profile for Hatch's host bridge, ACPI/VBT, stolen-memory
-reservations, and guest-visible interrupt/reset behavior.
+The adapter is now attached to WHP behind the opt-in `--cml-gpu-probe` profile.
+An original Hatch guest run discovered and sized the PCI function, but did not
+assign or enable its BARs. Consequently the run did not exercise i915 MMIO,
+DRM-node creation, rendering, scanout, or graphical login. Completing guest
+integration still requires an explicit profile for Hatch's host
+bridge/resource windows, ACPI/VBT, stolen-memory reservations, and
+guest-visible interrupt/reset behavior; none of those contracts is fabricated
+here.
