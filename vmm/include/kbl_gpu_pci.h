@@ -50,6 +50,7 @@ struct kbl_gpu_pci {
     uint32_t esr;
     uint32_t ring_dma_fadd[8];
     uint32_t gt_mode;
+    uint32_t gt_mode_gen7;
     uint32_t ring_reset_ctl_blitter;
     uint32_t ring_reset_ctl_bsd;
     uint32_t ring_reset_ctl_vebox;

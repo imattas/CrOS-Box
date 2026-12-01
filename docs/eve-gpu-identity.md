@@ -116,6 +116,13 @@ reads and writes. Non-overlapping ring DMA fault-address registers remain
 reset-cleared read-only status. The next guest dependency is the MMIO operation
 after `GT_MODE`; no fault address or completion is fabricated.
 
+The KBL model also exposes the separately defined `GEN7_GT_MODE` register at
+BAR0+`0x7008` with independent retained state and the same i915 masked-write
+encoding. Component tests cover reset state, a masked bit update, invalid
+width/address rejection, and clearing through `GEN6_GDRST`. This extends the
+documented Intel register surface without inferring a Kaby Lake fuse value; the
+original guest has not yet reached this register.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

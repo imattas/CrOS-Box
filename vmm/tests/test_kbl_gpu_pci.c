@@ -75,6 +75,11 @@ int main(void) {
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));
     gtmode=0;assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==1);
     gtmode=UINT64_C(0x55);assert(!mm(&g,0x20d2,4,false,&gtmode)&&gtmode==UINT64_C(0x55));
+    uint64_t gtmode_gen7=UINT64_C(0x55);
+    assert(mm(&g,0x7008,4,false,&gtmode_gen7)&&gtmode_gen7==0);
+    gtmode_gen7=0x02000200;assert(mm(&g,0x7008,4,true,&gtmode_gen7));
+    gtmode_gen7=0;assert(mm(&g,0x7008,4,false,&gtmode_gen7)&&gtmode_gen7==0x200);
+    gtmode_gen7=UINT64_C(0x55);assert(!mm(&g,0x700a,4,false,&gtmode_gen7)&&gtmode_gen7==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
     fadd=1;assert(!mm(&g,0x40d0,4,true,&fadd)&&fadd==1);
@@ -91,6 +96,7 @@ int main(void) {
     uint64_t gdrst=1;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=UINT64_C(0x55);assert(mm(&g,0x941c,4,false,&gdrst)&&gdrst==0);
     gtmode=UINT64_C(0x55);assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
+    gtmode_gen7=UINT64_C(0x55);assert(mm(&g,0x7008,4,false,&gtmode_gen7)&&gtmode_gen7==0);
     resetctl=UINT64_C(0x55);assert(mm(&g,0x220d0,4,false,&resetctl)&&resetctl==2);
     gdrst=0x80;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=0;assert(!mm(&g,0x941c,4,true,&gdrst));

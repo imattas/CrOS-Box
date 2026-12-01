@@ -217,6 +217,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         /* The modeled engine is idle, so a reset request completes at the
          * register boundary. Preserve identity/topology, clear dynamic state. */
         g->gt_mode=0;
+        g->gt_mode_gen7=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -296,6 +297,16 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             else g->gt_mode=x;
         }
         else *v=g->gt_mode;
+        return true;
+    }
+    /* Gen7 GT_MODE has the same documented masked-write encoding as the
+     * global GEN6_GT_MODE register, but is a separate retained register. */
+    if(o==0x7008 && n==4) {
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)g->gt_mode_gen7=(g->gt_mode_gen7 & ~mask16) | (x & mask16);
+            else g->gt_mode_gen7=x;
+        } else *v=g->gt_mode_gen7;
         return true;
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:
