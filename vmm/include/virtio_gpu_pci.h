@@ -23,6 +23,8 @@ bool virtio_gpu_pci_finish(struct virtio_gpu_pci *,unsigned,const void *,size_t)
 bool virtio_gpu_pci_finish_apply(struct virtio_gpu_pci *,unsigned,const void *,size_t,virtio_apply,void *);
 bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *,uint64_t,size_t,bool);
 bool virtio_gpu_pci_feature_enabled(const struct virtio_gpu_pci *,unsigned bit);
+/* Notify the transport after a real display/EDID topology change. */
+bool virtio_gpu_pci_config_change(struct virtio_gpu_pci *);
 /* Pop a coalesced notification hint (0/1), or -1 when none. No DMA/completion. */
 int virtio_gpu_pci_hint(struct virtio_gpu_pci *);
 /* Modern 1af4:1050 display-other function, revision 1, 4 KiB BAR0.

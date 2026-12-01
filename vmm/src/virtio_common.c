@@ -16,7 +16,7 @@ struct virtio_common {
     uint64_t features;
     uint64_t device_features;
     uint16_t selected;
-    uint8_t status,isr;
+    uint8_t status,isr,config_generation;
     struct queue_state queues[2];
 };
 static bool overlap(uint64_t a,uint64_t n,uint64_t b,uint64_t m) {
@@ -45,7 +45,7 @@ static void reset(struct virtio_common *d) {
         d->queues[i].owner=d;d->queues[i].index=i;d->queues[i].size=256;
     }
     d->device_select=0;d->driver_select=0;d->features=0;
-    d->selected=0;d->status=0;d->isr=0;
+    d->selected=0;d->status=0;d->isr=0;d->config_generation=0;
 }
 struct virtio_common *virtio_common_create_with_features(struct guest_memory mem,virtio_dma_allow allow,void *ctx,uint64_t device_features) {
     if(!allow || !mem.data || !mem.size || mem.size>UINTPTR_MAX-(uintptr_t)mem.data) return NULL;
@@ -77,7 +77,7 @@ bool virtio_common_read(struct virtio_common *d,unsigned o,unsigned n,uint64_t *
     case 16:v=65535;break;
     case 18:v=2;break;
     case 20:v=d->status;break;
-    case 21:v=0;break; /* No device-specific configuration changes yet. */
+    case 21:v=d->config_generation;break;
     case 22:v=d->selected;break;
     case 24:v=q?q->size:0;break;
     case 26:v=65535;break;
@@ -160,6 +160,16 @@ bool virtio_common_isr_read(struct virtio_common *d,unsigned n,uint8_t *v) {
     *v=d->isr;d->isr=0;return true;
 }
 bool virtio_common_irq(const struct virtio_common *d,bool masked) {return d && d->isr && !masked;}
+bool virtio_common_config_change(struct virtio_common *d) {
+    if(!d)return false;
+    d->config_generation++;
+    if(!d->config_generation)d->config_generation=1;
+    d->isr|=2;
+    return true;
+}
+uint8_t virtio_common_config_generation(const struct virtio_common *d) {
+    return d?d->config_generation:0;
+}
 bool virtio_common_feature_enabled(const struct virtio_common *d,unsigned bit) {
     return d && bit<64 && (d->features&(UINT64_C(1)<<bit))!=0;
 }

@@ -36,4 +36,6 @@ bool virtio_common_payload_allowed(struct virtio_common *,uint64_t,size_t,bool);
 bool virtio_common_isr_read(struct virtio_common *,unsigned width,uint8_t *);
 bool virtio_common_irq(const struct virtio_common *,bool pci_interrupt_disable);
 bool virtio_common_feature_enabled(const struct virtio_common *,unsigned bit);
+bool virtio_common_config_change(struct virtio_common *);
+uint8_t virtio_common_config_generation(const struct virtio_common *);
 #endif

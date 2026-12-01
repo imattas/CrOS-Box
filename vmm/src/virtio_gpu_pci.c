@@ -138,6 +138,11 @@ bool virtio_gpu_pci_finish_apply(struct virtio_gpu_pci *d,unsigned i,const void 
 bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *d,uint64_t a,size_t n,bool write){
     return d && (d->command&4) && virtio_common_payload_allowed(d->common,a,n,write);
 }
+bool virtio_gpu_pci_config_change(struct virtio_gpu_pci *d) {
+    if(!d || !virtio_common_config_change(d->common))return false;
+    irq_update(d);
+    return true;
+}
 bool virtio_gpu_pci_feature_enabled(const struct virtio_gpu_pci *d,unsigned bit) {
     return d && virtio_common_feature_enabled(d->common,bit);
 }

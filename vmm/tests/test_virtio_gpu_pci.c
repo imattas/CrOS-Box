@@ -77,6 +77,10 @@ int main(void){
     assert(cr(0x94,4)==1); /* wider PCI access transfers configured one-byte field */
     cw(0x40,4,0);assert(cr(0x40,4)==0x01105009); /* capability header is RO */
     cw(0,4,0);assert(cr(0,4)==0x10501af4);assert(edges>=6);
+    /* A real display/EDID change publishes config-generation and ISR bit 1. */
+    assert(virtio_gpu_pci_config_change(d));
+    assert(mr(21,1)==1 && (cr(6,2)&8));
+    assert(mr(0x200,1)==2);
     virtio_gpu_pci_destroy(d);
     puts("VirtIO PCI capabilities, BAR, indirect access, DMA gating and real PIC routing passed");
 }

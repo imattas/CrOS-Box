@@ -79,6 +79,14 @@ proprietary image, library or generated boot log is committed.
 
 ## Next engineering decision
 
+The VirtIO transport now has an explicit configuration-change notification
+path: a genuine display/EDID topology change advances `config_generation`,
+latches ISR bit 1, and raises the existing PCI interrupt until the guest reads
+the ISR. The fixed one-scanout profile does not invoke it automatically. The
+normal-startup failure is a late `virtio_gpu` module load, not an unreported
+hotplug transition, so generating an event on a timer would fabricate hardware
+behavior and would not establish graphical login.
+
 Before adding VirGL or more display commands, establish an original Google
 image with both a usable virtual-GPU kernel driver and matching userspace
 renderer, or establish a working rendering path already packaged in this image.
