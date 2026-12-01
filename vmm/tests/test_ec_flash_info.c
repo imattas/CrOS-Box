@@ -6,7 +6,7 @@
 static bool forbidden(void *c,uint32_t o,uint8_t *p,size_t n){(void)c;(void)o;(void)p;(void)n;abort();}
 static unsigned u32(const uint8_t *p){return p[0]|(unsigned)p[1]<<8|(unsigned)p[2]<<16|(unsigned)p[3]<<24;}
 int main(void){
- struct ec_read_backend b={forbidden,0};struct ec_packet_reply r,old;
+ struct ec_read_backend b={forbidden,0,NULL};struct ec_packet_reply r,old;
  uint8_t p[4]={16,0,0,0};
  for(unsigned v=0;v<2;v++)assert(ec_read_commands(&b,8,(uint8_t)v,p,v?2:1,&r)&&r.size==4&&u32(r.data)==7);
  for(unsigned v=0;v<3;v++)for(unsigned banks=0;banks<=65535;banks++){

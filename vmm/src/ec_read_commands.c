@@ -11,11 +11,16 @@ bool ec_read_commands(void *context, uint16_t command, uint8_t version,
     const struct ec_read_backend *backend = context;
     if (!backend || !backend->read || !reply || (!params && size) || size > EC_PACKET_DATA_MAX)
         return false;
-    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 16 && command != 17 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x121 && command != 0x400b)
+    if (command != 1 && command != 8 && command != 11 && command != 13 && command != 16 && command != 17 && command != 0x15 && command != 0x102 && command != 0x105 && command != 0x134 && command != 0xa9 && command != 0x121 && command != 0x400b)
         return false;
     struct ec_packet_reply next = {0};
     if(command==16){next=*reply;next.result=0;next.size=0;}
-    if (command == 0x400b || command == 0x105 || command == 0x134 || command == 0xa9 || command == 0x121) {
+    if(command==0x15) {
+        if(!backend->protect||version>1||size<8)return false;
+        uint32_t mask=read32(params),requested=read32(params+4),flags,valid,writable;
+        if(!ec_flash_protect_command(backend->protect,mask,requested,&flags,&valid,&writable))return false;
+        write32(next.data,flags);write32(next.data+4,valid);write32(next.data+8,writable);next.size=12;
+    } else if (command == 0x400b || command == 0x105 || command == 0x134 || command == 0xa9 || command == 0x121) {
         /* Both pinned original RO/RW dispatch tables lack this command;
          * original machine-code lookup returns EC_RES_INVALID_COMMAND. */
         next.result = 1;

@@ -13,7 +13,7 @@ static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)
 static uint32_t get32(const uint8_t *p){return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
 int main(int argc,char **argv){
     assert(argc==2);FILE *f=fopen(argv[1],"rb");assert(f);assert(fread(flash,1,sizeof flash,f)==sizeof flash);assert(fgetc(f)==EOF);assert(!fclose(f));
-    struct ec_read_backend b={read_flash,flash};struct ec_packet_reply r;
+    struct ec_read_backend b={read_flash,flash,NULL};struct ec_packet_reply r;
     uint8_t p[256]={0};
     for(unsigned i=0;i<1000;i++){uint32_t v=0xffffffffu-i*1234567u;put32(p,v);
         assert(ec_read_commands(&b,1,0,p,4,&r)&&r.result==0&&r.size==4&&get32(r.data)==v+0x01020304u);}

@@ -1,0 +1,36 @@
+{
+  "scope": "Eve EC FLASH_PROTECT component and command contract; no installer-success claim",
+  "source": {
+    "board_ec_revision": "859d2ea997356b7d78cc21be280cbb69dae17908",
+    "command": "0x0015",
+    "valid_flags": ["RO_AT_BOOT", "RO_NOW", "ALL_NOW", "GPIO_ASSERTED", "ERROR_STUCK", "ERROR_INCONSISTENT"],
+    "references": [
+      "downloads/eve-ec-859d2ea99-common_flash.c",
+      "downloads/eve-ec-859d2ea99-chip_npcx_flash.c",
+      "downloads/eve-ec-859d2ea99-include_ec_commands.h"
+    ]
+  },
+  "component_tests": {
+    "test_ec_flash_protect": "passed",
+    "test_ec_flash_protect_command": "passed",
+    "clang_static_analysis_diagnostics": 0,
+    "mutation_tests": "not applicable; state transitions have explicit rejection assertions"
+  },
+  "focused_original_ec_harnesses": {
+    "test_ec_flash_info_original": "passed",
+    "test_ec_dispatch_original": "passed",
+    "test_ec_read_commands": "passed"
+  },
+  "native_suite": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "result": "failed at existing test_eve_tpm_polling.py",
+    "failure": "original Eve guest log contains probe of i2c-GOOG0005:00 failed",
+    "reproduced": 2,
+    "scope": "The new protection model is not attached to the TPM polling path; no protection command or EC flash write is exercised by that test."
+  },
+  "remaining": [
+    "Do not attach until Eve GPIO level and NPCX UMA two-status-register behavior are established.",
+    "Persistent EC flash programming, erase, reset and updater completion remain unimplemented.",
+    "Graphical login and authentic firmware boot remain unachieved."
+  ]
+}

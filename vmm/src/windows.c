@@ -790,7 +790,7 @@ int main(int argc,char **argv) {
         }
         fprintf(stderr,"EC modeled RO context loaded: %zu bytes, entry 0x%08x; no EC CPU execution\n",
             m.ec_version->loaded,m.ec_version->entry);
-        m.ec_backend=(struct ec_read_backend){ec_flash_read,&m};ec_lpc_init(&m.ec,ec_dispatch,&m);
+        m.ec_backend=(struct ec_read_backend){ec_flash_read,&m,NULL};ec_lpc_init(&m.ec,ec_dispatch,&m);
         ec_events_init(&m.ec_events);
         /* Original host-command initialization publishes INTERFACE_READY (14).
          * No other physical board events or restored masks are invented. */

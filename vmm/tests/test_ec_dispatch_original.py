@@ -20,7 +20,7 @@ HARNESS=r"""
 static bool read_back(void *ctx,uint32_t off,uint8_t *p,size_t n){(void)ctx;(void)off;(void)p;(void)n;abort();}
 int main(int argc,char **argv){
  if(argc!=4)return 2;unsigned cmd=(unsigned)strtoul(argv[1],0,0),v=(unsigned)strtoul(argv[2],0,0),target=(unsigned)strtoul(argv[3],0,0);
- uint8_t p[2]={(uint8_t)target,(uint8_t)(target>>8)};struct ec_packet_reply r={0};struct ec_read_backend b={read_back,0};
+ uint8_t p[2]={(uint8_t)target,(uint8_t)(target>>8)};struct ec_packet_reply r={0};struct ec_read_backend b={read_back,0,0};
  bool ok=ec_read_commands(&b,(uint16_t)cmd,(uint8_t)v,p,cmd==8?(v?2:1):0,&r);
  printf("%u %u %zu ",ok,r.result,r.size);for(size_t i=0;i<r.size;i++)printf("%02x",r.data[i]);puts("");return 0;
 }
@@ -32,7 +32,7 @@ class Dispatch(unittest.TestCase):
   records=[]
   with tempfile.TemporaryDirectory() as d:
    source=Path(d)/'model.c';source.write_text(HARNESS);exe=Path(d)/'model.exe'
-   subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror','-I'+str(ROOT/'vmm/include'),str(source),str(ROOT/'vmm/src/ec_read_commands.c'),'-o',str(exe)],check=True,timeout=30)
+   subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror','-I'+str(ROOT/'vmm/include'),str(source),str(ROOT/'vmm/src/ec_read_commands.c'),str(ROOT/'vmm/src/ec_flash_protect.c'),'-o',str(exe)],check=True,timeout=30)
    for section in SECTIONS:
     code=raw[section['offset']:section['offset']+0x38000]
     table=code[section['table']-BASE:section['end']-BASE]

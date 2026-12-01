@@ -1,12 +1,14 @@
 #ifndef CROS_BOX_EC_READ_COMMANDS_H
 #define CROS_BOX_EC_READ_COMMANDS_H
 #include "ec_host_packet.h"
+#include "ec_flash_protect.h"
 #define EVE_EC_FLASH_SIZE 0x80000u
 /* Single-threaded, read-only backing. A failed read must return false, never
  * substitute bytes. The backend is borrowed and must outlive dispatch. */
 struct ec_read_backend {
     bool (*read)(void *, uint32_t, uint8_t *, size_t);
     void *context;
+    struct ec_flash_protect *protect;
 };
 /* Read commands for the pinned original Eve RO/RW profile and 256-byte LPC packet.
  * Caller must bind the pinned image before exposing this Eve-specific profile.

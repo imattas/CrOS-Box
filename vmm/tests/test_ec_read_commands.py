@@ -52,7 +52,7 @@ static bool model_read(void *ctx,uint32_t off,uint8_t *out,size_t n){(void)ctx;r
 COMPARE = r'''
 int main(int argc,char **argv){
  assert(argc==2);FILE *f=fopen(argv[1],"rb");assert(f);assert(fread(backing,1,sizeof backing,f)==sizeof backing);assert(fgetc(f)==EOF);fclose(f);
- struct ec_read_backend backend={model_read,NULL};unsigned cases=0;
+ struct ec_read_backend backend={model_read,NULL,NULL};unsigned cases=0;
  const uint32_t lengths[]={0,1,32,248,249,0xffffffffu};
  for(unsigned i=0;i<2048;i++)for(unsigned which=0;which<3;which++){
   uint32_t offsets[]={0,388,262468,0x7ffff,0x80000,0x80001,0xffffffffu,i*251u};
@@ -99,7 +99,7 @@ class ReadCommands(unittest.TestCase):
                     image.write_bytes(archive.read(MEMBER))
                 exe = Path(directory) / 'original.exe'
                 subprocess.run(['clang', '-std=c17', '-O2', '-I' + str(ROOT / 'vmm/include'), str(source),
-                                str(ROOT / 'vmm/src/ec_read_commands.c'), '-o', str(exe)], check=True, timeout=30)
+                                str(ROOT / 'vmm/src/ec_read_commands.c'), str(ROOT / 'vmm/src/ec_flash_protect.c'), '-o', str(exe)], check=True, timeout=30)
                 subprocess.run([str(exe), str(image)], check=True, timeout=20)
 
     def test_original_backing(self):
@@ -113,7 +113,7 @@ class ReadCommands(unittest.TestCase):
             subprocess.run(['clang', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror',
                             '-I' + str(ROOT / 'vmm/include'),
                             str(ROOT / 'vmm/tests/test_ec_read_commands.c'),
-                            str(ROOT / 'vmm/src/ec_read_commands.c'),
+                            str(ROOT / 'vmm/src/ec_read_commands.c'), str(ROOT / 'vmm/src/ec_flash_protect.c'),
                             str(ROOT / 'vmm/src/ec_host_packet.c'), '-o', str(exe)], check=True, timeout=30)
             subprocess.run([str(exe), str(image)], check=True, timeout=20)
 

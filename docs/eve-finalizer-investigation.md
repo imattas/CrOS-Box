@@ -82,6 +82,12 @@ The [subsequent EC contract work](eve-ec-contract.md) resolves source revisions
 from the original image and implements independently checked protocol-3 framing.
 It does not yet expose an EC or remove this updater failure.
 
+The independently tested [FLASH_PROTECT state model](eve-ec-flash-protect.md)
+now records Eve's documented valid flags, GPIO gating, at-boot persistence and
+all-now reset behavior. It remains separate from the LPC/UMA controller because
+the matching GPIO level and two-status-register transaction have not been
+established. No updater or installation success is claimed.
+
 Later [EC power/discovery integration](eve-ec-pd-startup.md) advances the
 original kernel through EC registration to verified ROOT-A and original init.
 This supersedes the earlier absence of a kernel-visible EC, but does not

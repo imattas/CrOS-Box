@@ -14,7 +14,7 @@ HARNESS=r'''
 static bool forbidden(void *c,uint32_t o,uint8_t *p,size_t n){(void)c;(void)o;(void)p;(void)n;abort();}
 int main(int argc,char **argv){
  if(argc!=4)return 1;unsigned v=(unsigned)strtoul(argv[1],0,0),banks=(unsigned)strtoul(argv[2],0,0),fill=(unsigned)strtoul(argv[3],0,0);
- struct ec_read_backend b={forbidden,0};struct ec_packet_reply r;memset(&r,(int)fill,sizeof r);
+ struct ec_read_backend b={forbidden,0,0};struct ec_packet_reply r;memset(&r,(int)fill,sizeof r);
  uint8_t p[]={(uint8_t)banks,(uint8_t)(banks>>8),0xff,0xa5};
  if(!ec_read_commands(&b,16,(uint8_t)v,p,4,&r))return 2;
  printf("%u %zu ",r.result,r.size);for(unsigned i=0;i<248;i++)printf("%02x",r.data[i]);puts("");return 0;
@@ -27,7 +27,7 @@ class FlashInfo(unittest.TestCase):
   records=[]
   with tempfile.TemporaryDirectory() as temporary:
    directory=Path(temporary);source=directory/'model.c';binary=directory/'model.exe';source.write_text(HARNESS)
-   subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror','-I'+str(ROOT/'vmm/include'),str(source),str(ROOT/'vmm/src/ec_read_commands.c'),'-o',str(binary)],check=True,timeout=30)
+   subprocess.run(['clang','-std=c17','-O2','-Wall','-Wextra','-Werror','-I'+str(ROOT/'vmm/include'),str(source),str(ROOT/'vmm/src/ec_read_commands.c'),str(ROOT/'vmm/src/ec_flash_protect.c'),'-o',str(binary)],check=True,timeout=30)
    for section in SECTIONS:
     code=raw[section['offset']:section['offset']+0x38000]
     handler,_,mask=next(entry for entry in struct.iter_unpack('<III',code[section['table']-BASE:section['end']-BASE]) if entry[1]==16)
