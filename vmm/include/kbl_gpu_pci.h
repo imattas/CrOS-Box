@@ -70,6 +70,7 @@ struct kbl_gpu_pci {
     uint32_t hdc_chicken0;
     uint32_t sq_chicken_mbcunit;
     uint32_t gen8_row_chicken;
+    uint32_t gen7_row_chicken2;
     uint32_t ring_reset_ctl_blitter;
     uint32_t ring_reset_ctl_bsd;
     uint32_t ring_reset_ctl_vebox;
