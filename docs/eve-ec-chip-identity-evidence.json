@@ -69,5 +69,6 @@
   ],
   "remaining_identity_evidence": "Internal ROM byte at 0x7ffc and exact board/firmware pairing",
   "next_independent_work": "Original FLASH_PROTECT state and backing-store enforcement",
-  "full_suite": "Not rerun: production device code unchanged; latest full suite 913ed3a"
+  "original_chip_info_test": "passed: 1024 revision fixtures plus 2 missing-ROM controls",
+  "full_suite": "Passed: logs/native-suite-continuation.log; production device code unchanged"
 }
