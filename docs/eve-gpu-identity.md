@@ -182,6 +182,10 @@ The RCS ring handler also classifies `GEN9_CSFE_CHICKEN1_RCS` at
 with the same masked DWORD semantics and reset clearing. No preemption or
 context-switch side effect is synthesized.
 
+`GEN8_HDC_CHICKEN1` (`0x7304`) is likewise registered by the pinned GVT table
+as an `F_MODE_MASK` control. CrOS-Box now retains its masked DWORD state and
+clears it on graphics reset; HDC coherency and cache effects are not inferred.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

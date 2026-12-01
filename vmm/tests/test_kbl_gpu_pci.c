@@ -132,6 +132,11 @@ int main(void) {
     csfe=0x00040004;assert(mm(&g,0x20d4,4,true,&csfe));
     csfe=0;assert(mm(&g,0x20d4,4,false,&csfe)&&csfe==4);
     csfe=UINT64_C(0x55);assert(!mm(&g,0x20d6,4,false,&csfe)&&csfe==UINT64_C(0x55));
+    uint64_t hdc=UINT64_C(0x55);
+    assert(mm(&g,0x7304,4,false,&hdc)&&hdc==0);
+    hdc=0x00050001;assert(mm(&g,0x7304,4,true,&hdc));
+    hdc=0;assert(mm(&g,0x7304,4,false,&hdc)&&hdc==1);
+    hdc=UINT64_C(0x55);assert(!mm(&g,0x7306,4,false,&hdc)&&hdc==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
     fadd=1;assert(!mm(&g,0x40d0,4,true,&fadd)&&fadd==1);
@@ -163,6 +168,7 @@ int main(void) {
     assert(mm(&g,0x4090,4,false,&eco)&&eco==0);
     assert(mm(&g,0x2580,4,false,&cs)&&cs==0);
     assert(mm(&g,0x20d4,4,false,&csfe)&&csfe==0);
+    assert(mm(&g,0x7304,4,false,&hdc)&&hdc==0);
     resetctl=UINT64_C(0x55);assert(mm(&g,0x220d0,4,false,&resetctl)&&resetctl==2);
     gdrst=0x80;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=0;assert(!mm(&g,0x941c,4,true,&gdrst));
