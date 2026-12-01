@@ -14,6 +14,7 @@ struct virtio_gpu_pci {
     uint16_t command;
     uint8_t line,cache_line,indirect_bar,data[4];
     uint32_t indirect_offset,indirect_length;
+    uint32_t events_read;
     bool level;
     unsigned hints;
 };
@@ -70,7 +71,14 @@ static bool region(struct virtio_gpu_pci *d,uint64_t o,unsigned n,bool w,uint64_
     }else if(o==0x200 && n==1 && !w){
         uint8_t isr=0;ok=virtio_common_isr_read(d->common,1,&isr);if(ok)*v=isr;
     }else if(o>=0x300 && o<0x310 && n<=0x310-o){
-        ok=d->config(d->ctx,(unsigned)o-0x300,n,w,v);
+        unsigned co=(unsigned)o-0x300;
+        if(co==0 && n==4) {
+            if(w)return false;
+            *v=d->events_read;ok=true;
+        } else if(co==4 && n==4) {
+            if(!w || (*v&~UINT32_C(1)))return false;
+            d->events_read&=~(uint32_t)*v;ok=true;
+        } else ok=d->config(d->ctx,co,n,w,v);
     }
     if(ok)irq_update(d);return ok;
 }
@@ -140,6 +148,7 @@ bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *d,uint64_t a,size_t n
 }
 bool virtio_gpu_pci_config_change(struct virtio_gpu_pci *d) {
     if(!d || !virtio_common_config_change(d->common))return false;
+    d->events_read|=1u; /* VIRTIO_GPU_EVENT_DISPLAY */
     irq_update(d);
     return true;
 }

@@ -80,6 +80,9 @@ int main(void){
     /* A real display/EDID change publishes config-generation and ISR bit 1. */
     assert(virtio_gpu_pci_config_change(d));
     assert(mr(21,1)==1 && (cr(6,2)&8));
+    assert(mr(0x300,4)==1);
+    mw(0x304,4,1);assert(mr(0x300,4)==0);
+    mw(0x304,4,0);assert(mr(0x300,4)==0);
     assert(mr(0x200,1)==2);
     virtio_gpu_pci_destroy(d);
     puts("VirtIO PCI capabilities, BAR, indirect access, DMA gating and real PIC routing passed");

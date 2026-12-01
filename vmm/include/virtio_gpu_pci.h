@@ -23,7 +23,9 @@ bool virtio_gpu_pci_finish(struct virtio_gpu_pci *,unsigned,const void *,size_t)
 bool virtio_gpu_pci_finish_apply(struct virtio_gpu_pci *,unsigned,const void *,size_t,virtio_apply,void *);
 bool virtio_gpu_pci_payload_allowed(struct virtio_gpu_pci *,uint64_t,size_t,bool);
 bool virtio_gpu_pci_feature_enabled(const struct virtio_gpu_pci *,unsigned bit);
-/* Notify the transport after a real display/EDID topology change. */
+/* Notify the transport after a real display/EDID topology change. Publishes
+ * VIRTIO_GPU_EVENT_DISPLAY in events_read and raises config-change ISR bit 1;
+ * events_clear is acknowledged through the GPU config window. */
 bool virtio_gpu_pci_config_change(struct virtio_gpu_pci *);
 /* Pop a coalesced notification hint (0/1), or -1 when none. No DMA/completion. */
 int virtio_gpu_pci_hint(struct virtio_gpu_pci *);

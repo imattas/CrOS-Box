@@ -80,9 +80,11 @@ proprietary image, library or generated boot log is committed.
 ## Next engineering decision
 
 The VirtIO transport now has an explicit configuration-change notification
-path: a genuine display/EDID topology change advances `config_generation`,
-latches ISR bit 1, and raises the existing PCI interrupt until the guest reads
-the ISR. The fixed one-scanout profile does not invoke it automatically. The
+path: a genuine display/EDID topology change advances `config_generation`, sets
+`VIRTIO_GPU_EVENT_DISPLAY` in `events_read`, and raises the existing PCI
+interrupt (ISR bit 1). The guest acknowledges the device event through
+`events_clear` and clears the latched transport cause by reading the ISR. The
+fixed one-scanout profile does not invoke it automatically. The
 normal-startup failure is a late `virtio_gpu` module load, not an unreported
 hotplug transition, so generating an event on a timer would fabricate hardware
 behavior and would not establish graphical login.
