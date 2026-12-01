@@ -116,6 +116,12 @@ reads and writes. Non-overlapping ring DMA fault-address registers remain
 reset-cleared read-only status. The next guest dependency is the MMIO operation
 after `GT_MODE`; no fault address or completion is fabricated.
 
+With the explicit inferred-Eve profile, the unmodified guest now consumes the
+documented topology state, programs these status/GT-mode controls, and reaches
+the modeled graphics-reset loop without an unknown MMIO access. This is a
+guest-integration boundary only; it does not demonstrate command execution,
+DRM registration, scanout, or graphical login.
+
 The KBL model also exposes the separately defined `GEN7_GT_MODE` register at
 BAR0+`0x7008` with independent retained state and the same i915 masked-write
 encoding. Component tests cover reset state, a masked bit update, invalid

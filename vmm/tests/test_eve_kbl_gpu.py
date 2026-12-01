@@ -69,4 +69,25 @@ class EveKblGpu(unittest.TestCase):
         self.assertNotIn(b'MMIO emulation failed at GPA 0xd0078000',raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
+    def test_inferred_profile_reaches_reset_loop_without_unknown_mmio(self):
+        meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
+        image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
+        kernel=ROOT/'images/eve-kern-b-vmlinuz'
+        append=meta['command'][5]
+        command=[str(ROOT/'vmm/build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
+                 '--append',append,'--amd-conservative-cpu','--kbl-gpu-eve-inferred',
+                 '--run-seconds','3']
+        p=subprocess.run(command,capture_output=True,timeout=20,cwd=ROOT)
+        raw=p.stdout+p.stderr
+        (ROOT/'logs/eve-kbl-gpu-inferred-probe.log').write_bytes(raw)
+        self.assertEqual(p.returncode,0,raw[-5000:])
+        for marker in (b'explicit inferred Eve GT2 topology (not raw fuse evidence)',
+                       b'KBL GPU MMIO read GPA=0xd0009120 size=4 value=0x2000000',
+                       b'KBL GPU MMIO read GPA=0xd0004094 size=4 value=0x0',
+                       b'KBL GPU MMIO write GPA=0xd000941c size=4 value=0x1',
+                       b'Guest execution stopped at time limit'):
+            self.assertIn(marker,raw)
+        self.assertNotIn(b'MMIO emulation failed',raw)
+        self.assertNotIn(b'graphical login',raw.lower())
+
 if __name__=='__main__': unittest.main()
