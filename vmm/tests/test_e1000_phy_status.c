@@ -53,7 +53,10 @@ int main(void) {
         if(invalid==1)r.reg=30; /* Unknown register must not be fabricated. */
         if(invalid==2)r.write=true;
         if(invalid==3)r.reg=32;
-        assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_UNSUPPORTED && out==0xbeef);
+        if(invalid==0)
+            assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_READ_ERROR && out==0xffff);
+        else
+            assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_UNSUPPORTED && out==0xbeef);
         assert(p.link_loss && p.jabber_latch && p.fault_latch);
     }
     assert(e1000_phy_status_reset(&p));

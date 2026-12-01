@@ -24,8 +24,11 @@ bool e1000_phy_status_observe(struct e1000_phy_status *p,bool link,bool complete
 }
 enum e1000_mdi_result e1000_phy_status_transfer(void *ctx,const struct e1000_mdi_request *r,uint16_t *out) {
     struct e1000_phy_status *p=ctx;
-    if(!p || !p->initialized || !r || !out || r->phy!=1)
-        return E1000_MDI_UNSUPPORTED;
+    if(!p || !p->initialized || !r || !out)return E1000_MDI_UNSUPPORTED;
+    /* IEEE 802.3 MDIO reads from an unpopulated address complete with no
+     * response; the controller reports that as a sampled read error rather
+     * than stopping the transaction engine. */
+    if(r->phy!=1) {*out=0xffff;return E1000_MDI_READ_ERROR;}
     if(r->reg==0) {
         if(r->write) {p->control=(uint16_t)(r->data&0x7fff);return E1000_MDI_DONE;}
         *out=p->control;return E1000_MDI_DONE;
