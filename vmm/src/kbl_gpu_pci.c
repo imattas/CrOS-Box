@@ -402,6 +402,28 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         else *v=g->pm_ier;
         return true;
     }
+    /* Display-engine interrupt block. DEISR is source status, DEIMR/DEIER
+     * retain policy, and DEIIR acknowledges pending identity bits. */
+    if(o==0x44000 && n==4) {
+        if(w)return false;
+        *v=g->de_isr;
+        return true;
+    }
+    if(o==0x44004 && n==4) {
+        if(w)g->de_imr=(uint32_t)*v;
+        else *v=g->de_imr;
+        return true;
+    }
+    if(o==0x44008 && n==4) {
+        if(w)g->de_iir &= ~((uint32_t)*v);
+        else *v=g->de_iir;
+        return true;
+    }
+    if(o==0x4400c && n==4) {
+        if(w)g->de_ier=(uint32_t)*v;
+        else *v=g->de_ier;
+        return true;
+    }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
     if(o==0x20d0 && n==4) {
         if(w) {

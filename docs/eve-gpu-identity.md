@@ -140,6 +140,12 @@ bounded semantics: `PMISR` (`0x44020`) is read-only source status, `PMIMR`
 acknowledges pending bits written as ones. No RPS, thermal, or mailbox event is
 created by a register access.
 
+The display-engine interrupt block is now represented as well: `DEISR`
+(`0x44000`) is read-only source status, `DEIMR` (`0x44004`) and `DEIER`
+(`0x4400c`) retain mask/enable policy, and `DEIIR` (`0x44008`) acknowledges
+pending identity bits written as ones. This supplies display interrupt register
+state without fabricating vblank, flip completion, or scanout activity.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

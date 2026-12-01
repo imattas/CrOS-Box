@@ -103,6 +103,15 @@ int main(void) {
     pmirq=0;assert(mm(&g,0x44028,4,false,&pmirq)&&pmirq==2);
     pmirq=0x11;assert(mm(&g,0x4402c,4,true,&pmirq));
     pmirq=0;assert(mm(&g,0x4402c,4,false,&pmirq)&&pmirq==0x11);
+    uint64_t deirq=0x55;
+    assert(mm(&g,0x44000,4,false,&deirq)&&deirq==0);
+    deirq=1;assert(!mm(&g,0x44000,4,true,&deirq)&&deirq==1);
+    deirq=0x00000021;assert(mm(&g,0x44004,4,true,&deirq));
+    deirq=0;assert(mm(&g,0x44004,4,false,&deirq)&&deirq==0x21);
+    g.de_iir=3;deirq=1;assert(mm(&g,0x44008,4,true,&deirq));
+    deirq=0;assert(mm(&g,0x44008,4,false,&deirq)&&deirq==2);
+    deirq=0x11;assert(mm(&g,0x4400c,4,true,&deirq));
+    deirq=0;assert(mm(&g,0x4400c,4,false,&deirq)&&deirq==0x11);
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));
