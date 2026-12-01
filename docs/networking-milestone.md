@@ -1412,7 +1412,8 @@ DNS server `192.0.2.1`. Replies use real Ethernet/IP/UDP/DHCP bytes and are
 queued through the existing RX DMA and interrupt path; malformed or mismatched
 requests are ignored without a fabricated response.
 
-Host regression coverage checks the reply type, assigned address and checksums.
+Host regression coverage checks OFFER and matching REQUEST/ACK transitions, the
+assigned address, checksums, and rejection of a request for a different lease.
 This establishes deterministic guest-side address configuration for the
 explicit loopback-peer profile only. It does not provide a Windows packet
 bridge, DHCP service on the host network, or Internet connectivity.
