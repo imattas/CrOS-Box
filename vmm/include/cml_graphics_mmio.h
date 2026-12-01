@@ -7,6 +7,10 @@ struct cml_graphics_mmio {
     struct cml_gtt_bus gtt;
     struct gen9_fences fences;
     struct gen9_forcewake wake;
+    /* Number of accepted GFX_FLSH_CNTL_GEN6 invalidation requests.  The
+     * pinned i915 path writes one and does not poll a completion register;
+     * this is a request record, not a fabricated hardware acknowledgement. */
+    uint32_t flush_requests;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,
@@ -16,7 +20,9 @@ bool cml_graphics_mmio_config(struct cml_graphics_mmio *,unsigned,unsigned,bool,
 /* Unified BAR0 routing, not a complete PCI function. PCI memory enable and
  * platform readiness are owner inputs, independent of forcewake readiness.
  * Fence writes additionally require quiescence; wake readiness is reported
- * through gen9_forcewake_ready(&device->wake,...). Unknown MMIO fails. */
+ * through gen9_forcewake_ready(&device->wake,...). The documented Gen9
+ * GGTT-flush request at offset 0x101008 accepts only DWORD value 1 and is
+ * recorded in flush_requests; reads and other values fail. Unknown MMIO fails. */
 bool cml_graphics_mmio_access(struct cml_graphics_mmio *,bool enabled,bool platform_ready,
                               bool quiescent,uint64_t,unsigned,bool,uint64_t *);
 #endif

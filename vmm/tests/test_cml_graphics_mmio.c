@@ -58,7 +58,13 @@ int main(void) {
     uint64_t v=0;struct cml_graphics_mmio before=b;
     assert(!cml_graphics_mmio_access(&b,true,true,false,base+0x100000,4,true,&v));
     assert(!memcmp(&b,&before,sizeof b));
-    const uint64_t unknown[]={0,0x2030,0xa008,0x101008,0x200000,0x7ffff8,0xa00000,0x1000000};
+    /* The documented Gen9 invalidation request is a write-only DWORD 1.
+     * It records a request; no completion status is invented. */
+    assert(b.flush_requests==0);put(&b,0x101008,4,1);assert(b.flush_requests==1);
+    put(&b,0x101008,4,1);assert(b.flush_requests==2);
+    bad(&b,0x101008,4,false);uint64_t bad_flush=2;
+    assert(!access(&b,0x101008,4,true,&bad_flush) && bad_flush==2 && b.flush_requests==2);
+    const uint64_t unknown[]={0,0x2030,0xa008,0x200000,0x7ffff8,0xa00000,0x1000000};
     for(unsigned i=0;i<sizeof unknown/sizeof unknown[0];i++) {
         bad(&b,unknown[i],4,true);bad(&b,unknown[i],4,false);
     }

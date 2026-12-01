@@ -31,7 +31,14 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     if(n!=4 || (w && *v>UINT32_MAX))return false;
     uint32_t data=w?(uint32_t)*v:0;
     bool ok;
-    if(o>=0x100000 && o<0x100100)
+    if(o==0x101008) {
+        /* i915 gen8_ggtt_invalidate() emits an uncached DWORD write of 1.
+         * There is no guest-visible completion read in that source path, so
+         * retain the request as state without claiming asynchronous hardware. */
+        if(!w || data!=1)return false;
+        b->flush_requests++;
+        ok=true;
+    } else if(o>=0x100000 && o<0x100100)
         ok=gen9_fences_access(&b->fences,q,o,n,w,&data);
     else
         ok=gen9_forcewake_access(&b->wake,o,n,w,&data);
