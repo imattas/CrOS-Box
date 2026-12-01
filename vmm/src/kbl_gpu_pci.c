@@ -92,6 +92,10 @@ bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *g,struct guest_memory *m)
     if(!g || !m || !m->data)return false;
     g->guest_memory=m;return true;
 }
+bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *g,uint64_t va,uint64_t *physical) {
+    if(!g || !g->ppgtt_active || !g->guest_memory || !g->pdp[0])return false;
+    return gen8_ppgtt_translate(g->guest_memory,g->pdp[0],va,physical);
+}
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
     if(!g||!width(o,n))return UINT32_MAX;
     uint32_t v=0;

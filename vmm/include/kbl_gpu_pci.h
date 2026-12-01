@@ -1,6 +1,7 @@
 #ifndef CROS_BOX_KBL_GPU_PCI_H
 #define CROS_BOX_KBL_GPU_PCI_H
 #include "gen9_gtt_window.h"
+#include "gen8_ppgtt.h"
 #include "pci_memory_bar.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -30,6 +31,7 @@ struct kbl_gpu_pci {
 };
 bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
+bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
 bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *,unsigned,unsigned,uint32_t);
 /* BAR-relative GGTT and documented flush only. Unknown i915 MMIO rejects. */

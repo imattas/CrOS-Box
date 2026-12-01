@@ -1,8 +1,10 @@
 #include "kbl_gpu_pci.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 static uint64_t bar=UINT64_C(0xd0000000);
+static void wr64(struct guest_memory *m,uint64_t a,uint64_t v){assert(a+8<=m->size);memcpy(m->data+a,&v,8);}
 static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
 static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){return kbl_gpu_pci_mmio(g,true,bar+o,n,w,v);}
@@ -50,11 +52,19 @@ int main(void) {
     uint64_t notify=2;assert(!mm(&g,0x787f8,4,true,&notify));
     pdp_lo=0x4000;assert(mm(&g,0x78818,4,true,&pdp_lo));
     pdp_hi=0;assert(mm(&g,0x7881c,4,true,&pdp_hi));
+    const uint64_t va=0x2000,physical=0x8000;
+    wr64(&guest,0x4000+((va>>39)&0x1ff)*8,0x5000|1);
+    wr64(&guest,0x5000+((va>>30)&0x1ff)*8,0x6000|1);
+    wr64(&guest,0x6000+((va>>21)&0x1ff)*8,0x7000|1);
+    wr64(&guest,0x7000+((va>>12)&0x1ff)*8,physical|1);
     notify=4;assert(mm(&g,0x787f8,4,true,&notify)&&g.ppgtt_active);
     assert(g.last_g2v_notify==4&&g.g2v_notifications==1);
+    uint64_t translated=0;assert(kbl_gpu_pci_ppgtt_translate(&g,va,&translated)&&translated==physical);
+    translated=UINT64_C(0xdeadbeef);assert(!kbl_gpu_pci_ppgtt_translate(&g,va+0x1000,&translated)&&translated==UINT64_C(0xdeadbeef));
     notify=6;assert(mm(&g,0x787f8,4,true,&notify)&&g.execlist_context_active);
     notify=7;assert(mm(&g,0x787f8,4,true,&notify)&&!g.execlist_context_active);
     notify=5;assert(mm(&g,0x787f8,4,true,&notify)&&!g.ppgtt_active);
+    translated=UINT64_C(0xdeadbeef);assert(!kbl_gpu_pci_ppgtt_translate(&g,va,&translated)&&translated==UINT64_C(0xdeadbeef));
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");

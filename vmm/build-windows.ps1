@@ -199,6 +199,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
     $t = '../downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
+    $gpuSources += 'src/gen8_ppgtt.c'
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_reset_chain.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-reset-chain.exe
     if ($LASTEXITCODE -ne 0) { throw "AHCI reset chain build failed" }
     & ./build/test-ahci-reset-chain.exe
