@@ -324,15 +324,24 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         *v=g->ipeir;
         return true;
     }
-    /* EIR is reset-cleared error-interrupt status. */
+    /* EIR is reset-cleared error-interrupt status.  i915 clears latched
+     * causes by writing the observed bits back (write-one-to-clear). */
     if(o==0x20b0 && n==4) {
-        if(w)return false;
-        *v=g->eir;
+        if(w)g->eir &= ~((uint32_t)*v);
+        else *v=g->eir;
         return true;
     }
-    if((o==0x20b4 || o==0x20b8) && n==4) {
+    /* EMR is the error mask programmed by i915 during IRQ setup. */
+    if(o==0x20b4 && n==4) {
+        if(w)g->emr=(uint32_t)*v;
+        else *v=g->emr;
+        return true;
+    }
+    /* ESR remains a hardware status source with no established guest-clear
+     * operation in this profile. */
+    if(o==0x20b8 && n==4) {
         if(w)return false;
-        *v=(o==0x20b4)?g->emr:g->esr;
+        *v=g->esr;
         return true;
     }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */

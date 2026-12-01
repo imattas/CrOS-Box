@@ -116,6 +116,13 @@ reads and writes. Non-overlapping ring DMA fault-address registers remain
 reset-cleared read-only status. The next guest dependency is the MMIO operation
 after `GT_MODE`; no fault address or completion is fabricated.
 
+The error-interrupt subset now follows the pinned ChromiumOS i915 lifecycle:
+`EIR` is reset-cleared status with write-one-to-clear behavior, and `EMR` is a
+retained writable error mask. `ESR` remains reset-cleared read-only status because
+this profile has no established guest-clear transition for it. These operations
+only change the modeled register state; they do not synthesize an error source or
+deliver an interrupt.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

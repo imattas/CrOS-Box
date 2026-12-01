@@ -69,12 +69,15 @@ int main(void) {
     ipeir=UINT64_C(0x55);assert(!mm(&g,0x2066,4,false,&ipeir)&&ipeir==UINT64_C(0x55));
     uint64_t eir=UINT64_C(0x55);
     assert(mm(&g,0x20b0,4,false,&eir)&&eir==0);
-    eir=1;assert(!mm(&g,0x20b0,4,true,&eir)&&eir==1);
+    g.eir=3;eir=1;assert(mm(&g,0x20b0,4,true,&eir));
+    eir=0;assert(mm(&g,0x20b0,4,false,&eir)&&eir==2);
     eir=UINT64_C(0x55);assert(!mm(&g,0x20b2,4,false,&eir)&&eir==UINT64_C(0x55));
     uint64_t emr=UINT64_C(0x55);
     assert(mm(&g,0x20b4,4,false,&emr)&&emr==0);
     assert(mm(&g,0x20b8,4,false,&emr)&&emr==0);
-    emr=1;assert(!mm(&g,0x20b4,4,true,&emr)&&emr==1);
+    emr=0x00000011;assert(mm(&g,0x20b4,4,true,&emr));
+    emr=0;assert(mm(&g,0x20b4,4,false,&emr)&&emr==0x11);
+    emr=1;assert(!mm(&g,0x20b8,4,true,&emr)&&emr==1);
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));
