@@ -16,6 +16,14 @@ the documented revision-2 mapping in [the identity audit](eve-gpu-identity.md).
 The BAR0 layout and 8 MiB GGTT alias are supported by the Kaby Lake memory-views
 PRM evidence recorded in [the memory audit](eve-graphics-memory.md).
 
+The profile now also has a standalone, source-scoped Gen8/9 PPGTT translator.
+It walks Eve's pinned full-PPGTT shape (PML4, PDPT, PD, PT) using 4 KiB entries,
+enforces the Kaby Lake 39-bit DMA mask, and performs no writes or implicit page
+allocation. Missing entries, malformed addresses, huge-page entries and
+out-of-range virtual addresses remain explicit failures. This component is
+ready to be connected to `g2v_notify` only after the VM supplies guest-memory
+ownership and shadow-page-table lifecycle state.
+
 The model accepts PCI command-memory enable, BAR0 sizing/restoration, and
 documented GGTT-window accesses through the existing bounded Gen9 window. It
 records the documented GGTT invalidation request at BAR0 offset `0x101008` only

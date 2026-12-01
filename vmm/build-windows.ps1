@@ -515,6 +515,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI test build failed' }
     & ./build/test-kbl-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_gen8_ppgtt.c src/gen8_ppgtt.c src/boot.c -o build/test-gen8-ppgtt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen8/9 PPGTT build failed' }
+    & ./build/test-gen8-ppgtt.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Gen8/9 PPGTT tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gmadr.c src/cml_gmadr.c src/gen9_fences.c src/gen9_gtt_window.c src/gen9_gtt.c src/pci_memory_bar.c src/boot.c -o build/test-cml-gmadr.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GMADR build failed' }
     & ./build/test-cml-gmadr.exe
