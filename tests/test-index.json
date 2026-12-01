@@ -4,8 +4,8 @@
   "categories": {
     "component": [
       "tests/component/test_udl_transfer.c",
-      "vmm/tests/test_virtio_gpu_2d.c",
-      "vmm/tests/test_virtio_gpu_pci.c",
+      "tests/component/test_virtio_gpu_2d.c",
+      "tests/component/test_virtio_gpu_pci.c",
       "vmm/tests/test_kbl_plane_fetch.c",
       "vmm/tests/test_amd_sdma.c",
       "vmm/tests/test_amd_ih_controller.c"

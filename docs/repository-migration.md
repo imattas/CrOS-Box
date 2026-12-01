@@ -13,3 +13,7 @@ manifest and focused tests are wired to the new path. Until then, `vmm/src`,
 UDL is the first completed physical migration: its implementation now lives in
 `devices/udl/`, its focused test in `tests/component/`, and the Windows build
 uses those paths directly.
+
+VirtIO GPU is the second migrated family. Its sources and headers are now in
+`devices/virtio_gpu/`, its focused tests are under `tests/component/`, and the
+build entry point resolves those paths explicitly.

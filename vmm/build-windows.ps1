@@ -87,33 +87,33 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'UDL transfer build failed' }
     & ./build/test-udl-transfer.exe
     if ($LASTEXITCODE -ne 0) { throw 'UDL transfer tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_control.c src/virtio_gpu_control.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/virtio_gpu_2d.c src/virtio_gpu_edid.c -o build/test-virtio-gpu-control.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_gpu_control.c ../devices/virtio_gpu/virtio_gpu_control.c ../devices/virtio_gpu/virtio_gpu_pci.c ../devices/virtio_gpu/virtio_common.c ../devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c ../devices/virtio_gpu/virtio_gpu_2d.c ../devices/virtio_gpu/virtio_gpu_edid.c -o build/test-virtio-gpu-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU control build failed' }
     & ./build/test-virtio-gpu-control.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU control tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_2d.c src/virtio_gpu_2d.c -o build/test-virtio-gpu-2d.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_gpu_2d.c ../devices/virtio_gpu/virtio_gpu_2d.c -o build/test-virtio-gpu-2d.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU 2D core build failed' }
     & ./build/test-virtio-gpu-2d.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU 2D core tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_cursor.c src/virtio_gpu_2d.c -o build/test-virtio-gpu-cursor.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_gpu_cursor.c ../devices/virtio_gpu/virtio_gpu_2d.c -o build/test-virtio-gpu-cursor.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU cursor core build failed' }
     & ./build/test-virtio-gpu-cursor.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU cursor core tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_edid.c src/virtio_gpu_edid.c -o build/test-virtio-gpu-edid.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_gpu_edid.c ../devices/virtio_gpu/virtio_gpu_edid.c -o build/test-virtio-gpu-edid.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU EDID build failed' }
     & ./build/test-virtio-gpu-edid.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU EDID tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_gpu_pci.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/pci_memory_bar.c src/legacy.c -o build/test-virtio-gpu-pci.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_gpu_pci.c ../devices/virtio_gpu/virtio_gpu_pci.c ../devices/virtio_gpu/virtio_common.c ../devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c src/legacy.c -o build/test-virtio-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU PCI build failed' }
     & ./build/test-virtio-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO GPU PCI tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_common.c src/virtio_common.c src/virtio_split.c -o build/test-virtio-common.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_common.c ../devices/virtio_gpu/virtio_common.c ../devices/virtio_gpu/virtio_split.c -o build/test-virtio-common.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration build failed' }
     & ./build/test-virtio-common.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration tests failed' }
     & python tools/check_virtio_pci_source.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO PCI source contract failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_virtio_split.c src/virtio_split.c -o build/test-virtio-split.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu ../tests/component/test_virtio_split.c ../devices/virtio_gpu/virtio_split.c -o build/test-virtio-split.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO split queue build failed' }
     & ./build/test-virtio-split.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO split queue tests failed' }
@@ -208,7 +208,7 @@ try {
     $t = '../downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
     $gpuSources += 'src/gen8_ppgtt.c'
-    $gpuSources += 'src/virtio_gpu_edid.c'
+    $gpuSources += '../devices/virtio_gpu/virtio_gpu_edid.c'
     $gpuSources += @('src/kbl_display_domain.c','src/kbl_vblank_timeline.c','src/kbl_power_well.c','src/kbl_plane_latch.c','src/kbl_plane_fetch.c')
     $gpuSources += 'src/gen9_fences.c'
     $gpuSources += 'src/gen9_forcewake.c'
@@ -258,7 +258,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "ata_identify build failed" }
     & ./build/test-ata-identify.exe
     if ($LASTEXITCODE -ne 0) { throw "ata_identify tests failed" }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude src/windows.c src/kbl_gpu_pci.c src/gen9_gtt_window.c src/gen9_gtt.c src/ec_flash_protect.c src/ec_version.c src/ec_pd_hash.c src/ec_pd_discovery.c src/ec_pd_power.c src/ec_console.c src/ec_panic.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/ps2_mouse.c src/win_display.c src/virtio_gpu_control.c src/virtio_gpu_2d.c src/virtio_gpu_pci.c src/virtio_common.c src/virtio_split.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_tx_completion.c src/e1000_tx_dma.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/tpm/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude -I../devices/virtio_gpu src/windows.c src/kbl_gpu_pci.c src/gen9_gtt_window.c src/gen9_gtt.c src/ec_flash_protect.c src/ec_version.c src/ec_pd_hash.c src/ec_pd_discovery.c src/ec_pd_power.c src/ec_console.c src/ec_panic.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/ps2_mouse.c src/win_display.c ../devices/virtio_gpu/virtio_gpu_control.c ../devices/virtio_gpu/virtio_gpu_2d.c ../devices/virtio_gpu/virtio_gpu_pci.c ../devices/virtio_gpu/virtio_common.c ../devices/virtio_gpu/virtio_split.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_tx_completion.c src/e1000_tx_dma.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' ../downloads/tpm-native-build/Platform/libTpm_PlatformLib.a ../downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a ../downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a ../downloads/tpm-native-build/tpm/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a ../downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_disk_backend.c src/disk_backend.c -o build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }

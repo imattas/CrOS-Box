@@ -108,6 +108,6 @@ with tempfile.TemporaryDirectory(prefix='cros-virtio-source-') as directory:
     exe = Path(directory) / 'adapter.exe'
     c.write_text(adapter)
     subprocess.run(['clang', '-std=c17', '-O2', '-Wall', '-Wextra', '-Werror',
-        '-I' + str(ROOT / 'vmm/include'), str(c), str(ROOT / 'vmm/src/virtio_common.c'),
-        str(ROOT / 'vmm/src/virtio_split.c'), '-o', str(exe)], check=True)
+        '-I' + str(ROOT / 'devices/virtio_gpu'), '-I' + str(ROOT / 'vmm/include'), str(c), str(ROOT / 'devices/virtio_gpu/virtio_common.c'),
+        str(ROOT / 'devices/virtio_gpu/virtio_split.c'), '-o', str(exe)], check=True)
     subprocess.run([str(exe)], check=True, timeout=10)

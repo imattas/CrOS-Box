@@ -2,7 +2,7 @@
   "schema_version": 1,
   "compatibility_root": "vmm",
   "devices": {
-    "virtio_gpu": {"source": "vmm/src/virtio_gpu_*.c", "tests": "vmm/tests/test_virtio_gpu_*.c"},
+    "virtio_gpu": {"source": "devices/virtio_gpu/*.c;devices/virtio_gpu/*.h", "tests": "tests/component/test_virtio_gpu_*.c;tests/component/test_virtio_common.c;tests/component/test_virtio_split.c"},
     "i915": {"source": "vmm/src/kbl_*.c;vmm/src/cml_*.c;vmm/src/gen*.c", "tests": "vmm/tests/test_kbl_*.c;vmm/tests/test_cml_*.c"},
     "amdgpu": {"source": "vmm/src/amd_gpu_*.c;vmm/src/amd_sdma*.c;vmm/src/amd_ih_*.c", "tests": "vmm/tests/test_amd_*.c;vmm/tests/test_ih_*.py"},
     "nvme": {"source": "vmm/src/nvme.c", "tests": "vmm/tests/test_nvme.c"},
