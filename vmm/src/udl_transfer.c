@@ -32,15 +32,17 @@ bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
         return false;
     size_t bytes=(size_t)1u << log_bpp;
     if (pixel_count > SIZE_MAX / bytes) return false;
-    if (device_byte_offset > UINT32_MAX - (uint32_t)(pixel_count*2u))return false;
+    if (device_byte_offset > UINT32_MAX - (uint32_t)(pixel_count*bytes))return false;
+    uint64_t device_address=((uint64_t)(device_byte_offset >> log_bpp))*2u;
+    if (device_address>UINT32_MAX)return false;
 
     /* Header and the two count bytes. The command count describes all pixels;
      * raw count is patched as each raw span is closed, matching udl_transfer.c. */
     size_t pos=0;
     out[pos++]=0xaf; out[pos++]=0x6b;
-    out[pos++]=(uint8_t)(device_byte_offset >> 16);
-    out[pos++]=(uint8_t)(device_byte_offset >> 8);
-    out[pos++]=(uint8_t)device_byte_offset;
+    out[pos++]=(uint8_t)(device_address >> 16);
+    out[pos++]=(uint8_t)(device_address >> 8);
+    out[pos++]=(uint8_t)device_address;
     size_t command_count=pos++; size_t raw_count=pos++;
     size_t raw_start=0, i=0;
     while (i<pixel_count) {
@@ -73,6 +75,6 @@ bool udl_encode_hline16(const uint8_t *pixels, size_t pixel_count,
     }
     out[command_count]=(uint8_t)(pixel_count&0xffu);
     *out_size=pos;
-    *next_device_byte_offset=device_byte_offset+(uint32_t)(pixel_count*2u);
+    *next_device_byte_offset=device_byte_offset+(uint32_t)(pixel_count*bytes);
     return true;
 }

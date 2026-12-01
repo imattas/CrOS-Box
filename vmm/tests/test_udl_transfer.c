@@ -20,6 +20,8 @@ int main(void) {
     assert(udl_encode_hline16(rgb,1,2,0,out,sizeof out,&n,&next));
     assert(out[0]==0xaf && out[1]==0x6b && out[5]==1 && out[6]==1);
     assert(out[7]==0xf8 && out[8]==0x00);
+    assert(udl_encode_hline16(rgb,1,2,0x20,out,sizeof out,&n,&next));
+    assert(out[2]==0x00 && out[3]==0x00 && out[4]==0x10 && next==0x24);
     assert(!udl_encode_hline16(pixels,1,1,UINT32_MAX-1,out,sizeof out,&n,&next));
     puts("UDL 16-bit extended-RLE encoding and bounds passed");
     return 0;
