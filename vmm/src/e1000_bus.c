@@ -148,7 +148,8 @@ bool e1000_bus_bind_rx_ring(struct e1000_bus *b,struct e1000_rx_ring *r,
 }
 bool e1000_bus_rx_ready(const struct e1000_bus *b) {
     if(!e1000_bus_master(b) || !b->rx_ring || !b->rx_enabled || !b->rx_programming ||
-       !*b->rx_enabled || *b->rx_programming || b->rx_base_known!=3)return false;
+       !e1000_rx_control_enabled(&b->rx_control) || !*b->rx_enabled ||
+       *b->rx_programming || b->rx_base_known!=3)return false;
     const struct e1000_rx_ring *r=b->rx_ring;
     unsigned size=r->buffer_size;
     return !(r->base&15) && r->bytes && !(r->bytes&~0xfff80u) &&

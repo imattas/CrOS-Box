@@ -36,6 +36,8 @@ int main(void) {
     assert(!write_reg(0x2808,0x100080) && read_reg(0x2808)==128);
     assert(!write_reg(0x2810,0x10000));assert(!write_reg(0x2818,0x10000));
     assert(read_reg(0x2810)==0 && read_reg(0x2818)==0);
+    assert(write_reg(0x100,0x8002)); /* RCTL.EN+BAM controls receive readiness. */
+    assert(read_reg(0x100)==0x8002);
     /* Indirect I/O updates the very same ring seen through MMIO. */
     assert(e1000_bus_io_write(&bus,0xc000,4,0x2818)==E1000_BUS_OK);
     assert(e1000_bus_io_write(&bus,0xc004,4,2)==E1000_BUS_OK);
@@ -68,6 +70,9 @@ int main(void) {
     assert(write_reg(0x2818,0xffff)); /* Store valid field, refuse incoherent DMA. */
     enabled=true;assert(!e1000_bus_rx_ready(&bus));assert(write_reg(0x2818,3));
     ring.buffer_size=123;assert(!e1000_bus_rx_ready(&bus));ring.buffer_size=256;
+    assert(write_reg(0x100,1)); /* RST clears RCTL and the readiness gate. */
+    assert(read_reg(0x100)==0 && !e1000_bus_rx_ready(&bus));
+    assert(write_reg(0x100,0x8002));
     assert(e1000_bus_config_write(&bus,4,2,4));
     assert(e1000_bus_mmio_read(&bus,0xd2002810,4,&untouched)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_rx_ready(&bus)); /* MSE controls register access, not DMA. */

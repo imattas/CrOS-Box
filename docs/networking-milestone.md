@@ -1199,7 +1199,7 @@ packet transport is claimed.
 
 `e1000_bus_receive_packet()` now provides the corresponding bus-owned ingress
 boundary: an owner-supplied frame is accepted only when the bound ring passes
-PCI bus-master and lifecycle gates, then it is delivered through the existing
+PCI bus-master, RCTL.EN and lifecycle gates, then it is delivered through the existing
 guest-memory-bounded RX DMA/completion and interrupt path. Invalid guest-memory
 access leaves the ring and interrupt state unchanged. This is a deterministic
 device-model injection API, not a host-network backend or evidence of guest

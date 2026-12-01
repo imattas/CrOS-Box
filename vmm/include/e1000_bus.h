@@ -68,9 +68,9 @@ bool e1000_bus_bind_mdic(struct e1000_bus *,struct e1000_mdic *);
  * programmed. programming means a genuine safe post-reset setup window, not
  * merely !enabled. No RCTL/reset implementation or transition is implied.
  * Both signals and the ring remain frozen during each bus/DMA operation.
- * RCTL/RSRPD are exposed through the bus-owned control state; the owner
- * still supplies the external lifecycle signal until a full device reset
- * model is available. */
+ * RCTL/RSRPD are exposed through the bus-owned control state; receive
+ * readiness requires the documented RCTL.EN bit as well as the owner’s
+ * external reset/setup lifecycle signal. */
 bool e1000_bus_bind_rx_ring(struct e1000_bus *,struct e1000_rx_ring *,
                            const bool *enabled,const bool *programming);
 /* Necessary gate for owner-initiated RX DMA: both base halves programmed,
