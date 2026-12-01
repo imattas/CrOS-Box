@@ -1348,3 +1348,13 @@ registers. Host tests cover the new read contract, and the unmodified installed
 ChromeOS guest reaches `NIC Link is Up 1000 Mbps Full Duplex` without an MDIC
 service failure. This is link-state and driver-initialization evidence only;
 packet transport, DHCP, and end-to-end connectivity remain unverified.
+
+The loopback owner now also dispatches actual legacy TX descriptors when the
+guest writes TDT: descriptor DMA assembles an EOP-terminated frame, publishes
+TX completion causes, queues the accepted bytes, and delivers them through the
+existing RX DMA/completion path once a valid receive ring is enabled. The
+descriptor validator accepts the source-defined 82540 command bits used by the
+stock driver, including `0x8b` (EOP/IFCS/RS/IDE), while still rejecting
+unsupported extended/VLAN/segmentation forms. Host loopback tests and the full
+Windows suite pass. The current original-guest probe does not generate a test
+frame, so guest packet exchange and DHCP remain unclaimed.

@@ -25,7 +25,10 @@ bool e1000_tx_dma(struct guest_memory *m,struct e1000_tx_ring *r,bool enabled,
         if(used==sizeof(indices)/sizeof(indices[0])){free(packet);return false;}
         uint8_t *d=guest_ptr(m,r->base+16u*cursor,16); if(!d){free(packet);return false;}
         uint64_t address=rd64(d); uint16_t length=rd16(d+8); uint8_t command=d[11];
-        if(!address || !length || (d[12]&1) || (command&~0xf3u))
+        /* 82540 legacy data descriptors: EOP/IFCS/IC/RS/RPS/IDE are the
+         * supported command bits in this serialized path. DEXT/VLE and
+         * checksum/segmentation modes require separate descriptor semantics. */
+        if(!address || !length || (d[12]&1) || (command&~0x9fu))
             {free(packet);return false;}
         if(total>65535u-length || overlap(address,length,r->base,r->bytes))
             {free(packet);return false;}

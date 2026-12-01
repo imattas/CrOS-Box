@@ -14,7 +14,7 @@ int main(void) {
     uint8_t ram[4096]={0}; struct guest_memory m={ram,sizeof(ram)};
     struct e1000_tx_ring r={0x100,48,0,2}; struct sink s={.accept=true};
     const uint8_t a[]={1,2,3},b[]={4,5,6,7}; memcpy(ram+0x300,a,sizeof(a));memcpy(ram+0x340,b,sizeof(b));
-    desc(ram+0x100,0x300,sizeof(a),0); desc(ram+0x110,0x340,sizeof(b),1);
+    desc(ram+0x100,0x300,sizeof(a),0); desc(ram+0x110,0x340,sizeof(b),0x8b);
     assert(e1000_tx_dma(&m,&r,true,true,deliver,&s));
     assert(s.calls==1 && s.length==7 && !memcmp(s.packet,"\1\2\3\4\5\6\7",7));
     assert(r.head==2 && (ram[0x10c]&1) && (ram[0x11c]&1));

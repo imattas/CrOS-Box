@@ -101,6 +101,7 @@ struct machine {
     struct e1000_rx_ring e1000_rx_ring;
     struct e1000_loopback e1000_loopback_queue;
     bool e1000_tx_enabled,e1000_tx_programming;
+    bool e1000_tx_kick;
     bool e1000_rx_enabled,e1000_rx_programming;
     unsigned gpu_config_logs,gpu_mmio_logs;
     WHV_PARTITION_HANDLE partition;
@@ -541,6 +542,8 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
                 if(offset==0x400) {
                     m->e1000_tx_enabled=(m->e1000.tx_control&2u)!=0;
                     m->e1000_tx_programming=!m->e1000_tx_enabled;
+                } else if(offset==0x3818) {
+                    m->e1000_tx_kick=true;
                 } else if(offset==0x100) {
                     m->e1000_rx_enabled=e1000_rx_control_enabled(&m->e1000.rx_control);
                     m->e1000_rx_programming=!m->e1000_rx_enabled;
@@ -1054,6 +1057,27 @@ boot_again:
         if(m.ec_flash&&!ec_lpc_step(&m.ec)){fprintf(stderr,"EC LPC pending command unsupported; no completion published\n");goto cleanup;}
         if(m.e1000_probe && !e1000_bus_service(&m.e1000)) {
             fprintf(stderr,"e1000 MDIC service failed; no completion published\n");goto cleanup;
+        }
+        if(m.e1000_loopback) {
+            /* The opt-in profile is a real descriptor path: TX DMA must
+             * accept the complete guest frame before it enters the bounded
+             * loopback queue, and RX DMA is attempted only after the guest has
+             * published a valid receive ring.  The normal profile never runs
+             * this path and therefore remains link-down/backend-absent. */
+            if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000) &&
+               !e1000_bus_transmit(&m.e1000,&m.memory,e1000_loopback_sink,
+                                   &m.e1000_loopback_queue)) {
+                fprintf(stderr,"e1000 loopback TX descriptor processing failed; no completion published\n");goto cleanup;
+            }
+            if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000))m.e1000_tx_kick=false;
+            if(m.e1000_loopback_queue.count && e1000_bus_rx_ready(&m.e1000) &&
+               !e1000_loopback_receive(&m.e1000_loopback_queue,&m.memory,
+                                       &m.e1000_rx_ring,true,
+                                       e1000_bus_master(&m.e1000),
+                                       &(struct e1000_rx_notification){0,0,0},
+                                       &m.e1000_interrupt)) {
+                fprintf(stderr,"e1000 loopback RX descriptor processing failed; packet retained\n");goto cleanup;
+            }
         }
         if(m.ps2_enabled){bool bat=m.keyboard.bat_pending;
             if(!mouse_service(&m)){fprintf(stderr,"PS/2 mouse service failed\n");goto cleanup;}
