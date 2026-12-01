@@ -28,9 +28,9 @@
   },
   "native_suite": {
     "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
-    "result": "failed at existing test_eve_tpm_polling.py",
-    "failure": "original Eve guest log contains probe of i2c-GOOG0005:00 failed",
-    "reproduced": 2,
+    "result": "passed",
+    "log": "logs/native-suite-continuation.log",
+    "success_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot.",
     "scope": "The new protection model is not attached to the TPM polling path; no protection command or EC flash write is exercised by that test."
   },
   "remaining": [
