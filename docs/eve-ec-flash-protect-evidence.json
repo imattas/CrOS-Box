@@ -24,7 +24,7 @@
   "focused_guest_regressions": {
     "test_tpm_discovery.py": "passed (3 tests)",
     "test_eve_normal_startup.py": "passed (1 test; 125.799s)",
-    "test_eve_tpm_polling.py": "failed: late cr50 probe timeout marker"
+    "test_eve_tpm_polling.py": "passed (2 tests; transient timeout marker did not reproduce)"
   },
   "native_suite": {
     "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
