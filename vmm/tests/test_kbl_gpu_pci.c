@@ -1,0 +1,24 @@
+#include "kbl_gpu_pci.h"
+#include <assert.h>
+#include <stdio.h>
+
+static uint64_t bar=UINT64_C(0xd0000000);
+static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
+static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
+static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){return kbl_gpu_pci_mmio(g,true,bar+o,n,w,v);}
+int main(void) {
+    struct gen9_gtt_window *window=gen9_gtt_window_create(8388608);assert(window);
+    struct kbl_gpu_pci g={0};assert(kbl_gpu_pci_init(&g,window));
+    assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
+    assert((rd(&g,8,4)&255)==2 && ((rd(&g,8,4)>>24)&255)==3);
+    assert(rd(&g,0x10,4)==((uint32_t)bar|4));
+    wr(&g,4,2,0x7);uint64_t pte=0x2001;assert(mm(&g,0x800000,8,true,&pte));
+    uint64_t got=0;assert(mm(&g,0x800000,8,false,&got)&&got==pte);
+    assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);
+    uint64_t bad=2;assert(!mm(&g,0x101008,4,true,&bad)&&g.flush_requests==1);
+    uint64_t out=0x55;assert(!mm(&g,0x40000,4,false,&out)&&out==0x55);
+    wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
+    assert(!mm(&g,0x800000,8,false,&out));
+    puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");
+    gen9_gtt_window_destroy(window);return 0;
+}

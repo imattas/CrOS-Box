@@ -23,6 +23,7 @@
 #include "amd_cpu_policy.h"
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
+#include "kbl_gpu_pci.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
 #include "ps2_mouse.h"
@@ -67,12 +68,15 @@ struct machine {
     bool gpu_probe;
     bool virtio_probe;
     bool virtio_2d;
+    bool kbl_gpu_probe;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
     uint64_t virtio_commands;
     bool tpm_polling;
     struct virtio_gpu_pci *virtio_gpu;
+    struct gen9_gtt_window *kbl_window;
+    struct kbl_gpu_pci kbl_gpu;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
     unsigned gpu_config_logs,gpu_mmio_logs;
@@ -422,6 +426,14 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        if(m->kbl_gpu_probe && (m->pci_address&0x80ffff00)==0x80001000) {
+            bool ok;
+            if(io->Direction)ok=kbl_gpu_pci_config_write(&m->kbl_gpu,offset,io->AccessSize,io->Data);
+            else {io->Data=kbl_gpu_pci_config_read(&m->kbl_gpu,offset,io->AccessSize);ok=true;}
+            if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"KBL GPU PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->virtio_gpu && (m->pci_address&0x80ffff00)==0x80001800) {
             bool ok=io->Direction?virtio_gpu_pci_write(m->virtio_gpu,offset,io->AccessSize,io->Data):
                 virtio_gpu_pci_read(m->virtio_gpu,offset,io->AccessSize,&io->Data);
@@ -483,6 +495,15 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->kbl_gpu_probe && memory->GpaAddress>=0xd0000000 && memory->GpaAddress<0xd1000000) {
+        uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
+        bool ok=kbl_gpu_pci_mmio(&m->kbl_gpu,true,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
+        if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
+        if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"KBL GPU MMIO %s GPA=0x%llx size=%u value=0x%llx %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,memory->AccessSize,
+            (unsigned long long)value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(m->virtio_gpu && memory->GpaAddress>=0xd2000000 && memory->GpaAddress<0xd2010000) {
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=virtio_gpu_pci_mmio(m->virtio_gpu,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
@@ -583,6 +604,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
+        else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
@@ -618,7 +640,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -627,8 +649,11 @@ int main(int argc,char **argv) {
     bool bare_on=bare&&(bare==command||bare[-1]==' ')&&(!bare[bare_len]||bare[bare_len]==' ');
     if(m.mouse_enabled&&(!m.ps2_enabled||!bare_on||noaux_on)){fprintf(stderr,"PS/2 mouse requires --ps2-keyboard, psmouse.proto=bare and enabled AUX discovery\n");return 2;}
     if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
-    if(eve_profile&&(!kernel||!m.virtio_2d||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
-        fprintf(stderr,"Eve userspace profile requires an AMD-conservative VirtIO 2D kernel boot and read-only Eve AP ROM\n");return 2;
+    if(m.kbl_gpu_probe&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
+        fprintf(stderr,"Kaby Lake GPU probe is an opt-in kernel-only path and cannot be combined with another GPU or boot mode\n");return 2;
+    }
+    if(eve_profile&&(!kernel||(!m.virtio_2d&&!m.kbl_gpu_probe)||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
+        fprintf(stderr,"Eve userspace profile requires an AMD-conservative kernel boot, read-only Eve AP ROM, and either VirtIO 2D or the Kaby Lake GPU probe\n");return 2;
     }
     if(m.display_requested&&(!m.virtio_2d||!kernel||bootblock||smoke||probe||m.gpu_probe||virtio_stop)) {
         fprintf(stderr,"Display requires --virtio-gpu-2d kernel boot\n");return 2;
@@ -694,6 +719,11 @@ int main(int argc,char **argv) {
             if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;if(m.ps2_enabled)win_display_keyboard(m.display,keyboard_key,&m);if(m.mouse_enabled)win_display_pointer(m.display,mouse_motion,&m);}
             fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, presenter=%s\n",m.display?"Windows":"off");
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
+    }
+    if(m.kbl_gpu_probe) {
+        m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
+        if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window))goto cleanup;
+        fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; unsupported i915 MMIO stops explicitly\n");
     }
     dw_i2c_init(&m.i2c,board_i2c,i2c_irq,&m);
     amd_gpio_init(&m.gpio,gpio_irq,&m);
@@ -1135,5 +1165,6 @@ cleanup:
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     virtio_gpu_pci_destroy(m.virtio_gpu);
+    gen9_gtt_window_destroy(m.kbl_window);
     return result;
 }

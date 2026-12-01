@@ -1,0 +1,21 @@
+#ifndef CROS_BOX_KBL_GPU_PCI_H
+#define CROS_BOX_KBL_GPU_PCI_H
+#include "gen9_gtt_window.h"
+#include "pci_memory_bar.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+/* Evidence-backed Eve Kaby Lake function: 8086:591e, PCI revision 2.
+ * This is intentionally only a PCI/GGTT slice, not a complete i915 GPU. */
+struct kbl_gpu_pci {
+    struct gen9_gtt_window *window;
+    struct pci_memory_bar bar;
+    uint16_t command;
+    uint32_t flush_requests;
+};
+bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
+uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
+bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *,unsigned,unsigned,uint32_t);
+/* BAR-relative GGTT and documented flush only. Unknown i915 MMIO rejects. */
+bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *,bool platform_ready,uint64_t,unsigned,bool,uint64_t *);
+#endif

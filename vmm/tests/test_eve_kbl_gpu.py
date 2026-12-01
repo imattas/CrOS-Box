@@ -1,0 +1,37 @@
+"""Unmodified Eve i915 probe against the opt-in Kaby Lake PCI slice."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+class EveKblGpu(unittest.TestCase):
+    def test_identity_and_first_unsupported_bar(self):
+        meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
+        image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
+        kernel=ROOT/'images/eve-kern-b-vmlinuz'
+        def sha(p):
+            with p.open('rb') as stream:
+                return hashlib.file_digest(stream, 'sha256').hexdigest()
+        self.assertEqual(sha(image),meta['image_sha256']);self.assertEqual(sha(kernel),meta['kernel_sha256'])
+        append=meta['command'][5]
+        command=[str(ROOT/'vmm/build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
+                 '--append',append,'--amd-conservative-cpu','--kbl-gpu-probe','--run-seconds','20']
+        p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
+        raw=p.stdout+p.stderr
+        (ROOT/'logs/eve-kbl-gpu-probe.log').write_bytes(raw)
+        (ROOT/'logs/eve-kbl-gpu-probe.json').write_text(json.dumps({
+            'command':command,'exit_code':p.returncode,'image_sha256':sha(image),
+            'kernel_sha256':sha(kernel),'log_sha256':hashlib.sha256(raw).hexdigest()},indent=2)+'\n')
+        self.assertEqual(p.returncode,1,raw[-5000:])
+        for marker in (b'Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02',
+                       b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
+                       b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
+                       b'KBL GPU PCI read offset=0x8 size=4 value=0x3000002',
+                       b'KBL GPU PCI write offset=0x18 size=4 value=0xffffffff unsupported'):
+            self.assertIn(marker,raw)
+        self.assertNotIn(b'graphical login',raw.lower())
+
+if __name__=='__main__': unittest.main()

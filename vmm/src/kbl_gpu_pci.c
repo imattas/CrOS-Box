@@ -1,0 +1,37 @@
+#include "kbl_gpu_pci.h"
+#include <string.h>
+
+static uint32_t mask(unsigned n){return n==4?UINT32_MAX:(1u<<(n*8))-1u;}
+static bool width(unsigned o,unsigned n){return (n==1||n==2||n==4)&&o<=256-n;}
+bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
+    if(!g||!w)return false;
+    memset(g,0,sizeof *g);g->window=w;
+    if(!pci_memory_bar_init(&g->bar,0x1000000,0xd0000000,true,false))return false;
+    return true;
+}
+uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
+    if(!g||!width(o,n))return UINT32_MAX;
+    uint32_t v=0;
+    if(o<4) { uint32_t id=0x591e8086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
+    if(o==4&&n<=2)return (uint32_t)g->command & mask(n);
+    if(o==8&&n==4)return 0x03000002;
+    if(o>=0x10&&o<0x18) {
+        if(o+n>0x18)return UINT32_MAX;
+        return pci_memory_bar_read(&g->bar,o-0x10,n,&v)?v:UINT32_MAX;
+    }
+    if(o==0x3c&&n==1)return 11;
+    return 0;
+}
+bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v) {
+    if(!g||!width(o,n)||v&~mask(n))return false;
+    if(o==4&&(n==2||n==4)) {uint16_t next=(uint16_t)(v&0x407);g->command=next;return true;}
+    if(o>=0x10&&o<0x18&&o+n<=0x18)return pci_memory_bar_write(&g->bar,o-0x10,n,v);
+    return false;
+}
+bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
+    if(!g||!g->window||!ready||!v||!(g->command&2))return false;
+    uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    if(o>=0x800000)return gen9_gtt_window_access(g->window,o,n,w,v);
+    if(o==0x101008&&n==4&&w&&*v==1){g->flush_requests++;return true;}
+    return false;
+}
