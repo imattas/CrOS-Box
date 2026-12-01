@@ -71,6 +71,19 @@ resource/scanout storage but **no Windows presenter yet**. This does not claim
 visible pixels, EDID, a physical connector, hotplug, cursor support, VirGL,
 blob resources, context handling, or full GPU protocol conformance.
 
+## Virtual-output EDID component
+
+`virtio_gpu_edid.c` now builds a deterministic 128-byte EDID for this explicitly
+virtual 1024x768 output. The block uses the standard EDID header, a digital
+display descriptor, a 1024x768@60 standard timing, a 65 MHz detailed timing,
+the `CrOS-Box Virtual` monitor-name descriptor, and a valid checksum. The
+component test checks identity, timing fields, checksum and byte-for-byte
+repeatability. It is intentionally not advertised through VirtIO feature
+negotiation or returned for `GET_EDID` yet: doing so requires the guest-visible
+feature/configuration contract and an original-driver integration test. This
+therefore adds validated virtual display metadata without pretending that a
+physical panel or ChromeOS graphical login exists.
+
 ## Original guest result
 
 The original Eve installed kernel, read-only original ROOT-A and packaged GPU

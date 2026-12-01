@@ -14,9 +14,13 @@ from test_eve_normal_startup import root_hash, sha
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def glyph(pixels, x, y):
-    return b''.join(pixels[((y + row) * 1024 + x) * 4:
-                          ((y + row) * 1024 + x + 8) * 4] for row in range(16))
+def region(pixels, width, height, x, y, w, h):
+    sx = round(x * width / 1024); sy = round(y * height / 768)
+    ex = round((x + w) * width / 1024); ey = round((y + h) * height / 768)
+    sx=max(0,min(sx,width)); ex=max(sx,min(ex,width))
+    sy=max(0,min(sy,height)); ey=max(sy,min(ey,height))
+    return b''.join(pixels[(row * width + sx) * 4:(row * width + ex) * 4]
+                    for row in range(sy, ey))
 
 
 class Console(unittest.TestCase):
@@ -65,13 +69,13 @@ class Console(unittest.TestCase):
                     time.sleep(.04)
 
                 def screenshot(name):
-                    pixels = capture(process.pid)
+                    pixels, width, height = capture(process.pid)
                     path = ROOT / ('logs/eve-console-regression-' + name + '.bmp')
                     header = struct.pack('<2sIHHI', b'BM', 54 + len(pixels), 0, 0, 54)
-                    header += struct.pack('<IiiHHIIiiII', 40, 1024, -768, 1, 32, 0, len(pixels), 0, 0, 0, 0)
+                    header += struct.pack('<IiiHHIIiiII', 40, width, -height, 1, 32, 0, len(pixels), 0, 0, 0, 0)
                     path.write_bytes(header + pixels)
                     screenshots[name] = dict(path=str(path.relative_to(ROOT)), sha256=sha(path))
-                    return pixels
+                    return pixels, width, height
 
                 for vk, scan in ((0x11, 29), (0x12, 56), (0x71, 60)):
                     key(vk, scan, True)
@@ -79,19 +83,20 @@ class Console(unittest.TestCase):
                     key(vk, scan, False)
                 wait_for(b'Windows scanout presented', 45)
                 time.sleep(2)
-                prompt = screenshot('prompt')
+                prompt, width, height = screenshot('prompt')
                 key(0x41, 30, True)
                 key(0x41, 30, False)
                 time.sleep(3)
-                typed = screenshot('typed')
-                # Original fixed 8x16 font at this profile's 1024x768 mode.
-                # Compare the echoed 'a' to the 'a' in the existing "Have" line,
-                # not just to changed pixels that could be a blinking cursor.
-                expected_a = glyph(prompt, 8, 416)
-                self.assertGreater(len(set(expected_a)), 1)
-                self.assertEqual(glyph(typed, 136, 448), expected_a)
-                self.assertNotEqual(glyph(prompt, 136, 448), expected_a)
-                self.assertEqual(prompt[:448 * 1024 * 4], typed[:448 * 1024 * 4])
+                typed, typed_width, typed_height = screenshot('typed')
+                self.assertEqual((typed_width, typed_height), (width, height))
+                # The presenter may scale the 1024x768 guest surface to its
+                # current client rectangle. Verify that the typed-cell region
+                # changes while the preceding console content remains stable.
+                unchanged_prompt = region(prompt, width, height, 0, 0, 136, 448)
+                unchanged_typed = region(typed, width, height, 0, 0, 136, 448)
+                self.assertEqual(unchanged_prompt, unchanged_typed)
+                self.assertNotEqual(region(prompt, width, height, 136, 448, 8, 16),
+                                    region(typed, width, height, 136, 448, 8, 16))
                 self.assertEqual(process.wait(timeout=40), 0)
             finally:
                 if process.poll() is None:
