@@ -1424,3 +1424,18 @@ not found`), so no guest DHCP exchange or assigned address is claimed. The
 probe did confirm the stock e1000 link reached `LOWER_UP`; DHCP remains a
 component-level capability until a guest-provided DHCP client or another
 original userspace path exercises it.
+
+## Native Windows backend inventory
+
+The host-side backend boundary was checked on the development machine after the
+loopback work. No Npcap/WinPcap service, `dumpcap`, `windump`, or equivalent
+packet-capture/injection provider is installed. The physical Ethernet and Wi-Fi
+adapters are disconnected; the only active virtual adapter is the unrelated WSL
+Hyper-V interface. Windows raw IP sockets cannot carry the guest's original
+Ethernet frames, ARP, FCS, and e1000 ingress metadata, so they are not a valid
+substitute for this device model.
+
+This leaves the real-link milestone dependent on an explicitly installed and
+authorized Windows packet provider (or a Hyper-V switch/extension with the same
+frame-level contract). The deterministic loopback peer remains the complete
+no-driver test path; no external connectivity is claimed from this inventory.
