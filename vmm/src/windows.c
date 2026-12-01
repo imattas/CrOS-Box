@@ -33,9 +33,11 @@
 #include "e1000_tx_dma.h"
 #include "e1000_rx_dma.h"
 #include "e1000_rx_control.h"
+#include "e1000_loopback.h"
 /* The native Windows target is built from one translation-unit source list;
  * retain the tested PHY slice in that owner without a second build target. */
 #include "e1000_phy_status.c"
+#include "e1000_loopback.c"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -79,6 +81,7 @@ struct machine {
     bool virtio_2d;
     bool kbl_gpu_probe;
     bool e1000_probe;
+    bool e1000_loopback;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
@@ -96,6 +99,7 @@ struct machine {
     struct e1000_bus e1000;
     struct e1000_tx_ring e1000_tx_ring;
     struct e1000_rx_ring e1000_rx_ring;
+    struct e1000_loopback e1000_loopback_queue;
     bool e1000_tx_enabled,e1000_tx_programming;
     bool e1000_rx_enabled,e1000_rx_programming;
     unsigned gpu_config_logs,gpu_mmio_logs;
@@ -659,6 +663,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
+        else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
@@ -785,10 +790,16 @@ int main(int argc,char **argv) {
                                   &m.e1000_tx_programming) ||
            !e1000_bus_bind_rx_ring(&m.e1000,&m.e1000_rx_ring,&m.e1000_rx_enabled,
                                   &m.e1000_rx_programming))goto cleanup;
+        if(m.e1000_loopback &&
+           (!e1000_loopback_init(&m.e1000_loopback_queue) ||
+            !e1000_phy_status_observe(&m.e1000_phy,true,true,false,false) ||
+            !e1000_bus_status_inputs(&m.e1000,&(struct e1000_status_inputs){
+                .full_duplex=true,.link_up=true,.speed_code=2,.asd_code=2})))goto cleanup;
         /* The owner routes the legacy e1000 line to PIC IRQ10; publish the
          * same conventional PCI interrupt-line value to the guest. */
         m.e1000.interrupt_line=10;
-        fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; host packet backend absent\n");
+        fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; %s\n",
+                m.e1000_loopback?"explicit loopback link profile":"host packet backend absent");
     }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
     if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}

@@ -1333,3 +1333,18 @@ state and unsupported registers still fail explicitly. With the 82540's
 source-defined `M88E1011_I_PHY_ID` selected, the original guest now initializes
 `eth0` without `Hardware Error`; carrier remains down because no external link
 producer is attached, so connectivity is still unverified.
+
+## Explicit loopback link profile
+
+The owner now exposes an opt-in `--e1000-loopback` profile for integration
+testing. It uses the existing bounded loopback queue and publishes a real
+1000-Mbps/full-duplex link state through the e1000 bus and PHY state machines;
+the default profile remains link-down and does not claim host connectivity.
+During the first loopback bring-up, the pinned Linux e1000 source showed one
+additional post-link read: M88 PHY register 21, the 1000BASE-T idle-error
+status register. The model now completes that documented read with a persistent
+zero idle-error value while retaining explicit rejection for writes and unknown
+registers. Host tests cover the new read contract, and the unmodified installed
+ChromeOS guest reaches `NIC Link is Up 1000 Mbps Full Duplex` without an MDIC
+service failure. This is link-state and driver-initialization evidence only;
+packet transport, DHCP, and end-to-end connectivity remain unverified.

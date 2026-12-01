@@ -22,6 +22,8 @@ int main(void) {
     r.write=true;r.data=0x1200;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE);
     r.write=false;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1200);
     r.reg=9;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0300);
+    r.reg=10;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
+    r.reg=21;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
     r.reg=16;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
     r.reg=17;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0);
     r.reg=0;
