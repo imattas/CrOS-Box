@@ -49,17 +49,19 @@ int main(void) {
     cursor[0]=10;cursor[1]=20;cursor[2]=30;cursor[3]=128;
     assert(win_display_cursor(d,cursor,sizeof cursor,1,2,3,0,0));
     SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
-    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,60,60));
+    RECT cr;GetClientRect(w,&cr);
+    int cursor_sample_x=(2*cr.right)/64+1,cursor_sample_y=(3*cr.bottom)/64+1;
+    assert(GetPixel(dc,cursor_sample_x,cursor_sample_y)==RGB(60,60,60));
     assert(GetPixel(dc,4,4)==RGB(60,80,100));
     /* Replacement/hotspot and negative position clip without old-image trails. */
     assert(win_display_cursor(d,cursor,sizeof cursor,1,3,4,1,1));
     SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
-    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,60,60));
+    assert(GetPixel(dc,cursor_sample_x,cursor_sample_y)==RGB(60,60,60));
     memset(cursor,0,sizeof cursor);cursor[4]=0;cursor[5]=0;cursor[6]=255;cursor[7]=255;
     assert(win_display_cursor(d,cursor,sizeof cursor,1,UINT32_MAX,0,0,0));
     SendMessageW(w,WM_PRINTCLIENT,(WPARAM)dc,PRF_CLIENT);
     assert(GetPixel(dc,4,4)==RGB(255,0,0));
-    assert(GetPixel(dc,2*16+4,3*12+4)==RGB(60,80,100));
+    assert(GetPixel(dc,cursor_sample_x,cursor_sample_y)==RGB(60,80,100));
     assert(!win_display_cursor(d,cursor,sizeof cursor-1,1,0,0,0,0));
     assert(!win_display_cursor(d,cursor,sizeof cursor,3,0,0,0,0));
     assert(!win_display_cursor(d,cursor,sizeof cursor,1,0,0,64,0));

@@ -512,7 +512,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Unified Intel graphics MMIO build failed' }
     & ./build/test-cml-graphics-mmio.exe
     if ($LASTEXITCODE -ne 0) { throw 'Unified Intel graphics MMIO tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_gpu_pci.c src/kbl_gpu_pci.c src/pci_memory_bar.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-kbl-gpu-pci.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_gpu_pci.c src/kbl_gpu_pci.c src/gen8_ppgtt.c src/pci_memory_bar.c src/gen9_gtt_window.c src/gen9_gtt.c src/boot.c -o build/test-kbl-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI test build failed' }
     & ./build/test-kbl-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI tests failed' }
