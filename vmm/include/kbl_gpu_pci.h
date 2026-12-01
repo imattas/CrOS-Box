@@ -30,6 +30,7 @@ struct kbl_gpu_pci {
     struct gen9_forcewake forcewake;
     struct kbl_dpll_route dpll;
     bool pvinfo_enabled;
+    uint32_t fpga_dbg;
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;

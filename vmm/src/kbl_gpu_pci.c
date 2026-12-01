@@ -182,6 +182,11 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
     if(o==0x6c05c)
         return kbl_dpll_route_access(&g->dpll,true,o,n,w,(uint32_t *)v);
+    if(o==0x42300 && n==4) {
+        if(w)g->fpga_dbg=(uint32_t)*v & UINT32_C(0x7fffffff);
+        else *v=g->fpga_dbg;
+        return true;
+    }
     if(o>=0x100000&&o<0x100100)
         return gen9_fences_access(&g->fences,true,o,n,w,(uint32_t *)v);
     if(n==4 && (o==0xa278 || o==0xa188 || o==0xa270 ||

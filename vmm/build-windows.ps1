@@ -525,6 +525,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI test build failed' }
     & ./build/test-kbl-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_host_bridge.c src/kbl_host_bridge.c -o build/test-kbl-host-bridge.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake host bridge build failed' }
+    & ./build/test-kbl-host-bridge.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake host bridge tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_gen8_ppgtt.c src/gen8_ppgtt.c src/boot.c -o build/test-gen8-ppgtt.exe
     if ($LASTEXITCODE -ne 0) { throw 'Gen8/9 PPGTT build failed' }
     & ./build/test-gen8-ppgtt.exe

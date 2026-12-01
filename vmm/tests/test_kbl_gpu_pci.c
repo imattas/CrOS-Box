@@ -50,6 +50,9 @@ int main(void) {
     assert(g.flush_requests==0);uint64_t one=1;assert(mm(&g,0x101008,4,true,&one));assert(g.flush_requests==1);
     uint64_t bad=2;assert(!mm(&g,0x101008,4,true,&bad)&&g.flush_requests==1);
     uint64_t out=0x55;assert(!mm(&g,0x40000,4,false,&out)&&out==0x55);
+    uint64_t fpga=UINT64_C(0xffffffff);assert(mm(&g,0x42300,4,false,&fpga)&&fpga==0);
+    fpga=UINT64_C(0x80000001);assert(mm(&g,0x42300,4,true,&fpga));
+    fpga=UINT64_MAX;assert(mm(&g,0x42300,4,false,&fpga)&&fpga==1);
     uint64_t magic=0;assert(mm(&g,0x78000,8,false,&magic)&&magic==UINT64_C(0x4776544776544776));
     uint64_t version=0;assert(mm(&g,0x78008,4,false,&version)&&version==1);
     uint64_t caps=0;assert(mm(&g,0x78010,4,false,&caps)&&caps==0x1c);

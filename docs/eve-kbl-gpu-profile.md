@@ -16,6 +16,13 @@ the documented revision-2 mapping in [the identity audit](eve-gpu-identity.md).
 The BAR0 layout and 8 MiB GGTT alias are supported by the Kaby Lake memory-views
 PRM evidence recorded in [the memory audit](eve-graphics-memory.md).
 
+The native profile also exposes the matching Eve host bridge at `00:00.0` as
+Intel `8086:590c`, revision `02`, class `0x060000`. Its standard PCI header,
+command register, absent BAR/window fields, and interrupt fields are modeled;
+unknown chipset and MCHBAR behavior remains unsupported. The identity and
+revision come from the [Eve identity evidence](eve-gpu-identity.md), rather
+than from a generic Intel assumption.
+
 The profile now also has a standalone, source-scoped Gen8/9 PPGTT translator.
 It walks Eve's pinned full-PPGTT shape (PML4, PDPT, PD, PT) using 4 KiB entries,
 enforces the Kaby Lake 39-bit DMA mask, and performs no writes or implicit page
@@ -119,15 +126,24 @@ real hardware returns zero for reads and ignores writes
 The native profile implements exactly those read/write semantics, while the
 synthetic profile retains its separate PVINFO contract.
 
+The source-backed `FPGA_DBG` register at BAR0+`0x42300` is modeled for Kaby
+Lake. Reads expose the unclaimed-MMIO bit state; writes clear bit 31 as the
+pinned i915 uncore path does after checking it. This is stateful register
+behavior only and does not imply that other GT or MCHBAR registers exist.
+
 Running the unchanged Eve kernel (`5.4.275-22664-gca5ac6161115`, SHA-256
 `5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b`) in this
-mode reached PCI discovery of `00:02.0` (`8086:591e`, revision `02`), BAR sizing
-and assignment for the 16 MiB MMIO and 256 MiB GMADR apertures, and i915 device
-enablement. The guest read BAR0+`0x78000` (GPA `0xd0078000`) and observed zero,
-then entered repeated platform-reset attempts until the diagnostic time limit.
-This removes the previous emulator failure at the reserved range, but it does
-not demonstrate DRM initialization, a usable `/dev/dri`, or graphical login.
-The next dependency is the i915 reset/initialization contract after this probe.
+mode reached PCI discovery of `00:00.0` (`8086:590c`) and `00:02.0`
+(`8086:591e`, revision `02`), BAR sizing and assignment for the 16 MiB MMIO
+and 256 MiB GMADR apertures, i915 device enablement, the reserved-MMIO zero
+read, forcewake clearing writes, and the `FPGA_DBG` read at GPA
+`0xd0042300`. It then stopped explicitly at the next unsupported host-bridge
+configuration access, offset `0x48` (the MCHBAR field).
+This is deeper original-driver integration, but it does not demonstrate DRM
+initialization, a usable `/dev/dri`, or graphical login. The next dependency is
+the documented Kaby Lake GT register contract and the host bridge's MCHBAR
+behavior. No MCHBAR base or side effects are synthesized without matching Eve
+evidence.
 
 ## Remaining dependency
 

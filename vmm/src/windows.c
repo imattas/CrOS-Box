@@ -24,6 +24,7 @@
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
 #include "kbl_gpu_pci.h"
+#include "kbl_host_bridge.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
 #include "ps2_mouse.h"
@@ -40,6 +41,7 @@
 #include "e1000_phy_status.c"
 #include "e1000_loopback.c"
 #include "e1000_loopback_peer.c"
+#include "kbl_host_bridge.c"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -93,6 +95,7 @@ struct machine {
     struct virtio_gpu_pci *virtio_gpu;
     struct gen9_gtt_window *kbl_window;
     struct kbl_gpu_pci kbl_gpu;
+    struct kbl_host_bridge kbl_host;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
     struct e1000_eecd e1000_eecd;
@@ -475,6 +478,15 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                 io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
+        if(m->kbl_gpu_probe && (m->pci_address&0x80ffff00)==0x80000000) {
+            bool ok=io->Direction?
+                kbl_host_bridge_config_write(&m->kbl_host,offset,io->AccessSize,io->Data):
+                kbl_host_bridge_config_read(&m->kbl_host,offset,io->AccessSize,&io->Data);
+            if(m->gpu_config_logs++<128 || !ok)
+                fprintf(stderr,"KBL host bridge PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->virtio_gpu && (m->pci_address&0x80ffff00)==0x80001800) {
             bool ok=io->Direction?virtio_gpu_pci_write(m->virtio_gpu,offset,io->AccessSize,io->Data):
                 virtio_gpu_pci_read(m->virtio_gpu,offset,io->AccessSize,&io->Data);
@@ -838,6 +850,7 @@ int main(int argc,char **argv) {
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
     }
     if(m.kbl_gpu_probe) {
+        kbl_host_bridge_init(&m.kbl_host);
         m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window) ||
            !kbl_gpu_pci_bind_guest_memory(&m.kbl_gpu,&m.memory))goto cleanup;
@@ -1235,6 +1248,7 @@ boot_again:
         cr50_init(&m.cr50,tpm_active?tpm_engine_execute:NULL,NULL);cr50_i2c_init(&m.cr50_bus,&m.cr50,cr50_ready,&m);
         m.cr50_bus_fault=false;
         m.pci_address=0;m.rtc_index=0;m.pm_enable=m.pm_control=0;m.fch_pm_index=0;
+        if(m.kbl_gpu_probe)kbl_host_bridge_init(&m.kbl_host);
         if(m.disk_fd>=0) {
             nvme_init(&m.nvme,&m.memory,m.disk_fd,m.nvme.disk_size,storage_irq,&m);
             m.nvme.config[0x3c]=6;
