@@ -4,11 +4,11 @@
   "cpu": {"profile": "amd-whp-hosted-kbl-profile", "status": "component-tested"},
   "pci": {"devices": ["VirtIO GPU", "Kaby Lake i915", "NVMe"], "status": "component-tested"},
   "storage": {"controller": "nvme", "status": "guest-integrated"},
-  "gpu": {"profile": "eve-virtio-2d", "status": "component-tested"},
+  "gpu": {"profile": "eve-virtio-2d", "status": "component-tested", "packaging": {"kernel_config": "CONFIG_DRM_VIRTIO_GPU=m", "initramfs_module": false, "root_a_module": true}},
   "ec": {"profile": "eve-ec", "status": "component-tested"},
   "tpm": {"profile": "software-cr50", "status": "component-tested"},
   "firmware": {"profile": "direct-kernel/interpreter", "status": "evidence-blocked"},
-  "guest_image": {"version": "pinned Eve recovery", "hash": null},
+  "guest_image": {"version": "15886.44.0", "hash": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78"},
   "evidence_status": "component-tested",
   "unsupported_contracts": ["virgl-3d", "guest-renderer-libraries", "i915-reset-completion"]
 }

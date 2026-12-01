@@ -23,3 +23,8 @@ graphical desktop.
 
 Generated images, downloaded firmware, temporary logs, and build outputs stay
 in their existing ignored locations and are not owned by source directories.
+
+For Eve specifically, the board manifest records the independently verified
+packaging boundary: `CONFIG_DRM_VIRTIO_GPU=m`, no VirtIO GPU module in the
+recovery initramfs, and the module present in ROOT-A. This explains why a
+pre-frecon VirtIO load cannot be claimed from the current unmodified image.

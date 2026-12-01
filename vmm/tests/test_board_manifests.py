@@ -26,6 +26,13 @@ class BoardManifestTests(unittest.TestCase):
             if blocked:
                 self.assertTrue(board["unsupported_contracts"], path.parent.name)
 
+    def test_eve_virtio_packaging_boundary_is_recorded(self):
+        board = json.loads((ROOT / "boards/eve/board.json").read_text(encoding="utf-8"))
+        packaging = board["gpu"]["packaging"]
+        self.assertEqual(packaging["kernel_config"], "CONFIG_DRM_VIRTIO_GPU=m")
+        self.assertFalse(packaging["initramfs_module"])
+        self.assertTrue(packaging["root_a_module"])
+
 
 if __name__ == "__main__":
     unittest.main()
