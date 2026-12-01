@@ -1122,3 +1122,17 @@ message. Both preserved original ChromeOS installations reached serial login
 during this run. The mandatory test includes the new controller binding;
 existing firmware/GPU explicit-stop tests remain passing. No fresh installation
 or original-guest NIC/graphics integration is claimed.
+
+## Transmit descriptor DMA component
+
+`e1000_tx_dma.c` adds the complementary legacy transmit-descriptor path. It
+walks guest-owned descriptors from head through an EOP descriptor, validates
+all buffer ranges and aliases against the descriptor ring, assembles the packet
+from actual guest RAM, and calls an explicit host sink. Only an accepted sink
+result retires descriptors with DD and advances head; rejected or malformed
+DMA leaves guest memory and ring pointers unchanged. The implementation does
+not claim a network backend, link state, interrupt routing, or original-driver
+integration. `test_e1000_tx_dma.c` covers multi-descriptor assembly, sink
+rejection, missing EOP and out-of-range buffers. The remaining dependency is a
+real Windows packet backend plus the controller's TX register/lifecycle
+integration.
