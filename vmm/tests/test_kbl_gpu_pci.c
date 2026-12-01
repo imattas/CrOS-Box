@@ -112,6 +112,13 @@ int main(void) {
     deirq=0;assert(mm(&g,0x44008,4,false,&deirq)&&deirq==2);
     deirq=0x11;assert(mm(&g,0x4400c,4,true,&deirq));
     deirq=0;assert(mm(&g,0x4400c,4,false,&deirq)&&deirq==0x11);
+    uint64_t pipestat=0x55;
+    assert(mm(&g,0x70024,4,false,&pipestat)&&pipestat==0);
+    pipestat=1u<<17;assert(mm(&g,0x70024,4,true,&pipestat));
+    pipestat=0;assert(mm(&g,0x70024,4,false,&pipestat)&&pipestat==(1u<<17));
+    pipestat=1;assert(mm(&g,0x70024,4,true,&pipestat));
+    pipestat=0;assert(mm(&g,0x70024,4,false,&pipestat)&&pipestat==(1u<<17));
+    pipestat=0x55;assert(!mm(&g,0x70026,4,false,&pipestat)&&pipestat==0x55);
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));

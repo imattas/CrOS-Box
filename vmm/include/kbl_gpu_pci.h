@@ -69,6 +69,8 @@ struct kbl_gpu_pci {
     uint32_t de_imr;
     uint32_t de_iir;
     uint32_t de_ier;
+    uint32_t pipe_a_stat;
+    uint32_t pipe_a_enable;
     uint32_t gt_mode;
     uint32_t gt_mode_gen7;
     uint32_t gfx_mode;

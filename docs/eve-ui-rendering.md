@@ -23,7 +23,12 @@ the diagnostic finished, not that Chrome succeeded.
 
 The captured Chrome errors carry this boot's wall-clock timestamps and process
 IDs. They are not the older 512 MiB OOM logs. The Windows device trace completes
-GET_DISPLAY_INFO; it does not establish browser rendering or scanout. The
+GET_DISPLAY_INFO; it does not establish browser rendering or scanout. In the
+normal-startup run the Win32 presenter remains alive through the VM deadline,
+but no scanout command reaches it before the UI service exits. Cleanup then
+destroys the window as part of normal VM teardown. The dedicated modetest and
+frecon tests keep a guest scanout active, so their successful captures do not
+contradict the black normal-startup capture. The
 earlier original modetest/frecon pixel tests remain valid but separate.
 
 ## Original image inventory

@@ -116,6 +116,9 @@ void win_display_clear(struct win_display *d) {
 bool win_display_pump(struct win_display *d) {
     if(!d)return false;MSG msg;
     while(d->window&&PeekMessageW(&msg,d->window,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+    if(d->closed||d->failed)
+        fprintf(stderr,"Windows display presenter stopped: closed=%u failed=%u window=%p pixels=%p size=%ux%u\n",
+            d->closed?1u:0u,d->failed?1u:0u,(void *)d->window,(void *)d->pixels,d->w,d->h);
     return !d->closed&&!d->failed;
 }
 void win_display_destroy(struct win_display *d) {

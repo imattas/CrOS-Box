@@ -153,6 +153,12 @@ only when `DEIER` enables and `DEIMR` unmasks it. Unconfigured, stopped, or
 clock-lost displays produce no event. This remains a host-driven component
 contract; it does not claim a physical panel or graphical login.
 
+Pipe-A `PIPESTAT` at `BAR0+0x70024` is also modeled for the documented vblank
+status/enable path. Its low status bits clear on writes of ones, while the
+upper-half enable bits are retained. A modeled vblank sets
+`PIPE_VBLANK_INTERRUPT_STATUS` only when `PIPE_VBLANK_INTERRUPT_ENABLE` is
+enabled; no other pipe, hotplug, CRC, or flip source is synthesized.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

@@ -200,6 +200,8 @@ bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *g,uint64_t ticks) {
         /* DE_PIPEA_VBLANK_IVB is bit 0 in the pinned i915 register header. */
         g->de_isr|=1u;
         if((g->de_ier&1u) && !(g->de_imr&1u))g->de_iir|=1u;
+        /* PIPE_VBLANK_INTERRUPT_STATUS is bit 1 and its enable is bit 17. */
+        if(g->pipe_a_enable&(1u<<17))g->pipe_a_stat|=1u<<1;
     }
     return true;
 }
@@ -646,6 +648,16 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(o==0x42300 && n==4) {
         if(w)g->fpga_dbg=(uint32_t)*v & UINT32_C(0x7fffffff);
         else *v=g->fpga_dbg;
+        return true;
+    }
+    /* PIPEASTAT: low status bits are write-one-to-clear; upper-half enable
+     * bits are retained as the driver programs them. */
+    if(o==0x70024 && n==4) {
+        if(w) {
+            uint32_t x=(uint32_t)*v;
+            g->pipe_a_stat&=~(x&0xffffu);
+            if(x&0xffff0000u)g->pipe_a_enable=x&0xffff0000u;
+        } else *v=g->pipe_a_stat|g->pipe_a_enable;
         return true;
     }
     if(g->eve_topology_inferred && n==4 && !w) {

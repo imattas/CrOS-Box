@@ -98,8 +98,13 @@ normal-startup integration tests.
 The target still originates from the previously failed installation: the
 firmware finalizer failed and GPT kernel boot attributes were rolled back.
 These are direct-kernel startup tests, not a completed installation or
-firmware/GPT-selected boot. The normal 2 GiB window remained black, and the UI
-service exited with status 2. Original `mount-encrypted` successfully mounted
+firmware/GPT-selected boot. The normal 2 GiB run creates the native presenter
+and keeps it alive until the configured VM deadline, but emits no
+`Windows scanout presented` event before the UI service exits with status 2.
+The window is destroyed by ordinary VM cleanup after that deadline; this is
+not a presenter close or paint failure. The black capture therefore reflects
+the absence of a guest scanout frame, not loss of the Win32 window. Original
+`mount-encrypted` successfully mounted
 the saved logs for inspection; the latest UI/Chrome log files were empty, so
 older 512 MiB logs must not be treated as an explanation of the newer UI failure.
 
