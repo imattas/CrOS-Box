@@ -1,0 +1,14 @@
+{
+  "board": "gumboz",
+  "codename": "zork/gumboz profile",
+  "cpu": {"profile": "amd-whp", "status": "guest-integrated"},
+  "pci": {"devices": ["NVMe", "AMDGPU", "AMD SPI", "Cr50"], "status": "component-tested"},
+  "storage": {"controller": "nvme", "status": "guest-integrated"},
+  "gpu": {"profile": "gumboz-amdgpu", "status": "evidence-blocked"},
+  "ec": {"profile": "amd-fch/cr50", "status": "component-tested"},
+  "tpm": {"profile": "software-cr50", "status": "guest-integrated"},
+  "firmware": {"profile": "picasso-interpreter", "status": "evidence-blocked"},
+  "guest_image": {"version": "16805.36.0", "hash": null},
+  "evidence_status": "guest-integrated",
+  "unsupported_contracts": ["NBIO_STRAP0_0xD10034BC", "VRAM_MODE", "ASF01_0xFED80901"]
+}

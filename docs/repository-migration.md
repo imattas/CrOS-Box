@@ -1,0 +1,11 @@
+# Repository migration notes
+
+This is the first staged architecture commit. It adds board, device, firmware,
+profile, and test ownership indexes while preserving the existing `vmm/`
+compatibility build root. That choice is deliberate: the build scripts contain
+hundreds of explicit source paths, so a physical move is performed one device
+family at a time with a focused compile gate instead of a blind bulk rename.
+
+The next source migration candidate is a self-contained GPU family after its
+manifest and focused tests are wired to the new path. Until then, `vmm/src`,
+`vmm/include`, and `vmm/tests` remain authoritative.

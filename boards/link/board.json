@@ -1,0 +1,14 @@
+{
+  "board": "link",
+  "codename": "link",
+  "cpu": {"profile": "intel-software-interpreter", "status": "evidence-blocked"},
+  "pci": {"devices": ["Intel i915", "AHCI"], "status": "component-tested"},
+  "storage": {"controller": "ahci", "status": "component-tested"},
+  "gpu": {"profile": "link-i915", "status": "evidence-blocked"},
+  "ec": {"profile": "link-ec", "status": "component-tested"},
+  "tpm": {"profile": "software-cr50", "status": "component-tested"},
+  "firmware": {"profile": "intel-interpreter", "status": "evidence-blocked"},
+  "guest_image": {"version": "pinned Link image", "hash": null},
+  "evidence_status": "component-tested",
+  "unsupported_contracts": ["IA32_MISC_ENABLE", "microcode_signature", "FLEX_RATIO", "DPR"]
+}

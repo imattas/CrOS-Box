@@ -1,0 +1,14 @@
+{
+  "board": "eve",
+  "codename": "eve",
+  "cpu": {"profile": "amd-whp-hosted-kbl-profile", "status": "component-tested"},
+  "pci": {"devices": ["VirtIO GPU", "Kaby Lake i915", "NVMe"], "status": "component-tested"},
+  "storage": {"controller": "nvme", "status": "guest-integrated"},
+  "gpu": {"profile": "eve-virtio-2d", "status": "component-tested"},
+  "ec": {"profile": "eve-ec", "status": "component-tested"},
+  "tpm": {"profile": "software-cr50", "status": "component-tested"},
+  "firmware": {"profile": "direct-kernel/interpreter", "status": "evidence-blocked"},
+  "guest_image": {"version": "pinned Eve recovery", "hash": null},
+  "evidence_status": "component-tested",
+  "unsupported_contracts": ["virgl-3d", "guest-renderer-libraries", "i915-reset-completion"]
+}

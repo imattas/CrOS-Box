@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "allowed_statuses": [
+    "implemented",
+    "component-tested",
+    "guest-integrated",
+    "evidence-blocked",
+    "unsupported"
+  ],
+  "required_board_fields": [
+    "board",
+    "codename",
+    "cpu",
+    "storage",
+    "gpu",
+    "ec",
+    "tpm",
+    "firmware",
+    "evidence_status"
+  ]
+}

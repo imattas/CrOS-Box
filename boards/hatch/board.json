@@ -1,0 +1,14 @@
+{
+  "board": "hatch",
+  "codename": "hatch",
+  "cpu": {"profile": "amd-whp-hosted-cml-profile", "status": "component-tested"},
+  "pci": {"devices": ["Comet Lake i915", "AHCI"], "status": "component-tested"},
+  "storage": {"controller": "ahci", "status": "component-tested"},
+  "gpu": {"profile": "cml-i915", "status": "evidence-blocked"},
+  "ec": {"profile": "hatch-ec", "status": "component-tested"},
+  "tpm": {"profile": "software-cr50", "status": "component-tested"},
+  "firmware": {"profile": "link-style-interpreter", "status": "evidence-blocked"},
+  "guest_image": {"version": "pinned Hatch image", "hash": null},
+  "evidence_status": "component-tested",
+  "unsupported_contracts": ["DFSM_topology", "display_timing", "reset_completion"]
+}
