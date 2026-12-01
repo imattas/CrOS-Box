@@ -7,7 +7,10 @@ path and from the Gumboz AMD profile.
 ## Implemented contract
 
 The profile exposes GPU function `00:02.0` as Intel `8086:591e`, revision `02`,
-class `0x030000`, with a 16 MiB non-prefetchable BAR0 at `0xd0000000`.
+class `0x030000`, with a 16 MiB non-prefetchable BAR0 at `0xd0000000` and a
+256 MiB prefetchable GMADR BAR2 at `0xc0000000`. Intel's published guidance
+identifies 256 MiB as the default integrated-graphics aperture for processors
+of this generation; the guest may probe and relocate the BAR normally.
 The identity and revision are supported by the pinned Eve i915 PCI tables and
 the documented revision-2 mapping in [the identity audit](eve-gpu-identity.md).
 The BAR0 layout and 8 MiB GGTT alias are supported by the Kaby Lake memory-views
@@ -23,10 +26,10 @@ and accesses remain explicit failures.
 
 The exact, unmodified Eve kernel and recovery image were run with
 `--kbl-gpu-probe`. The original PCI probe reads the implemented vendor/device,
-class/revision, and BAR0, then attempts to size BAR2 (PCI configuration offset
-`0x18`) for the GGTT aperture. BAR2 sizing is the first unsupported operation:
+class/revision, sizes/restores BAR0 and BAR2, and then attempts to size BAR5
+(PCI configuration offset `0x20`). BAR5 is the first unsupported operation:
 
-    KBL GPU PCI write offset=0x18 size=4 value=0xffffffff unsupported
+    KBL GPU PCI write offset=0x20 size=4 value=0xffffffff unsupported
 
 The process exits at that explicit boundary. No i915 MMIO initialization, DRM
 node, AMDGPU initialization, or graphical login is claimed.
@@ -38,10 +41,11 @@ artifacts are not committed.
 
 ## Remaining dependency
 
-The exact Eve BAR2 aperture size/base, reset semantics, and complete PCI resource
-contract are not established by the current evidence. Do not copy CML BAR2
-defaults or invent a value. The next implementation milestone requires a
-published Kaby Lake/Eve resource contract or a matching-board observation, then
-focused tests before attaching BAR2 and resuming original i915 initialization.
+The default aperture size is documented, but Eve-specific reset behavior and
+the complete GMADR surface/fence translation contract are not established. BAR2
+surface accesses therefore remain explicit failures; do not copy CML surface
+semantics or invent completion. The next implementation milestone requires a
+published Kaby Lake/Eve resource or fence contract, then focused tests before
+servicing GMADR accesses and resuming original i915 initialization.
 
 The Gumboz AMD STRAP0 and ASF01 explicit stops remain unchanged.

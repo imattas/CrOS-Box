@@ -7,6 +7,10 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!g||!w)return false;
     memset(g,0,sizeof *g);g->window=w;
     if(!pci_memory_bar_init(&g->bar,0x1000000,0xd0000000,true,false))return false;
+    /* Intel documents 256 MiB as the default IGD aperture for this generation.
+     * GMADR is a separate prefetchable BAR; its surface translation remains an
+     * explicit stop until Eve-specific GGTT/fence evidence is available. */
+    if(!pci_memory_bar_init(&g->gmadr,0x10000000,0xc0000000,true,true))return false;
     return true;
 }
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
@@ -19,6 +23,10 @@ uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned
         if(o+n>0x18)return UINT32_MAX;
         return pci_memory_bar_read(&g->bar,o-0x10,n,&v)?v:UINT32_MAX;
     }
+    if(o>=0x18&&o<0x20) {
+        if(o+n>0x20)return UINT32_MAX;
+        return pci_memory_bar_read(&g->gmadr,o-0x18,n,&v)?v:UINT32_MAX;
+    }
     if(o==0x3c&&n==1)return 11;
     return 0;
 }
@@ -26,6 +34,7 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
     if(!g||!width(o,n)||v&~mask(n))return false;
     if(o==4&&(n==2||n==4)) {uint16_t next=(uint16_t)(v&0x407);g->command=next;return true;}
     if(o>=0x10&&o<0x18&&o+n<=0x18)return pci_memory_bar_write(&g->bar,o-0x10,n,v);
+    if(o>=0x18&&o<0x20&&o+n<=0x20)return pci_memory_bar_write(&g->gmadr,o-0x18,n,v);
     return false;
 }
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {

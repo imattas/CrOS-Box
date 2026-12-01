@@ -30,7 +30,7 @@ class EveKblGpu(unittest.TestCase):
                        b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
                        b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
                        b'KBL GPU PCI read offset=0x8 size=4 value=0x3000002',
-                       b'KBL GPU PCI write offset=0x18 size=4 value=0xffffffff unsupported'):
+                       b'KBL GPU PCI write offset=0x20 size=4 value=0xffffffff unsupported'):
             self.assertIn(marker,raw)
         self.assertNotIn(b'graphical login',raw.lower())
 

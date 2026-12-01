@@ -10,6 +10,7 @@
 struct kbl_gpu_pci {
     struct gen9_gtt_window *window;
     struct pci_memory_bar bar;
+    struct pci_memory_bar gmadr;
     uint16_t command;
     uint32_t flush_requests;
 };
