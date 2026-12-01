@@ -1250,6 +1250,9 @@ attempts `insmod`, followed by `modprobe`.
 The load is rejected by the guest's existing kernel policy before the e1000
 probe runs: BTF validation reports `Invalid name` / `failed to validate module
 [e1000] BTF: -22`, and LoadPin denies the module (`Operation not permitted`).
-This is an observed guest-security/module-format boundary, not evidence that
-the virtual NIC initialized. The test records the exact failure and preserves
-the distinction between PCI enumeration, module loading, and actual networking.
+The same probe records a correct guest-visible PCI modalias and uevent
+(`pci:v00008086d0000100E...bc02sc00i00`, `PCI_ID=8086:100E`), so the missing
+bind is not a malformed PCI identity. This is an observed guest-security/module
+format boundary, not evidence that the virtual NIC initialized. The test records
+the exact failure and preserves the distinction between PCI enumeration, module
+loading, and actual networking.
