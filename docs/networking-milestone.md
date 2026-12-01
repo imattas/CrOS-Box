@@ -1227,3 +1227,19 @@ disabled/re-enabled legacy interrupts, and assigned BAR0/BAR1/BAR2 and the ROM
 window. The run did not bind an e1000 driver or create `/dev` networking, so this
 is guest-enumeration evidence only; the adapter remains disabled by default and
 has no host packet backend.
+
+## Original module-load probe
+
+The recovery guest can mount the original ROOT-A filesystem and confirms the
+driver inventory contains
+`/lib/modules/6.6.143-09594-gf1167629f209/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz`
+plus matching `modules.dep` files. The diagnostic
+`vmm/tests/test_e1000_module_probe.py` decompresses the preserved module inside
+the unmodified guest and attempts `insmod`, followed by `modprobe`.
+
+The load is rejected by the guest's existing kernel policy before the e1000
+probe runs: BTF validation reports `Invalid name` / `failed to validate module
+[e1000] BTF: -22`, and LoadPin denies the module (`Operation not permitted`).
+This is an observed guest-security/module-format boundary, not evidence that
+the virtual NIC initialized. The test records the exact failure and preserves
+the distinction between PCI enumeration, module loading, and actual networking.
