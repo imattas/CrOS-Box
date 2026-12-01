@@ -109,13 +109,33 @@ misaligned offsets remain explicit failures. No fault, engine ID, or
 acknowledgement is synthesized.
 
 The same trace now reads reset-cleared `PGTBL_ER` (`0x2024`), `IPEIR_I965`
-(`0x2064`), `EIR`/`EMR`/`ESR` (`0x20b0`/`0x20b4`/`0x20b8`), and the render
-ring `DMA_FADD_I8XX` status (`0x20d0`). These reads are modeled as retained
-status with zero reset state. The next guest operation is a write of `0x10001`
-to `DMA_FADD_I8XX`; its write/clear contract is not established by the pinned
-Eve source, so it remains an explicit unsupported stop.
+(`0x2064`), `EIR`/`EMR`/`ESR` (`0x20b0`/`0x20b4`/`0x20b8`), and the global
+`GEN6_GT_MODE` register (`0x20d0`). The `0x20d0` access is classified as
+`GT_MODE` on this Gen9 path, so its aligned DWORD value is retained across
+reads and writes. Non-overlapping ring DMA fault-address registers remain
+reset-cleared read-only status. The next guest dependency is the MMIO operation
+after `GT_MODE`; no fault address or completion is fabricated.
 
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
 remain unresolved; no CML adapter has been relabeled or attached to Eve.
+The inferred trace also exercises Gen8 per-engine reset control. At BAR0
+offsets `0x220d0` (BLT), `0x120d0` (BSD), and `0x1a0d0` (VEBOX), CrOS-Box
+implements i915 masked writes (`0x10001` request-reset and `0x10000` clear)
+with independent request state. Reads report `READY_TO_RESET` while the
+modeled engine is idle. No GPU work or reset completion is implied beyond that
+documented idle-state contract.
+
+The following source-backed initialization state is also modeled: reset-cleared
+`CTC_MODE` (`0xa26c`) for Gen9 timestamp-source selection, reset-cleared
+`HSW_EDRAM_CAP` (`0x120010`) with no inferred eDRAM, and paired
+`GEN8_PRIVATE_PAT_LO/HI` (`0x40e0/0x40e4`) stateful DWORD registers. The guest
+writes the private PAT values `0x000a0907` and `0x3b2b1b0b`; subsequent reads
+retain those exact values. PAT state is register state only and is not silently
+applied to GGTT translation.
+
+`GEN6_GDRST` (`0x941c`) now accepts documented graphics-domain reset requests,
+completes them for the idle modeled device, clears dynamic engine/status state,
+and returns zero on the following read. PCI identity, inferred topology, and
+immutable firmware-facing data survive reset.

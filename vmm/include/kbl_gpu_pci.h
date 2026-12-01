@@ -49,6 +49,14 @@ struct kbl_gpu_pci {
     uint32_t emr;
     uint32_t esr;
     uint32_t ring_dma_fadd[8];
+    uint32_t gt_mode;
+    uint32_t ring_reset_ctl_blitter;
+    uint32_t ring_reset_ctl_bsd;
+    uint32_t ring_reset_ctl_vebox;
+    uint32_t ctc_mode;
+    uint32_t edram_cap;
+    uint32_t private_pat_lo;
+    uint32_t private_pat_hi;
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;

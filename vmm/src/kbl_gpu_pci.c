@@ -209,8 +209,43 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    /* diagnostic removed after validation */
+    if(o==0x941c && n==4) {
+        if(!w) { *v=0; return true; }
+        uint32_t request=(uint32_t)*v;
+        if(!request || (request & ~UINT32_C(0x000000ff)))return false;
+        /* The modeled engine is idle, so a reset request completes at the
+         * register boundary. Preserve identity/topology, clear dynamic state. */
+        g->gt_mode=0;
+        g->ring_reset_ctl_blitter=0;
+        g->ring_reset_ctl_bsd=0;
+        g->ring_reset_ctl_vebox=0;
+        g->hwstam=g->hwstam_bsd=g->hwstam_blitter=g->hwstam_vebox=UINT32_MAX;
+        g->pgtbl_er=g->ipeir=g->eir=g->emr=g->esr=0;
+        memset(g->ring_fault,0,sizeof g->ring_fault);
+        memset(g->ring_dma_fadd,0,sizeof g->ring_dma_fadd);
+        return true;
+    }
     if(o==0x6c05c)
         return kbl_dpll_route_access(&g->dpll,true,o,n,w,(uint32_t *)v);
+    /* CTC_MODE selects the Gen9 timestamp reference source and shift. */
+    if(o==0xa26c && n==4) {
+        if(w)return false;
+        *v=g->ctc_mode;
+        return true;
+    }
+    /* HSW_EDRAM_CAP: no Eve eDRAM capability has been established. */
+    if(o==0x120010 && n==4) {
+        if(w)return false;
+        *v=g->edram_cap;
+        return true;
+    }
+    if((o==0x40e0 || o==0x40e4) && n==4) {
+        uint32_t *state=o==0x40e0 ? &g->private_pat_lo : &g->private_pat_hi;
+        if(w)*state=(uint32_t)*v;
+        else *v=*state;
+        return true;
+    }
     if((o==0x2098 || o==0x12098 || o==0x22098 || o==0x1a098) && n==4) {
         uint32_t *state=o==0x2098 ? &g->hwstam :
                         (o==0x12098 ? &g->hwstam_bsd :
@@ -251,9 +286,34 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         *v=(o==0x20b4)?g->emr:g->esr;
         return true;
     }
+    /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
+    if(o==0x20d0 && n==4) {
+        if(w)g->gt_mode=(uint32_t)*v;
+        else *v=g->gt_mode;
+        return true;
+    }
+    /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:
+     * bit 16 selects bit 0, and bit 0 sets/clears REQUEST_RESET.  The ring is
+     * idle in this model, so READY_TO_RESET is observable while no request is
+     * pending. */
+    if((o==0x220d0 || o==0x120d0 || o==0x1a0d0) && n==4) {
+        uint32_t *state=o==0x220d0 ? &g->ring_reset_ctl_blitter :
+                        (o==0x120d0 ? &g->ring_reset_ctl_bsd : &g->ring_reset_ctl_vebox);
+        if(w) {
+            uint32_t x=(uint32_t)*v;
+            if(x & (1u<<16)) {
+                if(x & 1u)*state|=1u;
+                else *state&=~1u;
+                return true;
+            }
+            return false;
+        }
+        *v=*state | (1u<<1);
+        return true;
+    }
     /* DMA_FADD_I8XX(base) is a per-ring fault-address status register. */
     {
-        static const unsigned fadd[] = {0x20d0,0x40d0,0x120d0,0x1a0d0,
+        static const unsigned fadd[] = {0x40d0,0x120d0,0x1a0d0,
                                         0x1c0d0,0x1c40d0,0x220d0,0x1d0d0};
         for(unsigned i=0;i<sizeof fadd/sizeof fadd[0];i++) {
             if(o==fadd[i] && n==4) {
