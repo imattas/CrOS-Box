@@ -77,7 +77,7 @@ else:
 print('SDMA TRAP / IH DMA / WHP ISR and missing-EOI control passed (synthetic guest)')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH transport delivery tests failed' }
-    & clang -DTEST_IH_TRANSPORT -DTEST_IH_CONTROLLER -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_ih_controller.c vmm/src/amd_sdma.c vmm/src/amd_sdma_ring.c vmm/src/amd_sdma_queue.c -lwinhvplatform -o vmm/build/whp-ih-controller-probe.exe
+    & clang -DTEST_IH_TRANSPORT -DTEST_IH_CONTROLLER -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c vmm/src/amd_ih_transport.c vmm/src/amd_ih_controller.c vmm/src/amd_sdma_ih_bridge.c vmm/src/amd_sdma.c vmm/src/amd_sdma_ring.c vmm/src/amd_sdma_queue.c -lwinhvplatform -o vmm/build/whp-ih-controller-probe.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP IH controller probe build failed' }
     & python -c @'
 import subprocess

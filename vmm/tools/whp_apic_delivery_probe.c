@@ -14,6 +14,7 @@
 #include "amd_sdma.h"
 #ifdef TEST_IH_CONTROLLER
 #include "amd_ih_controller.h"
+#include "amd_sdma_ih_bridge.h"
 #include "amd_sdma_queue.h"
 #endif
 struct ih_fixture {
@@ -21,6 +22,7 @@ struct ih_fixture {
     struct amd_ih_transport transport;uint8_t event[32];unsigned delivered;
 #ifdef TEST_IH_CONTROLLER
     struct amd_ih_controller controller;
+    struct amd_sdma_ih_bridge bridge;
     bool fail_fence;
 #endif
 };
@@ -49,7 +51,7 @@ static bool ih_deliver(void *ctx) {
 static bool ih_trap(void *ctx,uint32_t context) {
     struct ih_fixture *f=ctx;
 #ifdef TEST_IH_CONTROLLER
-    return !context && amd_ih_controller_event(&f->controller,f->event)==AMD_IH_CONTROL_OK;
+    return !context && amd_sdma_ih_bridge_trap(&f->bridge,context);
 #else
     return !context && amd_ih_transport_publish(&f->transport,f->event,true)==AMD_IH_OK;
 #endif
@@ -127,11 +129,14 @@ int main(int argc,char **argv){
      * is checked separately against the unmodified original IH decoder. */
     struct amd_ih_event event={
         .timestamp=UINT64_C(0x123456789abc),.pasid=42,.source_data={0,1,2,3}};
-    if(!amd_ih_sdma41_gfx_route(&event,0) || !amd_ih_event_encode(&event,ih.event))goto done;
+    struct amd_ih_event encoded_event=event;
+    if(!amd_ih_sdma41_gfx_route(&encoded_event,0) ||
+       !amd_ih_event_encode(&encoded_event,ih.event))goto done;
     if(!amd_ih_transport_init(&ih.transport,0x7200,256,0x7400,0,0,&ih,ih_write,ih_deliver))goto done;
 #ifdef TEST_IH_CONTROLLER
     if(!amd_ih_controller_init(&ih.controller,&ih.transport) ||
-       amd_ih_controller_configure(&ih.controller,true,true,true,true)!=AMD_IH_CONTROL_OK)goto done;
+       amd_ih_controller_configure(&ih.controller,true,true,true,true)!=AMD_IH_CONTROL_OK ||
+       !amd_sdma_ih_bridge_init(&ih.bridge,&ih.controller,&event))goto done;
 #endif
     struct amd_sdma sdma={.context=&ih,.read=ih_read,.write=ih_write,.trap_context=&ih,.trap=ih_trap};
 #ifdef TEST_IH_CONTROLLER

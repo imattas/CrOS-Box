@@ -154,3 +154,10 @@ acknowledges and rearms the ring before accepting a second trap.
 This is component-level evidence only. It does not establish Gumboz STRAP0,
 physical IH reset values, original AMDGPU initialization, DRM availability or a
 graphical login.
+
+The controller-enabled WHP APIC probe now uses this bridge rather than a
+probe-local controller callback. Its synthetic guest still observes two real
+fence/TRAP batches, IH write pointers 32 and 64, and guest acknowledgement of
+each vector; missing-acknowledgement and failed-fence controls continue to exit
+without accepting the later event. This strengthens integration evidence for
+the shared path but remains a synthetic guest test, not original AMDGPU boot.
