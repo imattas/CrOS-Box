@@ -546,6 +546,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake IGD memory build failed' }
     & ./build/test-cml-igd-memory.exe
     if ($LASTEXITCODE -ne 0) { throw 'Comet Lake IGD memory tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_cml_gpu_pci.c src/cml_gpu_pci.c src/cml_graphics_mmio.c src/cml_gmadr.c src/cml_gtt_bus.c src/cml_igd_memory.c src/gen9_gtt_window.c src/gen9_fences.c src/gen9_forcewake.c src/pci_memory_bar.c src/gen9_gtt.c src/boot.c -o build/test-cml-gpu-pci.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GPU PCI build failed' }
+    & ./build/test-cml-gpu-pci.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Comet Lake GPU PCI tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ivb_gtt.c src/ivb_gtt.c src/boot.c -o build/test-ivb-gtt.exe
     if ($LASTEXITCODE -ne 0) { throw 'Ivy Bridge GTT build failed' }
     & ./build/test-ivb-gtt.exe

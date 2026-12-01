@@ -1,0 +1,72 @@
+#include "cml_gpu_pci.h"
+#include <string.h>
+
+static uint32_t mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u; }
+static bool width(unsigned o,unsigned n) {
+    return (n==1||n==2||n==4) && o<=256-n && !(o&(n-1));
+}
+
+bool cml_gpu_pci_init(struct cml_gpu_pci *g,struct gen9_gtt_window *w,uint64_t ram_bytes) {
+    if(!g||!w||ram_bytes<UINT64_C(0x40000000))return false;
+    memset(g,0,sizeof *g);g->window=w;
+    /* Published CML-U GT2 matching profile: 64 MiB DSM, 8 MiB GSM, 1 GiB
+     * installed RAM.  The snapshot is configured input, not a physical reset
+     * default; owners may use a different documented layout by rebuilding the
+     * component profile. */
+    if(!cml_igd_memory_configure(&g->stolen,0x2c0,0x40000000,0x3c000000,
+                                 0x3b800000,ram_bytes) ||
+       !cml_graphics_mmio_init(&g->graphics,w,0) ||
+       !cml_gmadr_init(&g->gmadr,w,1))return false;
+    gen9_fences_reset(&g->fences,true);
+    return true;
+}
+void cml_gpu_pci_destroy(struct cml_gpu_pci *g) { (void)g; }
+bool cml_gpu_pci_bind_guest_memory(struct cml_gpu_pci *g,struct guest_memory *m) {
+    if(!g||!m||!m->data)return false;g->guest_memory=m;return true;
+}
+uint32_t cml_gpu_pci_config_read(const struct cml_gpu_pci *g,unsigned o,unsigned n) {
+    uint32_t v=0;
+    if(!g||!width(o,n))return UINT32_MAX;
+    if(o<4) { uint32_t id=0x9b418086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
+    if(o==4&&n<=2)return g->command&mask(n);
+    if(o==8&&n==4)return 0x03000002;
+    if((o>=0x50&&o<0x52)||(o>=0x5c&&o<0x60))
+        return cml_igd_memory_read(&g->stolen,true,o,n,&v)?v:UINT32_MAX;
+    if(o>=0x10&&o<0x18) {
+        if(o+n>0x18)return UINT32_MAX;
+        return pci_memory_bar_read(&g->graphics.gtt.bar,o-0x10,n,&v)?v:UINT32_MAX;
+    }
+    if(o>=0x18&&o<0x20) {
+        if(o+n>0x20)return UINT32_MAX;
+        return cml_gmadr_config((struct cml_gmadr *)&g->gmadr,o,n,false,&v)?v:UINT32_MAX;
+    }
+    if(o>=0x20&&o<0x28)return 0;
+    if(o==0x30&&n==4)return 0;
+    if(o==0x3c&&n==1)return 11;
+    return 0;
+}
+bool cml_gpu_pci_config_write(struct cml_gpu_pci *g,unsigned o,unsigned n,uint32_t v) {
+    if(!g||!width(o,n)||v&~mask(n))return false;
+    if(o==4&&(n==2||n==4)) { g->command=(uint16_t)(v&0x407);return true; }
+    if(o>=0x10&&o<0x18&&o+n<=0x18)
+        return cml_gtt_bus_config(&g->graphics.gtt,o,n,true,&v);
+    if(o>=0x18&&o<0x20&&o+n<=0x20)
+        return cml_gmadr_config(&g->gmadr,o,n,true,&v);
+    if(o>=0x20&&o<0x28)return true;
+    if(o==0x30&&n==4)return true;
+    return false;
+}
+bool cml_gpu_pci_mmio(struct cml_gpu_pci *g,bool ready,bool quiescent,
+                      uint64_t a,unsigned n,bool w,uint64_t *v) {
+    if(!g||!(g->command&2))return false;
+    return cml_graphics_mmio_access(&g->graphics,true,ready,quiescent,a,n,w,v);
+}
+bool cml_gpu_pci_gmadr(struct cml_gpu_pci *g,bool ready,uint64_t a,unsigned n,
+                       bool w,void *p,gen9_gtt_allow allow,void *ctx) {
+    if(!g||!(g->command&2)||!g->guest_memory)return false;
+    return cml_gmadr_transfer(&g->gmadr,true,ready,&g->fences,g->guest_memory,
+                              a,p,n,w,allow,ctx);
+}
+bool cml_gpu_pci_host_memory_read(const struct cml_gpu_pci *g,unsigned o,unsigned n,uint32_t *v) {
+    return g && cml_igd_memory_read(&g->stolen,false,o,n,v);
+}

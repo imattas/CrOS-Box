@@ -1,0 +1,35 @@
+#include "cml_gpu_pci.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+static bool allow(void *ctx,uint64_t a,size_t n,bool write) {
+    struct guest_memory *m=ctx;(void)write;
+    return m&&a<=m->size&&n<=m->size-a;
+}
+int main(void) {
+    struct gen9_gtt_window *w=gen9_gtt_window_create(8u*1024u*1024u);assert(w);
+    struct cml_gpu_pci g;assert(cml_gpu_pci_init(&g,w,UINT64_C(0x40000000)));
+    assert(cml_gpu_pci_config_read(&g,0,4)==0x9b418086);
+    assert(cml_gpu_pci_config_read(&g,8,4)==0x03000002);
+    assert(cml_gpu_pci_config_write(&g,4,2,2));
+    uint32_t v=0;assert(cml_gpu_pci_config_write(&g,0x10,4,0xd0000004));
+    assert(cml_gpu_pci_config_write(&g,0x18,4,0xc0000000));
+    assert(cml_gpu_pci_config_read(&g,0x10,4)==0xd0000004);
+    assert(cml_gpu_pci_host_memory_read(&g,0x50,2,&v)&&v==0x2c0);
+    assert(cml_gpu_pci_host_memory_read(&g,0xb0,4,&v)&&v==0x3c000000);
+    assert(cml_gpu_pci_config_read(&g,0x50,2)==0x2c0);
+    assert(cml_gpu_pci_config_read(&g,0x5c,4)==0x3c000000);
+    uint64_t mmio=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd0101008,4,true,&mmio));
+    assert(!cml_gpu_pci_mmio(&g,true,true,0xd0101008,4,false,&mmio));
+    uint8_t ram[4096]={0},pixel[4]={1,2,3,4};struct guest_memory m={ram,sizeof ram};
+    assert(cml_gpu_pci_bind_guest_memory(&g,&m));
+    /* GGTT PTE maps the first aperture page to RAM page zero. */
+    uint64_t pte=0x71;assert(gen9_gtt_window_access(w,0x800000,8,true,&pte));
+    assert(cml_gpu_pci_gmadr(&g,true,0xc0000000,4,true,pixel,allow,&m));
+    assert(!memcmp(ram,pixel,4));
+    assert(!cml_gpu_pci_mmio(&g,true,true,0xd0101008,8,true,&mmio));
+    assert(!cml_gpu_pci_config_write(&g,0x0c,4,0));
+    cml_gpu_pci_destroy(&g);gen9_gtt_window_destroy(w);
+    puts("CML GPU PCI identity, BARs, stolen memory, GGTT and GMADR passed");
+    return 0;
+}
