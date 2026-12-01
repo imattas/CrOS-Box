@@ -208,6 +208,10 @@ Its paired `GEN7_ROW_CHICKEN2` (`0xe4f4`) is also an `F_MODE_MASK` control in
 the pinned GVT table. The model retains masked DWORD state and clears it on
 reset without applying clock-gating or push-constant behavior.
 
+The pinned GVT table exposes `GEN8_UCGCTL6` (`0x9430`) as command-accessible;
+its documented clock-gating bits are retained as DWORD state and reset-cleared,
+without changing modeled clock behavior.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
