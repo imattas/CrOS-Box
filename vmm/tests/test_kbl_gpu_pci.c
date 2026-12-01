@@ -94,6 +94,15 @@ int main(void) {
     gtirq=0;assert(mm(&g,0x44018,4,false,&gtirq)&&gtirq==2);
     gtirq=0x00000011;assert(mm(&g,0x4401c,4,true,&gtirq));
     gtirq=0;assert(mm(&g,0x4401c,4,false,&gtirq)&&gtirq==0x11);
+    uint64_t pmirq=0x55;
+    assert(mm(&g,0x44020,4,false,&pmirq)&&pmirq==0);
+    pmirq=1;assert(!mm(&g,0x44020,4,true,&pmirq)&&pmirq==1);
+    pmirq=0x00000021;assert(mm(&g,0x44024,4,true,&pmirq));
+    pmirq=0;assert(mm(&g,0x44024,4,false,&pmirq)&&pmirq==0x21);
+    g.pm_iir=3;pmirq=1;assert(mm(&g,0x44028,4,true,&pmirq));
+    pmirq=0;assert(mm(&g,0x44028,4,false,&pmirq)&&pmirq==2);
+    pmirq=0x11;assert(mm(&g,0x4402c,4,true,&pmirq));
+    pmirq=0;assert(mm(&g,0x4402c,4,false,&pmirq)&&pmirq==0x11);
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));

@@ -134,6 +134,12 @@ retains the mask, `GTIIR` (`0x44018`) uses write-one-to-clear pending identity,
 and `GTIER` (`0x4401c`) retains enable bits. These registers provide policy and
 acknowledgement state only; ring activity does not implicitly raise a GT event.
 
+The documented Gen6 power-management interrupt block is modeled with the same
+bounded semantics: `PMISR` (`0x44020`) is read-only source status, `PMIMR`
+(`0x44024`) and `PMIER` (`0x4402c`) retain masks/enables, and `PMIIR` (`0x44028`)
+acknowledges pending bits written as ones. No RPS, thermal, or mailbox event is
+created by a register access.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

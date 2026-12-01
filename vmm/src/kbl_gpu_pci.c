@@ -380,6 +380,28 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         else *v=g->gt_ier;
         return true;
     }
+    /* Gen6 power-management interrupt routing. PMISR is source status;
+     * PMIMR/PMIER retain policy and PMIIR acknowledges pending bits. */
+    if(o==0x44020 && n==4) {
+        if(w)return false;
+        *v=g->pm_isr;
+        return true;
+    }
+    if(o==0x44024 && n==4) {
+        if(w)g->pm_imr=(uint32_t)*v;
+        else *v=g->pm_imr;
+        return true;
+    }
+    if(o==0x44028 && n==4) {
+        if(w)g->pm_iir &= ~((uint32_t)*v);
+        else *v=g->pm_iir;
+        return true;
+    }
+    if(o==0x4402c && n==4) {
+        if(w)g->pm_ier=(uint32_t)*v;
+        else *v=g->pm_ier;
+        return true;
+    }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
     if(o==0x20d0 && n==4) {
         if(w) {
