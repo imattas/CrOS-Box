@@ -212,6 +212,12 @@ The pinned GVT table exposes `GEN8_UCGCTL6` (`0x9430`) as command-accessible;
 its documented clock-gating bits are retained as DWORD state and reset-cleared,
 without changing modeled clock behavior.
 
+The pinned GVT ring table exposes `RING_TAIL`, `RING_HEAD`, `RING_START`, and
+`RING_CTL` at the RCS (`0x2000`), BSD (`0x4000` and `0x12000`), VEBOX
+(`0x1a000`), and BLT (`0x22000`) bases. The model now retains aligned DWORD
+state for these registers and clears it on graphics reset. It deliberately does
+not fetch, parse, execute, or complete ring commands.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

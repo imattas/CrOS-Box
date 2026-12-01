@@ -7,6 +7,15 @@
 
 static uint32_t mask(unsigned n){return n==4?UINT32_MAX:(1u<<(n*8))-1u;}
 static bool width(unsigned o,unsigned n){return (n==1||n==2||n==4)&&o<=256-n;}
+static bool ring_reg(uint64_t o,unsigned *e,unsigned *r) {
+    static const uint32_t bases[]={0x2000,0x4000,0x12000,0x1a000,0x22000};
+    for(unsigned i=0;i<sizeof(bases)/sizeof(bases[0]);i++) {
+        if(o>=bases[i]+0x30 && o<=bases[i]+0x3c && ((o-(bases[i]+0x30))%4)==0) {
+            *e=i;*r=(unsigned)(o-(bases[i]+0x30))/4;return true;
+        }
+    }
+    return false;
+}
 static void pv_put(struct kbl_gpu_pci *g,unsigned o,uint64_t v,unsigned n) {
     for(unsigned i=0;i<n;i++)g->pvinfo[o+i]=(uint8_t)(v>>(8*i));
 }
@@ -254,6 +263,10 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->pgtbl_er=g->ipeir=g->eir=g->emr=g->esr=0;
         memset(g->ring_fault,0,sizeof g->ring_fault);
         memset(g->ring_dma_fadd,0,sizeof g->ring_dma_fadd);
+        memset(g->ring_tail,0,sizeof g->ring_tail);
+        memset(g->ring_head,0,sizeof g->ring_head);
+        memset(g->ring_start,0,sizeof g->ring_start);
+        memset(g->ring_ctl,0,sizeof g->ring_ctl);
         return true;
     }
     if(o==0x6c05c)
@@ -466,6 +479,18 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         if(w)*v=(g->gen8_ucgctl6=(uint32_t)*v);
         else *v=g->gen8_ucgctl6;
         return true;
+    }
+    /* GVT exposes the four basic ring registers as plain per-engine state.
+     * Store the contract only; no batch is fetched or executed. */
+    if(n==4) {
+        unsigned e,r;
+        if(ring_reg(o,&e,&r)) {
+            uint32_t *state=r==0 ? &g->ring_tail[e] :
+                            (r==1 ? &g->ring_head[e] :
+                             (r==2 ? &g->ring_start[e] : &g->ring_ctl[e]));
+            if(w)*state=(uint32_t)*v;else *v=*state;
+            return true;
+        }
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:
      * bit 16 selects bit 0, and bit 0 sets/clears REQUEST_RESET.  The ring is

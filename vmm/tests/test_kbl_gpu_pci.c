@@ -167,6 +167,15 @@ int main(void) {
     ucg=0x10000000;assert(mm(&g,0x9430,4,true,&ucg));
     ucg=0;assert(mm(&g,0x9430,4,false,&ucg)&&ucg==0x10000000);
     ucg=UINT64_C(0x55);assert(!mm(&g,0x9432,4,false,&ucg)&&ucg==UINT64_C(0x55));
+    uint64_t ring=UINT64_C(0x55);
+    assert(mm(&g,0x2030,4,false,&ring)&&ring==0);
+    ring=0x120;assert(mm(&g,0x2030,4,true,&ring));
+    ring=0;assert(mm(&g,0x2030,4,false,&ring)&&ring==0x120);
+    ring=0x345;assert(mm(&g,0x2034,4,true,&ring));
+    ring=0;assert(mm(&g,0x2034,4,false,&ring)&&ring==0x345);
+    ring=0x80000000;assert(mm(&g,0x4038,4,true,&ring));
+    ring=0;assert(mm(&g,0x4038,4,false,&ring)&&ring==0x80000000);
+    ring=UINT64_C(0x55);assert(!mm(&g,0x2032,4,false,&ring)&&ring==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
     fadd=1;assert(!mm(&g,0x40d0,4,true,&fadd)&&fadd==1);
@@ -205,6 +214,9 @@ int main(void) {
     assert(mm(&g,0xe4f0,4,false,&row)&&row==0);
     assert(mm(&g,0xe4f4,4,false,&row2)&&row2==0);
     assert(mm(&g,0x9430,4,false,&ucg)&&ucg==0);
+    assert(mm(&g,0x2030,4,false,&ring)&&ring==0);
+    assert(mm(&g,0x2034,4,false,&ring)&&ring==0);
+    assert(mm(&g,0x4038,4,false,&ring)&&ring==0);
     resetctl=UINT64_C(0x55);assert(mm(&g,0x220d0,4,false,&resetctl)&&resetctl==2);
     gdrst=0x80;assert(mm(&g,0x941c,4,true,&gdrst));
     gdrst=0;assert(!mm(&g,0x941c,4,true,&gdrst));
