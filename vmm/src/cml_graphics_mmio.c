@@ -31,7 +31,16 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     if(n!=4 || (w && *v>UINT32_MAX))return false;
     uint32_t data=w?(uint32_t)*v:0;
     bool ok;
-    if(o==0x20b0) {
+    if(o==0x20d0) {
+        if(!b->dfsm_inferred)return false;
+        if(w) {
+            /* GVT F_MODE_MASK: bits 31:16 select which low bits change. */
+            uint32_t mask=data>>16;
+            b->gt_mode=(b->gt_mode&~mask)|(data&mask);
+            data=b->gt_mode;
+        } else data=b->gt_mode;
+        ok=true;
+    } else if(o==0x20b0) {
         if(!b->dfsm_inferred || (w && data!=0))return false;
         data=0;ok=true;
     } else if(o==0x2064) {
@@ -41,7 +50,7 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
         if(!b->dfsm_inferred || (w && data!=0))return false;
         data=0;ok=true;
     } else if(o==0x4094||o==0x4194||o==0x4294||o==0x4394) {
-        if(!b->dfsm_inferred || w)return false;
+        if(!b->dfsm_inferred || (w && data!=0))return false;
         data=0;ok=true;
     } else if(o==0x2098||o==0x12098||o==0x1c098||o==0x1a098||o==0x22098) {
         if(!b->dfsm_inferred)return false;

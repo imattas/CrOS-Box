@@ -21,7 +21,10 @@ The opt-in `--cml-gpu-inferred` profile additionally exposes `SKL_DFSM` as
 zero, the documented GVT-style read-only `SFUSE_STRAP` zero, and retained
 `PCH_RAWCLK_FREQ` writes. It also models the inferred zero-valued Gen9 fuse,
 ring-fault, page-table-error, IPEIR, and EIR status reads/clears, plus
-documented `HWSTAM` mask state for the render, video, blitter, and VE rings. This is an explicitly
+documented `HWSTAM` mask state for the render, video, blitter, and VE rings.
+It also applies the pinned GVT `F_MODE_MASK` write semantics to
+`GEN6_GT_MODE`: the upper halfword selects writable low bits and the selected
+bits are retained. This is an explicitly
 inferred software profile, not a claim about Hatch silicon; the default CML
 profile still stops at the first unresolved register.
 
@@ -34,8 +37,11 @@ MMIO stop. The register's bit definitions are public, but a matching Hatch
 reset/fuse value has not been established; no value is fabricated.
 
 With `--cml-gpu-inferred`, the original guest progresses through the above
-registers and reaches the next unsupported MMIO access after `EIR` in the
-latest integration run. This remains driver-initialization evidence only.
+registers, performs the documented `GEN6_GT_MODE` masked write (`0x10001`),
+and then remains in an i915 polling loop for the remainder of the 30-second
+run. No unsupported MMIO access, DRM device, or graphical login was observed.
+This remains driver-initialization evidence only; the polling dependency is not
+yet understood well enough to model.
 
 This is component and guest-integration evidence only. It does not demonstrate
 AMDGPU initialization, DRM availability, or a graphical login.
@@ -45,11 +51,14 @@ AMDGPU initialization, DRM availability, or a graphical login.
 * `test-cml-gpu-pci.exe`: CML PCI identity, BARs, host bridge, stolen memory,
   GGTT, GMADR, PVINFO, and FPGA_DBG behavior.
 * `vmm/build-windows.ps1`: complete native Windows regression suite passed.
-* Original installed Hatch guest: reached the documented `SKL_DFSM` stop after
-  successful PCI/PVINFO/FPGA_DBG progress.
+* Original installed Hatch guest: default profile still reaches the documented
+  `SKL_DFSM` stop; inferred profile reaches `GEN6_GT_MODE` and then polls
+  without producing a DRM device.
 
 ## Next dependency
 
-Obtain a board/build-matched CML `SKL_DFSM` reset value, or select a target
-profile whose fuse state is documented. Then implement only the established
-read/write semantics and rerun the original guest.
+For the default profile, obtain a board/build-matched CML `SKL_DFSM` reset
+value, or select a target profile whose fuse state is documented. For the
+inferred profile, trace the next i915 state transition after `GEN6_GT_MODE`
+without inventing status bits; then implement only established semantics and
+rerun the original guest.

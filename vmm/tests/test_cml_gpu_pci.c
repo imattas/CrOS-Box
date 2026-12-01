@@ -70,10 +70,17 @@ int main(void) {
     hwstam=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0002098,4,false,&hwstam)&&hwstam==0x1234);
     assert(cml_gpu_pci_mmio(&g,true,true,0xd0012098,4,false,&hwstam)&&hwstam==0x1234);
     uint64_t fault=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd0004094,4,false,&fault)&&fault==0);
+    fault=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0004094,4,true,&fault));
     uint64_t pgtbl=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd0002024,4,false,&pgtbl)&&pgtbl==0);
     pgtbl=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0002024,4,true,&pgtbl));
     uint64_t ipeir=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0002064,4,false,&ipeir)&&ipeir==0);
     uint64_t eir=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020b0,4,false,&eir)&&eir==0);
+    uint64_t gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==0);
+    /* GVT's F_MODE_MASK semantics: upper 16 bits select writable low bits. */
+    gtmode=0x10001;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
+    gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==1);
+    gtmode=0x20000;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
+    gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==1);
     uint64_t ready=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787e4,4,true,&ready)&&g.display_ready==1);
     uint64_t notify=4;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787f8,4,true,&notify)&&g.last_g2v_notify==4&&g.g2v_notifications==1);
     uint64_t unsupported=0;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078000,4,true,&unsupported));

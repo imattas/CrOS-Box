@@ -16,6 +16,7 @@ struct cml_graphics_mmio {
     bool dfsm_inferred;
     uint32_t rawclk;
     uint32_t hwstam;
+    uint32_t gt_mode;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,
