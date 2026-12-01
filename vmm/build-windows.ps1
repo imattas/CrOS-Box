@@ -596,6 +596,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'IH controller build failed' }
     & ./build/test-amd-ih-controller.exe
     if ($LASTEXITCODE -ne 0) { throw 'IH controller tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_sdma_ih_bridge.c src/amd_sdma_ih_bridge.c src/amd_ih_controller.c src/amd_ih_transport.c -o build/test-amd-sdma-ih-bridge.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SDMA/IH bridge build failed' }
+    & ./build/test-amd-sdma-ih-bridge.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SDMA/IH bridge tests failed' }
     & python tests/test_ih_original_dispatch.py
     if ($LASTEXITCODE -ne 0) { throw 'Original IH dispatch oracle failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_ih_transport.c src/amd_ih_transport.c src/amd_sdma.c -o build/test-amd-ih-transport.exe

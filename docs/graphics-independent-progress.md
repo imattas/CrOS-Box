@@ -139,3 +139,18 @@ The [restricted IH controller](ih-controller.md) now implements explicit enable
 gates and serialized full-consumer acknowledgement/rearm, including synthetic
 WHP guest acknowledgements. Masked arrivals and arrivals with unread work
 remain explicit unsupported results; full physical IH lifecycle is unresolved.
+
+## SDMA-to-IH bridge (2026-12-01)
+
+`amd_sdma_ih_bridge` now connects the existing documented SDMA 4.1 TRAP route
+to the restricted IH controller. The bridge preserves owner-supplied event
+metadata, applies the published SDMA client/source/ring fields and TRAP context,
+encodes the 32-byte vector, and submits it through the controller. Consequently
+the transport performs vector DMA, write-pointer DMA and interrupt delivery in
+that order; masked, pending, DMA-failing and delivery-failing events return
+failure without claiming GPU completion. The focused regression test also
+acknowledges and rearms the ring before accepting a second trap.
+
+This is component-level evidence only. It does not establish Gumboz STRAP0,
+physical IH reset values, original AMDGPU initialization, DRM availability or a
+graphical login.
