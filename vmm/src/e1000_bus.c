@@ -27,6 +27,9 @@ bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interr
     if(!pci_memory_bar_init(&next.flash,0x10000ULL<<((next.identity.init2>>9)&3),0,false,false))return false;
     e1000_filter_power_on(&next.filters);
     next.pcix_command=2; /* Intel 317453 4.1.1.3: ERO initially set. */
+    /* Intel 317453006EN 4.1.1.4: initial bus/device/function requester ID;
+     * the 82540EM has no PCI-X operating mode, so no live transaction fields. */
+    next.pcix_status=UINT32_C(0x0000fff8);
     next.eeprom=e;next.interrupt=irq;next.io_base=io;*b=next;return true;
 }
 bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v) {
@@ -59,6 +62,7 @@ bool e1000_bus_config_read(struct e1000_bus *b,unsigned a,unsigned n,uint32_t *v
     else if(field(a,n,0xe4,4)) {
         base=0xe4;value=7|((b->identity.init2&0x80)?0:0xf000)|((uint32_t)b->pcix_command<<16);
     }
+    else if(field(a,n,0xe8,4)) {base=0xe8;value=b->pcix_status;}
     else if(field(a,n,0xe0,4)) {
         if(!pm_disabled(b))return false;
         base=0xe0;value=0; /* D0, no PME, data select/scale/data/BSE zero. */
@@ -109,6 +113,7 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
         return true; /* Pin, minimum grant and maximum latency are read-only. */
     }
     if(field(a,n,0x34,8) || field(a,n,0xdc,4))return true; /* RO metadata and reserved header bytes. */
+    if(field(a,n,0xe8,4))return true; /* PCI-X status is read-only in this slice. */
     if(field(a,n,0xe0,4))return pm_disabled(b); /* Documented discarded writes. */
     if(field(a,n,0xe4,4)) {
         unsigned shift=8*(a-0xe4);

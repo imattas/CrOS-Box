@@ -1173,3 +1173,11 @@ length; live tail posting is allowed, while `e1000_bus_tx_ready()` requires PCI
 bus mastering, a closed setup window, aligned geometry and both base halves.
 `test_e1000_bus.c` covers this binding and readiness gate. It is still not a
 guest-visible NIC attachment or a host network backend.
+
+The pinned [8254x Software Developer's Manual](https://pdos.csail.mit.edu/6.1810/2023/readings/8254x_GBe_SDM.pdf), sections 4.1.1 and 4.1.3, now supplies
+component evidence for the former WHP stop: E8h is the PCI-X status DWORD with
+initial requester identity bus `FFh`, device `1Fh`, function `0`; 82540EM does
+not support PCI-X operating mode, and F0h is the optional MSI capability. The
+bus model exposes the read-only E8h snapshot (`0x0000fff8`) and keeps status
+writes side-effect-free. PCI-X transaction behavior and MSI enablement remain
+explicit stops, so guest NIC initialization is still not claimed.

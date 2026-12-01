@@ -92,7 +92,9 @@ int main(void) {
     assert(e1000_bus_config_write(&b,0xe6,1,2));
     assert(e1000_bus_config_write(&b,0xdc,4,0xffffffff));
     assert(e1000_bus_config_read(&b,0xdc,4,&v) && v==0x0022e401);
-    v=99;assert(!e1000_bus_config_read(&b,0xe8,4,&v) && v==99);
+    assert(e1000_bus_config_read(&b,0xe8,4,&v) && v==0x0000fff8);
+    assert(e1000_bus_config_write(&b,0xe8,4,0xffffffff));
+    assert(e1000_bus_config_read(&b,0xe8,4,&v) && v==0x0000fff8);
     assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
     assert(e1000_bus_config_write(&b,0xe0,2,3));
     assert(e1000_bus_config_read(&b,0xe0,4,&v) && v==0);
