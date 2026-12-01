@@ -32,14 +32,14 @@ The absent BAR4 probe is handled using the PCI rule that an unimplemented BAR
 reads as zero and ignores sizing writes.
 
 The absent BAR4 and expansion-ROM probes are handled as unimplemented PCI
-resources. The guest then reaches a read at BAR0 offset `0x78000`. Intel's
-published Gen9 MMIO PRM reserves `0x78000`–`0x78fff` for VMM communication and
-states that no real hardware register may occupy that range. The communication
-protocol is not established for this profile, so the read remains an explicit
-unsupported MMIO stop.
+resources. The guest then reaches BAR0 offset `0x78000`. Intel's Gen9 PRM
+reserves `0x78000`–`0x78fff` for VMM communication; implementing only the page
+header makes i915 enter GVT-g mode and reset repeatedly because the scheduler,
+resource ballooning, and display-owner contract are absent. The range remains
+an explicit stop.
 
-The process exits at that explicit boundary. No i915 MMIO initialization, DRM
-node, AMDGPU initialization, or graphical login is claimed.
+The process exits at that explicit boundary. No DRM node, AMDGPU initialization,
+or graphical login is claimed.
 
 The regression `vmm/tests/test_eve_kbl_gpu.py` verifies the pinned image/kernel
 hashes, the guest-visible identity reads, and the explicit unsupported boundary. It writes
