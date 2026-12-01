@@ -1316,3 +1316,10 @@ still reports `PCI INT A: no GSI`, keeps `eth0` down/carrier 0, and logs the
 driver's hardware-error message; no packet delivery or connectivity is claimed.
 Packet delivery remains unclaimed until a real host sink/ingress scheduler and
 guest interrupt route are attached.
+
+The generated ACPI `_PRT` now also maps virtual PCI function `00:04.0` (the
+e1000) INTA to synthetic GSI/PIC input 10, matching the device's published PCI
+interrupt-line field. The same original-guest bring-up probe no longer emits
+`PCI INT A: no GSI` or `Unable to allocate interrupt`; it still leaves `eth0`
+down with carrier `0` and reports the driver's hardware-error message. This is
+interrupt-routing integration evidence, not link or connectivity evidence.

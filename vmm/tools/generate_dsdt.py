@@ -74,7 +74,11 @@ resources += b'\x79\x00'
 pci += name('_CRS', block(b'\x11', integer(len(resources)) + resources))
 pci += name('_PRT', package(package(integer(0x1ffff), integer(0), integer(0), integer(6)),
                             package(integer(0x2ffff), integer(0), integer(0), integer(13)),
-                            package(integer(0x3ffff), integer(0), integer(0), integer(10))))
+                            package(integer(0x3ffff), integer(0), integer(0), integer(10)),
+                            # The virtual e1000 occupies 00:04.0 and is wired to
+                            # the same synthetic PIC input published by its PCI
+                            # interrupt-line register.
+                            package(integer(0x4ffff), integer(0), integer(0), integer(10))))
 # Virtual 00:03.x INTA is hardwired to PIC input 10 (Windows VirtIO probe).
 # This describes CrOS-Box wiring, not a physical Chromebook's routing table.
 # Gumboz/Dalboz: Picasso I2C3, AMDI0010 UID3, fedc5000/4KiB, IRQ11 edge/high.
