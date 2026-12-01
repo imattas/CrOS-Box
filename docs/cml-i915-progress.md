@@ -28,6 +28,12 @@ bits are retained. This is an explicitly
 inferred software profile, not a claim about Hatch silicon; the default CML
 profile still stops at the first unresolved register.
 
+The pinned i915 register header defines `GEN6_TD_FOUR_ROW_DISPATCH_DISABLE` as
+bit 5 of this register, and the clock-gating source emits masked writes for
+that field. The component test covers that documented bit in addition to the
+guest-observed bit-0 write. The bit-0 observation remains guest-trace evidence;
+it is not promoted to a CML hardware reset claim.
+
 The same profile also models the separately documented `GEN7_GT_MODE`
 register at `BAR0+0x7008` with independent retained state and the same masked
 write rule. This does not imply that the guest has reached that register.

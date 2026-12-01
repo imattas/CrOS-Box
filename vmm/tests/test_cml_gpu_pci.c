@@ -83,6 +83,8 @@ int main(void) {
     gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0007008,4,false,&gtmode)&&gtmode==0x200);
     gtmode=0x20000;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
     gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==1);
+    gtmode=0x200020;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
+    gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==0x21);
     uint64_t ready=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787e4,4,true,&ready)&&g.display_ready==1);
     uint64_t notify=4;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787f8,4,true,&notify)&&g.last_g2v_notify==4&&g.g2v_notifications==1);
     uint64_t unsupported=0;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078000,4,true,&unsupported));
