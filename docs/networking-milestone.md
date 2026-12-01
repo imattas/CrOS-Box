@@ -1235,7 +1235,9 @@ driver inventory contains
 `/lib/modules/6.6.143-09594-gf1167629f209/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz`
 plus matching `modules.dep` files. The diagnostic
 `vmm/tests/test_e1000_module_probe.py` decompresses the preserved module inside
-the unmodified guest and attempts `insmod`, followed by `modprobe`.
+the unmodified guest, verifies the decompressed ELF hash
+`940150232ae273bc1ee3aefa05362d351dedc8e8c3a6dbec02c7eef53f0d5bb8`, and
+attempts `insmod`, followed by `modprobe`.
 
 The load is rejected by the guest's existing kernel policy before the e1000
 probe runs: BTF validation reports `Invalid name` / `failed to validate module

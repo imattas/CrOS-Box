@@ -12,6 +12,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / "vmm/build/cros-box.exe"
 LOG = ROOT / "logs/e1000-module-probe.log"
+EXPECTED_ELF_SHA256 = "940150232ae273bc1ee3aefa05362d351dedc8e8c3a6dbec02c7eef53f0d5bb8"
 
 
 def main():
@@ -46,6 +47,7 @@ def main():
                     b"mount -o bind /mnt/lib/modules /lib/modules\n"
                     b"which gzip; which zcat; which insmod\n"
                     b"gzip -dc /mnt/lib/modules/6.6.143-09594-gf1167629f209/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz > /tmp/e1000.ko\n"
+                    b"sha256sum /tmp/e1000.ko\n"
                     b"insmod /tmp/e1000.ko\n"
                     b"echo E1000_INSMOD_RC=$?\n"
                     b"modprobe e1000\n"
@@ -63,6 +65,8 @@ def main():
         raise SystemExit(f"guest probe failed: {process.returncode}\n{data[-4000:]!r}")
     if b"E1000_MODULE_PATHS" not in data:
         raise SystemExit(f"guest diagnostic did not reach mounted root\n{data[-4000:]!r}")
+    if EXPECTED_ELF_SHA256.encode() not in data:
+        raise SystemExit(f"guest module bytes do not match inventory hash\n{data[-4000:]!r}")
     if b"E1000_MODPROBE_RC=0" in data:
         print("Original ChromeOS e1000 module loaded through guest modprobe")
     else:
