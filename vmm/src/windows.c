@@ -27,6 +27,7 @@
 #include "win_display.h"
 #include "ps2_keyboard.h"
 #include "ps2_mouse.h"
+#include "e1000_bus.h"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -69,6 +70,7 @@ struct machine {
     bool virtio_probe;
     bool virtio_2d;
     bool kbl_gpu_probe;
+    bool e1000_probe;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
@@ -79,6 +81,9 @@ struct machine {
     struct kbl_gpu_pci kbl_gpu;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
+    struct e1000_eecd e1000_eecd;
+    struct e1000_interrupt e1000_interrupt;
+    struct e1000_bus e1000;
     unsigned gpu_config_logs,gpu_mmio_logs;
     WHV_PARTITION_HANDLE partition;
     WHV_EMULATOR_HANDLE emulator;
@@ -269,6 +274,7 @@ static struct nvme_device *nvme_selected(struct machine *m) {
 }
 static void storage_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,6,level);}
 static void target_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,13,level);}
+static void e1000_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,10,level);}
 /* AMDI0010's ACCESS_INTR_MASK driver quirk toggles the mask to retrigger
  * pending completion/error conditions on this board's edge-triggered route. */
 static void i2c_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,11,level);}
@@ -419,6 +425,11 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
             if(io->Direction)m->fch_pm_index=(uint8_t)io->Data;
             else io->Data=m->fch_pm_index;
         } else if(!io->Direction)io->Data=m->fch_pm_index==0x8f?0x0e:0;
+    } else if(m->e1000_probe && io->Port>=0xc100 && io->Port<0xc108) {
+        enum e1000_bus_result result=io->Direction?
+            e1000_bus_io_write(&m->e1000,io->Port,io->AccessSize,io->Data):
+            e1000_bus_io_read(&m->e1000,io->Port,io->AccessSize,&io->Data);
+        return result==E1000_BUS_OK?S_OK:E_INVALIDARG;
     } else if(legacy_port(io->Port)) {
         if(io->Direction)legacy_write(&m->legacy,io->Port,(uint8_t)io->Data,now_ns());
         else io->Data=legacy_read(&m->legacy,io->Port,now_ns());
@@ -426,6 +437,13 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        if(m->e1000_probe && (m->pci_address&0x80ffff00)==0x80002000) {
+            bool ok=io->Direction?e1000_bus_config_write(&m->e1000,offset,io->AccessSize,io->Data):
+                e1000_bus_config_read(&m->e1000,offset,io->AccessSize,&io->Data);
+            if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"e1000 probe PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->kbl_gpu_probe && (m->pci_address&0x80ffff00)==0x80001000) {
             bool ok;
             if(io->Direction)ok=kbl_gpu_pci_config_write(&m->kbl_gpu,offset,io->AccessSize,io->Data);
@@ -495,6 +513,14 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->e1000_probe && memory->GpaAddress>=0xd2100000 && memory->GpaAddress<0xd2120000) {
+        uint32_t value=0;bool ok;
+        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=e1000_bus_mmio_write(&m->e1000,memory->GpaAddress,memory->AccessSize,value)==E1000_BUS_OK;}
+        else {ok=e1000_bus_mmio_read(&m->e1000,memory->GpaAddress,memory->AccessSize,&value)==E1000_BUS_OK;memcpy(memory->Data,&value,memory->AccessSize);}
+        if(m->gpu_mmio_logs++<128 || !ok)fprintf(stderr,"e1000 probe MMIO %s GPA=0x%llx size=%u value=0x%x %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,memory->AccessSize,value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
     if(m->kbl_gpu_probe && memory->GpaAddress>=0xd0000000 && memory->GpaAddress<0xd1000000) {
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=kbl_gpu_pci_mmio(&m->kbl_gpu,true,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
@@ -605,6 +631,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
+        else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
@@ -640,7 +667,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state STATE_FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -651,6 +678,9 @@ int main(int argc,char **argv) {
     if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
     if(m.kbl_gpu_probe&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
         fprintf(stderr,"Kaby Lake GPU probe is an opt-in kernel-only path and cannot be combined with another GPU or boot mode\n");return 2;
+    }
+    if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
+        fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
     }
     if(eve_profile&&(!kernel||(!m.virtio_2d&&!m.kbl_gpu_probe)||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
         fprintf(stderr,"Eve userspace profile requires an AMD-conservative kernel boot, read-only Eve AP ROM, and either VirtIO 2D or the Kaby Lake GPU probe\n");return 2;
@@ -708,6 +738,14 @@ int main(int argc,char **argv) {
         if(tpm_os_handoff && !tpm_boot_os_handoff(tpm_engine_execute,NULL))goto cleanup;
     }
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
+    if(m.e1000_probe) {
+        uint16_t words[64]={0};words[10]=0x6000;words[15]=0x80;
+        const struct e1000_ids ids={0x8086,0x100e,0,0};
+        if(!e1000_eecd_init(&m.e1000_eecd,words,64,true) ||
+           !e1000_interrupt_init(&m.e1000_interrupt,0,e1000_irq,&m) ||
+           !e1000_bus_init(&m.e1000,&m.e1000_eecd,&m.e1000_interrupt,&ids,0xd2100000,0xc100))goto cleanup;
+        fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; host packet backend absent\n");
+    }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
     if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}
     if(m.virtio_probe) {

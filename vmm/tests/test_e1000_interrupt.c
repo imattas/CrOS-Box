@@ -8,6 +8,9 @@ int main(void) {
     struct sink s={0};struct e1000_interrupt d;uint32_t v=99;
     assert(e1000_interrupt_init(&d,0,line,&s));
     assert(e1000_interrupt_event(&d,1) && !s.level);
+    assert(e1000_interrupt_set_delivery_enabled(&d,false) && !s.level);
+    assert(e1000_interrupt_write(&d,0xd0,4,1) && !s.level);
+    assert(e1000_interrupt_set_delivery_enabled(&d,true) && s.level);
     assert(e1000_interrupt_write(&d,0xd0,4,1) && s.level && s.edges==1);
     assert(e1000_interrupt_write(&d,0xd0,4,0) && s.level);
     assert(e1000_interrupt_write(&d,0xd8,4,0xffffffff) && !s.level);

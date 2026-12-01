@@ -4,7 +4,7 @@
 #define CAUSES 0x0001f6d7u
 static bool valid(const struct e1000_interrupt *d) {return d && d->line;}
 static void update(struct e1000_interrupt *d) {
-    bool level=(d->causes&d->mask)!=0;
+    bool level=!d->delivery_disabled && (d->causes&d->mask)!=0;
     if(level!=d->asserted) {d->asserted=level;d->line(d->context,level);}
 }
 bool e1000_interrupt_init(struct e1000_interrupt *d,uint32_t mask,
@@ -15,6 +15,9 @@ bool e1000_interrupt_init(struct e1000_interrupt *d,uint32_t mask,
 bool e1000_interrupt_event(struct e1000_interrupt *d,uint32_t bits) {
     if(!valid(d) || (bits&~CAUSES))return false;
     d->causes|=bits;update(d);return true;
+}
+bool e1000_interrupt_set_delivery_enabled(struct e1000_interrupt *d,bool enabled) {
+    if(!valid(d))return false;d->delivery_disabled=!enabled;update(d);return true;
 }
 bool e1000_interrupt_read(struct e1000_interrupt *d,uint32_t a,unsigned n,uint32_t *out) {
     if(!valid(d) || n!=4 || !out)return false;

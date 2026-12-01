@@ -61,7 +61,7 @@ int main(void) {
     assert(e1000_bus_config_write(&b,6,2,0));
     assert(e1000_bus_config_write(&b,6,1,0xff)); /* Read-only lower fields. */
     assert(e1000_bus_config_read(&b,6,2,&v) && v==0xba30);
-    assert(!e1000_bus_config_write(&b,4,4,0xffff0400));
+    assert(!e1000_bus_config_write(&b,4,4,0xffff0800));
     assert(e1000_bus_config_read(&b,4,4,&v) && v==0xba300000); /* Atomic rejection. */
     assert(e1000_bus_config_write(&b,7,1,0x20));
     assert(e1000_bus_config_read(&b,6,2,&v) && v==0x9a30);
@@ -184,8 +184,8 @@ int main(void) {
     assert(e1000_bus_io_read(&b,0xc040,4,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_io_read(&b,0xc03e,4,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_io_read(&b,0xc000,4,&v)==E1000_BUS_OK && v==0xc0);
-    assert(!e1000_bus_config_write(&b,4,2,0x400));
-    assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300001);
+    assert(e1000_bus_config_write(&b,4,2,0x400));
+    assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300400);
     assert(e1000_bus_config_write(&b,4,2,2));
     assert(e1000_bus_mmio_read(&b,0xd201fffc,8,&v)==E1000_BUS_NO_DECODE);
     assert(e1000_bus_mmio_read(&b,0xd2000000,4,&v)==E1000_BUS_UNSUPPORTED);

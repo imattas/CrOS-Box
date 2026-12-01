@@ -81,7 +81,8 @@ bool e1000_bus_config_write(struct e1000_bus *b,unsigned a,unsigned n,uint32_t v
         unsigned shift=8*(a-4);
         uint32_t written=v<<shift, lanes=mask(n)<<shift;
         uint16_t next=(uint16_t)((b->command&~lanes)|(written&0xffffu));
-        if(next&~7u)return false; /* Validate command before acknowledging status. */
+        if(next&~0x407u)return false; /* MSE/BME/INTX_DISABLE are the modeled command bits. */
+        if(!e1000_interrupt_set_delivery_enabled(b->interrupt,(next&0x400u)==0))return false;
         b->command=next;
         b->pci_errors&=(uint16_t)~(written>>16); /* PCI 2.3 section 6.2.3: W1C. */
         return true;

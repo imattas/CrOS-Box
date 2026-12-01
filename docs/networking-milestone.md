@@ -1215,3 +1215,15 @@ the validated descriptor DMA path only after PCI bus-master and ring lifecycle
 gates pass; DD retirement and TXDW/TXQE causes occur only after the supplied
 sink accepts the complete packet. Sink rejection leaves guest memory and ring
 pointers unchanged. This is still not WHP packet transport.
+
+The PCI command model now accepts the documented `INTX_DISABLE` bit (`0x400`)
+and gates legacy line delivery without dropping latched causes. Re-enabling the
+bit re-evaluates pending causes; MSI enablement remains unsupported.
+
+An opt-in `--e1000-probe` WHP adapter now exposes the modeled function at PCI
+00:04.0 (`8086:100e`) with separate config, I/O, and MMIO traps. The original
+ChromeOS kernel enumerated the function, accepted the PCI-X capability snapshot,
+disabled/re-enabled legacy interrupts, and assigned BAR0/BAR1/BAR2 and the ROM
+window. The run did not bind an e1000 driver or create `/dev` networking, so this
+is guest-enumeration evidence only; the adapter remains disabled by default and
+has no host packet backend.
