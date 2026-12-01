@@ -30,6 +30,9 @@
 #include "e1000_bus.h"
 #include "e1000_mdic.h"
 #include "e1000_phy_status.h"
+#include "e1000_tx_dma.h"
+#include "e1000_rx_dma.h"
+#include "e1000_rx_control.h"
 /* The native Windows target is built from one translation-unit source list;
  * retain the tested PHY slice in that owner without a second build target. */
 #include "e1000_phy_status.c"
@@ -91,6 +94,10 @@ struct machine {
     struct e1000_mdic e1000_mdic;
     struct e1000_phy_status e1000_phy;
     struct e1000_bus e1000;
+    struct e1000_tx_ring e1000_tx_ring;
+    struct e1000_rx_ring e1000_rx_ring;
+    bool e1000_tx_enabled,e1000_tx_programming;
+    bool e1000_rx_enabled,e1000_rx_programming;
     unsigned gpu_config_logs,gpu_mmio_logs;
     WHV_PARTITION_HANDLE partition;
     WHV_EMULATOR_HANDLE emulator;
@@ -522,7 +529,20 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
     if(memory->AccessSize>8)return E_INVALIDARG;
     if(m->e1000_probe && memory->GpaAddress>=0xd2100000 && memory->GpaAddress<0xd2120000) {
         uint32_t value=0;bool ok;
-        if(memory->Direction){memcpy(&value,memory->Data,memory->AccessSize);ok=e1000_bus_mmio_write(&m->e1000,memory->GpaAddress,memory->AccessSize,value)==E1000_BUS_OK;}
+        if(memory->Direction){
+            memcpy(&value,memory->Data,memory->AccessSize);
+            ok=e1000_bus_mmio_write(&m->e1000,memory->GpaAddress,memory->AccessSize,value)==E1000_BUS_OK;
+            if(ok && memory->AccessSize==4) {
+                uint32_t offset=(uint32_t)(memory->GpaAddress-0xd2100000);
+                if(offset==0x400) {
+                    m->e1000_tx_enabled=(m->e1000.tx_control&2u)!=0;
+                    m->e1000_tx_programming=!m->e1000_tx_enabled;
+                } else if(offset==0x100) {
+                    m->e1000_rx_enabled=e1000_rx_control_enabled(&m->e1000.rx_control);
+                    m->e1000_rx_programming=!m->e1000_rx_enabled;
+                }
+            }
+        }
         else {ok=e1000_bus_mmio_read(&m->e1000,memory->GpaAddress,memory->AccessSize,&value)==E1000_BUS_OK;memcpy(memory->Data,&value,memory->AccessSize);}
         if(m->gpu_mmio_logs++<128 || !ok)fprintf(stderr,"e1000 probe MMIO %s GPA=0x%llx size=%u value=0x%x %s\n",
             memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,memory->AccessSize,value,ok?"":"unsupported");
@@ -754,12 +774,20 @@ int main(int argc,char **argv) {
         uint32_t eeprom_sum=0;for(unsigned i=0;i<0x3f;i++)eeprom_sum+=words[i];
         words[0x3f]=(uint16_t)(0xbaba-(uint16_t)eeprom_sum);
         const struct e1000_ids ids={0x8086,0x100e,0,0};
+        m.e1000_tx_programming=true;m.e1000_rx_programming=true;
         if(!e1000_eecd_init(&m.e1000_eecd,words,64,true) ||
            !e1000_interrupt_init(&m.e1000_interrupt,0,e1000_irq,&m) ||
            !e1000_phy_status_init(&m.e1000_phy) ||
            !e1000_mdic_init(&m.e1000_mdic,&m.e1000_interrupt,e1000_phy_status_transfer,&m.e1000_phy) ||
            !e1000_bus_init(&m.e1000,&m.e1000_eecd,&m.e1000_interrupt,&ids,0xd2100000,0xc100) ||
-           !e1000_bus_bind_mdic(&m.e1000,&m.e1000_mdic))goto cleanup;
+           !e1000_bus_bind_mdic(&m.e1000,&m.e1000_mdic) ||
+           !e1000_bus_bind_tx_ring(&m.e1000,&m.e1000_tx_ring,&m.e1000_tx_enabled,
+                                  &m.e1000_tx_programming) ||
+           !e1000_bus_bind_rx_ring(&m.e1000,&m.e1000_rx_ring,&m.e1000_rx_enabled,
+                                  &m.e1000_rx_programming))goto cleanup;
+        /* The owner routes the legacy e1000 line to PIC IRQ10; publish the
+         * same conventional PCI interrupt-line value to the guest. */
+        m.e1000.interrupt_line=10;
         fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; host packet backend absent\n");
     }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);

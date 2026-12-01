@@ -2,6 +2,7 @@
 /* Intel 317453 revision 4.0, sections 13.4.17-21. 82540 RXSEQ is reserved;
  * unimplemented/ambiguous reserved fields reject rather than gaining state. */
 #define CAUSES 0x0001f6d7u
+#define MASKABLE (CAUSES|0x00000008u) /* RXSEQ may be masked; no event producer is modeled. */
 static bool valid(const struct e1000_interrupt *d) {return d && d->line;}
 static void update(struct e1000_interrupt *d) {
     bool level=!d->delivery_disabled && (d->causes&d->mask)!=0;
@@ -24,7 +25,7 @@ bool e1000_interrupt_read(struct e1000_interrupt *d,uint32_t a,unsigned n,uint32
     switch(a) {
     case 0xc0:*out=d->causes;d->causes=0;update(d);return true;
     case 0xd0:*out=d->mask;return true;
-    case 0xc4:*out=0;return true;
+    case 0xc4:*out=d->throttle;return true;
     default:return false;
     }
 }
@@ -32,8 +33,8 @@ bool e1000_interrupt_write(struct e1000_interrupt *d,uint32_t a,unsigned n,uint3
     if(!valid(d) || n!=4)return false;
     /* IMC explicitly permits all-ones writes, including reserved fields. */
     if(a==0xd8) {d->mask&=~v;update(d);return true;}
-    if(a==0xc4)return v==0; /* Nonzero throttling needs a clock/scheduler. */
-    if(v&~CAUSES)return false;
+    if(a==0xc4) {if(v&0xffff0000u)return false;d->throttle=v;return true;}
+    if(v&~(a==0xd0?MASKABLE:CAUSES))return false;
     switch(a) {
     case 0xc0:d->causes&=~v;break;
     case 0xc8:d->causes|=v;break;

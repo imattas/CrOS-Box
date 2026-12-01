@@ -68,6 +68,12 @@ struct e1000_bus {
     /* Documented R/clr statistics from XONRXC through TSCTFC (0x4048-0x40fc). */
     uint32_t statistics[46];
     uint32_t adaptive_interframe_throttle;
+    uint32_t transmit_interpacket_gap;
+    uint32_t tx_interrupt_delay;
+    uint32_t tx_absolute_delay;
+    uint32_t rx_interrupt_delay;
+    uint32_t rx_absolute_delay;
+    uint32_t rx_checksum_control;
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;

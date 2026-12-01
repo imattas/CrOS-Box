@@ -6,7 +6,7 @@
  * condition, before PCI interrupt-disable and platform routing. No MSI model.
  * Callbacks must be synchronous and non-reentrant. */
 struct e1000_interrupt {
-    uint32_t causes,mask;
+    uint32_t causes,mask,throttle;
     bool asserted;
     bool delivery_disabled;
     void (*line)(void *,bool);

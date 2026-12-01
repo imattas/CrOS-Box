@@ -1305,3 +1305,14 @@ The PHY slice additionally supports the standard MII BMCR register (MDI
 register 0), including persistent control readback and the documented
 self-clearing reset bit. This is component evidence only; the Windows owner
 does not publish link-up state unless a future, real link producer is attached.
+
+The WHP owner now binds real TX/RX ring objects to the bus and derives their
+setup-window lifecycle from the guest's TCTL/RCTL writes. A bring-up diagnostic
+using `ip link set eth0 up` consequently progresses through guest TDLEN/TIPG,
+TIDV/TADV, RDTR/RADV, RXCSUM, ring-head programming, and ITR. The interrupt
+model now retains the documented throttle value and accepts the maskable RXSEQ
+bit without creating an RXSEQ event producer. The latest original-guest run
+still reports `PCI INT A: no GSI`, keeps `eth0` down/carrier 0, and logs the
+driver's hardware-error message; no packet delivery or connectivity is claimed.
+Packet delivery remains unclaimed until a real host sink/ingress scheduler and
+guest interrupt route are attached.

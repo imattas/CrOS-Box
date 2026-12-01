@@ -21,7 +21,8 @@ int main(void) {
     assert(e1000_interrupt_write(&d,0xc8,4,5) && s.level);
     assert(e1000_interrupt_write(&d,0xc0,4,1) && !s.level && d.causes==4);
     assert(e1000_interrupt_write(&d,0xd0,4,4) && s.level);
-    assert(e1000_interrupt_read(&d,0xd0,4,&v) && v==5 && s.level);
+    assert(e1000_interrupt_write(&d,0xd0,4,8));
+    assert(e1000_interrupt_read(&d,0xd0,4,&v) && v==13 && s.level);
     unsigned edges=s.edges;
     assert(e1000_interrupt_event(&d,4) && s.edges==edges);
     struct e1000_interrupt before=d;
@@ -29,7 +30,9 @@ int main(void) {
         v=99;assert(!e1000_interrupt_read(&d,0xc0,width,&v) && v==99);
         assert(!e1000_interrupt_write(&d,0xc0,width,4));
     }
-    assert(!e1000_interrupt_write(&d,0xc4,4,1));
+    assert(e1000_interrupt_write(&d,0xc4,4,1));
+    assert(e1000_interrupt_read(&d,0xc4,4,&v) && v==1);
+    before=d;
     assert(!e1000_interrupt_write(&d,0xd0,4,0x80000000));
     assert(!e1000_interrupt_event(&d,8)); /* 82540 RXSEQ is reserved. */
     assert(!e1000_interrupt_read(&d,0xc8,4,&v));

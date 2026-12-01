@@ -244,7 +244,8 @@ static bool rx_write(struct e1000_bus *b,unsigned a,uint32_t v) {
     struct e1000_rx_ring *r=b->rx_ring;
     /* Live tail posting is supported; other live reconfiguration is an
      * explicit stop. Disable alone does not recreate a valid setup window. */
-    if(a!=0x2818 && (*b->rx_enabled || !*b->rx_programming))return false;
+    if(a==0x2810 && !*b->rx_programming && v!=r->head)return false;
+    if(a!=0x2810 && a!=0x2818 && (*b->rx_enabled || !*b->rx_programming))return false;
     switch(a) {
     case 0x2800:r->base=(r->base&0xffffffff00000000ULL)|(v&~15u);b->rx_base_known|=1;break;
     case 0x2804:r->base=(r->base&0xffffffffu)|((uint64_t)v<<32);b->rx_base_known|=2;break;
@@ -326,6 +327,12 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
         unsigned i=(a-0x4048)/4;*v=b->statistics[i];b->statistics[i]=0;return E1000_BUS_OK;
     }
     if(a==0x458) {*v=b->adaptive_interframe_throttle;return E1000_BUS_OK;}
+    if(a==0x410) {*v=b->transmit_interpacket_gap;return E1000_BUS_OK;}
+    if(a==0x3820) {*v=b->tx_interrupt_delay;return E1000_BUS_OK;}
+    if(a==0x382c) {*v=b->tx_absolute_delay;return E1000_BUS_OK;}
+    if(a==0x2820) {*v=b->rx_interrupt_delay;return E1000_BUS_OK;}
+    if(a==0x282c) {*v=b->rx_absolute_delay;return E1000_BUS_OK;}
+    if(a==0x5000) {*v=b->rx_checksum_control;return E1000_BUS_OK;}
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
@@ -393,6 +400,12 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
         if(v)return E1000_BUS_UNSUPPORTED;b->statistics[(a-0x4048)/4]=0;return E1000_BUS_OK;
     }
     if(a==0x458) {b->adaptive_interframe_throttle=v;return E1000_BUS_OK;}
+    if(a==0x410) {if(v&~UINT32_C(0x3fffffff))return E1000_BUS_UNSUPPORTED;b->transmit_interpacket_gap=v;return E1000_BUS_OK;}
+    if(a==0x3820) {b->tx_interrupt_delay=v;return E1000_BUS_OK;}
+    if(a==0x382c) {b->tx_absolute_delay=v;return E1000_BUS_OK;}
+    if(a==0x2820) {b->rx_interrupt_delay=v;return E1000_BUS_OK;}
+    if(a==0x282c) {b->rx_absolute_delay=v;return E1000_BUS_OK;}
+    if(a==0x5000) {if(v&~UINT32_C(0x37ff))return E1000_BUS_UNSUPPORTED;b->rx_checksum_control=v;return E1000_BUS_OK;}
     if(a==0x400) {
         if(v&~TCTL_DEFINED)return E1000_BUS_UNSUPPORTED;
         if(v&1u) b->tx_control=0; /* TCTL.RST self-clears after TX reset. */

@@ -69,6 +69,11 @@ def main():
                                       b"cat /sys/class/net/eth0/carrier 2>/dev/null || true\n"
                                       b"cat /sys/class/net/eth0/address 2>/dev/null || true\n"
                                       b"ip link show eth0 2>/dev/null || true\n")
+                    if "--bring-up" in sys.argv[1:]:
+                        load_commands += (b"ip link set eth0 up 2>&1 || true\n"
+                                          b"echo E1000_BRINGUP_STATE\n"
+                                          b"cat /sys/class/net/eth0/operstate 2>/dev/null || true\n"
+                                          b"cat /sys/class/net/eth0/carrier 2>/dev/null || true\n")
                 process.stdin.write(
                     b"mount -t proc proc /proc\n"
                     b"mount -t sysfs sysfs /sys\n"
