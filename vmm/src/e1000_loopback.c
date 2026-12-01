@@ -14,7 +14,8 @@ bool e1000_loopback_receive(struct e1000_loopback *l,struct guest_memory *m,
                             const struct e1000_rx_notification *config,
                             struct e1000_interrupt *irq) {
     if(!l || !l->count)return false;
-    unsigned slot=l->head; struct e1000_rx_metadata meta={0,0,8,0};
+    unsigned slot=l->head; /* Untagged Ethernet frame: DD/EOP are published by RX DMA. */
+    struct e1000_rx_metadata meta={0,0,0,0};
     if(!e1000_rx_complete(m,r,enabled,master,l->packets[slot],l->lengths[slot],
                           &meta,config,irq))return false;
     l->head=(l->head+1)%E1000_LOOPBACK_DEPTH;l->count--;return true;

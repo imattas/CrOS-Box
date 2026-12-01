@@ -15,6 +15,6 @@ int main(void) {
     q.head=q.tail=q.count=0;
     uint8_t icmp[42]={0};memcpy(icmp,(uint8_t[]){2,0,0,0,0,0},6);memcpy(icmp+6,(uint8_t[]){2,0,0,0,0,1},6);put16(icmp+12,0x0800);
     icmp[14]=0x45;put16(icmp+16,28);icmp[22]=64;icmp[23]=1;memcpy(icmp+26,(uint8_t[]){192,0,2,2},4);memcpy(icmp+30,ip,4);put16(icmp+24,csum(icmp+14,20));icmp[34]=8;put16(icmp+36,1);put16(icmp+38,1);put16(icmp+40,csum(icmp+34,8));
-    assert(e1000_loopback_peer_sink(&p,icmp,sizeof icmp)&&q.count==1);slot=q.head;assert(q.lengths[slot]==42&&q.packets[slot][34]==0);assert(!memcmp(q.packets[slot]+26,ip,4)&&!memcmp(q.packets[slot]+30,icmp+26,4));
+    assert(e1000_loopback_peer_sink(&p,icmp,sizeof icmp)&&q.count==1);slot=q.head;assert(q.lengths[slot]==42&&q.packets[slot][34]==0);assert(!memcmp(q.packets[slot]+26,ip,4)&&!memcmp(q.packets[slot]+30,icmp+26,4));assert(csum(q.packets[slot]+14,20)==0&&csum(q.packets[slot]+34,8)==0);
     puts("e1000 loopback ARP peer response tests passed");return 0;
 }
