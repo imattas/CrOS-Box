@@ -222,6 +222,10 @@ The corresponding `RING_ACTHD` and `RING_ACTHD_UDW` status reads are exposed as
 reset-cleared idle values for each supported ring; writes are rejected. No
 active-head movement is claimed because the model does not execute batches.
 
+The per-ring `RING_MODE` register at `base + 0x29c` is also retained with the
+documented masked-write encoding and reset clearing. This models mode state
+only; run-list, interrupt-steering, and fault-enable effects are not executed.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics

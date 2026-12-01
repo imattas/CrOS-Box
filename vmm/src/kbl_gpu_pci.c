@@ -15,6 +15,7 @@ static bool ring_reg(uint64_t o,unsigned *e,unsigned *r) {
         }
         if(o==bases[i]+0x74) {*e=i;*r=4;return true;}
         if(o==bases[i]+0x5c) {*e=i;*r=5;return true;}
+        if(o==bases[i]+0x29c) {*e=i;*r=6;return true;}
     }
     return false;
 }
@@ -269,6 +270,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         memset(g->ring_head,0,sizeof g->ring_head);
         memset(g->ring_start,0,sizeof g->ring_start);
         memset(g->ring_ctl,0,sizeof g->ring_ctl);
+        memset(g->ring_mode,0,sizeof g->ring_mode);
         return true;
     }
     if(o==0x6c05c)
@@ -487,9 +489,16 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(n==4) {
         unsigned e,r;
         if(ring_reg(o,&e,&r)) {
-            if(r>=4) {
+            if(r>=4 && r!=6) {
                 if(w)return false;
                 *v=0;
+                return true;
+            }
+            if(r==6) {
+                uint32_t x=(uint32_t)*v, mask16=x>>16;
+                if(!w){*v=g->ring_mode[e];return true;}
+                if(mask16)g->ring_mode[e]=(g->ring_mode[e]&~mask16)|(x&mask16);
+                else g->ring_mode[e]=x;
                 return true;
             }
             uint32_t *state=r==0 ? &g->ring_tail[e] :
