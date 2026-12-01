@@ -21,6 +21,11 @@
     "test_ec_dispatch_original": "passed",
     "test_ec_read_commands": "passed"
   },
+  "focused_guest_regressions": {
+    "test_tpm_discovery.py": "passed (3 tests)",
+    "test_eve_normal_startup.py": "passed (1 test; 125.799s)",
+    "test_eve_tpm_polling.py": "failed: late cr50 probe timeout marker"
+  },
   "native_suite": {
     "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
     "result": "failed at existing test_eve_tpm_polling.py",
