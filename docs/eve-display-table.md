@@ -105,6 +105,11 @@ copies the validated 8 KiB envelope only when the complete destination range is
 inside guest RAM. Out-of-range mappings fail without changing memory. This does
 not allocate an address, program PCI ASLS, or implement SWSCI/ASLE behavior.
 
+The Kaby Lake PCI model exposes `kbl_gpu_pci_map_opregion()` as the composed
+virtual-firmware operation. It maps first and updates the PCI ASLS DWORD only
+after the copy succeeds; a failed mapping leaves both guest RAM and ASLS
+unchanged. The caller still chooses the address and must provide the OpRegion.
+
 `tests/test_eve_opregion.c` covers the header fields, mailbox placement, VBT
 copy, size limits, and out-of-range reads.
 

@@ -7,6 +7,7 @@
 #include "gen9_fences.h"
 #include "gen9_forcewake.h"
 #include "kbl_dpll_route.h"
+#include "eve_opregion.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -46,6 +47,7 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
 void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *,bool);
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
+bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *,const struct eve_opregion *,uint64_t);
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);
 bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *,bool platform_ready,uint64_t,
     unsigned,bool,uint64_t *);

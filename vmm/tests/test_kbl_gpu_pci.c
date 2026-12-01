@@ -25,6 +25,13 @@ int main(void) {
     assert(rd(&g,0xfc,4)==0);
     wr(&g,0xfc,4,0x01f00000);
     assert(rd(&g,0xfc,4)==0x01f00000);
+    struct eve_opregion op;
+    uint8_t vbt[4]={0x24,0x56,0x42,0x54};
+    assert(eve_opregion_build(&op,vbt,sizeof vbt,2,1,0,1));
+    assert(kbl_gpu_pci_map_opregion(&g,&op,0x2000));
+    assert(rd(&g,0xfc,4)==0x2000 && !memcmp(ram+0x2000,op.bytes,EVE_OPREGION_SIZE));
+    assert(kbl_gpu_pci_map_opregion(&g,&op,0xf000)==false);
+    assert(rd(&g,0xfc,4)==0x2000);
     uint64_t gmadr=UINT64_C(0xc0000000),value=0;
     assert(!kbl_gpu_pci_gmadr_access(&g,true,gmadr,4,false,&value));
     wr(&g,4,2,0x7);

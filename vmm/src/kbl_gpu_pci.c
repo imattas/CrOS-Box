@@ -142,6 +142,13 @@ bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *g,struct guest_memory *m)
     if(!g || !m || !m->data)return false;
     g->guest_memory=m;return true;
 }
+bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *g,
+                              const struct eve_opregion *o,uint64_t asls) {
+    if(!g || !g->guest_memory || !o || asls>UINT32_MAX)return false;
+    if(!eve_opregion_map(o,g->guest_memory,asls))return false;
+    g->asls=(uint32_t)asls;
+    return true;
+}
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *g,uint64_t va,uint64_t *physical) {
     if(!g || !g->ppgtt_active || !g->guest_memory || !g->pdp[0])return false;
     return gen8_ppgtt_translate(g->guest_memory,g->pdp[0],va,physical);
