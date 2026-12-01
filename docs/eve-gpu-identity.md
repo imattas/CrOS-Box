@@ -146,6 +146,13 @@ The display-engine interrupt block is now represented as well: `DEISR`
 pending identity bits written as ones. This supplies display interrupt register
 state without fabricating vblank, flip completion, or scanout activity.
 
+The explicit display-clock API now connects the existing progressive timing
+timeline to that state: when configured timing advances across a vblank boundary,
+`DEISR` latches the documented pipe-A vblank source bit and `DEIIR` latches it
+only when `DEIER` enables and `DEIMR` unmasks it. Unconfigured, stopped, or
+clock-lost displays produce no event. This remains a host-driven component
+contract; it does not claim a physical panel or graphical login.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

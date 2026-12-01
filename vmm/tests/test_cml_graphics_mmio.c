@@ -73,6 +73,16 @@ int main(void) {
     bad(&b,0xa279,4,true);bad(&b,0x800001,8,true);
     v=UINT64_C(1)<<32;assert(!access(&b,0xa278,4,true,&v));
     assert(!access(&b,0xd84,4,false,(uint64_t *)&b));
+    b.dfsm_inferred=true;
+    uint64_t gtirq=0x55;
+    assert(access(&b,0x44014,4,false,&gtirq)&&gtirq==0);
+    gtirq=0x21;assert(access(&b,0x44014,4,true,&gtirq));
+    gtirq=0;assert(access(&b,0x44014,4,false,&gtirq)&&gtirq==0x21);
+    b.gt_iir=3;gtirq=1;assert(access(&b,0x44018,4,true,&gtirq));
+    gtirq=0;assert(access(&b,0x44018,4,false,&gtirq)&&gtirq==2);
+    gtirq=0x11;assert(access(&b,0x4401c,4,true,&gtirq));
+    gtirq=0;assert(access(&b,0x4401c,4,false,&gtirq)&&gtirq==0x11);
+    gtirq=0x55;assert(!access(&b,0x44014,2,false,&gtirq)&&gtirq==0x55);
     assert(!access(&b,0xd84,4,false,(uint64_t *)g));
     assert(!cml_graphics_mmio_config(&b,0x10,4,false,(uint32_t *)&b));
     assert(!cml_graphics_mmio_config(&b,0x10,4,false,(uint32_t *)g));

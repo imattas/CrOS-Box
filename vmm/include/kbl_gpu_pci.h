@@ -117,6 +117,9 @@ void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *,const struct eve_opregion *,uint64_t);
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);
+/* Advance the owner-supplied display clock and publish a real modeled vblank
+ * source into DEISR/DEIIR. No event is generated unless timing is configured. */
+bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *,uint64_t ticks);
 bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *,bool platform_ready,uint64_t,
     unsigned,bool,uint64_t *);
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);

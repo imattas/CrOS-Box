@@ -18,6 +18,9 @@ struct cml_graphics_mmio {
     uint32_t hwstam;
     uint32_t gt_mode;
     uint32_t gt_mode_gen7;
+    uint32_t gt_imr;
+    uint32_t gt_iir;
+    uint32_t gt_ier;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,

@@ -194,6 +194,15 @@ bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *g,uint64_t va,uint64_
     if(!g || !g->ppgtt_active || !g->guest_memory || !g->pdp[0])return false;
     return gen8_ppgtt_translate(g->guest_memory,g->pdp[0],va,physical);
 }
+bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *g,uint64_t ticks) {
+    if(!g || !g->display || !kbl_display_domain_advance(g->display,ticks))return false;
+    if(kbl_display_domain_take_vblank(g->display)) {
+        /* DE_PIPEA_VBLANK_IVB is bit 0 in the pinned i915 register header. */
+        g->de_isr|=1u;
+        if((g->de_ier&1u) && !(g->de_imr&1u))g->de_iir|=1u;
+    }
+    return true;
+}
 uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
     if(!g||!width(o,n))return UINT32_MAX;
     uint32_t v=0;

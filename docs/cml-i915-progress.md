@@ -38,6 +38,13 @@ The same profile also models the separately documented `GEN7_GT_MODE`
 register at `BAR0+0x7008` with independent retained state and the same masked
 write rule. This does not imply that the guest has reached that register.
 
+The inferred CML profile now also retains the documented Gen6+ GT interrupt
+routing triplet: `GTIMR` (`BAR0+0x44014`) is a mask, `GTIIR` (`0x44018`) uses
+write-one-to-clear pending identity, and `GTIER` (`0x4401c`) is an enable mask.
+The default profile keeps these accesses unsupported until the unresolved
+`SKL_DFSM` identity boundary is crossed. No GT source or host interrupt is
+fabricated by these state registers.
+
 ## Original guest result
 
 The installed, unmodified Hatch kernel reaches i915's GVT/PVINFO detection and

@@ -67,8 +67,11 @@ int main(void) {
     assert(!kbl_display_domain_vblank(d));
     assert(write_reg(d,0x7019c,0x40000));
     assert(kbl_display_domain_advance(d,383855));
+    assert(!kbl_display_domain_take_vblank(d));
     assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(!memcmp(out,ram+8192,16));
     assert(kbl_display_domain_advance(d,1));
+    assert(kbl_display_domain_take_vblank(d));
+    assert(!kbl_display_domain_take_vblank(d));
     assert(kbl_display_domain_fetch(d,g,&mem,0,out,16,allow,&calls));assert(!memcmp(out,ram+4096,16));
     assert(write_reg(d,0x7019c,0x80000));assert(kbl_display_domain_advance(d,0));
     assert(!kbl_display_domain_advance(d,420001));assert(read_reg(d,0x701ac)==0x40000);

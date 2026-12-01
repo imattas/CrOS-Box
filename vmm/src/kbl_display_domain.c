@@ -7,6 +7,7 @@ struct kbl_display_domain {
     bool known;
     struct kbl_vblank_timeline clock;
     enum clock_mode clock_mode;
+    bool vblank_pending;
 };
 static bool overlap(const void *a,size_t an,const void *b,size_t bn) {
     uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
@@ -91,7 +92,16 @@ bool kbl_display_domain_timing(struct kbl_display_domain *d,const struct kbl_pro
     d->clock=next;d->clock_mode=CLOCKED_EVENTS;return true;
 }
 bool kbl_display_domain_advance(struct kbl_display_domain *d,uint64_t ticks) {
-    return ready(d) && d->clock_mode==CLOCKED_EVENTS && kbl_vblank_timeline_advance(&d->clock,ticks);
+    if(!ready(d) || d->clock_mode!=CLOCKED_EVENTS)return false;
+    uint64_t before=d->clock.events;
+    if(!kbl_vblank_timeline_advance(&d->clock,ticks))return false;
+    if(d->clock.events!=before)d->vblank_pending=true;
+    return true;
+}
+bool kbl_display_domain_take_vblank(struct kbl_display_domain *d) {
+    if(!d || !d->vblank_pending)return false;
+    d->vblank_pending=false;
+    return true;
 }
 bool kbl_display_domain_clock_lost(struct kbl_display_domain *d) {
     if(!d)return false;
