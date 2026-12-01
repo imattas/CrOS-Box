@@ -19,6 +19,10 @@ little-endian `0x0200` `max_area` field. Malformed lengths fail atomically;
 well-formed foreign descriptors are reported as unrecognized, matching the
 driver's permissive probe behavior.
 
+It also builds the driver's standard-channel USB control request (`0x40`,
+vendor OUT, request `0x12`, value/index zero, and the pinned 16-byte payload).
+This is request construction only; no USB transfer is submitted.
+
 This is component evidence only. The VM still has no USB host controller,
 DisplayLink device descriptor, bulk endpoint, or UDL DRM attachment. The
 encoder therefore does not claim UDL initialization, `/dev/dri`, scanout, or a

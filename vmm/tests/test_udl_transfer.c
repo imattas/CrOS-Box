@@ -5,6 +5,13 @@
 #include "udl_transfer.h"
 
 int main(void) {
+    struct udl_control_request request;
+    assert(udl_build_standard_channel_request(&request));
+    assert(request.request_type==0x40 && request.request==0x12 &&
+           request.value==0 && request.index==0);
+    const uint8_t channel[]={0x57,0xcd,0xdc,0xa7,0x1c,0x88,0x5e,0x15,
+                             0x60,0xfe,0xc6,0x97,0x16,0x3d,0x47,0xf2};
+    assert(!memcmp(request.payload,channel,sizeof channel));
     uint8_t pixels[8]={0x00,0xf8,0x00,0xf8,0x1f,0x00,0x1f,0x00};
     uint8_t out[64]={0}; size_t n=0; uint32_t next=0;
     assert(udl_encode_hline16(pixels,4,1,0x1234,out,sizeof out,&n,&next));
@@ -35,6 +42,6 @@ int main(void) {
     assert(!parsed.recognized);
     uint8_t truncated[]={8,0x5f,1,0,6,0x00,0x02,4};
     assert(!udl_parse_vendor_descriptor(truncated,sizeof truncated,&parsed));
-    puts("UDL 16-bit extended-RLE encoding and bounds passed");
+    puts("UDL channel request, vendor descriptor, extended-RLE encoding and bounds passed");
     return 0;
 }

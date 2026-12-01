@@ -19,6 +19,17 @@ struct udl_vendor_descriptor {
     uint32_t max_area;
 };
 
+struct udl_control_request {
+    uint8_t request_type;
+    uint8_t request;
+    uint16_t value;
+    uint16_t index;
+    uint8_t payload[16];
+};
+
+/* Build the standard-channel request issued by udl_select_std_channel(). */
+bool udl_build_standard_channel_request(struct udl_control_request *out);
+
 /* Parse the vendor descriptor consumed by the pinned Linux UDL driver. */
 bool udl_parse_vendor_descriptor(const uint8_t *data, size_t size,
                                  struct udl_vendor_descriptor *out);

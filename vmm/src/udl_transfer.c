@@ -5,6 +5,21 @@
 #define UDL_RLX_HEADER 7u
 #define UDL_RLX_MIN_PIXELS 2u
 
+static const uint8_t udl_standard_channel_payload[16]={
+    0x57,0xcd,0xdc,0xa7,0x1c,0x88,0x5e,0x15,
+    0x60,0xfe,0xc6,0x97,0x16,0x3d,0x47,0xf2
+};
+
+bool udl_build_standard_channel_request(struct udl_control_request *out) {
+    if (!out) return false;
+    struct udl_control_request next={
+        .request_type=0x40, .request=0x12, .value=0, .index=0
+    };
+    memcpy(next.payload,udl_standard_channel_payload,sizeof next.payload);
+    *out=next;
+    return true;
+}
+
 static uint16_t pixel32_to_565(uint32_t p) {
     return (uint16_t)(((p >> 3) & 0x001fu) |
                       ((p >> 5) & 0x07e0u) |
