@@ -1,12 +1,16 @@
 #include "e1000_bus.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 static void irq(void *ctx,bool level) {*(bool *)ctx=level;}
 /* Synthetic register cell tests transport effects, not a physical PHY. */
 static enum e1000_mdi_result mdi_cell(void *ctx,const struct e1000_mdi_request *r,uint16_t *out) {
     if(r->phy!=1 || r->reg!=5)return E1000_MDI_UNSUPPORTED;
     if(r->write)*(uint16_t *)ctx=r->data;else *out=*(uint16_t *)ctx;
     return E1000_MDI_DONE;
+}
+static bool tx_sink(void *ctx,const uint8_t *packet,size_t length) {
+    if(length!=4)return false;memcpy(ctx,packet,4);return true;
 }
 int main(void) {
     uint16_t words[64]={0};words[10]=0x6000;words[15]=0x80;
@@ -362,5 +366,11 @@ int main(void) {
     assert(e1000_bus_config_write(&b,4,2,7));
     assert(e1000_bus_tx_ready(&b));
     assert(e1000_bus_mmio_write(&b,0xd2003818,4,4)==E1000_BUS_OK && tx.tail==4);
+    uint8_t txram[0x4000]={0},received[4]={0};struct guest_memory txmem={txram,sizeof txram};
+    uint64_t packet_address=0x2000;uint16_t packet_length=4;
+    memcpy(txram+0x1000,&packet_address,8);memcpy(txram+0x1008,&packet_length,2);
+    txram[0x100b]=1;memcpy(txram+0x2000,"TXOK",4);tx.head=0;tx.tail=1;
+    assert(e1000_bus_transmit(&b,&txmem,tx_sink,received));
+    assert(tx.head==1 && (txram[0x100c]&1) && !memcmp(received,"TXOK",4));
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }

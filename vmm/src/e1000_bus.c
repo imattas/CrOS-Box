@@ -180,6 +180,13 @@ bool e1000_bus_tx_ready(const struct e1000_bus *b) {
     return !(r->base&15) && r->bytes && !(r->bytes&15) && r->bytes<=0xfff80u &&
         r->head<r->bytes/16 && r->tail<r->bytes/16;
 }
+bool e1000_bus_transmit(struct e1000_bus *b,struct guest_memory *m,
+                        e1000_tx_sink sink,void *context) {
+    if(!valid(b) || !m || !sink || !b->tx_ring || !b->interrupt ||
+       !e1000_bus_tx_ready(b))return false;
+    return e1000_tx_complete(m,b->tx_ring,true,e1000_bus_master(b),sink,context,
+                             b->interrupt);
+}
 /* Intel 317453006EN 13.4.25-29. This slice shares the actual DMA ring;
  * undefined initial base halves are never exposed as invented zeroes. */
 static bool rx_reg(unsigned a) {

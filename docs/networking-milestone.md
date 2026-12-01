@@ -1209,3 +1209,9 @@ The bus also exposes `e1000_bus_service()` as the owner-scheduled MDIC progress
 boundary. It advances only a bound transaction through the real MDIC backend;
 an absent or failed PHY binding remains an explicit failure rather than a
 fabricated probe result.
+
+`e1000_bus_transmit()` provides the symmetric bus-owned TX boundary. It invokes
+the validated descriptor DMA path only after PCI bus-master and ring lifecycle
+gates pass; DD retirement and TXDW/TXQE causes occur only after the supplied
+sink accepts the complete packet. Sink rejection leaves guest memory and ring
+pointers unchanged. This is still not WHP packet transport.

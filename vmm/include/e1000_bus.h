@@ -7,6 +7,7 @@
 #include "e1000_rx_dma.h"
 #include "e1000_rx_completion.h"
 #include "e1000_tx_dma.h"
+#include "e1000_tx_completion.h"
 #include "e1000_rx_control.h"
 #include "pci_memory_bar.h"
 /* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
@@ -90,6 +91,10 @@ bool e1000_bus_receive_packet(struct e1000_bus *,struct guest_memory *,
 bool e1000_bus_bind_tx_ring(struct e1000_bus *,struct e1000_tx_ring *,
                            const bool *enabled,const bool *programming);
 bool e1000_bus_tx_ready(const struct e1000_bus *);
+/* Deliver one owner-supplied TX queue operation through descriptor DMA and
+ * completion publication. The sink owns external packet delivery. */
+bool e1000_bus_transmit(struct e1000_bus *,struct guest_memory *,
+                        e1000_tx_sink,void *);
 /* Supply actual modeled MAC/PHY signals. First call establishes a baseline,
  * later LU transitions publish LSC. M66EN is fixed until fresh initialization.
  * This is not a PHY, autonegotiation, timer, reset or link-success shortcut. */
