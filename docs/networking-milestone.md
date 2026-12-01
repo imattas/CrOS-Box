@@ -1137,6 +1137,18 @@ rejection, missing EOP and out-of-range buffers. The remaining dependency is a
 real Windows packet backend plus the controller's TX register/lifecycle
 integration.
 
+## WHP attachment audit
+
+An opt-in, uncommitted WHP attachment experiment exposed the documented
+`8086:100e` function at a separate PCI slot and ran the original kernel's PCI
+enumerator. The guest reached configuration offset `0xe8`, where the current
+82540EM evidence package intentionally stops because the post-PCI-X capability
+layout and reserved-field semantics are unresolved. The experiment was rolled
+back; no synthetic capability chain or zero-read fallback was retained. This
+is useful integration evidence, not a networking milestone: the next required
+input is revision-matched capability documentation before exposing the NIC to
+the guest.
+
 `e1000_tx_completion.c` now publishes TXDW only after an accepted packet
 sink operation and adds TXQE when the post-operation ring is empty. The focused
 test verifies interrupt masking/acknowledgement and that sink rejection emits
