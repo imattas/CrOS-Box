@@ -23,6 +23,13 @@ It also builds the driver's standard-channel USB control request (`0x40`,
 vendor OUT, request `0x12`, value/index zero, and the pinned 16-byte payload).
 This is request construction only; no USB transfer is submitted.
 
+The component also constructs the pinned driver's four-byte video-register
+command (`AF 20 register value`) and the source-defined blank modes for
+register `0x1f`: on (`0x00`), blanked (`0x01`), VSYNC-off (`0x03`), HSYNC-off
+(`0x05`), and powerdown (`0x07`). Short buffers and invalid modes fail without
+claiming that a display state changed. USB submission and DRM attachment
+remain outside this component.
+
 This is component evidence only. The VM still has no USB host controller,
 DisplayLink device descriptor, bulk endpoint, or UDL DRM attachment. The
 encoder therefore does not claim UDL initialization, `/dev/dri`, scanout, or a

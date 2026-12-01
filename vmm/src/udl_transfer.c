@@ -10,6 +10,31 @@ static const uint8_t udl_standard_channel_payload[16]={
     0x60,0xfe,0xc6,0x97,0x16,0x3d,0x47,0xf2
 };
 
+bool udl_encode_register_write(uint8_t reg, uint8_t value,
+                               uint8_t *out, size_t out_capacity,
+                               size_t *out_size) {
+    if (!out || !out_size || out_capacity < 4) return false;
+    out[0]=0xaf; out[1]=0x20; out[2]=reg; out[3]=value;
+    *out_size=4;
+    return true;
+}
+
+bool udl_encode_blank_mode(enum udl_blank_mode mode,
+                           uint8_t *out, size_t out_capacity,
+                           size_t *out_size) {
+    switch (mode) {
+    case UDL_BLANK_MODE_ON:
+    case UDL_BLANK_MODE_BLANKED:
+    case UDL_BLANK_MODE_VSYNC_OFF:
+    case UDL_BLANK_MODE_HSYNC_OFF:
+    case UDL_BLANK_MODE_POWERDOWN:
+        return udl_encode_register_write(0x1f,(uint8_t)mode,
+                                         out,out_capacity,out_size);
+    default:
+        return false;
+    }
+}
+
 bool udl_build_standard_channel_request(struct udl_control_request *out) {
     if (!out) return false;
     struct udl_control_request next={

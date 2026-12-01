@@ -27,6 +27,21 @@ struct udl_control_request {
     uint8_t payload[16];
 };
 
+enum udl_blank_mode {
+    UDL_BLANK_MODE_ON = 0x00,
+    UDL_BLANK_MODE_BLANKED = 0x01,
+    UDL_BLANK_MODE_VSYNC_OFF = 0x03,
+    UDL_BLANK_MODE_HSYNC_OFF = 0x05,
+    UDL_BLANK_MODE_POWERDOWN = 0x07
+};
+
+bool udl_encode_register_write(uint8_t reg, uint8_t value,
+                               uint8_t *out, size_t out_capacity,
+                               size_t *out_size);
+bool udl_encode_blank_mode(enum udl_blank_mode mode,
+                           uint8_t *out, size_t out_capacity,
+                           size_t *out_size);
+
 /* Build the standard-channel request issued by udl_select_std_channel(). */
 bool udl_build_standard_channel_request(struct udl_control_request *out);
 

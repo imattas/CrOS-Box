@@ -5,6 +5,17 @@
 #include "udl_transfer.h"
 
 int main(void) {
+    uint8_t reg_cmd[4]={0}; size_t reg_size=0;
+    assert(udl_encode_register_write(0xff,0x00,reg_cmd,sizeof reg_cmd,&reg_size));
+    assert(reg_size==4 && reg_cmd[0]==0xaf && reg_cmd[1]==0x20 &&
+           reg_cmd[2]==0xff && reg_cmd[3]==0x00);
+    assert(!udl_encode_register_write(0,0,reg_cmd,3,&reg_size));
+    assert(!udl_encode_register_write(0,0,NULL,4,&reg_size));
+    assert(udl_encode_blank_mode(UDL_BLANK_MODE_POWERDOWN,reg_cmd,sizeof reg_cmd,&reg_size));
+    assert(reg_size==4 && reg_cmd[2]==0x1f && reg_cmd[3]==0x07);
+    assert(udl_encode_blank_mode(UDL_BLANK_MODE_ON,reg_cmd,sizeof reg_cmd,&reg_size));
+    assert(reg_cmd[3]==0x00);
+
     struct udl_control_request request;
     assert(udl_build_standard_channel_request(&request));
     assert(request.request_type==0x40 && request.request==0x12 &&
