@@ -1381,3 +1381,22 @@ queue, written through RX DMA, and advance the guest-visible receive head.
 The stock guest still reports no ping reply, so the remaining contract is the
 driver's interrupt acknowledgement/filter path rather than frame construction
 or DMA bounds.
+
+## Hardware-shaped loopback FCS and guest ping
+
+The deterministic peer now appends the four-byte Ethernet FCS space to every
+RX frame. This follows the pinned e1000 driver's `e1000_clean_rx_irq()` path,
+which subtracts four bytes from the descriptor length before handing a packet
+to the network stack. The previous peer omitted that hardware-visible suffix;
+the stock driver consequently truncated ICMP replies and discarded them after
+checksum validation.
+
+The ARP response is now 64 bytes (60-byte minimum Ethernet frame plus FCS), and
+an ICMP response is padded to the minimum frame size before the same four-byte
+suffix is added. The peer does not claim a real physical link or external
+network access.
+
+Guest evidence: the unchanged installed ChromeOS e1000 module brought up `eth0`
+and completed `ping -c 1 192.0.2.1` with `1 received, 0% packet loss` under the
+explicit loopback-peer profile. This proves the guest TX/RX descriptor, DMA,
+interrupt, ARP, and ICMP path only; default networking remains disconnected.
