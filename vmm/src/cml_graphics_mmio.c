@@ -31,14 +31,15 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     if(n!=4 || (w && *v>UINT32_MAX))return false;
     uint32_t data=w?(uint32_t)*v:0;
     bool ok;
-    if(o==0x20d0) {
+    if(o==0x20d0 || o==0x7008) {
         if(!b->dfsm_inferred)return false;
         if(w) {
             /* GVT F_MODE_MASK: bits 31:16 select which low bits change. */
             uint32_t mask=data>>16;
-            b->gt_mode=(b->gt_mode&~mask)|(data&mask);
-            data=b->gt_mode;
-        } else data=b->gt_mode;
+            uint32_t *reg=o==0x20d0?&b->gt_mode:&b->gt_mode_gen7;
+            *reg=(*reg&~mask)|(data&mask);
+            data=*reg;
+        } else data=o==0x20d0?b->gt_mode:b->gt_mode_gen7;
         ok=true;
     } else if(o==0x20b0) {
         if(!b->dfsm_inferred || (w && data!=0))return false;

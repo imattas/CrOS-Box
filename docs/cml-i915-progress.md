@@ -28,6 +28,10 @@ bits are retained. This is an explicitly
 inferred software profile, not a claim about Hatch silicon; the default CML
 profile still stops at the first unresolved register.
 
+The same profile also models the separately documented `GEN7_GT_MODE`
+register at `BAR0+0x7008` with independent retained state and the same masked
+write rule. This does not imply that the guest has reached that register.
+
 ## Original guest result
 
 The installed, unmodified Hatch kernel reaches i915's GVT/PVINFO detection and

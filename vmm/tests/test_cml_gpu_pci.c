@@ -79,6 +79,8 @@ int main(void) {
     /* GVT's F_MODE_MASK semantics: upper 16 bits select writable low bits. */
     gtmode=0x10001;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
     gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==1);
+    gtmode=0x02000200;assert(cml_gpu_pci_mmio(&g,true,true,0xd0007008,4,true,&gtmode));
+    gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0007008,4,false,&gtmode)&&gtmode==0x200);
     gtmode=0x20000;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,true,&gtmode));
     gtmode=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd00020d0,4,false,&gtmode)&&gtmode==1);
     uint64_t ready=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787e4,4,true,&ready)&&g.display_ready==1);
