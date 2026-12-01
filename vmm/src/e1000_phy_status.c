@@ -3,8 +3,8 @@
  * Extended capability/status, preamble suppression, autoneg ability,
  * and 10/100 full/half capability bits. No negotiated state is implied. */
 #define CAPABILITIES 0x7949u
-#define PHY_ID1 0x0141u /* M88E1000_E_PHY_ID 0x01410c50, Linux e1000_hw.h. */
-#define PHY_ID2 0x0c50u
+#define PHY_ID1 0x0141u /* M88E1011_I_PHY_ID 0x01410c20, Linux e1000_hw.h. */
+#define PHY_ID2 0x0c20u
 bool e1000_phy_status_init(struct e1000_phy_status *p) {
     if(!p)return false;
     *p=(struct e1000_phy_status){.initialized=true,.link_loss=true,.control=0x1140,

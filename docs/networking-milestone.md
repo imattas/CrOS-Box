@@ -1321,14 +1321,15 @@ The generated ACPI `_PRT` now also maps virtual PCI function `00:04.0` (the
 e1000) INTA to synthetic GSI/PIC input 10, matching the device's published PCI
 interrupt-line field. The same original-guest bring-up probe no longer emits
 `PCI INT A: no GSI` or `Unable to allocate interrupt`; it still leaves `eth0`
-down with carrier `0` and reports the driver's hardware-error message. This is
-interrupt-routing integration evidence, not link or connectivity evidence.
+down with carrier `0`, without the earlier driver's `Hardware Error`. This is
+interrupt-routing and stock-driver initialization evidence, not link or
+connectivity evidence.
 
 The PHY model now includes the pinned 82540/M88 source-defined management
-contract: Marvell `M88E1000_E_PHY_ID` (`0x01410c50`), IEEE advertisement and
+contract: Marvell `M88E1011_I_PHY_ID` (`0x01410c20`), IEEE advertisement and
 partner registers (4/5), 1000BASE-T control (9), and the M88 specific control,
 status, and extended-control registers (16/17/20). Reads and writes retain real
-state and unsupported registers still fail explicitly. The original guest
-probe continues to initialize `eth0` but still logs `Hardware Error` and leaves
-carrier down, so this is component evidence rather than successful link
-negotiation or connectivity.
+state and unsupported registers still fail explicitly. With the 82540's
+source-defined `M88E1011_I_PHY_ID` selected, the original guest now initializes
+`eth0` without `Hardware Error`; carrier remains down because no external link
+producer is attached, so connectivity is still unverified.

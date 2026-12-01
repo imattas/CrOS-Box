@@ -17,7 +17,7 @@ int main(void) {
     r=(struct e1000_mdi_request){.phy=1,.reg=0};
     assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1140);
     r.reg=2;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0141);
-    r.reg=3;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0c50);
+    r.reg=3;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x0c20);
     r.reg=4;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x01e1);
     r.write=true;r.data=0x1200;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE);
     r.write=false;assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_DONE && out==0x1200);
