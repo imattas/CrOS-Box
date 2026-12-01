@@ -26,6 +26,12 @@ int main(void) {
         for(unsigned lane=0;lane<4;lane++)
             assert(e1000_bus_config_read(&b,i*4+lane,1,&v) && v==((header[i]>>(8*lane))&255));
     }
+    assert(e1000_bus_config_write(&b,4,2,2));
+    assert(e1000_bus_mmio_read(&b,0xd2000100,4,&v)==E1000_BUS_OK&&v==0);
+    assert(e1000_bus_mmio_write(&b,0xd2000100,4,0x00008202)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2000100,4,&v)==E1000_BUS_OK&&v==0x00008202);
+    assert(e1000_bus_mmio_write(&b,0xd2002c00,4,4095)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_read(&b,0xd2002c00,4,&v)==E1000_BUS_OK&&v==4095);
     for(unsigned width=1;width<=4;width*=2)for(unsigned a=0x34;a<0x3c;a+=width) {
         assert(e1000_bus_config_write(&b,a,width,width==4?UINT32_MAX:(1u<<(width*8))-1));
         assert(e1000_bus_config_read(&b,0x34,4,&v) && v==0xdc);
@@ -35,6 +41,7 @@ int main(void) {
     assert(!e1000_bus_config_write(&b,0x37,2,0));
     assert(!e1000_bus_config_read(&b,0x40,4,&v) && v==99);
     assert(!e1000_bus_config_write(&b,0x40,4,0)); /* No blanket reserved fallback. */
+    assert(e1000_bus_config_write(&b,4,2,0));
     assert(b.command==0 && !level);
     assert(e1000_bus_config_read(&b,6,2,&v) && v==0x230);
     assert(e1000_bus_config_read(&b,4,4,&v) && v==0x02300000);

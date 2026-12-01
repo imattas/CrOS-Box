@@ -6,6 +6,7 @@
 #include "e1000_mdic.h"
 #include "e1000_rx_dma.h"
 #include "e1000_tx_dma.h"
+#include "e1000_rx_control.h"
 #include "pci_memory_bar.h"
 /* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
  * Advertises a 64-byte I/O BAR; only offsets 0/4 have implemented semantics.
@@ -28,6 +29,7 @@ struct e1000_bus {
     struct e1000_tx_ring *tx_ring;
     const bool *tx_enabled,*tx_programming;
     unsigned tx_base_known;
+    struct e1000_rx_control rx_control;
     struct pci_memory_bar registers;
     struct pci_memory_bar flash;
     uint32_t rom_base;

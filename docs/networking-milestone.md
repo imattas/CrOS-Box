@@ -1191,6 +1191,8 @@ Disabled-MSI profiles continue to reject the absent capability range.
 `e1000_rx_control.c` adds the pinned driver’s documented RCTL/RSRPD register
 contract: supported filtering and buffer-size fields, RDMTS decoding, EN state,
 RSRPD bounds, and software-reset self-clear that resets receive control state.
-Unsupported bits and widths reject without mutation. This is component evidence
-only; binding RCTL EN to the bus-owned receive lifecycle and guest MMIO remains
-the next integration step.
+Unsupported bits and widths reject without mutation. The e1000 bus now routes
+MMIO offsets `0x100` (RCTL) and `0x2c00` (RSRPD) to that same state, so PCI-visible
+accesses exercise the tested lifecycle rather than a disconnected helper model.
+This remains component evidence only; no WHP networking attachment or guest
+packet transport is claimed.

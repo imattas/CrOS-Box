@@ -26,6 +26,7 @@ bool e1000_bus_init(struct e1000_bus *b,struct e1000_eecd *e,struct e1000_interr
        next.identity.ids.device!=0x100e)return false;
     if(!pci_memory_bar_init(&next.flash,0x10000ULL<<((next.identity.init2>>9)&3),0,false,false))return false;
     e1000_filter_power_on(&next.filters);
+    if(!e1000_rx_control_init(&next.rx_control))return false;
     next.pcix_command=2; /* Intel 317453 4.1.1.3: ERO initially set. */
     /* Intel 317453006EN 4.1.1.4: initial bus/device/function requester ID;
      * the 82540EM has no PCI-X operating mode, so no live transaction fields. */
@@ -253,6 +254,7 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
     if(rx_reg(a))return rx_read(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(tx_reg(a))return tx_read(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x20)return b->mdic && e1000_mdic_read(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
+    if(a==0x100 || a==0x2c00)return e1000_rx_control_read(&b->rx_control,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8) {
         if(!b->status_known)return E1000_BUS_UNSUPPORTED;
         *v=b->mac_status;return E1000_BUS_OK;
@@ -266,6 +268,7 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
     if(rx_reg(a))return rx_write(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(tx_reg(a))return tx_write(b,a,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x20)return b->mdic && e1000_mdic_write(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
+    if(a==0x100 || a==0x2c00)return e1000_rx_control_write(&b->rx_control,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8)return b->status_known?E1000_BUS_OK:E1000_BUS_UNSUPPORTED; /* Read-only STATUS. */
     if(a>=0x5200 && a<0x5800)return e1000_filter_write(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_write(b->eeprom,a,n,v):e1000_interrupt_write(b->interrupt,a,n,v);
