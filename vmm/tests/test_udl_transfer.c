@@ -15,6 +15,15 @@ int main(void) {
     assert(reg_size==4 && reg_cmd[2]==0x1f && reg_cmd[3]==0x07);
     assert(udl_encode_blank_mode(UDL_BLANK_MODE_ON,reg_cmd,sizeof reg_cmd,&reg_size));
     assert(reg_cmd[3]==0x00);
+    struct udl_mode_timing mode={640,800,656,752,480,525,490,492,25175};
+    uint8_t mode_cmd[256]={0}; size_t mode_size=0;
+    assert(udl_encode_mode_setup(&mode,mode_cmd,sizeof mode_cmd,&mode_size));
+    assert(mode_cmd[0]==0xaf&&mode_cmd[1]==0x20&&mode_cmd[2]==0xff&&mode_cmd[3]==0x00);
+    assert(mode_cmd[4]==0xaf&&mode_cmd[5]==0x20&&mode_cmd[6]==0x00&&mode_cmd[7]==0x00);
+    assert(mode_cmd[mode_size-9]==0xaf&&mode_cmd[mode_size-8]==0x6a&&
+           mode_cmd[mode_size-4]==0x01&&mode_cmd[mode_size-1]==0x00);
+    assert(!udl_encode_mode_setup(&(struct udl_mode_timing){640,800,752,656,480,525,490,492,25175},mode_cmd,sizeof mode_cmd,&mode_size));
+    assert(!udl_encode_mode_setup(&mode,mode_cmd,8,&mode_size));
 
     struct udl_control_request request;
     assert(udl_build_standard_channel_request(&request));

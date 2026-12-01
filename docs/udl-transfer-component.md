@@ -30,6 +30,13 @@ register `0x1f`: on (`0x00`), blanked (`0x01`), VSYNC-off (`0x03`), HSYNC-off
 claiming that a display state changed. USB submission and DRM attachment
 remain outside this component.
 
+The same source defines a complete 16-bpp modeset sequence. The component now
+encodes its register lock, framebuffer bases, LFSR timing registers, active
+dimensions, pixel clock, blank-on/unlock, and required one-pixel dummy copy.
+Timing ordering, 16-bit limits, clock conversion, output capacity, and address
+arithmetic are validated before any output is committed. This is still a
+protocol encoder only: it does not submit USB traffic or claim a live display.
+
 This is component evidence only. The VM still has no USB host controller,
 DisplayLink device descriptor, bulk endpoint, or UDL DRM attachment. The
 encoder therefore does not claim UDL initialization, `/dev/dri`, scanout, or a

@@ -42,6 +42,16 @@ bool udl_encode_blank_mode(enum udl_blank_mode mode,
                            uint8_t *out, size_t out_capacity,
                            size_t *out_size);
 
+struct udl_mode_timing {
+    uint16_t hdisplay, htotal, hsync_start, hsync_end;
+    uint16_t vdisplay, vtotal, vsync_start, vsync_end;
+    uint32_t clock_khz;
+};
+
+bool udl_encode_mode_setup(const struct udl_mode_timing *mode,
+                           uint8_t *out, size_t out_capacity,
+                           size_t *out_size);
+
 /* Build the standard-channel request issued by udl_select_std_channel(). */
 bool udl_build_standard_channel_request(struct udl_control_request *out);
 
