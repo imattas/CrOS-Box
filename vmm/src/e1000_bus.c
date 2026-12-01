@@ -307,8 +307,25 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
     if(a==0x2160) {*v=b->flow_control_receive_threshold_low;return E1000_BUS_OK;}
     if(a==0x2168) {*v=b->flow_control_receive_threshold_high;return E1000_BUS_OK;}
     if(a==0x3828) {*v=b->tx_descriptor_control;return E1000_BUS_OK;}
-    if(a==0x4000) {*v=b->tx_configuration_word;return E1000_BUS_OK;}
-    if(a==0x4008) {*v=b->rx_configuration_word;return E1000_BUS_OK;}
+    if(a==0x4000) {*v=b->crc_error_count;b->crc_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4004) {*v=b->alignment_error_count;b->alignment_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4008) {*v=b->symbol_error_count;b->symbol_error_count=0;return E1000_BUS_OK;}
+    if(a==0x400c) {*v=b->receive_error_count;b->receive_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4010) {*v=b->missed_packet_count;b->missed_packet_count=0;return E1000_BUS_OK;}
+    if(a==0x4014) {*v=b->single_collision_count;b->single_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4018) {*v=b->excessive_collision_count;b->excessive_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x401c) {*v=b->multiple_collision_count;b->multiple_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4020) {*v=b->late_collision_count;b->late_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4028) {*v=b->collision_count;b->collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4030) {*v=b->defer_count;b->defer_count=0;return E1000_BUS_OK;}
+    if(a==0x4034) {*v=b->tx_no_crs_count;b->tx_no_crs_count=0;return E1000_BUS_OK;}
+    if(a==0x4038) {*v=b->sequence_error_count;b->sequence_error_count=0;return E1000_BUS_OK;}
+    if(a==0x403c) {*v=b->carrier_extension_error_count;b->carrier_extension_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4040) {*v=b->receive_length_error_count;b->receive_length_error_count=0;return E1000_BUS_OK;}
+    if(a>=0x4048 && a<=0x40fc && !(a&3)) {
+        unsigned i=(a-0x4048)/4;*v=b->statistics[i];b->statistics[i]=0;return E1000_BUS_OK;
+    }
+    if(a==0x458) {*v=b->adaptive_interframe_throttle;return E1000_BUS_OK;}
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
@@ -357,8 +374,25 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
     if(a==0x2160) {b->flow_control_receive_threshold_low=v;return E1000_BUS_OK;}
     if(a==0x2168) {b->flow_control_receive_threshold_high=v;return E1000_BUS_OK;}
     if(a==0x3828) {b->tx_descriptor_control=v;return E1000_BUS_OK;}
-    if(a==0x4000) {b->tx_configuration_word=v;return E1000_BUS_OK;}
-    if(a==0x4008) {b->rx_configuration_word=v;return E1000_BUS_OK;}
+    if(a==0x4000) {if(v)return E1000_BUS_UNSUPPORTED;b->crc_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4004) {if(v)return E1000_BUS_UNSUPPORTED;b->alignment_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4008) {if(v)return E1000_BUS_UNSUPPORTED;b->symbol_error_count=0;return E1000_BUS_OK;}
+    if(a==0x400c) {if(v)return E1000_BUS_UNSUPPORTED;b->receive_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4010) {if(v)return E1000_BUS_UNSUPPORTED;b->missed_packet_count=0;return E1000_BUS_OK;}
+    if(a==0x4014) {if(v)return E1000_BUS_UNSUPPORTED;b->single_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4018) {if(v)return E1000_BUS_UNSUPPORTED;b->excessive_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x401c) {if(v)return E1000_BUS_UNSUPPORTED;b->multiple_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4020) {if(v)return E1000_BUS_UNSUPPORTED;b->late_collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4028) {if(v)return E1000_BUS_UNSUPPORTED;b->collision_count=0;return E1000_BUS_OK;}
+    if(a==0x4030) {if(v)return E1000_BUS_UNSUPPORTED;b->defer_count=0;return E1000_BUS_OK;}
+    if(a==0x4034) {if(v)return E1000_BUS_UNSUPPORTED;b->tx_no_crs_count=0;return E1000_BUS_OK;}
+    if(a==0x4038) {if(v)return E1000_BUS_UNSUPPORTED;b->sequence_error_count=0;return E1000_BUS_OK;}
+    if(a==0x403c) {if(v)return E1000_BUS_UNSUPPORTED;b->carrier_extension_error_count=0;return E1000_BUS_OK;}
+    if(a==0x4040) {if(v)return E1000_BUS_UNSUPPORTED;b->receive_length_error_count=0;return E1000_BUS_OK;}
+    if(a>=0x4048 && a<=0x40fc && !(a&3)) {
+        if(v)return E1000_BUS_UNSUPPORTED;b->statistics[(a-0x4048)/4]=0;return E1000_BUS_OK;
+    }
+    if(a==0x458) {b->adaptive_interframe_throttle=v;return E1000_BUS_OK;}
     if(a==0x400) {
         if(v&~TCTL_DEFINED)return E1000_BUS_UNSUPPORTED;
         if(v&1u) b->tx_control=0; /* TCTL.RST self-clears after TX reset. */

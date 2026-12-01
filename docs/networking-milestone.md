@@ -1290,9 +1290,11 @@ and then exercised the standard flow-control registers: FCT (`0x0030`), FCAH
 (`0x2168`). Each has persistent state, width/reserved-bit checks where
 documented, and host regression coverage.
 
-The model also now exposes TXDCTL (`0x3828`), TXCW (`0x4000`), and RXCW
-(`0x4008`) as persistent state. The latest original-driver run bound the stock
-module and reached the next explicit unsupported access at `0x4010`. This is
-the current guest integration boundary. It does not establish a configured
-network interface, host packet backend, link negotiation, or end-to-end
-connectivity.
+The model now exposes TXDCTL (`0x3828`), the documented read/clear statistics
+from CRCERRS through TSCTFC (`0x4000`–`0x40fc`), and AIT (`0x0458`). The latest
+original-driver run progressed beyond the prior explicit stops: the stock
+module initialized `eth0` and logged `Intel(R) PRO/1000 Network Connection`.
+This is guest driver/device initialization evidence only. Host packet
+transport, link negotiation, DHCP, and end-to-end connectivity remain
+unverified; the run also logged a hardware-error message that requires a
+separate investigation.

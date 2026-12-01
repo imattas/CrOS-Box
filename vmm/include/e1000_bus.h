@@ -60,8 +60,14 @@ struct e1000_bus {
     uint32_t flow_control_receive_threshold_low;
     uint32_t flow_control_receive_threshold_high;
     uint32_t tx_descriptor_control;
-    uint32_t tx_configuration_word;
-    uint32_t rx_configuration_word;
+    uint32_t crc_error_count,alignment_error_count,symbol_error_count,receive_error_count;
+    uint32_t missed_packet_count;
+    uint32_t single_collision_count,excessive_collision_count,multiple_collision_count;
+    uint32_t late_collision_count,collision_count;
+    uint32_t defer_count,tx_no_crs_count,sequence_error_count,carrier_extension_error_count,receive_length_error_count;
+    /* Documented R/clr statistics from XONRXC through TSCTFC (0x4048-0x40fc). */
+    uint32_t statistics[46];
+    uint32_t adaptive_interframe_throttle;
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;

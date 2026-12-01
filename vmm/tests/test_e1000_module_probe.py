@@ -93,12 +93,16 @@ def main():
     if not installed and EXPECTED_ELF_SHA256.encode() not in data:
         raise SystemExit(f"guest module bytes do not match inventory hash\n{data[-4000:]!r}")
     if installed:
-        if (b"attach allowed to drvr e1000" not in data or
-                b"MMIO emulation failed at GPA" not in data):
-            raise SystemExit(f"installed guest did not reach an explicit e1000 stop\n{data[-4000:]!r}")
-        stop = next((line.strip() for line in data.splitlines()
-                     if b"MMIO emulation failed at GPA" in line), b"unknown")
-        print(f"Original installed ChromeOS e1000 module bound; explicit next stop recorded: {stop.decode(errors='replace')}")
+        if b"attach allowed to drvr e1000" not in data:
+            raise SystemExit(f"installed guest did not bind original e1000 module\n{data[-4000:]!r}")
+        if b"eth0:" in data and b"Intel(R) PRO/1000 Network Connection" in data:
+            print("Original installed ChromeOS e1000 module initialized eth0; connectivity not tested")
+        elif b"MMIO emulation failed at GPA" in data:
+            stop = next(line.strip() for line in data.splitlines()
+                        if b"MMIO emulation failed at GPA" in line)
+            print(f"Original installed ChromeOS e1000 module bound; explicit next stop recorded: {stop.decode(errors='replace')}")
+        else:
+            raise SystemExit(f"installed guest reached neither e1000 init nor explicit stop\n{data[-4000:]!r}")
     elif b"E1000_MODPROBE_RC=0" in data:
         print("Original ChromeOS e1000 module loaded through guest modprobe")
     else:
