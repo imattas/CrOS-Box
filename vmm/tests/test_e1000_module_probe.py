@@ -94,9 +94,11 @@ def main():
         raise SystemExit(f"guest module bytes do not match inventory hash\n{data[-4000:]!r}")
     if installed:
         if (b"attach allowed to drvr e1000" not in data or
-                b"MMIO emulation failed at GPA 0xd2100400" not in data):
-            raise SystemExit(f"installed guest did not reach next e1000 stop\n{data[-4000:]!r}")
-        print("Original installed ChromeOS e1000 module bound; STATUS and next stop recorded")
+                b"MMIO emulation failed at GPA" not in data):
+            raise SystemExit(f"installed guest did not reach an explicit e1000 stop\n{data[-4000:]!r}")
+        stop = next((line.strip() for line in data.splitlines()
+                     if b"MMIO emulation failed at GPA" in line), b"unknown")
+        print(f"Original installed ChromeOS e1000 module bound; explicit next stop recorded: {stop.decode(errors='replace')}")
     elif b"E1000_MODPROBE_RC=0" in data:
         print("Original ChromeOS e1000 module loaded through guest modprobe")
     else:

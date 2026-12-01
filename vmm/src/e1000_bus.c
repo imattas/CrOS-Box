@@ -3,6 +3,14 @@
  * The 64-byte advertised I/O aperture is distinct from the two known registers.
  * Other offsets remain unsupported; no undocumented aliases are inferred. */
 #define IO_BYTES 64u
+#define TCTL_DEFINED (UINT32_C(0x13ffffff))
+#define MANC_DEFINED (UINT32_C(0x3fffffff))
+#define WUC_DEFINED (UINT32_C(0x8000000f))
+#define WUFC_DEFINED (UINT32_C(0x000f80ff))
+static bool pba_value(uint32_t v) {
+    switch(v) {case 8:case 12:case 16:case 20:case 22:case 24:case 30:
+        case 32:case 34:case 38:case 40:case 48:return true;default:return false;}
+}
 static bool valid(const struct e1000_bus *b) {return b && b->eeprom && b->interrupt;}
 /* Intel 317453 6.3.3: no PM transitions or power data in this configuration.
  * APM can assert PME independently of PM enable: exclude its controls too.
@@ -283,6 +291,21 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
          * may later publish negotiated fields through status_inputs(). */
         *v=b->status_known?b->mac_status:0;return E1000_BUS_OK;
     }
+    if(a==0x400) {*v=b->tx_control;return E1000_BUS_OK;}
+    if(a==0x0) {*v=b->device_control;return E1000_BUS_OK;}
+    if(a==0x5820) {*v=b->management_control;return E1000_BUS_OK;}
+    if(a==0x1000) {*v=b->packet_buffer_allocation;return E1000_BUS_OK;}
+    if(a==0x5800) {*v=b->wake_control;return E1000_BUS_OK;}
+    if(a==0x5808) {*v=b->wakeup_filter;return E1000_BUS_OK;}
+    if(a==0x5810) {*v=b->wakeup_status;return E1000_BUS_OK;}
+    if(a==0x0e00) {*v=b->led_control;return E1000_BUS_OK;}
+    if(a==0x38) {*v=b->vlan_ether_type;return E1000_BUS_OK;}
+    if(a==0x30) {*v=b->flow_control_type;return E1000_BUS_OK;}
+    if(a==0x2c) {*v=b->flow_control_address_high;return E1000_BUS_OK;}
+    if(a==0x28) {*v=b->flow_control_address_low;return E1000_BUS_OK;}
+    if(a==0x170) {*v=b->flow_control_transmit_timer;return E1000_BUS_OK;}
+    if(a==0x2160) {*v=b->flow_control_receive_threshold_low;return E1000_BUS_OK;}
+    if(a==0x2168) {*v=b->flow_control_receive_threshold_high;return E1000_BUS_OK;}
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
@@ -294,6 +317,48 @@ static enum e1000_bus_result write_reg(struct e1000_bus *b,uint32_t a,unsigned n
     if(a==0x20)return b->mdic && e1000_mdic_write(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x100 || a==0x2c00)return e1000_rx_control_write(&b->rx_control,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8)return b->status_known?E1000_BUS_OK:E1000_BUS_UNSUPPORTED; /* Read-only STATUS. */
+    if(a==0x0) {
+        /* All 32 bits have defined CTRL meanings in the pinned 8254x header;
+         * RST is a self-clearing global reset and is not retained. */
+        if(v&UINT32_C(0x04000000)) {
+            b->device_control=0;
+            b->tx_control=0;
+            return E1000_BUS_OK;
+        }
+        b->device_control=v;
+        return E1000_BUS_OK;
+    }
+    if(a==0x5820) {
+        if(v&~MANC_DEFINED)return E1000_BUS_UNSUPPORTED;
+        b->management_control=v;return E1000_BUS_OK;
+    }
+    if(a==0x1000) {
+        if(!pba_value(v))return E1000_BUS_UNSUPPORTED;
+        b->packet_buffer_allocation=v;return E1000_BUS_OK;
+    }
+    if(a==0x5800) {
+        if(v&~WUC_DEFINED)return E1000_BUS_UNSUPPORTED;
+        b->wake_control=v;return E1000_BUS_OK;
+    }
+    if(a==0x5808) {
+        if(v&~WUFC_DEFINED)return E1000_BUS_UNSUPPORTED;
+        b->wakeup_filter=v;return E1000_BUS_OK;
+    }
+    if(a==0x5810) {b->wakeup_status&=~v;return E1000_BUS_OK;}
+    if(a==0x0e00) {b->led_control=v;return E1000_BUS_OK;}
+    if(a==0x38) {if(v&0xffff0000u)return E1000_BUS_UNSUPPORTED;b->vlan_ether_type=v;return E1000_BUS_OK;}
+    if(a==0x30) {if(v&0xffff0000u)return E1000_BUS_UNSUPPORTED;b->flow_control_type=v;return E1000_BUS_OK;}
+    if(a==0x2c) {if(v&0xffff0000u)return E1000_BUS_UNSUPPORTED;b->flow_control_address_high=v;return E1000_BUS_OK;}
+    if(a==0x28) {b->flow_control_address_low=v;return E1000_BUS_OK;}
+    if(a==0x170) {if(v&0xffff0000u)return E1000_BUS_UNSUPPORTED;b->flow_control_transmit_timer=v;return E1000_BUS_OK;}
+    if(a==0x2160) {b->flow_control_receive_threshold_low=v;return E1000_BUS_OK;}
+    if(a==0x2168) {b->flow_control_receive_threshold_high=v;return E1000_BUS_OK;}
+    if(a==0x400) {
+        if(v&~TCTL_DEFINED)return E1000_BUS_UNSUPPORTED;
+        if(v&1u) b->tx_control=0; /* TCTL.RST self-clears after TX reset. */
+        else b->tx_control=v;
+        return E1000_BUS_OK;
+    }
     if(a>=0x5200 && a<0x5800)return e1000_filter_write(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_write(b->eeprom,a,n,v):e1000_interrupt_write(b->interrupt,a,n,v);
     return ok?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;

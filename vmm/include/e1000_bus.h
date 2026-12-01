@@ -46,6 +46,19 @@ struct e1000_bus {
     uint16_t msi_data;
     bool status_known;
     uint32_t mac_status;
+    uint32_t tx_control;
+    uint32_t device_control;
+    uint32_t management_control;
+    uint32_t packet_buffer_allocation;
+    uint32_t wake_control,wakeup_filter,wakeup_status;
+    uint32_t led_control;
+    uint32_t vlan_ether_type;
+    uint32_t flow_control_type;
+    uint32_t flow_control_address_high;
+    uint32_t flow_control_address_low;
+    uint32_t flow_control_transmit_timer;
+    uint32_t flow_control_receive_threshold_low;
+    uint32_t flow_control_receive_threshold_high;
     /* Initial software configuration is zero; this is not a PCI reset model.
      * Interrupt Line is routing metadata, never a request to assert an IRQ. */
     uint8_t cache_line,latency,interrupt_line;

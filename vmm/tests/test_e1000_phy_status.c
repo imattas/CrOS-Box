@@ -40,7 +40,8 @@ int main(void) {
         if(invalid==1)r.reg=3; /* Unknown revision must not be fabricated. */
         if(invalid==2)r.write=true;
         if(invalid==3)r.reg=32;
-        assert(e1000_phy_status_transfer(&p,&r,&out)==E1000_MDI_UNSUPPORTED && out==0xbeef);
+        assert(e1000_phy_status_transfer(&p,&r,&out)==
+            (invalid==1?E1000_MDI_READ_ERROR:E1000_MDI_UNSUPPORTED) && out==0xbeef);
         assert(p.link_loss && p.jabber_latch && p.fault_latch);
     }
     assert(e1000_phy_status_reset(&p));

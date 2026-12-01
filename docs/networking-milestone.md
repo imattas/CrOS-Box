@@ -1271,3 +1271,26 @@ The legacy interrupt message also reports `PCI INT A: no GSI`; no network
 interface or packet exchange is claimed. The reset STATUS read now returns the
 documented conventional-PCI/link-down baseline (`0`), while negotiated fields
 remain producer-controlled through `e1000_bus_status_inputs()`.
+
+The bus model now implements the documented TCTL register at `0x0400`, including
+the PSP bit and self-clearing software reset. Host tests cover readback, reset,
+and rejection of undefined bits. The next guest probe is expected to reach the
+documented CTRL register at `0x0000`; this remains an integration checkpoint,
+not a claim of a working network interface.
+
+## Original e1000 initialization slice (continued)
+
+The Windows owner now binds the tested MDIC service to a separate, explicitly
+scoped PHY-status provider. Supported status reads complete through the real
+MDIC transaction path and publish the documented completion interrupt. PHY-ID
+and other unestablished registers return an MDIC read error; no identifier or
+link state is fabricated. The installed guest progressed through MDIC polling
+and then exercised the standard flow-control registers: FCT (`0x0030`), FCAH
+(`0x002c`), FCAL (`0x0028`), FCTTV (`0x0170`), FCRTL (`0x2160`), and FCRTH
+(`0x2168`). Each has persistent state, width/reserved-bit checks where
+documented, and host regression coverage.
+
+The latest original-driver run bound the stock module and reached the next
+explicit unsupported access at `0x3828` (TXDCTL). This is the current guest
+integration boundary. It does not establish a configured network interface,
+host packet backend, link negotiation, or end-to-end connectivity.

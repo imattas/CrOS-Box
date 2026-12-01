@@ -20,8 +20,13 @@ bool e1000_phy_status_observe(struct e1000_phy_status *p,bool link,bool complete
 }
 enum e1000_mdi_result e1000_phy_status_transfer(void *ctx,const struct e1000_mdi_request *r,uint16_t *out) {
     struct e1000_phy_status *p=ctx;
-    if(!p || !p->initialized || !r || !out || r->phy!=1 || r->reg!=1 || r->write)
+    if(!p || !p->initialized || !r || !out || r->phy!=1 || r->write)
         return E1000_MDI_UNSUPPORTED;
+    /* PHY-ID and vendor registers are not established for this profile.
+     * Return a real MDIC read error so the guest sees completion with ERROR;
+     * never invent an identifier value. */
+    if(r->reg==2 || r->reg==3)return E1000_MDI_READ_ERROR;
+    if(r->reg!=1)return E1000_MDI_UNSUPPORTED;
     *out=(uint16_t)(CAPABILITIES|(p->autoneg_complete?0x20:0)|
         ((p->link_up && !p->link_loss)?4:0)|
         ((p->jabber || p->jabber_latch)?2:0)|((p->remote_fault || p->fault_latch)?0x10:0));

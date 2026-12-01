@@ -28,6 +28,11 @@
 #include "ps2_keyboard.h"
 #include "ps2_mouse.h"
 #include "e1000_bus.h"
+#include "e1000_mdic.h"
+#include "e1000_phy_status.h"
+/* The native Windows target is built from one translation-unit source list;
+ * retain the tested PHY slice in that owner without a second build target. */
+#include "e1000_phy_status.c"
 #include "ec_lpc.h"
 #include "ec_read_commands.h"
 #include "ec_eve_profile.h"
@@ -83,6 +88,8 @@ struct machine {
     struct amd_gpu_probe gpu;
     struct e1000_eecd e1000_eecd;
     struct e1000_interrupt e1000_interrupt;
+    struct e1000_mdic e1000_mdic;
+    struct e1000_phy_status e1000_phy;
     struct e1000_bus e1000;
     unsigned gpu_config_logs,gpu_mmio_logs;
     WHV_PARTITION_HANDLE partition;
@@ -740,10 +747,19 @@ int main(int argc,char **argv) {
     legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     if(m.e1000_probe) {
         uint16_t words[64]={0};words[10]=0x6000;words[15]=0x80;
+        /* Intel 8254x EEPROM words 0..2 hold the byte-paired MAC and word
+         * 3fh closes the 0xbaba checksum. This is a deterministic, locally
+         * administered virtual address, not a claim about Gumboz hardware. */
+        words[0]=0x0002;words[1]=0x1000;words[2]=0x0000;
+        uint32_t eeprom_sum=0;for(unsigned i=0;i<0x3f;i++)eeprom_sum+=words[i];
+        words[0x3f]=(uint16_t)(0xbaba-(uint16_t)eeprom_sum);
         const struct e1000_ids ids={0x8086,0x100e,0,0};
         if(!e1000_eecd_init(&m.e1000_eecd,words,64,true) ||
            !e1000_interrupt_init(&m.e1000_interrupt,0,e1000_irq,&m) ||
-           !e1000_bus_init(&m.e1000,&m.e1000_eecd,&m.e1000_interrupt,&ids,0xd2100000,0xc100))goto cleanup;
+           !e1000_phy_status_init(&m.e1000_phy) ||
+           !e1000_mdic_init(&m.e1000_mdic,&m.e1000_interrupt,e1000_phy_status_transfer,&m.e1000_phy) ||
+           !e1000_bus_init(&m.e1000,&m.e1000_eecd,&m.e1000_interrupt,&ids,0xd2100000,0xc100) ||
+           !e1000_bus_bind_mdic(&m.e1000,&m.e1000_mdic))goto cleanup;
         fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; host packet backend absent\n");
     }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
@@ -997,6 +1013,9 @@ boot_again:
         input(&m);
         legacy_tick(&m.legacy,now_ns());
         if(m.ec_flash&&!ec_lpc_step(&m.ec)){fprintf(stderr,"EC LPC pending command unsupported; no completion published\n");goto cleanup;}
+        if(m.e1000_probe && !e1000_bus_service(&m.e1000)) {
+            fprintf(stderr,"e1000 MDIC service failed; no completion published\n");goto cleanup;
+        }
         if(m.ps2_enabled){bool bat=m.keyboard.bat_pending;
             if(!mouse_service(&m)){fprintf(stderr,"PS/2 mouse service failed\n");goto cleanup;}
             if(!ps2_keyboard_tick(&m.keyboard,now_ns())){fprintf(stderr,"PS/2 timer/queue transition unsupported\n");goto cleanup;}
