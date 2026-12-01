@@ -79,6 +79,24 @@ advertise unimplemented SWSCI/ASLE services.
 
 ## Validation and next dependency
 
+## Standalone OpRegion construction
+
+The VMM now has an evidence-scoped `eve_opregion` builder. It creates the
+Intel OpRegion envelope described by the pinned Eve `intel_opregion.c` source:
+the `IntelGraphicsMem` signature, 8 KiB size field, version bytes, mailbox
+bitmap at header offset `0x58`, and validated VBT placement at offset `0x400`.
+The VBT is copied only when the caller supplies a bounded, already validated
+payload; no VBT bytes are embedded or altered by the builder. Payloads may not
+overlap the ASLE-extension boundary at `0x1c00`.
+
+This is a component capability, not guest firmware attachment. The builder does
+not choose an ASLS physical address, map memory, or implement SWSCI/ASLE
+mailbox behavior. Those ownership and lifecycle contracts remain explicit
+dependencies before exposing OpRegion through the Kaby Lake PCI function.
+
+`tests/test_eve_opregion.c` covers the header fields, mailbox placement, VBT
+copy, size limits, and out-of-range reads.
+
 The audit verified the expected routing records and 2400x1600 timing output,
 plus the three rejection cases. The prior VBT provenance/validator audit was
 rerun. These are host-executed source experiments. No VM device changed, and
