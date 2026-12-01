@@ -66,11 +66,18 @@ or guest CPU/DMA ordering. No CML register defaults were copied into Eve.
 
 The original invalidation function comments that its uncached MMIO write
 flushes prior GGTT write-combining buffers before requesting invalidation.
-The current explicit rejection of 0x101008 must remain until the hardware
-contract and necessary ordering are implemented. A source-level write with
-no polling loop does not prove immediate completion, arbitrary readback,
-or permission to drop the write. Likewise, uncached internal host tests do
-not demonstrate guest write-combined access correctness.
+The pinned Eve `intel_ggtt.c` implementation and public Intel graphics
+documentation identify this operation as a write of
+`GFX_FLSH_CNTL_GEN6_EN` to MMIO `0x101008` for Gen8+ GGTT invalidation. The
+Kaby Lake model accepts that exact four-byte write and records a request, but
+intentionally exposes no completion readback, cache-generation state, or reset
+result. A source-level write with no polling loop does not prove immediate
+completion, arbitrary readback, or permission to drop the write. Likewise,
+uncached internal host tests do not demonstrate guest write-combined access
+correctness.
+
+Evidence: [Eve's original `intel_ggtt.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/ca5ac6161115/drivers/gpu/drm/i915/gt/intel_ggtt.c)
+and [Intel's published GGTT flush description](https://www.x.org/docs/intel/IVB/IHD_OS_Vol1_Part3.pdf#page=191).
 
 Remaining topology/fuse requirements are recorded in
 [the identity audit](eve-gpu-identity.md). The original VBT is available,
