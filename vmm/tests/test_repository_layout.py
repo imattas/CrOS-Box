@@ -27,6 +27,18 @@ class RepositoryLayoutTests(unittest.TestCase):
             for relative in paths:
                 self.assertTrue((ROOT / relative).is_file(), f"{category}: {relative}")
 
+    def test_gpu_families_have_owned_sources_and_compatibility_wrappers(self):
+        for family, names in {
+            "amdgpu": ("amd_gpu_regs", "amd_sdma", "amd_ih_controller"),
+            "virtio_gpu": ("virtio_gpu_pci", "virtio_gpu_2d"),
+        }.items():
+            for name in names:
+                owned = ROOT / "devices" / family / f"{name}.c"
+                self.assertTrue(owned.is_file(), str(owned))
+                if family == "amdgpu":
+                    wrapper = ROOT / "vmm" / "src" / f"{name}.c"
+                    self.assertIn(f"../../devices/{family}/{name}.c", wrapper.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

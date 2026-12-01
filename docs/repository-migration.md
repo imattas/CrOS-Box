@@ -17,3 +17,9 @@ uses those paths directly.
 VirtIO GPU is the second migrated family. Its sources and headers are now in
 `devices/virtio_gpu/`, its focused tests are under `tests/component/`, and the
 build entry point resolves those paths explicitly.
+
+AMDGPU is the next incremental migration. The implementation sources and
+headers now live in `devices/amdgpu/`; thin compatibility wrappers remain under
+`vmm/src` and `vmm/include` so every existing Windows test command remains
+reproducible while its explicit paths are retired. This avoids a risky global
+rename and gives each family a build-and-regression checkpoint.
