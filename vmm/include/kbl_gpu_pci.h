@@ -3,6 +3,7 @@
 #include "gen9_gtt_window.h"
 #include "gen8_ppgtt.h"
 #include "pci_memory_bar.h"
+#include "kbl_display_domain.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -21,6 +22,7 @@ struct kbl_gpu_pci {
     uint32_t execlist_context_descriptor_lo;
     uint32_t execlist_context_descriptor_hi;
     struct guest_memory *guest_memory;
+    struct kbl_display_domain *display;
     /* Sparse backing for the documented 256 MiB mappable GMADR aperture. */
     uint8_t **gmadr_pages;
     bool ppgtt_active;

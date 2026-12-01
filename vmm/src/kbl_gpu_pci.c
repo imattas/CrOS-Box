@@ -85,6 +85,8 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     if(!pci_memory_bar_init(&g->gmadr,0x10000000,0xc0000000,true,true))return false;
     g->gmadr_pages=calloc(GMADR_PAGES,sizeof *g->gmadr_pages);
     if(!g->gmadr_pages)return false;
+    g->display=kbl_display_domain_create();
+    if(!g->display){kbl_gpu_pci_destroy(g);return false;}
     /* Values and offsets are from Intel's published i915_pvinfo.h/GVT
      * contract.  The virtual profile exposes its 256 MiB GMADR as the
      * mappable allocation and no hidden allocation. */
@@ -95,9 +97,12 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *g,struct gen9_gtt_window *w) {
     return true;
 }
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *g) {
-    if(!g||!g->gmadr_pages)return;
-    for(size_t i=0;i<GMADR_PAGES;i++)free(g->gmadr_pages[i]);
-    free(g->gmadr_pages);g->gmadr_pages=NULL;
+    if(!g)return;
+    if(g->display){kbl_display_domain_destroy(g->display);g->display=NULL;}
+    if(g->gmadr_pages){
+        for(size_t i=0;i<GMADR_PAGES;i++)free(g->gmadr_pages[i]);
+        free(g->gmadr_pages);g->gmadr_pages=NULL;
+    }
 }
 bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *g,bool ready,uint64_t a,
                               unsigned n,bool write,uint64_t *v) {
@@ -166,6 +171,12 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!g||!g->window||!ready||!v||!(g->command&2))return false;
     uint64_t o;if(!pci_memory_bar_translate(&g->bar,true,a,n,&o))return false;
+    if((o==0x45400||o==0x45404||o==0x70180||o==0x70188||o==0x70190||
+        o==0x7019c||o==0x701a4||o==0x701ac) && n==4) {
+        uint32_t value=(uint32_t)*v;
+        if(!kbl_display_domain_access(g->display,o,4,w,&value))return false;
+        *v=value;return true;
+    }
     if(o>=0x78000 && o<0x79000) {
         if(w)return pv_write(g,(unsigned)(o-0x78000),n,*v);
         return pv_read(g,(unsigned)(o-0x78000),n,v);

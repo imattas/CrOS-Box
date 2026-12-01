@@ -57,6 +57,13 @@ addresses, and do not allocate or translate hidden GPU resources. This is an
 aperture and memory-safety capability only; it is not evidence of Eve's surface
 tiling, fence, GGTT, or submission semantics.
 
+The PCI BAR0 path also exposes the separately validated Kaby Lake display-domain
+subset: `PWR_WELL_CTL1/2` and the documented plane-1/A control, stride, size,
+surface, offset, and live-surface registers. Power requests remain pending until
+an owner reports real fuse/power completion; no completion, clock lock, vblank,
+or scanout is synthesized. Plane state is therefore gated by the same documented
+power ownership and lifecycle rules as the standalone component.
+
 ## Original-guest result
 
 The exact, unmodified Eve kernel and recovery image were run with

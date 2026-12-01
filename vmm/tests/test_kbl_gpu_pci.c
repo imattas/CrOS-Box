@@ -46,6 +46,12 @@ int main(void) {
     uint64_t aperture=0;assert(mm(&g,0x78044,4,false,&aperture)&&aperture==0x10000000);
     out=0x55;assert(!mm(&g,0x78020,4,false,&out)&&out==0x55);
     out=0x55;assert(!mm(&g,0x78000,4,true,&out)&&out==0x55);
+    uint64_t power=UINT64_C(0xdeadbeef);
+    assert(mm(&g,0x45400,4,false,&power)&&power==0);
+    power=UINT64_C(0xdeadbeef);assert(!mm(&g,0x45400,2,false,&power)&&power==UINT64_C(0xdeadbeef));
+    uint64_t plane=UINT64_C(0xdeadbeef);
+    assert(mm(&g,0x701ac,4,false,&plane)&&plane==0);
+    plane=UINT64_C(0xdeadbeef);assert(!mm(&g,0x70184,4,false,&plane)&&plane==UINT64_C(0xdeadbeef));
     uint64_t ready=1;assert(mm(&g,0x787e4,4,true,&ready));
     assert(g.display_ready==1);
     ready=0;assert(mm(&g,0x787e4,4,true,&ready));
