@@ -289,7 +289,7 @@ int main(void) {
     assert(e1000_interrupt_init(&intr,0,irq,&level));
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     assert(e1000_bus_config_write(&b,4,2,3));
-    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_OK && v==0);
     struct e1000_status_inputs signals={.pci66=true,.speed_code=2,.asd_code=2};
     assert(e1000_bus_status_inputs(&b,&signals));
     assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_OK && v==0xa80);
@@ -324,7 +324,7 @@ int main(void) {
     assert(e1000_interrupt_init(&intr,0,irq,&level));
     assert(e1000_bus_init(&b,&e,&intr,&ids,0xd2000000,0xc000));
     assert(e1000_bus_config_write(&b,4,2,2));
-    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    v=99;assert(e1000_bus_mmio_read(&b,0xd2000008,4,&v)==E1000_BUS_OK && v==0);
     signals=(struct e1000_status_inputs){0};
     for(unsigned speed=0;speed<4;speed++)for(unsigned asd=0;asd<4;asd++) {
         signals.speed_code=speed;signals.asd_code=asd;

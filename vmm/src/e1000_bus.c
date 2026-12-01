@@ -278,8 +278,10 @@ static enum e1000_bus_result read_reg(struct e1000_bus *b,uint32_t a,unsigned n,
     if(a==0x20)return b->mdic && e1000_mdic_read(b->mdic,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==0x100 || a==0x2c00)return e1000_rx_control_read(&b->rx_control,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     if(a==8) {
-        if(!b->status_known)return E1000_BUS_UNSUPPORTED;
-        *v=b->mac_status;return E1000_BUS_OK;
+        /* Intel 317453006EN Table 13-5: reset STATUS is readable and clears
+         * to the conventional-PCI/link-down baseline. An external producer
+         * may later publish negotiated fields through status_inputs(). */
+        *v=b->status_known?b->mac_status:0;return E1000_BUS_OK;
     }
     if(a>=0x5200 && a<0x5800)return e1000_filter_read(&b->filters,a,n,v)?E1000_BUS_OK:E1000_BUS_UNSUPPORTED;
     bool ok=a==0x10?e1000_eecd_read(b->eeprom,a,n,v):e1000_interrupt_read(b->interrupt,a,n,v);

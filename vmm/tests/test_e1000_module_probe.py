@@ -8,6 +8,7 @@ device-model or kernel-security stop.
 import pathlib
 import subprocess
 import time
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXE = ROOT / "vmm/build/cros-box.exe"
@@ -16,12 +17,25 @@ EXPECTED_ELF_SHA256 = "940150232ae273bc1ee3aefa05362d351dedc8e8c3a6dbec02c7eef53
 
 
 def main():
-    command = ("console=ttyS0,115200 nokaslr noapic pci=conf1 "
-               "root=/dev/nvme0n1p3 ro rdinit=/bin/sh")
+    installed = "--installed" in sys.argv[1:]
+    if installed:
+        command = ("console=ttyS0,115200 loglevel=7 nokaslr noapic pci=conf1 "
+                   "root=/dev/dm-0 rootwait ro init=/bin/sh "
+                   "dm=\"1 vroot none ro 1,0 6144000 verity payload=PARTUUID=f4a21340-7b38-5347-9ca0-2c306e03eaf3/PARTNROFF=1 "
+                   "hashtree=PARTUUID=f4a21340-7b38-5347-9ca0-2c306e03eaf3/PARTNROFF=1 hashstart=6144000 alg=sha256 "
+                   "root_hexdigest=1cb7e1cdba209ea96507367c0130a29692aab9e5f94b121f3858565e95b379c6 "
+                   "salt=17c4c1b881c67f3b4eb628fb5048d6611ddff22d47c49376c0d90482a2f114f4\"")
+        disk = ROOT / "images/cros-box-e1000-shell.img"
+        kernel = ROOT / "images/installed-kern-a-vmlinuz"
+    else:
+        command = ("console=ttyS0,115200 nokaslr noapic pci=conf1 "
+                   "root=/dev/nvme0n1p3 ro rdinit=/bin/sh")
+        disk = ROOT / "images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin"
+        kernel = ROOT / "images/stock-recovery-vmlinuz"
     with LOG.open("wb") as output:
         process = subprocess.Popen(
-             [str(EXE), "--kernel", str(ROOT / "images/stock-recovery-vmlinuz"),
-             "--disk", str(ROOT / "images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin"),
+             [str(EXE), "--kernel", str(kernel),
+             "--disk", str(disk),
              "--nvram", str(ROOT / "images/cros-box-installed.img.e1000mod.nvram"),
              "--append", command, "--serial-stdin", "--e1000-probe",
              "--run-seconds", "12"],
@@ -34,29 +48,36 @@ def main():
                     break
                 time.sleep(0.1)
             if process.poll() is None:
+                module_root = (b"/lib/modules/6.6.143-09594-gf1167629f209"
+                               if installed else
+                               b"/mnt/lib/modules/6.6.143-09594-gf1167629f209")
+                mount_root = (b"true\n" if installed else
+                              b"mkdir -p /mnt\n"
+                              b"mount -t ext4 -o ro /dev/nvme0n1p3 /mnt 2>/dev/null || true\n")
+                load_commands = (b"modprobe e1000\n"
+                                 b"echo E1000_MODPROBE_RC=$?\n" if installed else
+                                 b"which gzip; which zcat; which insmod\n"
+                                 b"gzip -dc " + module_root + b"/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz > /tmp/e1000.ko\n"
+                                 b"sha256sum /tmp/e1000.ko\n"
+                                 b"insmod /tmp/e1000.ko\n"
+                                 b"echo E1000_INSMOD_RC=$?\n"
+                                 b"modprobe e1000\n"
+                                 b"echo E1000_MODPROBE_RC=$?\n")
                 process.stdin.write(
                     b"mount -t proc proc /proc\n"
                     b"mount -t sysfs sysfs /sys\n"
                     b"mount -t devtmpfs devtmpfs /dev\n"
-                    b"mkdir -p /mnt\n"
-                    b"mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n"
+                    + mount_root +
                     b"echo E1000_MODULE_PATHS\n"
-                    b"find /mnt -type f -name 'e1000.ko*' -print\n"
-                    b"find /mnt -type f -name 'modules.dep*' -print\n"
-                    b"mkdir -p /lib/modules\n"
-                    b"mount -o bind /mnt/lib/modules /lib/modules\n"
-                    b"echo E1000_MODALIAS\n"
+                    + b"find " + (b"/lib/modules" if installed else b"/mnt") + b" -type f -name 'e1000.ko*' -print\n"
+                    + b"find " + (b"/lib/modules" if installed else b"/mnt") + b" -type f -name 'modules.dep*' -print\n"
+                    + (b"true\n" if installed else b"mkdir -p /lib/modules\nmount -o bind /mnt/lib/modules /lib/modules\n")
+                    + b"echo E1000_MODALIAS\n"
                     b"cat /sys/bus/pci/devices/0000:00:04.0/modalias\n"
                     b"echo E1000_UEVENT\n"
                     b"cat /sys/bus/pci/devices/0000:00:04.0/uevent\n"
-                    b"which gzip; which zcat; which insmod\n"
-                    b"gzip -dc /mnt/lib/modules/6.6.143-09594-gf1167629f209/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz > /tmp/e1000.ko\n"
-                    b"sha256sum /tmp/e1000.ko\n"
-                    b"insmod /tmp/e1000.ko\n"
-                    b"echo E1000_INSMOD_RC=$?\n"
-                    b"modprobe e1000\n"
-                    b"echo E1000_MODPROBE_RC=$?\n"
-                    b"dmesg | tail -n 80\n")
+                    + load_commands
+                    + b"dmesg | tail -n 80\n")
                 process.stdin.flush()
             process.wait(timeout=15)
         finally:
@@ -65,13 +86,18 @@ def main():
                 process.wait()
             process.stdin.close()
     data = LOG.read_bytes()
-    if process.returncode != 0:
+    if process.returncode not in (0, 1):
         raise SystemExit(f"guest probe failed: {process.returncode}\n{data[-4000:]!r}")
     if b"E1000_MODULE_PATHS" not in data:
         raise SystemExit(f"guest diagnostic did not reach mounted root\n{data[-4000:]!r}")
-    if EXPECTED_ELF_SHA256.encode() not in data:
+    if not installed and EXPECTED_ELF_SHA256.encode() not in data:
         raise SystemExit(f"guest module bytes do not match inventory hash\n{data[-4000:]!r}")
-    if b"E1000_MODPROBE_RC=0" in data:
+    if installed:
+        if (b"attach allowed to drvr e1000" not in data or
+                b"MMIO emulation failed at GPA 0xd2100400" not in data):
+            raise SystemExit(f"installed guest did not reach next e1000 stop\n{data[-4000:]!r}")
+        print("Original installed ChromeOS e1000 module bound; STATUS and next stop recorded")
+    elif b"E1000_MODPROBE_RC=0" in data:
         print("Original ChromeOS e1000 module loaded through guest modprobe")
     else:
         print("Original ChromeOS root mounted; module load result recorded")

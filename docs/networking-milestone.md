@@ -1256,3 +1256,18 @@ bind is not a malformed PCI identity. This is an observed guest-security/module
 format boundary, not evidence that the virtual NIC initialized. The test records
 the exact failure and preserves the distinction between PCI enumeration, module
 loading, and actual networking.
+
+## First original-driver probe
+
+An isolated copy of the installed image was booted with the original KERN-A and
+verity root, then the guest's own `/sbin/modprobe e1000` was invoked. LoadPin
+accepted the module from the read-only dm-0 root, and the unmodified driver
+attached to `0000:00:04.0`. This is the first original-driver integration result
+for the virtual NIC.
+
+The driver read STATUS at MMIO `0x008` several times and then advanced to a
+write at MMIO `0x0400` (value `0x8`), where the model still stops explicitly.
+The legacy interrupt message also reports `PCI INT A: no GSI`; no network
+interface or packet exchange is claimed. The reset STATUS read now returns the
+documented conventional-PCI/link-down baseline (`0`), while negotiated fields
+remain producer-controlled through `e1000_bus_status_inputs()`.
