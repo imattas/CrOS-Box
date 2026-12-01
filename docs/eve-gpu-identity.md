@@ -145,3 +145,10 @@ unsupported-MMIO stop, then entered a repeated i915/reset initialization loop
 until the diagnostic time limit. No `/dev/dri` node, successful DRM
 initialization, or graphical login was observed; this remains a driver-
 progression experiment rather than a complete GPU.
+
+The loop investigation found and corrected a modeling error: i915 masked writes
+such as `0x10001` and `0x10000` are commands, not stored register values. The
+model now applies the selected high-half mask to the low-half state, and guest
+reads return `1`/`0` as hardware state. The remaining repeated reset/workaround
+cycle therefore reflects an unresolved later i915 dependency, not an invalid
+masked-write echo.

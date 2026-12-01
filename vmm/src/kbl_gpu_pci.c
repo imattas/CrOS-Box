@@ -288,7 +288,13 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
     if(o==0x20d0 && n==4) {
-        if(w)g->gt_mode=(uint32_t)*v;
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            /* i915 _MASKED_BIT_ENABLE/DISABLE encodes the selected mask in
+             * bits 16:31 and the desired values in bits 0:15. */
+            if(mask16)g->gt_mode=(g->gt_mode & ~mask16) | (x & mask16);
+            else g->gt_mode=x;
+        }
         else *v=g->gt_mode;
         return true;
     }

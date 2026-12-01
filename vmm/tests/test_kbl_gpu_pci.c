@@ -73,7 +73,7 @@ int main(void) {
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));
-    gtmode=0;assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0x10001);
+    gtmode=0;assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==1);
     gtmode=UINT64_C(0x55);assert(!mm(&g,0x20d2,4,false,&gtmode)&&gtmode==UINT64_C(0x55));
     uint64_t fadd=UINT64_C(0x55);
     assert(mm(&g,0x40d0,4,false,&fadd)&&fadd==0);
