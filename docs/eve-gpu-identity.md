@@ -141,10 +141,12 @@ and returns zero on the following read. PCI identity, inferred topology, and
 immutable firmware-facing data survive reset.
 
 The latest original-guest run completed these accesses without a new
-unsupported-MMIO stop, then entered a repeated i915/reset initialization loop
-until the diagnostic time limit. No `/dev/dri` node, successful DRM
-initialization, or graphical login was observed; this remains a driver-
-progression experiment rather than a complete GPU.
+unsupported-MMIO stop, then hit repeated port-`0x64`/`0xfe` platform resets
+until the diagnostic time limit. The same reset behavior occurs with the
+baseline VirtIO probe using this read-only recovery image, so it is not
+attributed to i915 alone. No `/dev/dri` node, successful DRM initialization,
+or graphical login was observed; this remains a driver-progression experiment
+rather than a complete GPU.
 
 The loop investigation found and corrected a modeling error: i915 masked writes
 such as `0x10001` and `0x10000` are commands, not stored register values. The
