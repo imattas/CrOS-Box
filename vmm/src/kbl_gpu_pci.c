@@ -242,6 +242,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->gen9_csfe_chicken1=0;
         g->gen8_hdc_chicken1=0;
         g->gen9_wm_chicken3=0;
+        g->hdc_chicken0=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -421,6 +422,15 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             if(mask16)g->gen9_wm_chicken3=(g->gen9_wm_chicken3&~mask16)|(x&mask16);
             else g->gen9_wm_chicken3=x;
         } else *v=g->gen9_wm_chicken3;
+        return true;
+    }
+    /* GVT exposes HDC_CHICKEN0 as an F_MODE_MASK control. */
+    if(o==0x7300 && n==4) {
+        if(w) {
+            uint32_t x=(uint32_t)*v, mask16=x>>16;
+            if(mask16)g->hdc_chicken0=(g->hdc_chicken0&~mask16)|(x&mask16);
+            else g->hdc_chicken0=x;
+        } else *v=g->hdc_chicken0;
         return true;
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:

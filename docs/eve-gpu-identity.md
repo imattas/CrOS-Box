@@ -190,6 +190,11 @@ clears it on graphics reset; HDC coherency and cache effects are not inferred.
 documented `GEN9_FACTOR_IN_CLR_VAL_HIZ` bit. The model retains masked DWORD
 state and clears it on reset without synthesizing HiZ or rendering behavior.
 
+The paired `HDC_CHICKEN0` register (`0x7300`) is likewise a pinned GVT
+`F_MODE_MASK` control. Its masked DWORD state is retained and reset-cleared;
+the documented non-coherency and fetch-control bits are not applied to memory
+behavior by this component-level model.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
