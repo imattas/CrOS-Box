@@ -344,6 +344,25 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         *v=g->esr;
         return true;
     }
+    /* The classic i915 global interrupt triplet is stateful even though this
+     * profile does not synthesize any interrupt source. IER is the enable
+     * register, IIR is write-one-to-clear pending identity, and ISR is a
+     * read-only source/status view. */
+    if(o==0x20a0 && n==4) {
+        if(w)g->irq_ier=(uint32_t)*v;
+        else *v=g->irq_ier;
+        return true;
+    }
+    if(o==0x20a4 && n==4) {
+        if(w)g->irq_iir &= ~((uint32_t)*v);
+        else *v=g->irq_iir;
+        return true;
+    }
+    if(o==0x20ac && n==4) {
+        if(w)return false;
+        *v=g->irq_isr;
+        return true;
+    }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
     if(o==0x20d0 && n==4) {
         if(w) {

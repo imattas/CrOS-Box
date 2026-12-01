@@ -123,6 +123,12 @@ this profile has no established guest-clear transition for it. These operations
 only change the modeled register state; they do not synthesize an error source or
 deliver an interrupt.
 
+The adjacent classic i915 interrupt triplet is modeled as well: `IER` (`0x20a0`)
+retains enable bits, `IIR` (`0x20a4`) clears pending identity bits on writes of
+ones, and `ISR` (`0x20ac`) is read-only status. The addresses and write patterns
+come from the pinned ChromiumOS `i915_reg.h` and `i915_irq.c`; no pending source
+is fabricated, and no host interrupt is delivered by these register accesses.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

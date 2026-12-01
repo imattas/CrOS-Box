@@ -55,6 +55,9 @@ struct kbl_gpu_pci {
     uint32_t ring_ctl[8];
     uint32_t ring_mode[8];
     uint32_t ring_imr[8];
+    uint32_t irq_ier;
+    uint32_t irq_iir;
+    uint32_t irq_isr;
     uint32_t gt_mode;
     uint32_t gt_mode_gen7;
     uint32_t gfx_mode;

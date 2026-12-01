@@ -78,6 +78,14 @@ int main(void) {
     emr=0x00000011;assert(mm(&g,0x20b4,4,true,&emr));
     emr=0;assert(mm(&g,0x20b4,4,false,&emr)&&emr==0x11);
     emr=1;assert(!mm(&g,0x20b8,4,true,&emr)&&emr==1);
+    uint64_t ier=0x55;
+    assert(mm(&g,0x20a0,4,false,&ier)&&ier==0);
+    ier=0x00000011;assert(mm(&g,0x20a0,4,true,&ier));
+    ier=0;assert(mm(&g,0x20a0,4,false,&ier)&&ier==0x11);
+    g.irq_iir=3;ier=1;assert(mm(&g,0x20a4,4,true,&ier));
+    ier=0;assert(mm(&g,0x20a4,4,false,&ier)&&ier==2);
+    ier=0x55;assert(mm(&g,0x20ac,4,false,&ier)&&ier==0);
+    ier=1;assert(!mm(&g,0x20ac,4,true,&ier)&&ier==1);
     uint64_t gtmode=UINT64_C(0x55);
     assert(mm(&g,0x20d0,4,false,&gtmode)&&gtmode==0);
     gtmode=0x10001;assert(mm(&g,0x20d0,4,true,&gtmode));
