@@ -237,6 +237,7 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         g->ff_slice_cs_chicken2=0;
         g->chicken_20dc=0;
         g->chicken_2470=0;
+        g->gam_ecochk=0;
         g->ring_reset_ctl_blitter=0;
         g->ring_reset_ctl_bsd=0;
         g->ring_reset_ctl_vebox=0;
@@ -372,6 +373,13 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
             if(mask16)*state=(*state & ~mask16)|(x & mask16);
             else *state=x;
         } else *v=*state;
+        return true;
+    }
+    /* GVT registers GAM_ECOCHK as command-accessible. Retain the documented
+     * DWORD value, but do not infer cache/TLB or workaround side effects. */
+    if(o==0x4090 && n==4) {
+        if(w)*v=(g->gam_ecochk=(uint32_t)*v);
+        else *v=g->gam_ecochk;
         return true;
     }
     /* Gen8 RING_RESET_CTL(BLT_RING_BASE).  i915 uses masked-write encoding:

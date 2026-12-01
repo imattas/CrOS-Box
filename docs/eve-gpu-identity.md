@@ -167,6 +167,11 @@ poll observes the published acknowledgement and advances to the next explicit
 boundary, `GEN6_FUSE2` at BAR0+`0x9120`. The integration regression records that
 stop; it does not treat the fuse value as known or fabricate a topology result.
 
+The pinned GVT table also classifies `GAM_ECOCHK` (`0x4090`) as command
+accessible. The KBL model now retains aligned DWORD reads/writes and clears the
+register on graphics reset. Its documented workaround bits are not applied to
+cache, TLB, or execution behavior.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
