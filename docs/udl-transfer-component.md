@@ -1,7 +1,7 @@
 # UDL transfer component
 
 CrOS-Box now contains a standalone DisplayLink UDL 16-bit extended run-length
-encoder in `vmm/src/udl_transfer.c`. It follows the pinned ChromiumOS Linux
+encoder in `devices/udl/udl_transfer.c`. It follows the pinned ChromiumOS Linux
 `drivers/gpu/drm/udl/udl_transfer.c` contract: the command begins with `AF 6B`,
 uses a three-byte device address, carries a command-pixel count and raw-span
 count, encodes RGB565 pixels big-endian, and represents a repeated run with a

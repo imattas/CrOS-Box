@@ -83,7 +83,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter build failed' }
     & ./build/test-win-display.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows presenter tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_udl_transfer.c src/udl_transfer.c -o build/test-udl-transfer.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -I../devices/udl ../tests/component/test_udl_transfer.c ../devices/udl/udl_transfer.c -o build/test-udl-transfer.exe
     if ($LASTEXITCODE -ne 0) { throw 'UDL transfer build failed' }
     & ./build/test-udl-transfer.exe
     if ($LASTEXITCODE -ne 0) { throw 'UDL transfer tests failed' }

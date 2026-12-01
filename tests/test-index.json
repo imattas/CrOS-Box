@@ -3,7 +3,7 @@
   "compatibility_root": "vmm/tests",
   "categories": {
     "component": [
-      "vmm/tests/test_udl_transfer.c",
+      "tests/component/test_udl_transfer.c",
       "vmm/tests/test_virtio_gpu_2d.c",
       "vmm/tests/test_virtio_gpu_pci.c",
       "vmm/tests/test_kbl_plane_fetch.c",

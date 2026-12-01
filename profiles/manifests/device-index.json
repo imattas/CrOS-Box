@@ -8,6 +8,7 @@
     "nvme": {"source": "vmm/src/nvme.c", "tests": "vmm/tests/test_nvme.c"},
     "ahci": {"source": "vmm/src/ahci_*.c;vmm/src/ata_*.c", "tests": "vmm/tests/test_ahci_*.c"},
     "tpm": {"source": "vmm/src/cr50*.c;vmm/src/tpm_*.c", "tests": "vmm/tests/test_cr50*.c;vmm/tests/test_tpm_*.c"},
-    "ec": {"source": "vmm/src/ec_*.c", "tests": "vmm/tests/test_ec_*.c"}
+    "ec": {"source": "vmm/src/ec_*.c", "tests": "vmm/tests/test_ec_*.c"},
+    "udl": {"source": "devices/udl/udl_transfer.c", "tests": "tests/component/test_udl_transfer.c"}
   }
 }

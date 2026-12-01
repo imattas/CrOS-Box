@@ -9,3 +9,7 @@ family at a time with a focused compile gate instead of a blind bulk rename.
 The next source migration candidate is a self-contained GPU family after its
 manifest and focused tests are wired to the new path. Until then, `vmm/src`,
 `vmm/include`, and `vmm/tests` remain authoritative.
+
+UDL is the first completed physical migration: its implementation now lives in
+`devices/udl/`, its focused test in `tests/component/`, and the Windows build
+uses those paths directly.
