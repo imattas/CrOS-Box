@@ -129,6 +129,11 @@ ones, and `ISR` (`0x20ac`) is read-only status. The addresses and write patterns
 come from the pinned ChromiumOS `i915_reg.h` and `i915_irq.c`; no pending source
 is fabricated, and no host interrupt is delivered by these register accesses.
 
+The Gen6+ GT routing triplet is now represented similarly: `GTIMR` (`0x44014`)
+retains the mask, `GTIIR` (`0x44018`) uses write-one-to-clear pending identity,
+and `GTIER` (`0x4401c`) retains enable bits. These registers provide policy and
+acknowledgement state only; ring activity does not implicitly raise a GT event.
+
 With the explicit inferred-Eve profile, the unmodified guest now consumes the
 documented topology state, programs these status/GT-mode controls, and reaches
 the modeled graphics-reset loop without an unknown MMIO access. This is a

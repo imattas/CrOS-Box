@@ -363,6 +363,23 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
         *v=g->irq_isr;
         return true;
     }
+    /* Gen6+ GT interrupt routing. IMR/IER retain software policy; GTIIR is
+     * write-one-to-clear pending identity. No source bit is raised here. */
+    if(o==0x44014 && n==4) {
+        if(w)g->gt_imr=(uint32_t)*v;
+        else *v=g->gt_imr;
+        return true;
+    }
+    if(o==0x44018 && n==4) {
+        if(w)g->gt_iir &= ~((uint32_t)*v);
+        else *v=g->gt_iir;
+        return true;
+    }
+    if(o==0x4401c && n==4) {
+        if(w)g->gt_ier=(uint32_t)*v;
+        else *v=g->gt_ier;
+        return true;
+    }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */
     if(o==0x20d0 && n==4) {
         if(w) {
