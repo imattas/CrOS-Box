@@ -16,6 +16,9 @@ struct kbl_gpu_pci {
     /* i915_pvinfo.h display-owner handshake.  The host GVT handler maps any
      * nonzero DWORD to ready=1 and zero to ready=0. */
     uint32_t display_ready;
+    uint64_t pdp[4];
+    uint32_t execlist_context_descriptor_lo;
+    uint32_t execlist_context_descriptor_hi;
     /* Intel's published GVT pvinfo page at BAR0+0x78000.  This is a
      * virtualization contract, not a fabricated physical-GPU register. */
     uint8_t pvinfo[0x1000];

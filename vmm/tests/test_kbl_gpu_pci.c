@@ -36,6 +36,15 @@ int main(void) {
     ready=0xdeadbeef;assert(mm(&g,0x787e4,4,true,&ready));
     assert(g.display_ready==1);
     ready=1;assert(!mm(&g,0x787e4,2,true,&ready));
+    uint64_t pdp_lo=0x12345000;assert(mm(&g,0x78818,4,true,&pdp_lo));
+    assert(g.pdp[0]==pdp_lo);
+    uint64_t pdp_hi=0x00000001;assert(mm(&g,0x7881c,4,true,&pdp_hi));
+    assert(g.pdp[0]==UINT64_C(0x0000000112345000));
+    uint64_t desc_lo=0xabcdef00;assert(mm(&g,0x78838,4,true,&desc_lo));
+    assert(g.execlist_context_descriptor_lo==0xabcdef00);
+    uint64_t desc_hi=0x12345678;assert(mm(&g,0x7883c,4,true,&desc_hi));
+    assert(g.execlist_context_descriptor_hi==0x12345678);
+    assert(!mm(&g,0x78818,8,true,&pdp_lo));
     uint64_t notify=2;assert(!mm(&g,0x787f8,4,true,&notify));
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));

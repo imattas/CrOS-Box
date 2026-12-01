@@ -25,6 +25,21 @@ static bool pv_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint64_t v) {
         pv_put(g,o,v,n);
         return true;
     }
+    /* The pinned i915_pvinfo.h exposes PDP roots and an execlist context
+     * descriptor as DWORD guest-to-host fields.  The source GVT handler
+     * retains these values before a later g2v_notify consumes them. */
+    if(n==4 && o>=0x818 && o<0x840 && !(o&3)) {
+        pv_put(g,o,v,n);
+        if(o<0x838) {
+            unsigned slot=(o-0x818)/8;
+            if(((o-0x818)&7)==0)
+                g->pdp[slot]=(g->pdp[slot]&UINT64_C(0xffffffff00000000))|(uint32_t)v;
+            else
+                g->pdp[slot]=(g->pdp[slot]&UINT64_C(0xffffffff))|((uint64_t)(uint32_t)v<<32);
+        } else if(o==0x838) g->execlist_context_descriptor_lo=(uint32_t)v;
+        else if(o==0x83c) g->execlist_context_descriptor_hi=(uint32_t)v;
+        return true;
+    }
     /* g2v_notify at 0x7f8 is intentionally not consumed here.  Its source
      * contract requires PPGTT page-table and execlist state that this profile
      * does not implement; keep the access an explicit unsupported stop. */

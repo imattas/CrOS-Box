@@ -29,8 +29,11 @@ the unchanged `i915_pvinfo.h`/`populate_pvinfo_page()` definitions. The
 documented `display_ready` DWORD at offset `0x787e4` is also modeled: a valid
 DWORD write records the source-defined boolean display-owner state (zero or
 nonzero). The source handler's host uevent has no equivalent Windows presenter
-side effect yet. Reserved bytes and `g2v_notify` at `0x787f8` remain explicit
-failures because PPGTT/execlist state is not implemented. The allocation
+side effect yet. The passive PDP root DWORDs (`0x78818` through `0x78837`) and
+execlist context descriptor DWORDs (`0x78838` and `0x7883c`) are retained as
+guest-to-host state exactly as the source handler does before notification.
+`g2v_notify` at `0x787f8` remains an explicit failure because PPGTT/execlist
+execution state is not implemented. The allocation
 describes this profile's 256 MiB GMADR; it is not evidence of a physical Eve
 resource map.
 
