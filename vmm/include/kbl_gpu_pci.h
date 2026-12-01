@@ -17,6 +17,7 @@ struct kbl_gpu_pci {
     struct pci_memory_bar bar;
     struct pci_memory_bar gmadr;
     uint16_t command;
+    uint32_t asls;
     uint32_t flush_requests;
     /* i915_pvinfo.h display-owner handshake.  The host GVT handler maps any
      * nonzero DWORD to ready=1 and zero to ready=0. */

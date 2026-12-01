@@ -94,6 +94,11 @@ not choose an ASLS physical address, map memory, or implement SWSCI/ASLE
 mailbox behavior. Those ownership and lifecycle contracts remain explicit
 dependencies before exposing OpRegion through the Kaby Lake PCI function.
 
+The Kaby Lake PCI slice also models the source-defined ASLS DWORD at config
+offset `0xfc`: it resets to zero and retains an explicitly programmed guest
+address. It does not automatically select that address, map the OpRegion, or
+claim mailbox ownership.
+
 `tests/test_eve_opregion.c` covers the header fields, mailbox placement, VBT
 copy, size limits, and out-of-range reads.
 

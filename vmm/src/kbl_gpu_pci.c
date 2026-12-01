@@ -165,6 +165,7 @@ uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned
     if(o>=0x20&&o<0x28)return 0;
     /* No expansion ROM is exposed by this profile. */
     if(o==0x30&&n==4)return 0;
+    if(o==0xfc&&n==4)return g->asls;
     if(o==0x3c&&n==1)return 11;
     return 0;
 }
@@ -175,6 +176,7 @@ bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32
     if(o>=0x18&&o<0x20&&o+n<=0x20)return pci_memory_bar_write(&g->gmadr,o-0x18,n,v);
     if(o>=0x20&&o<0x28)return true;
     if(o==0x30&&n==4)return true;
+    if(o==0xfc&&n==4){g->asls=v;return true;}
     return false;
 }
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,bool w,uint64_t *v) {
