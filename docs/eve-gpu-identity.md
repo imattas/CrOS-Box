@@ -195,6 +195,11 @@ The paired `HDC_CHICKEN0` register (`0x7300`) is likewise a pinned GVT
 the documented non-coherency and fetch-control bits are not applied to memory
 behavior by this component-level model.
 
+The pinned GVT table also exposes `GEN7_SQ_CHICKEN_MBCUNIT_CONFIG` (`0x9030`)
+as command-accessible, with `GEN7_SQ_CHICKEN_MBCUNIT_SQINTMOB` at bit 11 in the
+Eve header. CrOS-Box retains aligned DWORD state and clears it on reset without
+claiming sampler or cache behavior.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
