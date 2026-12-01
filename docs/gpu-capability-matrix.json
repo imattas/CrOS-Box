@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "scope": "Native Windows GPU device-model capabilities; not a graphical-login claim",
+  "profiles": [
+    {
+      "name": "eve-virtio-2d",
+      "guest_driver": "CONFIG_DRM_VIRTIO_GPU=m",
+      "component_status": "implemented",
+      "guest_integration": "late-module-headless",
+      "functional_desktop": false,
+      "unsupported": ["virgl-3d", "guest-renderer-libraries"]
+    },
+    {
+      "name": "eve-kbl-i915",
+      "guest_driver": "CONFIG_DRM_I915=y",
+      "component_status": "implemented",
+      "guest_integration": "reset-loop-before-modeset",
+      "functional_desktop": false,
+      "unsupported": ["physical-fuse-dump", "complete-eve-gmadr-contract", "submission"]
+    },
+    {
+      "name": "cml-i915",
+      "guest_driver": "i915-profile",
+      "component_status": "partial",
+      "guest_integration": "explicit-topology-stop",
+      "functional_desktop": false,
+      "unsupported": ["DFSM", "display-timing", "reset-completion"]
+    },
+    {
+      "name": "gumboz-amdgpu",
+      "guest_driver": "CONFIG_DRM_AMDGPU=y",
+      "component_status": "partial",
+      "guest_integration": "strap-stop",
+      "functional_desktop": false,
+      "unsupported": ["NBIO_STRAP0", "VRAM_MODE", "ASF01"]
+    },
+    {
+      "name": "udl-evdi",
+      "guest_driver": "CONFIG_DRM_UDL=y / CONFIG_DRM_EVDI=m",
+      "component_status": "not-attached",
+      "guest_integration": "no-usb-controller",
+      "functional_desktop": false,
+      "unsupported": ["usb-host-controller", "displaylink-transport"]
+    }
+  ]
+}
