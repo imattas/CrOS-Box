@@ -226,6 +226,14 @@ The per-ring `RING_MODE` register at `base + 0x29c` is also retained with the
 documented masked-write encoding and reset clearing. This models mode state
 only; run-list, interrupt-steering, and fault-enable effects are not executed.
 
+The pinned GVT ring table also exposes per-ring `RING_IMR` at `base + 0xa8`.
+CrOS-Box retains this as independent DWORD state for each supported engine and
+clears it on graphics reset. The existing `RING_HWSTAM` offsets are handled by
+the shared hardware-status-mask contract rather than duplicated as ring-local
+state. These registers do not synthesize interrupt delivery or imply GPU
+command completion; actual interrupt routing remains a separate modeled
+contract.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
