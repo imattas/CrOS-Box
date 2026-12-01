@@ -56,3 +56,8 @@ BARs. This lets the unchanged Hatch guest consume the documented PVINFO header
 without treating it as physical CML hardware. The guest currently reaches the
 bounded time limit after reading the header; DRM and graphical login remain
 unproven.
+
+The PCI configuration model also returns the class-code bytes consistently for
+sub-width reads (`0x0a` now returns `0x0300`), matching the full class value at
+offset `0x08`. The unchanged Hatch trace exercised this path and continued to
+the same explicit PVINFO/time-limit boundary.

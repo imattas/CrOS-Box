@@ -66,7 +66,10 @@ uint32_t cml_gpu_pci_config_read(const struct cml_gpu_pci *g,unsigned o,unsigned
     if(!g||!cml_pci_width(o,n))return UINT32_MAX;
     if(o<4) { uint32_t id=0x9b418086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
     if(o==4&&n<=2)return g->command&cml_pci_mask(n);
-    if(o==8&&n==4)return 0x03000002;
+    if(o>=8&&o<0xc) {
+        uint32_t class_revision=0x03000002;
+        memcpy(&v,(uint8_t *)&class_revision+(o-8),n);return v;
+    }
     if((o>=0x50&&o<0x52)||(o>=0x5c&&o<0x60))
         return cml_igd_memory_read(&g->stolen,true,o,n,&v)?v:UINT32_MAX;
     if(o>=0x10&&o<0x18) {
