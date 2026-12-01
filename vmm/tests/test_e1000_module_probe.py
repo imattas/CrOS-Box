@@ -80,6 +80,12 @@ def main():
                         load_commands += (b"ip addr add 192.0.2.2/24 dev eth0 2>&1 || true\n"
                                           b"ping -c 1 -W 1 192.0.2.1 2>&1 || true\n"
                                           b"echo E1000_PACKET_PROBE_DONE\n")
+                    if "--dhcp" in sys.argv[1:] and "--loopback" in sys.argv[1:]:
+                        load_commands += (b"which udhcpc 2>/dev/null || true\n"
+                                          b"ip link set eth0 up 2>&1 || true\n"
+                                          b"udhcpc -n -q -t 2 -T 1 -i eth0 2>&1 || true\n"
+                                          b"ip addr show eth0 2>&1 || true\n"
+                                          b"echo E1000_DHCP_PROBE_DONE\n")
                 process.stdin.write(
                     b"mount -t proc proc /proc\n"
                     b"mount -t sysfs sysfs /sys\n"

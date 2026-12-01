@@ -16,5 +16,8 @@ int main(void) {
     uint8_t icmp[42]={0};memcpy(icmp,(uint8_t[]){2,0,0,0,0,0},6);memcpy(icmp+6,(uint8_t[]){2,0,0,0,0,1},6);put16(icmp+12,0x0800);
     icmp[14]=0x45;put16(icmp+16,28);icmp[22]=64;icmp[23]=1;memcpy(icmp+26,(uint8_t[]){192,0,2,2},4);memcpy(icmp+30,ip,4);put16(icmp+24,csum(icmp+14,20));icmp[34]=8;put16(icmp+36,1);put16(icmp+38,1);put16(icmp+40,csum(icmp+34,8));
     assert(e1000_loopback_peer_sink(&p,icmp,sizeof icmp)&&q.count==1);slot=q.head;assert(q.lengths[slot]==64&&q.packets[slot][34]==0);assert(!memcmp(q.packets[slot]+26,ip,4)&&!memcmp(q.packets[slot]+30,icmp+26,4));assert(csum(q.packets[slot]+14,20)==0&&csum(q.packets[slot]+34,8)==0);
+    q.head=q.tail=q.count=0;
+    uint8_t dh[342]={0};memset(dh,0xff,6);memcpy(dh+6,(uint8_t[]){2,0,0,0,0,0},6);put16(dh+12,0x0800);dh[14]=0x45;put16(dh+16,308);dh[22]=64;dh[23]=17;memcpy(dh+26,(uint8_t[]){0,0,0,0},4);memcpy(dh+30,(uint8_t[]){255,255,255,255},4);put16(dh+34,68);put16(dh+36,67);put16(dh+38,300);uint8_t *d=dh+42;d[0]=1;d[1]=1;d[2]=6;d[4]=0x12;d[5]=0x34;memcpy(d+28,dh+6,6);d[236]=0x63;d[237]=0x82;d[238]=0x53;d[239]=0x63;d[240]=53;d[241]=1;d[242]=1;d[243]=255;put16(dh+24,csum(dh+14,20));
+    assert(e1000_loopback_peer_sink(&p,dh,sizeof dh)&&q.count==1&&p.dhcp_replies==1);slot=q.head;assert(q.lengths[slot]==342&&q.packets[slot][42]==2&&memcmp(q.packets[slot]+58,(uint8_t[]){192,0,2,2},4)==0);assert(csum(q.packets[slot]+14,20)==0&&csum(q.packets[slot]+34,308)==0);
     puts("e1000 loopback ARP peer response tests passed");return 0;
 }

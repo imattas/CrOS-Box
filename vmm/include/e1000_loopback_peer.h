@@ -10,6 +10,7 @@ struct e1000_loopback_peer {
     uint8_t mac[6];
     uint8_t ip[4];
     unsigned replies;
+    unsigned dhcp_replies;
 };
 
 bool e1000_loopback_peer_init(struct e1000_loopback_peer *, struct e1000_loopback *,

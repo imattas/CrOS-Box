@@ -1400,3 +1400,26 @@ Guest evidence: the unchanged installed ChromeOS e1000 module brought up `eth0`
 and completed `ping -c 1 192.0.2.1` with `1 received, 0% packet loss` under the
 explicit loopback-peer profile. This proves the guest TX/RX descriptor, DMA,
 interrupt, ARP, and ICMP path only; default networking remains disconnected.
+
+## Deterministic DHCP configuration
+
+The same opt-in synthetic peer now answers standards-shaped DHCPDISCOVER and
+DHCPREQUEST packets. It validates the IPv4/UDP ports, BOOTP cookie, client
+hardware type/length, message type, requested address and server identifier
+before publishing a reply. A DISCOVER receives an OFFER and a matching REQUEST
+receives an ACK for `192.0.2.2`, with a one-hour lease, `/24` subnet, router and
+DNS server `192.0.2.1`. Replies use real Ethernet/IP/UDP/DHCP bytes and are
+queued through the existing RX DMA and interrupt path; malformed or mismatched
+requests are ignored without a fabricated response.
+
+Host regression coverage checks the reply type, assigned address and checksums.
+This establishes deterministic guest-side address configuration for the
+explicit loopback-peer profile only. It does not provide a Windows packet
+bridge, DHCP service on the host network, or Internet connectivity.
+
+An unchanged installed-guest probe attempted the native `udhcpc` path after
+bringing `eth0` up. This ROOT-A does not package `udhcpc` (`/bin/sh: udhcpc:
+not found`), so no guest DHCP exchange or assigned address is claimed. The
+probe did confirm the stock e1000 link reached `LOWER_UP`; DHCP remains a
+component-level capability until a guest-provided DHCP client or another
+original userspace path exercises it.
