@@ -74,7 +74,8 @@ are implemented. Do not skip the EC update to claim installation success.
 
 The exact commands, hashes, package inventory and failure results are in
 [the evidence manifest](eve-finalizer-evidence.json). This investigation changes
-documentation only; no new full Windows regression result is claimed. The
+documentation only; the current full native Windows suite is recorded in the
+EC evidence manifest and passes its standard success marker. The
 working console, Gumboz baseline, STRAP0 and ASF01 behavior are unchanged.
 Rendering and authentic firmware execution remain independent unfinished work.
 

@@ -84,8 +84,8 @@ the existing original-userspace regression, which preserves flashrom's chip-info
 stop. The read-only protection diagnostic supplies new guest evidence of an
 independent discovery path, not a successful protection command.
 
-No production device code changed. The complete Windows suite was not rerun;
-the previously passing suite at `913ed3a` remains the latest full-suite result.
+No production device code changed. The current complete Windows suite passes;
+the run is recorded in the EC flash-protection evidence manifest.
 Exact source and log hashes and the diagnostic command are retained in
 [the evidence manifest](eve-ec-chip-identity-evidence.json). Graphical login,
 installer completion, EC firmware execution and authentic firmware boot remain
