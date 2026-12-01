@@ -44,6 +44,13 @@ Original init-script hashes are included for provenance. This proves absence
 from that archive; it does not claim that no later recovery path could mount
 ROOT-A or invoke a loader from another filesystem.
 
+The packaging boundary is now a regression gate in
+`vmm/tests/test_eve_initramfs_modules.py`: the hash-pinned recovery initramfs
+must continue to report no module or module-loader paths, while the separate
+ROOT-A inventory must continue to report `CONFIG_DRM_VIRTIO_GPU=m` and the
+`virtio-gpu.ko` payload. This prevents a host-side VirtIO change from being
+mistaken for early guest driver availability.
+
 Reproduce from the repository root:
 
 ```powershell
