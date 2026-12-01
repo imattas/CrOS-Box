@@ -25,7 +25,8 @@ static bool respond_icmp(struct e1000_loopback_peer *p,const uint8_t *f,size_t n
     unsigned ihl=(f[14]&15)*4; if(ihl<20 || n<14+ihl+8 || f[14+ihl]!=8)return false;
     uint8_t r[65535]; if(n>sizeof r)return false; memcpy(r,f,n);
     memcpy(r,f+6,6); memcpy(r+6,p->mac,6); memcpy(r+26,p->ip,4); memcpy(r+30,f+26,4);
-    r[14+ihl]=0; r[14+ihl+2]=r[14+ihl+2]=0; put16(r+14+ihl+2,checksum(r+14+ihl,n-14-ihl));
+    r[14+ihl]=0; r[14+ihl+2]=0; r[14+ihl+3]=0;
+    put16(r+14+ihl+2,checksum(r+14+ihl,n-14-ihl));
     r[24]=r[25]=0; put16(r+24,checksum(r+14,ihl));
     if(!e1000_loopback_sink(p->queue,r,n))return false; p->replies++; return true;
 }
