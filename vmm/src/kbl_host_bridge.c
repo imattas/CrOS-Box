@@ -4,7 +4,21 @@ static uint32_t mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u; }
 static bool width(unsigned o,unsigned n) {
     return (n==1||n==2||n==4) && o<=256-n;
 }
-void kbl_host_bridge_init(struct kbl_host_bridge *b) { if(b)b->command=0; }
+void kbl_host_bridge_init(struct kbl_host_bridge *b) { if(b){b->command=0;b->mchbar=0;} }
+static const uint64_t mchbar_mask = UINT64_C(0x0000007fffff8001);
+static uint8_t mchbar_byte(const struct kbl_host_bridge *b, unsigned at) {
+    return (uint8_t)(b->mchbar >> (8 * (at - 0x48)));
+}
+static void mchbar_write_bytes(struct kbl_host_bridge *b, unsigned o,
+                               unsigned n, uint32_t v) {
+    uint64_t value = b->mchbar;
+    for (unsigned i = 0; i < n; i++) {
+        uint64_t shift = 8 * (o + i - 0x48);
+        value = (value & ~(UINT64_C(0xff) << shift)) |
+                ((uint64_t)((v >> (8 * i)) & 0xff) << shift);
+    }
+    b->mchbar = value & mchbar_mask;
+}
 bool kbl_host_bridge_config_read(const struct kbl_host_bridge *b,unsigned o,
                                  unsigned n,uint32_t *out) {
     if(!b||!out||!width(o,n))return false;
@@ -18,6 +32,7 @@ bool kbl_host_bridge_config_read(const struct kbl_host_bridge *b,unsigned o,
         else if(at<16)byte=0; /* cacheline, latency, header and BIST */
         else if(at>=0x10 && at<0x3c)byte=0; /* no modeled BAR/window fields */
         else if(at>=0x3c && at<0x40)byte=0; /* interrupt line/pin and legacy */
+        else if(at>=0x48 && at<0x50)byte=mchbar_byte(b, at);
         else return false;
         value|=(uint32_t)byte<<(8*i);
     }
@@ -27,5 +42,6 @@ bool kbl_host_bridge_config_write(struct kbl_host_bridge *b,unsigned o,unsigned 
     if(!b||!width(o,n)||v&~mask(n))return false;
     if(o==4&&(n==2||n==4)){b->command=(uint16_t)(v&0x0407u);return true;}
     if(o>=0x10 && o<0x3c)return true; /* no host-bridge BAR/window writes */
+    if(o>=0x48 && o+n<=0x50){mchbar_write_bytes(b,o,n,v);return true;}
     return false;
 }

@@ -8,6 +8,7 @@
  * model or a promise of MCHBAR/SA register behavior. */
 struct kbl_host_bridge {
     uint16_t command;
+    uint64_t mchbar;
 };
 void kbl_host_bridge_init(struct kbl_host_bridge *);
 bool kbl_host_bridge_config_read(const struct kbl_host_bridge *,unsigned,unsigned,uint32_t *);

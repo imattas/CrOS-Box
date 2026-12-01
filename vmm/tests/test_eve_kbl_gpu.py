@@ -35,8 +35,8 @@ class EveKblGpu(unittest.TestCase):
                        b'KBL GPU MMIO read GPA=0xd0078008 size=2 value=0x1',
                        b'KBL GPU MMIO read GPA=0xd0078010 size=4 value=0x1c',
                        b'KBL GPU MMIO read GPA=0xd0042300 size=4 value=0x0',
-                       b'KBL host bridge PCI read offset=0x48 size=4 value=0x0 unsupported',
-                       b'I/O emulation failed: 0x4'):
+                       b'KBL GPU MMIO read GPA=0xd0009120 size=4 value=0x0 unsupported',
+                       b'MMIO emulation failed at GPA 0xd0009120: 0x8'):
             self.assertIn(marker,raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
@@ -46,11 +46,11 @@ class EveKblGpu(unittest.TestCase):
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
         append=meta['command'][5]
         command=[str(ROOT/'vmm/build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
-                 '--append',append,'--amd-conservative-cpu','--kbl-gpu-native','--run-seconds','20']
+                 '--append',append,'--amd-conservative-cpu','--kbl-gpu-native','--run-seconds','3']
         p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
         raw=p.stdout+p.stderr
         (ROOT/'logs/eve-kbl-gpu-native-probe.log').write_bytes(raw)
-        self.assertEqual(p.returncode,1,raw[-5000:])
+        self.assertEqual(p.returncode,0,raw[-5000:])
         for marker in (b'native PCI/display profile (PVINFO disabled)',
                        b'KBL host bridge PCI read offset=0x2 size=2 value=0x590c',
                        b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
@@ -58,8 +58,8 @@ class EveKblGpu(unittest.TestCase):
                        b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x0',
                        b'KBL GPU MMIO write GPA=0xd000a278 size=4 value=0xffff0000',
                        b'KBL GPU MMIO read GPA=0xd0042300 size=4 value=0x0',
-                       b'KBL host bridge PCI read offset=0x48 size=4 value=0x0 unsupported',
-                       b'I/O emulation failed: 0x4'):
+                       b'KBL GPU MMIO read GPA=0xd0130044 size=4 value=0x0',
+                       b'Guest execution stopped at time limit'):
             self.assertIn(marker,raw)
         self.assertNotIn(b'MMIO emulation failed at GPA 0xd0078000',raw)
         self.assertNotIn(b'graphical login',raw.lower())

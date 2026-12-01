@@ -18,10 +18,13 @@ PRM evidence recorded in [the memory audit](eve-graphics-memory.md).
 
 The native profile also exposes the matching Eve host bridge at `00:00.0` as
 Intel `8086:590c`, revision `02`, class `0x060000`. Its standard PCI header,
-command register, absent BAR/window fields, and interrupt fields are modeled;
-unknown chipset and MCHBAR behavior remains unsupported. The identity and
-revision come from the [Eve identity evidence](eve-gpu-identity.md), rather
-than from a generic Intel assumption.
+command register, absent BAR/window fields, and interrupt fields are modeled.
+The MCHBAR field at config `0x48–0x4f` is a stateful 64-bit register with reset
+zero, writable base bits `38:15`, enable bit `0`, and reserved bits masked out.
+It does not assign a base address or synthesize MCHBAR contents. These semantics
+come from the pinned Intel processor register reference and the original i915
+`intel_setup_mchbar()` path; identity and revision come from the [Eve identity
+evidence](eve-gpu-identity.md).
 
 The profile now also has a standalone, source-scoped Gen8/9 PPGTT translator.
 It walks Eve's pinned full-PPGTT shape (PML4, PDPT, PD, PT) using 4 KiB entries,
@@ -136,22 +139,21 @@ Running the unchanged Eve kernel (`5.4.275-22664-gca5ac6161115`, SHA-256
 mode reached PCI discovery of `00:00.0` (`8086:590c`) and `00:02.0`
 (`8086:591e`, revision `02`), BAR sizing and assignment for the 16 MiB MMIO
 and 256 MiB GMADR apertures, i915 device enablement, the reserved-MMIO zero
-read, forcewake clearing writes, and the `FPGA_DBG` read at GPA
-`0xd0042300`. It then stopped explicitly at the next unsupported host-bridge
-configuration access, offset `0x48` (the MCHBAR field).
-This is deeper original-driver integration, but it does not demonstrate DRM
-initialization, a usable `/dev/dri`, or graphical login. The next dependency is
-the documented Kaby Lake GT register contract and the host bridge's MCHBAR
-behavior. No MCHBAR base or side effects are synthesized without matching Eve
-evidence.
+read, forcewake clearing writes, the `FPGA_DBG` read at GPA `0xd0042300`, and
+the stateful MCHBAR read. The synthetic profile then stops explicitly at
+`GEN8_FUSE2`, GPA `0xd0009120`; the Eve audit identifies its slice/subslice fuse
+bits as unresolved. The native profile reaches the GT forcewake acknowledgement
+poll at GPA `0xd0130044` and remains in the documented owner-driven wait until
+the diagnostic time limit. Neither result demonstrates DRM initialization, a
+usable `/dev/dri`, or graphical login.
 
 ## Remaining dependency
 
-Eve-specific reset behavior and the complete GMADR surface/fence translation
-contract are not established. GPU surface operations, tiling, fences, and
-submission therefore remain explicit failures; do not copy CML surface
-semantics or invent completion. The next implementation milestone requires a
-published Kaby Lake/Eve resource or fence contract before resuming original
-i915 initialization.
+Eve-specific fuse values, reset behavior, and the complete GMADR surface/fence
+translation contract are not established. GPU topology, surface operations,
+tiling, fences, and submission therefore remain explicit failures; do not copy
+CML surface semantics or invent completion. The next implementation milestone
+requires a published Kaby Lake/Eve fuse/topology or resource contract before
+resuming original i915 initialization.
 
 The Gumboz AMD STRAP0 and ASF01 explicit stops remain unchanged.
