@@ -5,6 +5,7 @@
 #include "e1000_filter.h"
 #include "e1000_mdic.h"
 #include "e1000_rx_dma.h"
+#include "e1000_tx_dma.h"
 #include "pci_memory_bar.h"
 /* Partial EM revision-02 bus adapter, not a complete enumeratable PCI function.
  * Advertises a 64-byte I/O BAR; only offsets 0/4 have implemented semantics.
@@ -24,6 +25,9 @@ struct e1000_bus {
     struct e1000_rx_ring *rx_ring;
     const bool *rx_enabled,*rx_programming;
     unsigned rx_base_known;
+    struct e1000_tx_ring *tx_ring;
+    const bool *tx_enabled,*tx_programming;
+    unsigned tx_base_known;
     struct pci_memory_bar registers;
     struct pci_memory_bar flash;
     uint32_t rom_base;
@@ -64,6 +68,9 @@ bool e1000_bus_bind_rx_ring(struct e1000_bus *,struct e1000_rx_ring *,
  * receiver enabled, setup window closed, PCI BME set, coherent ring geometry.
  * Ingress, RAM validation and interrupt controls remain additional gates. */
 bool e1000_bus_rx_ready(const struct e1000_bus *);
+bool e1000_bus_bind_tx_ring(struct e1000_bus *,struct e1000_tx_ring *,
+                           const bool *enabled,const bool *programming);
+bool e1000_bus_tx_ready(const struct e1000_bus *);
 /* Supply actual modeled MAC/PHY signals. First call establishes a baseline,
  * later LU transitions publish LSC. M66EN is fixed until fresh initialization.
  * This is not a PHY, autonegotiation, timer, reset or link-success shortcut. */

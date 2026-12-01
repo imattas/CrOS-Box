@@ -1136,3 +1136,10 @@ integration. `test_e1000_tx_dma.c` covers multi-descriptor assembly, sink
 rejection, missing EOP and out-of-range buffers. The remaining dependency is a
 real Windows packet backend plus the controller's TX register/lifecycle
 integration.
+
+The same bus adapter now exposes documented TDBAL/TDBAH/TDLEN/TDH/TDT state
+through a bound transmit ring. Setup-window writes establish the real base and
+length; live tail posting is allowed, while `e1000_bus_tx_ready()` requires PCI
+bus mastering, a closed setup window, aligned geometry and both base halves.
+`test_e1000_bus.c` covers this binding and readiness gate. It is still not a
+guest-visible NIC attachment or a host network backend.

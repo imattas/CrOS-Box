@@ -334,5 +334,14 @@ int main(void) {
     assert(e1000_bus_io_write(&b,0xc004,4,0x08260000)==E1000_BUS_OK);
     assert(!e1000_mdic_service(&mdi));
     v=99;assert(e1000_bus_io_read(&b,0xc004,4,&v)==E1000_BUS_UNSUPPORTED && v==99);
+    struct e1000_tx_ring tx={0}; bool tx_enabled=false,tx_programming=true;
+    assert(e1000_bus_bind_tx_ring(&b,&tx,&tx_enabled,&tx_programming));
+    assert(e1000_bus_mmio_write(&b,0xd2003800,4,0x1000)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_write(&b,0xd2003804,4,0)==E1000_BUS_OK);
+    assert(e1000_bus_mmio_write(&b,0xd2003808,4,0x100)==E1000_BUS_OK);
+    tx_enabled=true;tx_programming=false;
+    assert(e1000_bus_config_write(&b,4,2,7));
+    assert(e1000_bus_tx_ready(&b));
+    assert(e1000_bus_mmio_write(&b,0xd2003818,4,4)==E1000_BUS_OK && tx.tail==4);
     puts("E1000 BAR sizing, MMIO/indexed I/O shared state and PCI decode gates passed");
 }
