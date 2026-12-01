@@ -200,6 +200,10 @@ as command-accessible, with `GEN7_SQ_CHICKEN_MBCUNIT_SQINTMOB` at bit 11 in the
 Eve header. CrOS-Box retains aligned DWORD state and clears it on reset without
 claiming sampler or cache behavior.
 
+The pinned GVT table also registers `GEN8_ROW_CHICKEN` (`0xe4f0`) as an
+`F_MODE_MASK` control. Its masked DWORD state is retained and reset-cleared;
+row/3D workaround effects are intentionally outside this model.
+
 Follow-up: [Eve memory discovery tests](eve-graphics-memory.md) now exercise
 the original functions against the six existing configured layouts and confirm
 the KBL GGTT alias geometry. Flush ordering and complete PCI/reset semantics
