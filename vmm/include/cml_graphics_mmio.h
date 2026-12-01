@@ -11,6 +11,7 @@ struct cml_graphics_mmio {
      * pinned i915 path writes one and does not poll a completion register;
      * this is a request record, not a fabricated hardware acknowledgement. */
     uint32_t flush_requests;
+    uint32_t fpga_dbg;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,

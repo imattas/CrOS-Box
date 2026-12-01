@@ -31,7 +31,10 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     if(n!=4 || (w && *v>UINT32_MAX))return false;
     uint32_t data=w?(uint32_t)*v:0;
     bool ok;
-    if(o==0x101008) {
+    if(o==0x42300) {
+        if(w) { b->fpga_dbg=data & ~UINT32_C(0x80000000); ok=true; }
+        else { data=b->fpga_dbg; ok=true; }
+    } else if(o==0x101008) {
         /* i915 gen8_ggtt_invalidate() emits an uncached DWORD write of 1.
          * There is no guest-visible completion read in that source path, so
          * retain the request as state without claiming asynchronous hardware. */

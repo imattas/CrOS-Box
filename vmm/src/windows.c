@@ -108,6 +108,7 @@ struct machine {
     struct kbl_host_bridge kbl_host;
     struct gen9_gtt_window *cml_window;
     struct cml_gpu_pci cml_gpu;
+    struct cml_host_bridge cml_host;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
     struct e1000_eecd e1000_eecd;
@@ -499,6 +500,22 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                 cml_gpu_pci_config_write(&m->cml_gpu,offset,io->AccessSize,io->Data):
                 ((io->Data=cml_gpu_pci_config_read(&m->cml_gpu,offset,io->AccessSize)),true);
             if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"CML GPU PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
+        if(m->cml_gpu_probe && cml_host_bridge_bdf_match(m->pci_address)) {
+            bool ok=io->Direction?
+                cml_host_bridge_config_write(&m->cml_host,offset,io->AccessSize,io->Data):
+                cml_host_bridge_config_read(&m->cml_host,offset,io->AccessSize,&io->Data);
+            if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"CML host bridge PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
+        if(m->cml_gpu_probe && cml_pch_bdf_match(m->pci_address)) {
+            bool ok=io->Direction?
+                cml_pch_config_write(offset,io->AccessSize,io->Data):true;
+            if(!io->Direction)io->Data=cml_pch_config_read(offset,io->AccessSize);
+            if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"CML PCH PCI %s offset=0x%x size=%u value=0x%x %s\n",
                 io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
@@ -914,6 +931,7 @@ int main(int argc,char **argv) {
                 m.kbl_eve_inferred?"explicit inferred Eve GT2 topology (not raw fuse evidence)":"unsupported i915 MMIO stops explicitly");
     }
     if(m.cml_gpu_probe) {
+        cml_host_bridge_init(&m.cml_host);
         m.cml_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.cml_window||!cml_gpu_pci_init(&m.cml_gpu,m.cml_window,m.memory.size) ||
            (m.cml_gpu_preassigned&&!cml_gpu_pci_preassign_bars(&m.cml_gpu)) ||
@@ -1061,7 +1079,9 @@ boot_again:
         if(eve_profile&&(!m.flash||!firmware_rom_frid(m.flash,SPI_NOR_SIZE,rom_frid)||strncmp(rom_frid,"Google_Eve.",11))) {
             fprintf(stderr,"Eve userspace profile rejected attached ROM: valid Eve RO_FRID required\n");goto cleanup;
         }
-        if(eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):firmware_prepare_profile(&m.memory,m.tpm_polling)) {
+        if(eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):
+           (m.cml_gpu_probe?firmware_prepare_cml_profile(&m.memory,m.tpm_polling):
+            firmware_prepare_profile(&m.memory,m.tpm_polling))) {
             fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;
         }
         if(ec_path&&firmware_add_ec_probe(&m.memory)){fprintf(stderr,"EC probe ACPI attachment failed\n");goto cleanup;}

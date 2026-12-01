@@ -24,6 +24,50 @@ static uint32_t cml_pci_mask(unsigned n) { return n==4?UINT32_MAX:(1u<<(n*8))-1u
 static bool cml_pci_width(unsigned o,unsigned n) {
     return (n==1||n==2||n==4) && o<=256-n && !(o&(n-1));
 }
+bool cml_host_bridge_bdf_match(uint32_t a) { return (a&0x80ffff00u)==0x80000000u; }
+void cml_host_bridge_init(struct cml_host_bridge *b) { if(b){b->command=0;b->mchbar=0;} }
+bool cml_host_bridge_config_read(const struct cml_host_bridge *b,unsigned o,unsigned n,uint32_t *out) {
+    if(!b||!out||!cml_pci_width(o,n))return false; uint32_t v=0;
+    for(unsigned i=0;i<n;i++){ unsigned at=o+i; uint8_t x;
+        if(at<4)x=(uint8_t)(UINT32_C(0x9b448086)>>(8*at));
+        else if(at<6)x=(uint8_t)(b->command>>(8*(at-4)));
+        else if(at<8)x=0;
+        else if(at<12)x=(uint8_t)(UINT32_C(0x06000002)>>(8*(at-8)));
+        else if(at<0x48)x=0;
+        else if(at<0x50)x=(uint8_t)(b->mchbar>>(8*(at-0x48)));
+        else return false;
+        v|=(uint32_t)x<<(8*i);
+    }
+    *out=v; return true;
+}
+bool cml_host_bridge_config_write(struct cml_host_bridge *b,unsigned o,unsigned n,uint32_t v) {
+    if(!b||!cml_pci_width(o,n)||v&~cml_pci_mask(n))return false;
+    if(o==4&&(n==2||n==4)){b->command=(uint16_t)(v&0x407u);return true;}
+    if(o>=0x10&&o<0x48)return true;
+    if(o>=0x48&&o+n<=0x50){uint64_t x=b->mchbar;
+        for(unsigned i=0;i<n;i++){unsigned sh=8*(o+i-0x48);x=(x&~(UINT64_C(0xff)<<sh))|((uint64_t)((v>>(8*i))&0xff)<<sh);}
+        b->mchbar=x&UINT64_C(0x0000007fffff8001);return true;}
+    return false;
+}
+bool cml_pch_bdf_match(uint32_t a) {
+    /* 00:1f.0 ISA bridge, the CNP-compatible PCH function i915 scans. */
+    return (a&0x80ffff00u)==0x8000f800u;
+}
+uint32_t cml_pch_config_read(unsigned o,unsigned n) {
+    if(!cml_pci_width(o,n))return UINT32_MAX;
+    if(o<4) { uint32_t id=0xa3058086;uint32_t v=0;memcpy(&v,(uint8_t *)&id+o,n);return v; }
+    if(o>=8&&o<0xc) { uint32_t cc=0x06010000;uint32_t v=0;memcpy(&v,(uint8_t *)&cc+(o-8),n);return v; }
+    if(o==4&&n<=2)return 0;
+    return 0;
+}
+bool cml_pch_config_write(unsigned o,unsigned n,uint32_t value) {
+    if(!cml_pci_width(o,n))return false;
+    /* The minimal PCH profile has no implemented memory/ROM BARs. PCI
+     * enumeration is allowed to size absent BARs and must observe no decode. */
+    if((o>=0x10&&o<0x28)||(o==0x30&&n==4))return true;
+    if(o!=4||n>2)return false;
+    return !(value&~cml_pci_mask(n));
+}
 bool cml_gpu_pci_bdf_match(uint32_t a) {
     /* CF8 address: enable bit, bus 0, device 2, function 0, register 0. */
     return (a&0x80ffff00u)==0x80001000u;

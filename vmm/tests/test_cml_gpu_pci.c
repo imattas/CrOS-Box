@@ -7,8 +7,27 @@ static bool allow(void *ctx,uint64_t a,size_t n,bool write) {
     return m&&a<=m->size&&n<=m->size-a;
 }
 int main(void) {
+    struct cml_host_bridge hb={0}; uint32_t hv=0;
+    cml_host_bridge_init(&hb);
+    assert(cml_host_bridge_bdf_match(0x80000000));
+    assert(cml_host_bridge_config_read(&hb,0,4,&hv)&&hv==0x9b448086);
+    assert(cml_host_bridge_config_read(&hb,8,4,&hv)&&hv==0x06000002);
+    assert(cml_host_bridge_config_write(&hb,4,2,4));
+    assert(cml_host_bridge_config_read(&hb,4,2,&hv)&&hv==4);
+    assert(cml_host_bridge_config_write(&hb,0x48,4,0xd1000001));
+    assert(cml_host_bridge_config_read(&hb,0x48,4,&hv)&&hv==0xd1000001);
+    assert(!cml_host_bridge_config_read(&hb,0x47,2,&hv));
     assert(cml_gpu_pci_bdf_match(0x80001000));
     assert(!cml_gpu_pci_bdf_match(0x80001800));
+    assert(cml_pch_bdf_match(0x8000f800));
+    assert(!cml_pch_bdf_match(0x8000f900));
+    assert(cml_pch_config_read(0,4)==0xa3058086);
+    assert(cml_pch_config_read(8,4)==0x06010000);
+    assert(cml_pch_config_read(0xa,2)==0x0601);
+    assert(cml_pch_config_write(4,2,4));
+    assert(cml_pch_config_write(0x10,4,UINT32_MAX));
+    assert(cml_pch_config_write(0x30,4,UINT32_MAX));
+    assert(!cml_pch_config_write(8,4,0));
     assert(cml_gpu_pci_bdf_match(0x80001008));
     struct gen9_gtt_window *w=gen9_gtt_window_create(8u*1024u*1024u);assert(w);
     struct cml_gpu_pci g;assert(cml_gpu_pci_init(&g,w,UINT64_C(0x40000000)));
@@ -33,6 +52,9 @@ int main(void) {
     assert(cml_gpu_pci_mmio(&g,true,true,0xd0078000,8,false,&pv));
     assert(pv==UINT64_C(0x4776544776544776));
     uint64_t pv_bad=0x55;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078020,4,false,&pv_bad)&&pv_bad==0x55);
+    uint64_t fpga=0;assert(cml_gpu_pci_mmio(&g,true,true,0xd0042300,4,false,&fpga)&&fpga==0);
+    fpga=0x80000000u;assert(cml_gpu_pci_mmio(&g,true,true,0xd0042300,4,true,&fpga));
+    assert(cml_gpu_pci_mmio(&g,true,true,0xd0042300,4,false,&fpga)&&fpga==0);
     uint64_t ready=1;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787e4,4,true,&ready)&&g.display_ready==1);
     uint64_t notify=4;assert(cml_gpu_pci_mmio(&g,true,true,0xd00787f8,4,true,&notify)&&g.last_g2v_notify==4&&g.g2v_notifications==1);
     uint64_t unsupported=0;assert(!cml_gpu_pci_mmio(&g,true,true,0xd0078000,4,true,&unsupported));

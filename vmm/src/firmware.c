@@ -43,9 +43,11 @@ bool firmware_rom_frid(const void *rom,size_t n,char out[64]) {
     }
     if(!found)return false;memcpy(out,id,64);return true;
 }
-static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid) {
-    const uint8_t *dsdt=tpm_polling?cros_box_dsdt_polling:cros_box_dsdt;
-    size_t dsdt_size=tpm_polling?sizeof cros_box_dsdt_polling:sizeof cros_box_dsdt;
+static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid,bool cml) {
+    const uint8_t *dsdt=cml ? (tpm_polling?cros_box_dsdt_cml_polling:cros_box_dsdt_cml) :
+        (tpm_polling?cros_box_dsdt_polling:cros_box_dsdt);
+    size_t dsdt_size=cml ? (tpm_polling?sizeof cros_box_dsdt_cml_polling:sizeof cros_box_dsdt_cml) :
+        (tpm_polling?sizeof cros_box_dsdt_polling:sizeof cros_box_dsdt);
     char id[64]={0};size_t id_offset=0;
     if(frid) {
         if(!valid_id(frid))return -1;memcpy(id,frid,strlen(frid));
@@ -85,10 +87,11 @@ static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid) {
     if(frid){memcpy(area+0x2000+id_offset,id,64);sum(area+0x2000,(unsigned)dsdt_size,9);}
     return 0;
 }
-int firmware_prepare(struct guest_memory *m) {return prepare(m,false,NULL);}
-int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL);}
+int firmware_prepare(struct guest_memory *m) {return prepare(m,false,NULL,false);}
+int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,false);}
+int firmware_prepare_cml_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,true);}
 int firmware_prepare_eve_userspace(struct guest_memory *m,bool tpm_polling,const char frid[64]) {
-    if(!frid)return -1;return prepare(m,tpm_polling,frid);
+    if(!frid)return -1;return prepare(m,tpm_polling,frid,false);
 }
 
 /* Opt-in virtual LPC probe. No EC IRQ or physical board identity is claimed.
