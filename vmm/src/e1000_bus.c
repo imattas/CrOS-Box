@@ -156,6 +156,15 @@ bool e1000_bus_rx_ready(const struct e1000_bus *b) {
         (size==256 || size==512 || size==1024 || size==2048 ||
          size==4096 || size==8192 || size==16384);
 }
+bool e1000_bus_receive_packet(struct e1000_bus *b,struct guest_memory *m,
+                              const uint8_t *packet,size_t length,
+                              const struct e1000_rx_metadata *meta,
+                              const struct e1000_rx_notification *config) {
+    if(!valid(b) || !m || !packet || !meta || !config || !b->rx_ring || !b->interrupt ||
+       !e1000_bus_rx_ready(b))return false;
+    return e1000_rx_complete(m,b->rx_ring,true,e1000_bus_master(b),packet,length,
+                             meta,config,b->interrupt);
+}
 bool e1000_bus_bind_tx_ring(struct e1000_bus *b,struct e1000_tx_ring *r,
                            const bool *enabled,const bool *programming) {
     if(!valid(b) || b->tx_ring || !r || !enabled || !programming ||

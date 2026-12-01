@@ -555,7 +555,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 receive layout check failed' }
     & python tests/test_e1000_original_filters.py
     if ($LASTEXITCODE -ne 0) { throw 'Original e1000 filter oracle failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_bus.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/boot.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c src/pci_memory_bar.c -o build/test-e1000-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter build failed' }
     & ./build/test-e1000-bus.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 bus adapter tests failed' }

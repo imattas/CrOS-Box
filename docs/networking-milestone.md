@@ -1196,3 +1196,11 @@ MMIO offsets `0x100` (RCTL) and `0x2c00` (RSRPD) to that same state, so PCI-visi
 accesses exercise the tested lifecycle rather than a disconnected helper model.
 This remains component evidence only; no WHP networking attachment or guest
 packet transport is claimed.
+
+`e1000_bus_receive_packet()` now provides the corresponding bus-owned ingress
+boundary: an owner-supplied frame is accepted only when the bound ring passes
+PCI bus-master and lifecycle gates, then it is delivered through the existing
+guest-memory-bounded RX DMA/completion and interrupt path. Invalid guest-memory
+access leaves the ring and interrupt state unchanged. This is a deterministic
+device-model injection API, not a host-network backend or evidence of guest
+network connectivity.

@@ -5,6 +5,7 @@
 #include "e1000_filter.h"
 #include "e1000_mdic.h"
 #include "e1000_rx_dma.h"
+#include "e1000_rx_completion.h"
 #include "e1000_tx_dma.h"
 #include "e1000_rx_control.h"
 #include "pci_memory_bar.h"
@@ -66,13 +67,23 @@ bool e1000_bus_bind_mdic(struct e1000_bus *,struct e1000_mdic *);
  * supplies known length/head/tail values; base halves remain unknown until
  * programmed. programming means a genuine safe post-reset setup window, not
  * merely !enabled. No RCTL/reset implementation or transition is implied.
- * Both signals and the ring remain frozen during each bus/DMA operation. */
+ * Both signals and the ring remain frozen during each bus/DMA operation.
+ * RCTL/RSRPD are exposed through the bus-owned control state; the owner
+ * still supplies the external lifecycle signal until a full device reset
+ * model is available. */
 bool e1000_bus_bind_rx_ring(struct e1000_bus *,struct e1000_rx_ring *,
                            const bool *enabled,const bool *programming);
 /* Necessary gate for owner-initiated RX DMA: both base halves programmed,
  * receiver enabled, setup window closed, PCI BME set, coherent ring geometry.
  * Ingress, RAM validation and interrupt controls remain additional gates. */
 bool e1000_bus_rx_ready(const struct e1000_bus *);
+/* Deliver one owner-supplied ingress frame through the bus-owned RX lifecycle.
+ * The caller supplies the actual guest memory and packet metadata; this API
+ * does not synthesize link state or provide a host networking backend. */
+bool e1000_bus_receive_packet(struct e1000_bus *,struct guest_memory *,
+                              const uint8_t *,size_t,
+                              const struct e1000_rx_metadata *,
+                              const struct e1000_rx_notification *);
 bool e1000_bus_bind_tx_ring(struct e1000_bus *,struct e1000_tx_ring *,
                            const bool *enabled,const bool *programming);
 bool e1000_bus_tx_ready(const struct e1000_bus *);

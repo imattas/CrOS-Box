@@ -54,13 +54,14 @@ int main(void) {
     struct guest_memory mem={ram,sizeof ram};
     struct e1000_rx_metadata meta={0};struct e1000_rx_notification notify={0};
     assert(write_reg(0xd0,0x80));
-    assert(e1000_rx_complete(&mem,&ring,e1000_bus_rx_ready(&bus),e1000_bus_master(&bus),
-        packet,sizeof packet,&meta,&notify,&irq));
+    struct guest_memory too_small={ram,1024};
+    assert(!e1000_bus_receive_packet(&bus,&too_small,packet,sizeof packet,&meta,&notify));
+    assert(read_reg(0x2810)==0 && rises==0);
+    assert(e1000_bus_receive_packet(&bus,&mem,packet,sizeof packet,&meta,&notify));
     assert(read_reg(0x2810)==1 && rises==1 && !memcmp(ram+1024,packet,sizeof packet));
     assert(read_reg(0xc0)==0x80); /* Guest-visible acknowledgement. */
     assert(write_reg(0x2818,3)); /* Live tail replenishment. */
-    assert(e1000_rx_complete(&mem,&ring,e1000_bus_rx_ready(&bus),e1000_bus_master(&bus),
-        packet,sizeof packet,&meta,&notify,&irq));
+    assert(e1000_bus_receive_packet(&bus,&mem,packet,sizeof packet,&meta,&notify));
     assert(read_reg(0x2810)==2 && rises==2 && !memcmp(ram+1280,packet,sizeof packet));
     enabled=false;assert(!e1000_bus_rx_ready(&bus));
     assert(!write_reg(0x2810,0)); /* Disable alone is not a post-reset window. */
