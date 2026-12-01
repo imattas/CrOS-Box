@@ -134,6 +134,14 @@ retains the mask, `GTIIR` (`0x44018`) uses write-one-to-clear pending identity,
 and `GTIER` (`0x4401c`) retains enable bits. These registers provide policy and
 acknowledgement state only; ring activity does not implicitly raise a GT event.
 
+The KBL PCI owner now also has an integration-level clocked-display test. After
+the documented power, plane, pipe, and timing prerequisites are established, a
+real timeline edge updates `PIPEASTAT` bit 1 and `DEISR` bit 0; `DEIIR` is
+published only when `DEIER` permits the event and `DEIMR` does not mask it.
+The test acknowledges `DEIIR` and verifies the state through the PCI MMIO
+handler. This is a component/owner contract test, not evidence that the
+unmodified Eve guest has reached modesetting.
+
 The documented Gen6 power-management interrupt block is modeled with the same
 bounded semantics: `PMISR` (`0x44020`) is read-only source status, `PMIMR`
 (`0x44024`) and `PMIER` (`0x4402c`) retain masks/enables, and `PMIIR` (`0x44028`)
