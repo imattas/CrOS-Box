@@ -69,6 +69,30 @@ with SHA-256
 This is the current guest-side i915 evidence boundary. No reset suppression,
 DRM completion, or graphical-login claim is made.
 
+## Valid i915 call-path boundary
+
+The corrected serial trace shows the actual initialization path:
+
+```text
+i915: Virtual GPU for Intel GVT-g detected
+gen8_reset_engines: rcs'0 reset request timed out (twice)
+Failed to map the ggtt page table
+i915 probe ... failed with error -12
+```
+
+The pinned `eve-intel_ggtt.c` explains the mapping failure path: Gen8+ computes
+the GGTT page-table physical address as `BAR0 + pci_resource_len(BAR0) / 2`,
+then calls `ioremap_nocache()` for the selected GGTT size before creating the
+scratch PTE. The pinned register/source evidence defines the combined 16-MiB
+BAR and upper-half GGTT window, while CrOS-Box's component model exposes the
+same BAR-relative window through `gen9_gtt_window`. The guest trace contains no
+successful upper-half mapping transaction, so the remaining question is the
+WHP guest-visible resource/mapping contract, not a missing arbitrary register
+value. The two RCS timeout conditions are likewise unresolved; no completion
+bit is fabricated.
+
+The later read-only stateful-disk errors are independent of this GPU boundary.
+
 ## PAT-to-reset source correlation
 
 The pinned Eve register header names GPA offsets `0x40e0` and `0x40e4` as
