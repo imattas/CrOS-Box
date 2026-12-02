@@ -14,6 +14,11 @@ static bool vblank_level;
 static void vblank_irq(void *ctx,bool level) {
     assert(ctx==&vblank_events);vblank_events++;vblank_level=level;
 }
+static unsigned gt_events;
+static bool gt_level;
+static void gt_irq(void *ctx,bool level) {
+    assert(ctx==&gt_events);gt_events++;gt_level=level;
+}
 static void wr64(struct guest_memory *m,uint64_t a,uint64_t v){assert(a+8<=m->size);memcpy(m->data+a,&v,8);}
 static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
@@ -104,6 +109,14 @@ int main(void) {
     gtirq=0;assert(mm(&g,0x44018,4,false,&gtirq)&&gtirq==2);
     gtirq=0x00000011;assert(mm(&g,0x4401c,4,true,&gtirq));
     gtirq=0;assert(mm(&g,0x4401c,4,false,&gtirq)&&gtirq==0x11);
+    gt_events=0;gt_level=false;assert(kbl_gpu_pci_set_gt_irq(&g,gt_irq,&gt_events));
+    gtirq=1;assert(mm(&g,0x44014,4,true,&gtirq)); /* mask source 0 */
+    assert(kbl_gpu_pci_gt_raise(&g,1));assert(gt_events==0);
+    gtirq=0;assert(mm(&g,0x44014,4,true,&gtirq));
+    assert(gt_events==1&&gt_level);
+    gtirq=1;assert(mm(&g,0x44018,4,true,&gtirq));
+    assert(gt_events==2&&!gt_level);
+    assert(!kbl_gpu_pci_gt_raise(&g,0));
     uint64_t pmirq=0x55;
     assert(mm(&g,0x44020,4,false,&pmirq)&&pmirq==0);
     pmirq=1;assert(!mm(&g,0x44020,4,true,&pmirq)&&pmirq==1);

@@ -189,9 +189,23 @@ static void de_irq_update(struct kbl_gpu_pci *g) {
     g->vblank_irq_level=level;
     if(g->vblank_irq)g->vblank_irq(g->vblank_irq_context,level);
 }
+static void gt_irq_update(struct kbl_gpu_pci *g) {
+    bool level=(g->gt_iir&g->gt_ier&~g->gt_imr)!=0;
+    if(level==g->gt_irq_level)return;
+    g->gt_irq_level=level;
+    if(g->gt_irq)g->gt_irq(g->gt_irq_context,level);
+}
 bool kbl_gpu_pci_set_vblank_irq(struct kbl_gpu_pci *g,kbl_vblank_irq irq,void *context) {
     if(!g)return false;
     g->vblank_irq=irq;g->vblank_irq_context=context;de_irq_update(g);return true;
+}
+bool kbl_gpu_pci_set_gt_irq(struct kbl_gpu_pci *g,kbl_gt_irq irq,void *context) {
+    if(!g)return false;
+    g->gt_irq=irq;g->gt_irq_context=context;gt_irq_update(g);return true;
+}
+bool kbl_gpu_pci_gt_raise(struct kbl_gpu_pci *g,uint32_t source) {
+    if(!g || !source)return false;
+    g->gt_iir|=source;gt_irq_update(g);return true;
 }
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *g,
                               const struct eve_opregion *o,uint64_t asls) {
@@ -401,16 +415,19 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(o==0x44014 && n==4) {
         if(w)g->gt_imr=(uint32_t)*v;
         else *v=g->gt_imr;
+        if(w)gt_irq_update(g);
         return true;
     }
     if(o==0x44018 && n==4) {
         if(w)g->gt_iir &= ~((uint32_t)*v);
         else *v=g->gt_iir;
+        if(w)gt_irq_update(g);
         return true;
     }
     if(o==0x4401c && n==4) {
         if(w)g->gt_ier=(uint32_t)*v;
         else *v=g->gt_ier;
+        if(w)gt_irq_update(g);
         return true;
     }
     /* Gen6 power-management interrupt routing. PMISR is source status;
