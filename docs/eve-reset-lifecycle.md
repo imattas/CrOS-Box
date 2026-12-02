@@ -163,6 +163,28 @@ the valid contract at startup, then reached the same two RCS reset timeouts and
 request was observed before i915's `ioremap` failure, so no guest-visible
 mapping change is justified.
 
+## Platform resource diagnostics
+
+The guest-visible platform map from the same trace was compared with the
+GGTT range `0xd0000000-0xd07fffff`:
+
+| Guest evidence | Observation |
+| --- | --- |
+| E820 usable RAM | `0x00000000-0x0009fbff` and `0x00100000-0x1fffffff` |
+| E820 overlap with BAR/GGTT | none; RAM ends at `0x20000000` |
+| ACPI PCI root `_CRS` window | `[mem 0x20000000-0xfebfffff]`, contains BAR0 and GGTT |
+| MTRR/PAT | MTRRs disabled; kernel reports the standard PAT table |
+| PCI BAR resource | `0xd0000000-0xd0ffffff`, 64-bit, non-prefetchable |
+| Memory decode | command bit 1 enabled before i915 GGTT setup |
+
+The emulator startup audit also reports `ram-overlap=no` with 512 MiB guest
+RAM. Therefore the current evidence rules out a RAM collision and shows that
+ACPI's broad PCI root window covers the range. It does not prove that a
+specific E820 reservation or cache-type entry was installed for the BAR; no
+such reservation is fabricated. The remaining failure is the platform's
+`ioremap_nocache()` path after these prerequisites, with no upper-window GPA
+request observed.
+
 ## GGTT size discovery boundary
 
 The resource audit showed BAR0 correctly published as base `0xd0000000`,
