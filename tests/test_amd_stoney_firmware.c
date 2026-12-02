@@ -62,6 +62,9 @@ int main(void)
     assert(amd_stoney_firmware_stage_ucode(r[0].name,payload,r[0].size,0,&m,write_fw));
     assert(m.writes==1 && backing[0]==payload[0x100] && backing[1]==payload[0x101]);
     assert(backing[0]!=payload[0]);
+    memset(backing,0,r[0].size+32); m.writes=0;
+    assert(amd_stoney_firmware_stage_for_load_type(r[0].name,payload,r[0].size,0,&m,write_fw));
+    assert(m.writes==1 && backing[0]==payload[0x100] && backing[1]==payload[0x101]);
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size-1,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage("amdgpu/missing.bin",payload,r[0].size,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,33,&m,write_fw));

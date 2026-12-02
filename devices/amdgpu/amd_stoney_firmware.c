@@ -103,3 +103,13 @@ bool amd_stoney_firmware_stage_ucode(const char *name,const uint8_t *payload,siz
         return false;
     return write(context,destination,payload+offset,ucode_size);
 }
+
+bool amd_stoney_firmware_stage_for_load_type(const char *name,
+    const uint8_t *payload, size_t size, uint64_t destination,
+    void *context, amd_stoney_firmware_write write)
+{
+    if (amd_stoney_firmware_load_type() != AMD_STONEY_FIRMWARE_LOAD_SMU)
+        return false;
+    return amd_stoney_firmware_stage_ucode(name, payload, size, destination,
+                                           context, write);
+}

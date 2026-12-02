@@ -110,6 +110,9 @@ The profile records the pinned loader policy as `AMDGPU_FW_LOAD_SMU` for
 Stoney. Consequently, staged bytes remain an SMU handoff input; the model does
 not claim that the host directly executes them or that an engine-ready state
 has been reached.
+`stage_for_load_type` now applies that policy explicitly and selects the
+validated `ucode_array` payload for the SMU handoff, preventing callers from
+mistakenly staging the container header as executable firmware.
 
 The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and

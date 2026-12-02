@@ -31,5 +31,8 @@ bool amd_stoney_firmware_stage(const char *, const uint8_t *, size_t, uint64_t,
 /* Stage only the validated ucode_array payload selected by the common header. */
 bool amd_stoney_firmware_stage_ucode(const char *, const uint8_t *, size_t,
     uint64_t, void *, amd_stoney_firmware_write);
+/* Apply the pinned Stoney load policy to the validated image. */
+bool amd_stoney_firmware_stage_for_load_type(const char *, const uint8_t *,
+    size_t, uint64_t, void *, amd_stoney_firmware_write);
 
 #endif
