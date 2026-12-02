@@ -3,6 +3,31 @@
 
 /* sdma_v3_0_sh_mask.h: TRAP_ENABLE bit 0, UTC_L1_ENABLE bit 1. */
 #define STONEY_CNTL_MASK 0x3U
+#define STONEY_CNTL_OFFSET (0x001cU * 4U)
+
+bool amd_stoney_sdma_register_init(struct amd_stoney_sdma *s)
+{
+    if (!s) return false;
+    memset(s, 0, sizeof *s);
+    return true;
+}
+
+bool amd_stoney_sdma_register_read(const struct amd_stoney_sdma *s,
+                                   uint32_t offset, unsigned size, uint32_t *v)
+{
+    if (!s || !v || size != 4 || offset != STONEY_CNTL_OFFSET) return false;
+    *v = s->control;
+    return true;
+}
+
+bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *s,
+                                    uint32_t offset, unsigned size, uint32_t v)
+{
+    if (!s || size != 4 || offset != STONEY_CNTL_OFFSET ||
+        (v & ~STONEY_CNTL_MASK)) return false;
+    s->control = v;
+    return true;
+}
 
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *s, const struct amd_sdma *base)
 {

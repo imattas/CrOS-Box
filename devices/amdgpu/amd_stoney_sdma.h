@@ -11,6 +11,13 @@ struct amd_stoney_sdma {
     uint32_t control;
 };
 
+/* BAR0 register-only state used before a packet executor is attached. */
+bool amd_stoney_sdma_register_init(struct amd_stoney_sdma *);
+bool amd_stoney_sdma_register_read(const struct amd_stoney_sdma *, uint32_t,
+                                   unsigned, uint32_t *);
+bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *, uint32_t,
+                                    unsigned, uint32_t);
+
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *, const struct amd_sdma *);
 /* Only the documented SDMA0_CNTL TRAP_ENABLE and UTC_L1_ENABLE fields are
  * modeled here.  Other control bits are rejected without state changes. */
