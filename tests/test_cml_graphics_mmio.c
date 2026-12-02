@@ -82,6 +82,18 @@ int main(void) {
     gtirq=0;assert(access(&b,0x44018,4,false,&gtirq)&&gtirq==2);
     gtirq=0x11;assert(access(&b,0x4401c,4,true,&gtirq));
     gtirq=0;assert(access(&b,0x4401c,4,false,&gtirq)&&gtirq==0x11);
+    /* Owner-supplied GT sources latch in GTIIR; GTISR exposes only enabled,
+     * unmasked pending sources. A mask does not discard pending identity. */
+    gtirq=0x4;assert(access(&b,0x44014,4,true,&gtirq));
+    gtirq=0x2;assert(access(&b,0x44018,4,true,&gtirq));
+    assert(cml_graphics_mmio_gt_raise(&b,0x5));
+    gtirq=0;assert(access(&b,0x44018,4,false,&gtirq)&&gtirq==0x5);
+    gtirq=0;assert(access(&b,0x44010,4,false,&gtirq)&&gtirq==0x1);
+    gtirq=0x1;assert(access(&b,0x44018,4,true,&gtirq));
+    gtirq=0;assert(access(&b,0x44010,4,false,&gtirq)&&gtirq==0);
+    assert(!cml_graphics_mmio_gt_raise(&b,0));
+    b.dfsm_inferred=false;assert(!cml_graphics_mmio_gt_raise(&b,1));
+    b.dfsm_inferred=true;
     gtirq=0x55;assert(!access(&b,0x44014,2,false,&gtirq)&&gtirq==0x55);
     assert(!access(&b,0xd84,4,false,(uint64_t *)g));
     assert(!cml_graphics_mmio_config(&b,0x10,4,false,(uint32_t *)&b));

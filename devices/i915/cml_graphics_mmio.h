@@ -27,6 +27,10 @@ struct cml_graphics_mmio {
  * establishes GSM reservation and excludes unsupported TXT/cache behavior. */
 bool cml_graphics_mmio_init(struct cml_graphics_mmio *,struct gen9_gtt_window *,uint16_t);
 bool cml_graphics_mmio_config(struct cml_graphics_mmio *,unsigned,unsigned,bool,uint32_t *);
+/* Latch an owner-observed Gen6+ GT source in GTIIR. This is a state-machine
+ * input only: it does not inject a host interrupt or claim physical reset
+ * values. The inferred CML profile must be enabled. */
+bool cml_graphics_mmio_gt_raise(struct cml_graphics_mmio *,uint32_t source);
 /* Unified BAR0 routing, not a complete PCI function. PCI memory enable and
  * platform readiness are owner inputs, independent of forcewake readiness.
  * Fence writes additionally require quiescence; wake readiness is reported

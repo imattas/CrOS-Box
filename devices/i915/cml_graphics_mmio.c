@@ -22,6 +22,11 @@ bool cml_graphics_mmio_config(struct cml_graphics_mmio *b,unsigned o,unsigned n,
     if(!cml_mmio_buffer(b,v,sizeof *v))return false;
     return cml_gtt_bus_config(&b->gtt,o,n,w,v);
 }
+bool cml_graphics_mmio_gt_raise(struct cml_graphics_mmio *b,uint32_t source) {
+    if(!b || !source || !b->dfsm_inferred)return false;
+    b->gt_iir|=source;
+    return true;
+}
 bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
                               uint64_t a,unsigned n,bool w,uint64_t *v) {
     if(!cml_mmio_buffer(b,v,sizeof *v) || !r || (b->gtt.bar.base>>39))return false;
@@ -74,6 +79,9 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
     } else if(o==0x42300) {
         if(w) { b->fpga_dbg=data & ~UINT32_C(0x80000000); ok=true; }
         else { data=b->fpga_dbg; ok=true; }
+    } else if(o==0x44010) {
+        if(!b->dfsm_inferred || w)return false;
+        data=b->gt_iir & b->gt_ier & ~b->gt_imr;ok=true;
     } else if(o==0x44014 || o==0x44018 || o==0x4401c) {
         if(!b->dfsm_inferred)return false;
         if(o==0x44014) {

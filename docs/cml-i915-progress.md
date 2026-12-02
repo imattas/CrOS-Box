@@ -39,11 +39,13 @@ register at `BAR0+0x7008` with independent retained state and the same masked
 write rule. This does not imply that the guest has reached that register.
 
 The inferred CML profile now also retains the documented Gen6+ GT interrupt
-routing triplet: `GTIMR` (`BAR0+0x44014`) is a mask, `GTIIR` (`0x44018`) uses
-write-one-to-clear pending identity, and `GTIER` (`0x4401c`) is an enable mask.
-The default profile keeps these accesses unsupported until the unresolved
-`SKL_DFSM` identity boundary is crossed. No GT source or host interrupt is
-fabricated by these state registers.
+routing state: `GTISR` (`BAR0+0x44010`) derives visible status from pending
+`GTIIR` (`0x44018`), enable `GTIER` (`0x4401c`), and mask `GTIMR`
+(`0x44014`). `GTIIR` uses write-one-to-clear pending identity. An owner may
+submit an observed source through `cml_graphics_mmio_gt_raise`; this latches
+pending state only and does not inject a host interrupt. The default profile
+keeps these accesses unsupported until the unresolved `SKL_DFSM` identity
+boundary is crossed. No reset value or host delivery is fabricated.
 
 ## Original guest result
 
