@@ -13,6 +13,14 @@ static uint32_t le32(const uint8_t *p)
 { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
          ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 
+static bool acpi_checksum(const uint8_t *table, uint32_t length)
+{
+    uint8_t sum = 0;
+    for (uint32_t i = 0; i < length; ++i)
+        sum = (uint8_t)(sum + table[i]);
+    return sum == 0;
+}
+
 bool amd_vfct_find_image(const uint8_t *table, size_t size,
                          uint32_t bus, uint32_t device, uint32_t function,
                          uint16_t vendor_id, uint16_t device_id,
@@ -25,7 +33,8 @@ bool amd_vfct_find_image(const uint8_t *table, size_t size,
         memcmp(table, "VFCT", 4) != 0)
         return false;
     length = le32(table + 4);
-    if (length < VFCT_HEADER_SIZE || length > size)
+    if (length < VFCT_HEADER_SIZE || length > size ||
+        !acpi_checksum(table, length))
         return false;
     offset = le32(table + VFCT_IMAGE_OFFSET_FIELD);
     if (offset < VFCT_HEADER_SIZE || offset > length)
