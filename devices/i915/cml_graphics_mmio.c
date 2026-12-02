@@ -9,6 +9,12 @@ static bool cml_mmio_buffer(const struct cml_graphics_mmio *b,const void *p,size
     uintptr_t x=(uintptr_t)p,y=(uintptr_t)b;
     return !(x<=y?y-x<n:x-y<sizeof *b);
 }
+static void gt_irq_update(struct cml_graphics_mmio *b) {
+    bool level=b->dfsm_inferred && (b->gt_iir & b->gt_ier & ~b->gt_imr)!=0;
+    if(level==b->gt_irq_level)return;
+    b->gt_irq_level=level;
+    if(b->gt_irq)b->gt_irq(b->gt_irq_context,level);
+}
 bool cml_graphics_mmio_init(struct cml_graphics_mmio *b,struct gen9_gtt_window *g,uint16_t scratch) {
     if(!b || !gen9_gtt_window_disjoint(g,b,sizeof *b))return false;
     struct cml_graphics_mmio next;
@@ -25,6 +31,13 @@ bool cml_graphics_mmio_config(struct cml_graphics_mmio *b,unsigned o,unsigned n,
 bool cml_graphics_mmio_gt_raise(struct cml_graphics_mmio *b,uint32_t source) {
     if(!b || !source || !b->dfsm_inferred)return false;
     b->gt_iir|=source;
+    gt_irq_update(b);
+    return true;
+}
+bool cml_graphics_mmio_set_gt_irq(struct cml_graphics_mmio *b,cml_gt_irq irq,void *context) {
+    if(!b)return false;
+    b->gt_irq=irq;b->gt_irq_context=context;
+    gt_irq_update(b);
     return true;
 }
 bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
@@ -91,6 +104,7 @@ bool cml_graphics_mmio_access(struct cml_graphics_mmio *b,bool e,bool r,bool q,
         } else {
             if(w)b->gt_ier=data;else data=b->gt_ier;
         }
+        if(w)gt_irq_update(b);
         ok=true;
     } else if(o==0x101008) {
         /* i915 gen8_ggtt_invalidate() emits an uncached DWORD write of 1.

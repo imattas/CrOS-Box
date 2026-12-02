@@ -3,6 +3,7 @@
 #include "cml_gtt_bus.h"
 #include "gen9_fences.h"
 #include "gen9_forcewake.h"
+typedef void (*cml_gt_irq)(void *,bool);
 struct cml_graphics_mmio {
     struct cml_gtt_bus gtt;
     struct gen9_fences fences;
@@ -21,6 +22,9 @@ struct cml_graphics_mmio {
     uint32_t gt_imr;
     uint32_t gt_iir;
     uint32_t gt_ier;
+    cml_gt_irq gt_irq;
+    void *gt_irq_context;
+    bool gt_irq_level;
 };
 /* Construct a host-owned configured platform, not a physical GPU reset.
  * Borrows the window without resetting its PTEs. Owner serializes operations,
@@ -31,6 +35,10 @@ bool cml_graphics_mmio_config(struct cml_graphics_mmio *,unsigned,unsigned,bool,
  * input only: it does not inject a host interrupt or claim physical reset
  * values. The inferred CML profile must be enabled. */
 bool cml_graphics_mmio_gt_raise(struct cml_graphics_mmio *,uint32_t source);
+/* Install an owner callback for derived GTISR level transitions. The callback
+ * observes only the modeled interrupt level; it does not imply physical APIC
+ * routing or a hardware reset value. */
+bool cml_graphics_mmio_set_gt_irq(struct cml_graphics_mmio *,cml_gt_irq,void *);
 /* Unified BAR0 routing, not a complete PCI function. PCI memory enable and
  * platform readiness are owner inputs, independent of forcewake readiness.
  * Fence writes additionally require quiescence; wake readiness is reported

@@ -43,9 +43,18 @@ routing state: `GTISR` (`BAR0+0x44010`) derives visible status from pending
 `GTIIR` (`0x44018`), enable `GTIER` (`0x4401c`), and mask `GTIMR`
 (`0x44014`). `GTIIR` uses write-one-to-clear pending identity. An owner may
 submit an observed source through `cml_graphics_mmio_gt_raise`; this latches
-pending state only and does not inject a host interrupt. The default profile
-keeps these accesses unsupported until the unresolved `SKL_DFSM` identity
-boundary is crossed. No reset value or host delivery is fabricated.
+pending state. An optional `cml_graphics_mmio_set_gt_irq` callback observes the
+derived level transition when pending, enabled, and unmasked state changes. It
+is an owner notification only: it does not claim physical APIC routing, reset
+values, or guest interrupt delivery. The default profile keeps these accesses
+unsupported until the unresolved `SKL_DFSM` identity boundary is crossed. No
+reset value or host delivery is fabricated.
+
+The optional GT IRQ owner callback was validated with a pending source that is
+initially masked, then enabled, raised, and cleared by GTIIR W1C. It observes
+exactly one asserted and one deasserted transition; replacing the callback is
+side-effect free. This is still an owner-level state transition, not evidence
+of a physical CML interrupt line or original i915 guest delivery.
 
 ## Original guest result
 

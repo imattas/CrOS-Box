@@ -6,6 +6,11 @@ static bool allow(void *c,uint64_t a,size_t n,bool w) {
     (void)c;(void)a;(void)n;(void)w;return true;
 }
 static uint64_t base=0xd1000000;
+static unsigned irq_calls;
+static bool irq_last;
+static void gt_irq(void *ctx,bool level) {
+    assert(ctx==&irq_calls);irq_calls++;irq_last=level;
+}
 static bool access(struct cml_graphics_mmio *b,uint64_t o,unsigned n,bool w,uint64_t *v) {
     return cml_graphics_mmio_access(b,true,true,true,base+o,n,w,v);
 }
@@ -91,6 +96,15 @@ int main(void) {
     gtirq=0;assert(access(&b,0x44010,4,false,&gtirq)&&gtirq==0x1);
     gtirq=0x1;assert(access(&b,0x44018,4,true,&gtirq));
     gtirq=0;assert(access(&b,0x44010,4,false,&gtirq)&&gtirq==0);
+    irq_calls=0;irq_last=false;
+    assert(cml_graphics_mmio_set_gt_irq(&b,gt_irq,&irq_calls));
+    gtirq=0x1;assert(access(&b,0x4401c,4,true,&gtirq));
+    assert(cml_graphics_mmio_gt_raise(&b,0x1));
+    assert(irq_calls==1&&irq_last);
+    gtirq=0x1;assert(access(&b,0x44018,4,true,&gtirq));
+    assert(irq_calls==2&&!irq_last);
+    assert(cml_graphics_mmio_set_gt_irq(&b,NULL,NULL));
+    assert(!cml_graphics_mmio_set_gt_irq(NULL,gt_irq,&irq_calls));
     assert(!cml_graphics_mmio_gt_raise(&b,0));
     b.dfsm_inferred=false;assert(!cml_graphics_mmio_gt_raise(&b,1));
     b.dfsm_inferred=true;
