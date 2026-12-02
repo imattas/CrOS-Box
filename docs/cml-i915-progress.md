@@ -61,8 +61,13 @@ of a physical CML interrupt line or original i915 guest delivery.
 The installed, unmodified Hatch kernel reaches i915's GVT/PVINFO detection and
 passes the host-bridge lookup. It then reads `FPGA_DBG` successfully. The next
 guest access is `SKL_DFSM` at `BAR0+0x51000` and remains an explicit unsupported
-MMIO stop. The register's bit definitions are public, but a matching Hatch
-reset/fuse value has not been established; no value is fabricated.
+MMIO stop. The pinned Hatch header identifies it as a 32-bit `_MMIO(0x51000)`
+register and defines display-disable fields at bits 30, 28, 27, 25, 23:22, and
+7. The matching `intel_device_info.c` and `intel_cdclk.c` sources consume it
+through 32-bit reads to determine disabled display pipes, HDCP/display power,
+DSC, and CDCLK limits; no matching guest-path write establishes writable bits
+or a state transition. A board/build-matched reset/fuse value is still absent,
+so the default profile keeps the stop and does not fabricate one.
 
 With `--cml-gpu-inferred`, the original guest progresses through the above
 registers, performs the documented `GEN6_GT_MODE` masked write (`0x10001`),
