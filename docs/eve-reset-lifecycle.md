@@ -49,18 +49,25 @@ exit, kernel panic, driver reset, and normal reboot separately.
 
 ## Controlled PID-1 run
 
-On 2026-12-01 the inferred KBL profile was rerun with the recorded Eve command
-line and `init=/sbin/init` (no diagnostic shell), for a bounded 20-second run.
-The first reset still followed the same sequence: idle `GEN6_GDRST` completion,
-PAT writes, then port `0x64`/`0xfe`. The trace contains no panic, `Attempted to
-kill init`, or unsupported MMIO marker before the reset. After each reset the
-direct-kernel diagnostic path restarted and repeated the i915 sequence until
-the time limit.
+An earlier controlled-run artifact used the wrong JSON argument index and is
+not valid guest evidence: it passed the literal `--disk` token as the kernel
+append string. It must not be used to classify the reset lifecycle.
 
-The complete trace is `logs/eve-kbl-controlled-init-20261201.log` with SHA-256
-`9a167c0d2f73148ede5f4cd143b81fd63ebcce8035b3386e20f377d716e4a2e8`. This
-keeps the reset boundary intact; it does not establish a missing modeset or a
-graphical-login path.
+The corrected 2026-12-01 run used the recorded append string at the proper
+argument position, added `earlyprintk`, `drm.debug=0x1ff`,
+`i915.verbose_state_checks=1`, and `initcall_debug`, and kept
+`init=/sbin/init`. In this valid run the guest did **not** emit a PS/2 reset
+request. Instead, i915 reported two `gen8_reset_engines` RCS reset timeouts,
+`Failed to map the ggtt page table`, and `i915: probe ... failed with error
+-12`. The kernel continued into userspace; the later stateful-mount writes
+failed because the diagnostic disk is read-only, and the run reached its time
+limit.
+
+The complete corrected trace is `logs/eve-kbl-i915-debug-final-20261201.log`
+with SHA-256
+`3d2bd2ab32b352329ca35d73b264df943bf5219034ccd67a2459c02b2bfc1625`.
+This is the current guest-side i915 evidence boundary. No reset suppression,
+DRM completion, or graphical-login claim is made.
 
 ## PAT-to-reset source correlation
 
