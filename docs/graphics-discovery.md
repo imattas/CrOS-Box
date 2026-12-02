@@ -131,6 +131,24 @@ authorization mismatch and demonstrates key reuse; the graphics failure remains.
 
 ## Exact image inventory
 
+### Cross-image early-display inventory
+
+The same hash-pinned ROOT-A inventory was run against the other locally preserved
+original recovery images. This is a packaging comparison only; it does not imply
+that any image boots on a different board profile.
+
+| Image | Kernel graphics evidence | Early fallback evidence | Userspace renderer evidence | Assessment |
+| --- | --- | --- | --- | --- |
+| Eve `15886.44.0` | `CONFIG_DRM_VIRTIO_GPU=m`; `virtio-gpu.ko` and dependencies in ROOT-A; i915 built in | No simpledrm/simplefb/EFI/VESA fallback; VirtIO module absent from recovery initramfs | `iris_dri.so`, no VirtIO/swrast DRI library | Best VirtIO host target, but still blocked before `frecon` by guest packaging and renderer mismatch |
+| Hatch `16836.33.0` | `CONFIG_DRM_I915=y`; no VirtIO GPU or simpledrm; EVDI is modular | No enabled fbdev/EFI/VESA fallback in recorded config | `libgallium_dri.so` with Iris support; no VirtIO GPU path | Intel/i915 candidate only; requires matching Intel topology and firmware contract |
+| Link `10895.78.0` | `CONFIG_DRM_I915=y`; no VirtIO GPU or simpledrm; EVDI is modular | No enabled EFI/VESA fallback in recorded config | `i965_dri.so` | Older Intel/i915 candidate; CPU and firmware compatibility remain separate blockers |
+| Gumboz/Zork `16805.36.0` | No VirtIO GPU or simpledrm; UDL built in and EVDI modular | No enabled fbdev/EFI/VESA fallback in recorded config | `radeonsi_dri.so` | AMD-only profile; NBIO/VRAM/firmware evidence stops remain intact |
+
+The image hashes, kernel releases, module-index hashes, and config hashes are
+captured by `tools/inspect_virtio_image.py`; userspace pathname and library hashes
+are captured by `tools/audit_renderer_tree.py`. Neither tool modifies or executes
+guest contents. No image is promoted to a new board profile from this inventory.
+
 Run `.venv-tools/Scripts/python.exe tools/inspect_graphics.py`. It hashes the
 entire recovery image against the preserved expected SHA-256, opens ROOT-A read-only,
 and writes `logs/stock-graphics-inventory.json` with kernel-module inventories,
