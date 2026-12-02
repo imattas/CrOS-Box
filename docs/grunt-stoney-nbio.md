@@ -299,3 +299,11 @@ the guest's `0x0003` I/O+memory transition) and rejects reserved bits. This
 allows the unchanged driver to enable the device without manufacturing any
 GPU MMIO or firmware state; the next unsupported access remains the real
 Stoney initialization boundary.
+
+The next unchanged-guest access is source-correlated: the kernel's `vi_get_rev_id`
+uses the NBIO 6.1 SOC15 PCIe indirect window to select
+`ATI_REV_ID_FUSE_MACRO__ADDRESS` (`0xc0014044`), then reads the corresponding
+data register and extracts bits 12:9. CrOS-Box now models the documented
+BAR5 index write at `0x600` and keeps the data read explicitly unsupported,
+because the Grunt-specific fuse value is not established. This advances the
+guest to the exact evidence boundary without inventing a revision ID.

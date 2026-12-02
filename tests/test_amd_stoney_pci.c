@@ -17,6 +17,10 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(amd_stoney_pci_config_read(&d,0x24,4,&v)&&v==0xf0d00000);
  assert(amd_stoney_pci_config_write(&d,4,2,3));assert(d.command==3);assert(amd_stoney_pci_mmio_contains(&d,0xe0000000,4096));
  assert(!amd_stoney_pci_config_write(&d,4,2,8));
+ assert(amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_PCIE_INDEX2,4,0xc0014044));
+ assert(d.pcie_index==0xc0014044);
+ assert(!amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_PCIE_DATA2,4,&v));
+ assert(!amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_PCIE_INDEX2,2,0));
  assert(amd_stoney_pci_config_write(&d,0x20,4,0xffffffffU));
  assert(amd_stoney_pci_config_read(&d,0x20,4,&v)&&v==0xffffff01U);
  assert(amd_stoney_pci_config_write(&d,0x20,4,0x3001));

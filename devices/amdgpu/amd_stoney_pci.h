@@ -27,7 +27,12 @@ struct amd_stoney_pci {
     uint16_t command;
     uint16_t io_base;
     bool io_probe;
+    uint32_t pcie_index;
 };
+
+/* NBIO 6.1 SOC15 PCIe indirect window (BAR5, byte offsets). */
+#define AMD_STONEY_PCIE_INDEX2 0x600U
+#define AMD_STONEY_PCIE_DATA2  0x604U
 typedef bool (*amd_stoney_pci_dma_read)(void *, uint64_t, void *, size_t);
 typedef bool (*amd_stoney_pci_dma_write)(void *, uint64_t, const void *, size_t);
 bool amd_stoney_pci_init(struct amd_stoney_pci *);
