@@ -1,6 +1,6 @@
 # Online original-board graphics inventory
 
-This inventory covers six official recovery images downloaded from the ChromeOS recovery endpoint on 2026-12-01. The scan is read-only: it validates GPT copies, hashes the image/KERN-A/ROOT-A, extracts the original kernel command line, and walks ROOT-A for GPU modules and renderer libraries. No guest file was changed and no library was copied between boards.
+This inventory covers six official recovery images downloaded from the ChromeOS recovery endpoint on 2026-12-01, plus a read-only Atlas candidate scan performed on 2026-12-02. The scans validate image and kernel hashes and inspect ROOT-A/initramfs GPU and renderer contents. No guest file was changed and no library was copied between boards.
 
 ## Results
 
@@ -54,5 +54,13 @@ The extracted compressed kernel has no visible config marker, but after decompre
 Embedded payload hashes: SDMA `c23d03726ffdfb1fe253cfbfe36ab82ce5e69bede0d6c4157de71edb967a5fbb`; RLC `e5a5fabfa744d7883bb35bf13ecaedb44ebc2744b36025afdb19633c622a9e8d`; CE `12851271a6f2b9849713094c5e9a460c04f51dca7379ad3fc6249e200d04cf82`; ME `9e62d450cb95720774633460d2d6d36fc0f65fb6e419d37760667b06d7e28e37`; MEC `326a75ac7c5ec6b0ae6a0b838646c5abc89a705709017bd64d6ed85f26836bf7`; PFP `eb961e27baad2b245342a4104c2e23be85a1f8120c67fe57b4efa9ca83806fd4`; UVD `949922472553519df1fe3d4bc84281e95d4acf76c0bb5a4c875247626b43d1cf`; VCE `e763aa4f281bc7b2f8b435bb95601e691cc1a7737c10aaa27e59a9b15e94cfdb`.
 
 The inventory ranking requires all three gates together: (1) built-in or early GPU driver, (2) matching firmware at initialization time, and (3) a matching ROOT-A renderer stack. Grunt now satisfies gates 1 and 2 for the documented Stoney profile and has a promising Radeon renderer stack. It is still not guest-validated: the next gate is a separate Grunt PCI/device profile using PCI `1002:98e4`, not the Gumboz/Raven `1002:15d8` model.
+
+## Atlas / Pixelbook Go follow-up
+
+The Atlas recovery ZIP is the Google-hosted `chromeos_16765.38.0_atlas_recovery_beta-channel_AtlasMPKeys-v10.bin.zip` listed by [cros.download](https://cros.download/recovery/atlas). Its ZIP SHA-256 is `1e532bb8f41f74b84549bd745cd3f150d0a254392460c2f8ff987eefc73e21c2`; the unpacked recovery image SHA-256 is `2cd02ebbfb1588d786684448cd34e6b0ca34cac6719a20b1c9cf9651985becdb`.
+
+The KERN-A `modules.builtin` includes i915 and the embedded initramfs has no separate GPU module. ROOT-A contains `libvulkan_intel.so` and a matching Intel Vulkan ICD JSON; Chrome's bundled `libGLESv2.so` contains ANGLE Vulkan backend code. No `iris_dri.so` was found. This is a possible Vulkan renderer path, but the full shared-library closure, active Chrome backend selection, i915 initialization, and actual rendering have not been verified. The kernel GPU-config auditor failed on Atlas's embedded vmlinux payload, so the built-in-driver claim here is specifically based on the direct `modules.builtin` inspection and independent initramfs scan.
+
+Atlas is therefore a packaging candidate, not a promoted or guest-validated profile. Its image hashes and detailed scan limits are recorded in the [local original-board graphics inventory](original-board-graphics-inventory.md#atlas--pixelbook-go-candidate-scan-on-2026-12-02). No original Atlas guest run, `/dev/dri` result, or graphical-login result is claimed.
 
 The first Stoney implementation is now present in `devices/amdgpu/amd_stoney_pci.c` and `amd_stoney_nbio.c`. It publishes the independently observed PCI identity and BAR0/BAR2/BAR4/BAR5 geometry, command-memory gating, and range checks. Enabled BAR2 accesses route to the source-backed NBIO v6.1 subset (memory-size, framebuffer enables, interrupt control, and SDMA0/SDMA1/IH doorbell ranges). It deliberately does not route Stoney STRAP0, display, reset, or engine MMIO through the Raven model; those accesses remain unsupported until Stoney-specific semantics are sourced.
