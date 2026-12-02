@@ -207,7 +207,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
     $t = 'downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_stoney_pci.c src/amd_stoney_pci.c src/amd_stoney_nbio.c src/pci_memory_bar.c -o build/test-amd-stoney-pci.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_stoney_pci.c src/amd_stoney_pci.c src/amd_stoney_nbio.c src/amd_stoney_dce.c src/pci_memory_bar.c -o build/test-amd-stoney-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney PCI test build failed' }
     & ./build/test-amd-stoney-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney PCI tests failed' }

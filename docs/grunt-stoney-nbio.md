@@ -25,7 +25,8 @@ This model therefore does not claim Stoney AMDGPU initialization or DRM
 availability. The focused regression test covers masking, read-only behavior,
 alignment, state persistence, and the preserved strap stop.
 
-The Stoney PCI profile now routes enabled BAR2 accesses to this NBIO model.
+The Stoney PCI profile now routes enabled BAR2 accesses to this NBIO model and
+the documented DCP0 subset in BAR0.
 BAR0 and BAR5 remain range-valid PCI resources but return an explicit failure
 until their engine/display contracts are separately established.
 

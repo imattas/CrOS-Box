@@ -2,6 +2,7 @@
 #define CROS_BOX_AMD_STONEY_PCI_H
 #include "../pci/pci_memory_bar.h"
 #include "amd_stoney_nbio.h"
+#include "amd_stoney_dce.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -12,6 +13,7 @@
 struct amd_stoney_pci {
     struct pci_memory_bar bars[6];
     struct amd_stoney_nbio nbio;
+    struct amd_stoney_dce dce;
     uint16_t command;
     uint16_t io_base;
 };
