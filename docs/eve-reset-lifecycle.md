@@ -223,6 +223,24 @@ cache, vmalloc, or page-table behavior is changed speculatively. The next
 authoritative step is obtaining the matching Eve kernel source/config or a
 kernel-supported tracepoint for the `ioremap` return path.
 
+## Public ChromiumOS source correlation
+
+The public ChromiumOS kernel tag
+`v6.6.143` provides the matching base implementation at
+`arch/x86/mm/ioremap.c`. In `__ioremap_caller()` the invalid-physical-address
+branch prints `ioremap: invalid physical address`, and the cache-type branch
+prints `ioremap memtype_reserve failed` or `ioremap error ...`. Neither message
+appears in the Eve trace. The remaining silent returns are:
+
+1. `get_vm_area_caller(size, VM_IOREMAP, caller)` returning `NULL`;
+2. `memtype_kernel_map_sync()` failing; or
+3. `ioremap_page_range()` failing and reaching the common cleanup path.
+
+This source-level correlation is the strongest available result without the
+exact Eve build's symbols/configuration. It identifies the next diagnostic
+boundary but does not justify changing BAR geometry, ACPI, PAT, or WHP mapping
+behavior.
+
 ## Symbol/configuration inventory
 
 The local Eve artifacts contain `eve-kern-a-vmlinuz` and `eve-kern-b-vmlinuz`,
