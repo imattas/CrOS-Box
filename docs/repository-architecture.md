@@ -8,11 +8,10 @@ device directories under `devices/` describe reusable model ownership; and
 ## Compatibility build root
 
 The current native Windows build is intentionally kept under `vmm/`. Its
-`src/`, `include/`, and `tests/` paths are referenced by many explicit Clang
-commands and are the reproducible compatibility root. The new ownership
-directories index those implementations rather than duplicating or moving them
-without a per-device build migration. A source family may move only when its
-focused test command and the full Windows suite both pass.
+explicit `src/` and `include/` paths remain reproducible compatibility wrappers;
+the implementations now live in the ownership directories and are included by
+those wrappers. This lets the whole tree move in one pass without silently
+changing the existing compiler command graph.
 
 ## Evidence statuses
 

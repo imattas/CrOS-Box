@@ -26,5 +26,11 @@ rename and gives each family a build-and-regression checkpoint.
 
 i915 is migrated with the same bounded method. Kaby Lake, Cannon Lake,
 Gen8/Gen9, and Ivy Bridge GTT/display sources now live under `devices/i915/`;
-compatibility wrappers preserve the existing explicit Clang commands until the
-build entry point is rewritten in a dedicated follow-up.
+compatibility wrappers preserve the existing explicit Clang commands.
+
+The remaining device and runtime families were then moved in one batch:
+AHCI/storage, EC, TPM, networking, I2C, input, PCI, serial, SPI, AMD platform,
+firmware runtime, and host runtime. Every old C/header path is now a wrapper;
+the ownership manifest is the source-of-truth map. This is the fast migration
+path: move implementations once, preserve command compatibility with generated
+one-line wrappers, then run the existing build and regression gates.
