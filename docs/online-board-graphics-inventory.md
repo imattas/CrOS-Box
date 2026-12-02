@@ -35,3 +35,14 @@ The same audit was run for the remaining downloaded images:
 | Grunt 16883.10.0 beta | `c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af` | `c1bc41e6c3ded10bf62b470dfa31d15192d25a76ffe570f60a5cbf9a2ee3a0f6` | 1,426 entries; no GPU modules | `radeonsi_dri.so` with matching Radeon Vulkan loader and AMDGPU/DRM dependencies | Separate AMD candidate; not Gumboz-equivalent |
 
 Grunt is the only newly scanned image with a complete-looking ROOT-A Radeon renderer closure. Its initramfs still has no AMDGPU/DRM module path, so early `frecon` DRM is not proven. It must remain an independent Grunt profile with its own PCI identity, firmware, and GPU contract; no Gumboz values are reused.
+
+## Grunt kernel configuration audit
+
+The Grunt KERN-A does not expose a textual `.config`/IKCONFIG blob, so the exact `CONFIG_*` lines cannot be quoted. Its ROOT-A `modules.builtin` is authoritative for the built-in/module distinction, however, and contains:
+
+- `kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko` — equivalent to `CONFIG_DRM_AMDGPU=y`, not `=m`.
+- `kernel/drivers/gpu/drm/drm_kms_helper.ko` and `kernel/drivers/gpu/drm/drm.ko` — DRM core/helper built in.
+- No `drivers/gpu/drm/radeon/radeon.ko` entry — separate Radeon legacy driver is not shown as built in.
+- `kernel/drivers/base/firmware_loader/firmware_class.ko` — firmware loading support is built in.
+
+The preserved command line contains `drm.trace=0x106` and `i915.modeset=1`, but no `nomodeset`. The latter is an unusual cross-profile argument and is not evidence of an AMD display configuration. ROOT-A contains legacy `/lib/firmware/radeon/*` files but no `/lib/firmware/amdgpu/*` paths, and the embedded initramfs contains no GPU firmware. Therefore the driver is built in, but the required modern AMDGPU firmware availability is not established. Grunt remains a separate AMD profile and is not yet eligible for unchanged-guest boot.

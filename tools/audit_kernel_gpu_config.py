@@ -1,0 +1,22 @@
+"""Read-only GPU configuration audit for an original recovery image."""
+import argparse, json, re, stat
+from pathlib import Path
+from dissect.extfs import ExtFS
+from dissect.util.stream import RangeStream
+from inspect_installed import gpt, extract_kernel
+
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument('image',type=Path); ap.add_argument('--output',default='logs/kernel-gpu-config.json'); a=ap.parse_args()
+    p=a.image; f=p.open('rb'); parts=gpt(f,p.stat().st_size,1); kp=next(x for x in parts if x['name']=='KERN-A'); f.seek(kp['start']*512); kernel,cmdline=extract_kernel(f.read(kp['sectors']*512)); rp=next(x for x in parts if x['name']=='ROOT-A'); fs=ExtFS(RangeStream(f,rp['start']*512,rp['sectors']*512)); stack=[('',fs.root)]; seen=set(); builtin=''; firmware=[]
+    while stack:
+        path,node=stack.pop();
+        if node.filetype==stat.S_IFDIR:
+            if node.inum in seen: continue
+            seen.add(node.inum); stack.extend((path+'/'+n.filename,n) for n in node.iterdir() if n.filename not in ('.','..')); continue
+        if path.endswith('/modules.builtin'):
+            builtin=node.open().read().decode(errors='replace')
+        if '/firmware/' in path.lower() and any(x in path.lower() for x in ('amdgpu','radeon','smu','psp','gc_','vcn')): firmware.append(path)
+    mods=[x for x in builtin.splitlines() if any(y in x.lower() for y in ('drm','amdgpu','radeon','firmware_loader'))]
+    result={'image':str(p.resolve()),'kernel_commandline':cmdline,'nomodeset_present':'nomodeset' in cmdline.split(),'drm_commandline_tokens':[x for x in cmdline.split() if re.search(r'(drm|amdgpu|radeon|modeset)',x,re.I)],'modules_builtin_gpu':mods,'built_in_interpretation':'modules.builtin entries are built into this kernel (not loadable modules)','root_firmware_paths':sorted(firmware),'firmware_conclusion':'No matching amdgpu firmware path found' if not any('amdgpu' in x.lower() for x in firmware) else 'AMDGPU firmware paths present'}
+    Path(a.output).parent.mkdir(exist_ok=True); Path(a.output).write_text(json.dumps(result,indent=2)+'\n'); print(json.dumps(result,indent=2))
+if __name__=='__main__': main()

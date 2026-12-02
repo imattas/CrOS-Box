@@ -37,7 +37,8 @@ def inspect_kernel(kernel):
     if len(hits)!=1: raise ValueError(f'expected one archive, found {len(hits)}')
     raw,entries=hits[0]; mods=[p for p in entries if p.startswith(('lib/modules/','usr/lib/modules/')) or p.endswith(('.ko','.ko.xz','.ko.gz','.ko.zst'))]
     gpu=[p for p in mods if any(x in p.lower() for x in ('i915','amdgpu','drm','virtio','evdi'))]
-    return {'elf_sha256':hashlib.sha256(elf).hexdigest(),'archive_sha256':hashlib.sha256(raw).hexdigest(),'entry_count':len(entries),'module_paths':mods,'gpu_module_paths':gpu,'kernel_xz_bytes':consumed}
+    firmware=[p for p in entries if '/firmware/' in p or p.startswith('lib/firmware/') or p.startswith('usr/lib/firmware/')]
+    return {'elf_sha256':hashlib.sha256(elf).hexdigest(),'archive_sha256':hashlib.sha256(raw).hexdigest(),'entry_count':len(entries),'module_paths':mods,'gpu_module_paths':gpu,'firmware_paths':firmware,'kernel_xz_bytes':consumed}
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('images',nargs='+'); ap.add_argument('--output',default='logs/online-initramfs-inventory.json'); a=ap.parse_args(); out=[]
     for name in a.images:
