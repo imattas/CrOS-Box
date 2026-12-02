@@ -347,3 +347,18 @@ model now applies the selected high-half mask to the low-half state, and guest
 reads return `1`/`0` as hardware state. The remaining repeated reset/workaround
 cycle therefore reflects an unresolved later i915 dependency, not an invalid
 masked-write echo.
+
+### Reset-loop classification
+
+The inferred guest trace writes `0x1` to the modeled `GEN6_GDRST` register,
+observes the documented idle completion (`0` on readback), then writes PAT state
+and issues byte `0xfe` to I/O port `0x64`. In the PS/2 controller contract,
+`0xfe` is the keyboard-controller system-reset request; it is not a GPU MMIO
+completion and should not be swallowed by the GPU model. CrOS-Box records the
+request and recreates the virtual hardware, preserving the direct-kernel
+diagnostic path. The same port-`0x64`/`0xfe` behavior appears in the baseline
+VirtIO probe, so this evidence does not identify the reset as a KBL-specific
+driver failure. Repeated resets are therefore classified as a real guest
+platform reboot request after an unresolved later i915 transition, not as a
+missing GPU reset acknowledgement. The reset behavior remains enabled and is
+not converted into a successful return.
