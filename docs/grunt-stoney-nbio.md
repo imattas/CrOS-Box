@@ -76,6 +76,14 @@ and the parser-visible checksum and table geometry. Until that exists, the
 validated firmware blobs can only be hashed and staged through an explicit
 owner callback; they cannot be claimed as loaded AMDGPU firmware.
 
+The Windows diagnostic runtime now accepts an opt-in `--stoney-fuse N` (where
+`N` is the externally established four-bit field value) with
+`--stoney-gpu-probe`. It routes only index `0xc0014044` through the existing
+PCIe-indirect owner callback and returns the field in bits 12:9. The default
+profile installs no callback and still stops at the unsupported read; the
+option is an evidence-injection hook for a future board report, not a default
+or a claim that Grunt's fuse value is known.
+
 Sources:
 
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)

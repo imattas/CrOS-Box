@@ -89,6 +89,8 @@ struct machine {
     bool debug_stack;
     bool gpu_probe;
     bool stoney_gpu_probe;
+    bool stoney_fuse_override;
+    uint32_t stoney_fuse_value;
     bool virtio_probe;
     bool virtio_2d;
     bool kbl_gpu_probe;
@@ -174,6 +176,18 @@ static bool stoney_dma_write(void *context,uint64_t address,const void *in,size_
     struct machine *m=context; void *p;
     if(!m||!in||(p=guest_ptr(&m->memory,address,length))==NULL)return false;
     memcpy(p,in,length);return true;
+}
+static bool stoney_pcie_read(void *context,uint32_t index,uint32_t *value)
+{
+    struct machine *m=context;
+    if(!m||!value||!m->stoney_fuse_override||index!=0xc0014044U)return false;
+    *value=(m->stoney_fuse_value&0xfU)<<9;
+    return true;
+}
+static bool stoney_pcie_write(void *context,uint32_t index,uint32_t value)
+{
+    (void)context;(void)index;(void)value;
+    return false;
 }
 static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
     struct machine *m=ctx;
@@ -809,6 +823,11 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
         else if(!strcmp(argv[i],"--stoney-gpu-probe"))m.stoney_gpu_probe=true;
+        else if(!strcmp(argv[i],"--stoney-fuse") && i+1<argc) {
+            char *end; unsigned long n=strtoul(argv[++i],&end,0);
+            if(*end||n>0xfU){fprintf(stderr,"Stoney fuse field must be 0..0xf\n");return 2;}
+            m.stoney_fuse_override=true;m.stoney_fuse_value=(uint32_t)n;
+        }
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
@@ -856,7 +875,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -893,6 +912,7 @@ int main(int argc,char **argv) {
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
     if(m.stoney_gpu_probe && !kernel){fprintf(stderr,"Stoney GPU probe requires diagnostic kernel boot\n");return 2;}
+    if(m.stoney_fuse_override && !m.stoney_gpu_probe){fprintf(stderr,"--stoney-fuse requires --stoney-gpu-probe\n");return 2;}
     if(m.virtio_probe && (!kernel || bootblock || smoke || probe || m.gpu_probe || (m.virtio_2d && virtio_stop))) {
         fprintf(stderr,"VirtIO GPU probe requires a kernel boot and excludes the AMD GPU probe\n");return 2;
     }
@@ -924,7 +944,8 @@ int main(int argc,char **argv) {
     }
     if(m.stoney_gpu_probe) {
         if(!amd_stoney_pci_init(&m.stoney_gpu) ||
-           !amd_stoney_pci_bind_dma(&m.stoney_gpu,&m,stoney_dma_read,stoney_dma_write))goto cleanup;
+           !amd_stoney_pci_bind_dma(&m.stoney_gpu,&m,stoney_dma_read,stoney_dma_write) ||
+           (m.stoney_fuse_override && !amd_stoney_pci_bind_pcie_backend(&m.stoney_gpu,&m,stoney_pcie_read,stoney_pcie_write)))goto cleanup;
         fprintf(stderr,"Experimental Stoney GPU 00:01.0 1002:98e4; BAR0=0x%llx/0x%llx BAR2=0x%llx/0x%llx BAR5=0x%llx/0x%llx; guest SDMA DMA bound, IH/TRAP and strap remain explicit\n",
             (unsigned long long)m.stoney_gpu.bars[0].base,(unsigned long long)m.stoney_gpu.bars[0].size,
             (unsigned long long)m.stoney_gpu.bars[2].base,(unsigned long long)m.stoney_gpu.bars[2].size,
