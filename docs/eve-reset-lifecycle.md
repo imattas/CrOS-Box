@@ -61,3 +61,18 @@ The complete trace is `logs/eve-kbl-controlled-init-20261201.log` with SHA-256
 `9a167c0d2f73148ede5f4cd143b81fd63ebcce8035b3386e20f377d716e4a2e8`. This
 keeps the reset boundary intact; it does not establish a missing modeset or a
 graphical-login path.
+
+## PAT-to-reset source correlation
+
+The pinned Eve register header names GPA offsets `0x40e0` and `0x40e4` as
+`GEN8_PRIVATE_PAT_LO` and `GEN8_PRIVATE_PAT_HI`. The pinned `intel_ggtt.c`
+invokes `setup_private_pat()` during Gen8+ GGTT initialization and again while
+restoring GGTT state after reset. The two guest values (`0x000a0907` and
+`0x3b2b1b0b`) are therefore normal private-PAT programming, not a reset
+command. The available source does not connect those writes to a PS/2 reset or
+define a later guest reboot decision; the trace shows additional GT-mode and
+status polling between PAT programming and port `0x64`/`0xfe`.
+
+Accordingly, the PAT writes are classified as a completed initialization step,
+not the cause of the reset. The later i915 transition remains unresolved and
+the real guest reset request remains the stopping boundary.
