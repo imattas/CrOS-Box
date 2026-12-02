@@ -95,3 +95,27 @@ With the unchanged Hatch kernel, the guest reads:
 The guest then remains running until the bounded time limit. No unsupported
 GPU access, DRM node, or graphical login was observed. Native CML behavior
 still leaves PVINFO disabled unless this explicit profile is selected.
+
+### PVINFO source correlation and next stop (2026-12-01)
+
+The pinned `downloads/hatch-gvt-handlers.c` identifies BAR0+`0x78000` as
+`VGT_PVINFO_PAGE`, a GVT software page rather than a physical Comet Lake
+register. Its handler accepts the header/resource read ranges, treats the
+8-byte magic as read-only, and only accepts documented notification, display
+ready, PDP, and execlist descriptor writes. The focused
+`build/test-cml-gpu-pci.exe` test covers the valid 8-byte header, invalid
+offsets and widths, read-only rejection, reset state, and notification fields.
+
+With the explicit `--cml-gpu-pvinfo` profile, the unchanged Hatch kernel read
+the PVINFO page and advanced to the next unsupported operation:
+
+```
+CML GPU MMIO read GPA=0xd0051000 size=4 value=0x0 unsupported
+MMIO emulation failed at GPA 0xd0051000: 0x8
+```
+
+This is BAR0+`0x51000` (DFSM), not a PVINFO field. The trace is
+`logs/hatch-i915-pvinfo-20261201.log` with SHA-256
+`577625900b3485708156647c9569ca82459bd0a367e0a60f970cb4a3a5b3a8da`.
+The DFSM contract remains explicit pending source-backed reset, width, and
+lifecycle semantics; no value is fabricated and no DRM node is claimed.
