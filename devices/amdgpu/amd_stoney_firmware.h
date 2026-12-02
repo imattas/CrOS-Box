@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 struct amd_stoney_firmware_record {
     const char *name;
@@ -15,5 +16,9 @@ const struct amd_stoney_firmware_record *amd_stoney_firmware_records(size_t *cou
 const struct amd_stoney_firmware_record *amd_stoney_firmware_find(const char *name);
 bool amd_stoney_firmware_size_allowed(const char *name, size_t size);
 bool amd_stoney_firmware_sha256_allowed(const char *name, const char *sha256);
+typedef bool (*amd_stoney_firmware_write)(void *, uint64_t, const void *, size_t);
+/* Bounded payload staging only; this does not execute microcode. */
+bool amd_stoney_firmware_stage(const char *, const uint8_t *, size_t, uint64_t,
+    void *, amd_stoney_firmware_write);
 
 #endif

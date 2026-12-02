@@ -86,6 +86,12 @@ firmware path, byte length, and SHA-256 identity before a future engine loader
 may accept a payload. It intentionally does not load or execute firmware and
 does not imply AMDGPU initialization.
 
+The manifest now also exposes bounded payload staging. Given a known firmware
+name and exact manifest size, it performs one owner-supplied memory write and
+propagates destination/DMA failure without claiming partial success. This models
+payload movement only; microcode execution and engine-ready state remain
+unsupported.
+
 The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and
 `UTC_L1_ENABLE`; ring pointers, cache controls, and packet execution remain

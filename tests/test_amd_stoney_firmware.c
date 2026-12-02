@@ -1,6 +1,11 @@
 #include "amd_stoney_firmware.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+struct memory { uint8_t *p; size_t n, writes; };
+static bool write_fw(void *ctx,uint64_t a,const void *p,size_t n)
+{ struct memory *m=ctx; if(a>m->n || n>m->n-a)return false; memcpy(m->p+a,p,n);m->writes++;return true; }
 int main(void)
 {
     size_t n=0; const struct amd_stoney_firmware_record *r=amd_stoney_firmware_records(&n);
@@ -14,6 +19,15 @@ int main(void)
     }
     assert(!amd_stoney_firmware_find(NULL));
     assert(!amd_stoney_firmware_find("amdgpu/stoney_unknown.bin"));
+    uint8_t *payload=calloc(1,r[0].size), *backing=calloc(1,r[0].size+32);
+    assert(payload && backing); payload[0]=0x5a;
+    struct memory m={backing,r[0].size+32,0};
+    assert(amd_stoney_firmware_stage(r[0].name,payload,r[0].size,16,&m,write_fw));
+    assert(m.writes==1 && backing[16]==0x5a);
+    assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size-1,16,&m,write_fw));
+    assert(!amd_stoney_firmware_stage("amdgpu/missing.bin",payload,r[0].size,16,&m,write_fw));
+    assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,33,&m,write_fw));
+    free(payload); free(backing);
     puts("Stoney embedded firmware manifest identity and rejection tests passed");
     return 0;
 }

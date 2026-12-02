@@ -28,3 +28,12 @@ bool amd_stoney_firmware_size_allowed(const char *name, size_t size)
 
 bool amd_stoney_firmware_sha256_allowed(const char *name, const char *sha256)
 { const struct amd_stoney_firmware_record *r=amd_stoney_firmware_find(name); return r && sha256 && strcmp(r->sha256,sha256)==0; }
+
+bool amd_stoney_firmware_stage(const char *name,const uint8_t *payload,size_t size,
+    uint64_t destination,void *context,amd_stoney_firmware_write write)
+{
+    const struct amd_stoney_firmware_record *r=amd_stoney_firmware_find(name);
+    if(!r || !payload || !write || size!=r->size || destination>UINT64_MAX-size)
+        return false;
+    return write(context,destination,payload,size);
+}
