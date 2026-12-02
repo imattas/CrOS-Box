@@ -8,6 +8,14 @@ static bool write_fw(void *ctx,uint64_t a,const void *p,size_t n)
 { struct memory *m=ctx; if(a>m->n || n>m->n-a)return false; memcpy(m->p+a,p,n);m->writes++;return true; }
 static bool reject_fw(void *ctx,uint64_t a,const void *p,size_t n)
 { (void)ctx; (void)a; (void)p; (void)n; return false; }
+static uint8_t *load_file(const char *path,size_t *size)
+{
+    FILE *f=fopen(path,"rb"); long n; uint8_t *p;
+    if(!f || fseek(f,0,SEEK_END) || (n=ftell(f))<0 || fseek(f,0,SEEK_SET)){if(f)fclose(f);return NULL;}
+    p=(uint8_t *)malloc((size_t)n);
+    if(!p || fread(p,1,(size_t)n,f)!=(size_t)n){free(p);p=NULL;}
+    fclose(f); if(size)*size=p?(size_t)n:0; return p;
+}
 int main(void)
 {
     size_t n=0; const struct amd_stoney_firmware_record *r=amd_stoney_firmware_records(&n);
@@ -22,11 +30,16 @@ int main(void)
     }
     assert(!amd_stoney_firmware_find(NULL));
     assert(!amd_stoney_firmware_find("amdgpu/stoney_unknown.bin"));
-    uint8_t *payload=calloc(1,r[0].size), *backing=calloc(1,r[0].size+32);
-    assert(payload && backing); payload[0]=0x5a;
+    size_t official_size=0; uint8_t *payload=load_file("logs/grunt-builtin-firmware/amdgpu_stoney_sdma.bin",&official_size);
+    uint8_t *backing=calloc(1,r[0].size+32);
+    assert(payload && official_size==r[0].size && backing);
+    assert(amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
+    payload[0]^=1;
+    assert(!amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
+    payload[0]^=1;
     struct memory m={backing,r[0].size+32,0};
     assert(amd_stoney_firmware_stage(r[0].name,payload,r[0].size,16,&m,write_fw));
-    assert(m.writes==1 && backing[16]==0x5a);
+    assert(m.writes==1 && backing[16]==payload[0]);
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size-1,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage("amdgpu/missing.bin",payload,r[0].size,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,33,&m,write_fw));

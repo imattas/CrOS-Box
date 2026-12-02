@@ -93,6 +93,11 @@ name and exact manifest size, it performs one owner-supplied memory write and
 propagates destination/DMA failure without claiming partial success. This models
 payload movement only; microcode execution and engine-ready state remain
 unsupported.
+Before staging, the model now hashes the supplied bytes with a portable
+SHA-256 implementation and requires an exact match to the pinned KERN-A
+payload. The regression test validates the preserved `stoney_sdma` blob and
+rejects a one-byte mutation; this is payload-integrity validation, not firmware
+execution or proof of AMDGPU initialization.
 
 The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and
