@@ -1,0 +1,22 @@
+# Online original-board graphics inventory
+
+This inventory covers six official recovery images downloaded from the ChromeOS recovery endpoint on 2026-12-01. The scan is read-only: it validates GPT copies, hashes the image/KERN-A/ROOT-A, extracts the original kernel command line, and walks ROOT-A for GPU modules and renderer libraries. No guest file was changed and no library was copied between boards.
+
+## Results
+
+| Board/image | Image SHA-256 | KERN-A SHA-256 | GPU command-line evidence | ROOT-A GPU module evidence | Renderer evidence | Early frecon DRM |
+|---|---|---|---|---|---|---|
+| Brya 16836.32.0 | `45268d820dfdb023ef8c68665c80ecdc4e09a200ed6e376f7344a6f74143f143` | `aaaf9b6c54678976017088bc386529529bd536a359c9ce9189558d8ff62d002d` | `i915.modeset=1`, GuC/DC/PSR | only `evdi.ko.gz` found by path scan | Mesa EGL/GBM, `libvulkan_intel.so`; no DRI `.so` found | Not proven; initramfs scan remains separate |
+| Volteer 16836.33.0 | `ae829853114d74aea10ba1b2c4d3ba986de9d86ae6f1642ff9298cb40b559116` | `089df8b6e5d20a24ebf0a1c4da670eb8ea89ee7113c6b3fb8fbe81d82b32e17f` | `i915.modeset=1`, GuC/PSR | no matching module path found | Mesa EGL/GBM, `libvulkan_intel.so`; no DRI `.so` found | Not proven; initramfs scan remains separate |
+| Dedede 16868.24.0 | `5ed1264b209a658cdb262a752a4955fa307f50e3a9ee668084b3b9b6a2837332` | `8f7038059b174faae9b966476da970d8970511b327e041167e548ccd7c38018b` | `i915.modeset=1`, GuC | only `evdi.ko.gz` found by path scan | Mesa EGL/GBM, `libvulkan_intel.so`; no DRI `.so` found | Not proven; initramfs scan remains separate |
+| Nissa 16868.24.0 | `ed53ab3af8ab30aff10a124df43eb101f8712e6fc54cd540de3619f8d151e468` | `8c28f0d7e2ef53e8d84cf254103251bd51d0ab119ce1e569c1fe576d598b82be` | `i915.modeset=1`, GuC | only `evdi.ko.gz` found by path scan | Mesa EGL/GBM, `libvulkan_intel.so`; no DRI `.so` found | Not proven; initramfs scan remains separate |
+| Octopus 16868.24.0 | `0b52a88604751f21af3940218a7ffe3aec150698b017e284d91e5456fa986d59` | `bc8d2529a6a4379e8264818890c03bb3b51f0f2b397cc9939b666bab6f4ec2f6` | `i915.modeset=1` | only `evdi.ko.gz` found by path scan | Mesa EGL/GBM, `libvulkan_intel.so`; no DRI `.so` found | Not proven; initramfs scan remains separate |
+| Grunt 16883.10.0 (beta) | `c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af` | `c1bc41e6c3ded10bf62b470dfa31d15192d25a76ffe570f60a5cbf9a2ee3a0f6` | `i915.modeset=1` | only `evdi.ko.gz` found by path scan | `radeonsi_dri.so`, Mesa EGL/GBM, `libvulkan_radeon.so` | Not proven; initramfs scan remains separate |
+
+The command-line tokens establish intended driver configuration, not that the driver is built into the kernel or available before `frecon`. The ROOT-A path scan likewise does not prove initramfs availability. Those two claims require a successful embedded-initramfs/module audit for the exact image.
+
+## Selection decision
+
+No downloaded board is promoted to a new VM profile yet. The Intel images have promising i915 command lines and Intel Vulkan loader libraries, but this scan did not find a complete matching DRI renderer library in ROOT-A and did not yet establish early-initramfs DRM. Grunt has a complete Radeon DRI/loader pair, but it is an AMD profile and its image is beta-channel; it is not evidence for Intel/i915 compatibility.
+
+The next evidence-gated step is to inspect the embedded initramfs and the exact Chrome renderer dependency closure for the strongest candidate (Volteer or Brya), then run the unchanged guest only if both the early DRM path and userspace renderer stack are present.
