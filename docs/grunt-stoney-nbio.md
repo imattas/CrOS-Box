@@ -63,18 +63,25 @@ reset value is inferred for the Grunt guest.
 ## VBIOS and firmware boundary
 
 The pinned AMDGPU BIOS helper (`downloads/zork-kernel-amdgpu_bios.c`) follows
-the APU path: an APU does not provide a normal PCI expansion ROM, and the
-VBIOS must come from the platform firmware's ACPI VFCT data. The Stoney kernel
-inventory confirms the eight matching `amdgpu/stoney_*.bin` records in the
-guest image, but it does not provide a matching Grunt VFCT table or a verified
-system-BIOS payload for this VM. The PCI profile therefore deliberately does
-not synthesize a ROM, VFCT table, SMU-ready response, or engine state.
+the APU path: the VBIOS is obtained through platform firmware's ACPI VFCT data.
+The Stoney kernel inventory confirms the eight matching
+`amdgpu/stoney_*.bin` records in the guest image. The recovery updater also
+contains validated Grunt-family AP option ROMs, including a Liara ROM. No
+original Liara/Grunt VFCT table has been recovered, so the device model does
+not yet publish a VFCT table or claim firmware-backed initialization.
 
-The next firmware dependency is an evidence package containing the matching
-Grunt VFCT bytes (or an authoritative equivalent), its board/BIOS identity,
-and the parser-visible checksum and table geometry. Until that exists, the
-validated firmware blobs can only be hashed and staged through an explicit
-owner callback; they cannot be claimed as loaded AMDGPU firmware.
+The Liara ROM's PCIR device ID is `1002:98e0`, while the guest-visible Stoney
+ID and the public Liara hardware report use `1002:98e4`. This mismatch alone
+does not disqualify the ROM: coreboot's VFCT builder sets the VFCT image
+record's PCI identity from the enumerated endpoint, then copies the ROM as a
+separate payload. The exact Liara recovery ROM is therefore a candidate for a
+source-shaped VFCT record, not proof of the original table. See
+[the recovery ROM inventory](stoney-recovery-rom-inventory.md).
+
+This does not remove the earlier guest stop: the probe reads the unresolved
+Stoney fuse before requesting the VBIOS. The VFCT candidate cannot move that
+boundary. The device model still does not synthesize a fuse, SMU-ready
+response, or engine state.
 
 The Windows diagnostic runtime now accepts an opt-in `--stoney-fuse N` (where
 `N` is the externally established four-bit field value) with
@@ -276,9 +283,10 @@ creates a VBIOS, fills missing firmware, or reports a match for a different
 board.
 
 The focused test covers matching and non-matching records, malformed lengths,
-truncation, bad signatures, null inputs, and multiple image records. No
-matching Grunt VFCT table or VBIOS payload is currently included, so this
-capability does not remove the unchanged-guest firmware boundary.
+truncation, bad signatures, null inputs, and multiple image records. Recovery
+AP firmware now supplies an unchanged Liara VBIOS candidate, but no matching
+VFCT table has been recovered or built into the VM. This helper therefore does
+not remove the unchanged-guest firmware boundary.
 
 Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/2d5667b6c3d7adf0f8551bbac7c707fb87155611/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c),
 [VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h),
@@ -289,8 +297,8 @@ ATOM 2.2 header (including both Linux-accepted `ATOM` and byte-swapped `MOTA`
 signatures), master data table, and master command table, including every
 non-null table's bounds. It intentionally does not execute ATOM commands or
 turn a syntactically valid ROM into a claim of working Stoney hardware. This
-is the reusable ROM-validation step needed after a matching VFCT image is
-provided.
+is the reusable ROM-validation step for the recovery VBIOS candidate after a
+source-backed VFCT image is built.
 
 ## Grunt recovery firmware inventory
 
@@ -338,9 +346,11 @@ guest to the exact evidence boundary without inventing a revision ID.
 A read-only byte scan of the preserved 4.98-GB Grunt archive found one `VFCT`
 sequence at byte offset `1709570270`, but it is ordinary filesystem text: its
 declared table length (`0x41002020`) and image offset (`0x49002020`) are outside
-the archive/table bounds. No valid VFCT table or PCI-matching `1002:98e4`
-image was therefore recovered from this image. The scan is negative evidence,
-not a substitute for a board-matched ACPI/VBIOS dump.
+the archive/table bounds. No valid VFCT table or `1002:98e4` VFCT image record
+was recovered from this image. The archive's separate AP firmware option-ROM
+payloads are inventoried in
+[the recovery ROM report](stoney-recovery-rom-inventory.md); those payloads do
+not establish the missing VFCT metadata or fuse value.
 
 ## Source-backed Stoney XCLK
 
@@ -350,14 +360,17 @@ though the VBIOS reports 48 MHz. CrOS-Box exposes this as a profile helper only;
 it does not use the value to select a fuse revision, create VFCT bytes, execute
 SMU firmware, or claim that the unchanged guest initialized AMDGPU.
 
-## Public Stoney VBIOS comparison
+## Recovery Stoney VBIOS evidence
 
-The public ChromiumOS `coreboot/blobs` branch `firmware-grunt-11031.B` contains
-`soc/amd/stoneyridge/VBIOS.bin` (64,512 bytes, SHA-256
-`af96cd27baf0ec69a79786754ada7eb3684b3c135daaf8e761cefa4c2e79b2d74`). Its
-standard PCI expansion-ROM `PCIR` header identifies vendor `1002`, device
-`98e0`, while the unchanged Grunt guest enumerates `1002:98e4`. CrOS-Box now
-has a strict PCIR identity inspector for this comparison, but deliberately does
-not substitute that generic ROM for Grunt or treat it as VFCT evidence. A
-board-matched `98e4` ROM/VFCT image remains required before firmware-backed
-AMDGPU initialization can be claimed.
+The recovery bundle's Liara AP image contains three byte-identical copies of
+an unchanged 65,024-byte option ROM (SHA-256
+`395935110663d4608b84806f3d0adde946a61b6da7bf68efb71b73aeb8d171f3`). Its
+PCIR header identifies `1002:98e0`; the public Liara rev6 hardware report
+identifies `1002:98e4` at `00:01.0`. Coreboot's published VFCT builder sets the
+VFCT record's device ID from the enumerated PCI endpoint independently of the
+ROM's PCIR ID. This makes the extracted Liara ROM a source-backed candidate
+payload for a `98e4` VFCT record. It does not reconstruct the original VFCT
+bytes or prove that this AP image matches every Liara revision. The current
+guest still stops at the earlier fuse read; no VBIOS handoff or AMDGPU
+initialization is claimed. Reproduction details are in
+[the recovery ROM inventory](stoney-recovery-rom-inventory.md).
