@@ -245,6 +245,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD VFCT test build failed' }
     & ./build/test-amd-vfct.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD VFCT tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/amdgpu tests/test_amd_atom_bios.c src/amd_atom_bios.c -o build/test-amd-atom-bios.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD ATOM BIOS test build failed' }
+    & ./build/test-amd-atom-bios.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD ATOM BIOS tests failed' }
     $gpuSources += 'src/gen8_ppgtt.c'
     $gpuSources += 'devices/virtio_gpu/virtio_gpu_edid.c'
     $gpuSources += @('src/kbl_display_domain.c','src/kbl_vblank_timeline.c','src/kbl_power_well.c','src/kbl_plane_latch.c','src/kbl_plane_fetch.c')

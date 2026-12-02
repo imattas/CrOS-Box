@@ -263,3 +263,26 @@ capability does not remove the unchanged-guest firmware boundary.
 
 Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/2d5667b6c3d7adf0f8551bbac7c707fb87155611/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c),
 [VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h)
+
+The companion `amd_atom_bios_parse` helper now validates and indexes the
+ATOM 2.2 header, master data table, and master command table, including every
+non-null table's bounds. It intentionally does not execute ATOM commands or
+turn a syntactically valid ROM into a claim of working Stoney hardware. This
+is the reusable ROM-validation step needed after a matching VFCT image is
+provided.
+
+## Grunt recovery firmware inventory
+
+The preserved official Grunt recovery archive
+`chromeos_16883.10.0_grunt_recovery_beta-channel_GruntMPKeys-v14.bin.zip`
+(SHA-256
+`beb77b2e7437436eef1c456c8b1d4aa93902a6bd57e8bd869d2d51971fe621df`) was
+inspected read-only. Its kernel's `modules.builtin` identifies
+`kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko` as built in, and its built-in
+module metadata advertises the Stoney firmware names. The unchanged ROOT-A
+filesystem does not contain an `amdgpu/` firmware directory or the
+`stoney_*.bin` payloads, however. The host-side Stoney manifest remains
+validated separately from `logs/grunt-builtin-firmware`; those files are not
+injected into the guest image. This distinguishes a built-in driver from an
+early-available firmware payload and keeps the unchanged-guest boundary
+explicit.
