@@ -38,7 +38,9 @@ def inspect(image, expected):
         for name in ('modules.builtin', 'modules.dep', 'modules.alias'):
             raw = fs.get(prefix + name).open().read()
             lines = [s for s in raw.decode().splitlines()
-                     if any(x in s.lower() for x in ('virtio', 'i915', 'udl.ko', 'evdi', 'simpledrm'))]
+                     if any(x in s.lower() for x in
+                            ('virtio', 'i915', 'udl.ko', 'evdi', 'simpledrm',
+                             'simplefb', 'efifb', 'vesafb'))]
             result['inventories'][name] = dict(sha256=hashlib.sha256(raw).hexdigest(), graphics_lines=lines)
             if name == 'modules.dep':
                 dependency_lines = [s for s in lines if '/virtio-gpu.ko' in s.split(':')[0]
@@ -57,6 +59,8 @@ def inspect(image, expected):
                                graphics_lines=[s for s in config.decode().splitlines()
                                                if any(x in s for x in ('CONFIG_DRM_VIRTIO_GPU',
                                                    'CONFIG_DRM_I915=', 'CONFIG_DRM_SIMPLEDRM',
+                                                   'CONFIG_DRM_FBDEV_EMULATION', 'CONFIG_FB_EFI',
+                                                   'CONFIG_FB_VESA', 'CONFIG_VGA_CONSOLE',
                                                    'CONFIG_DRM_UDL=', 'CONFIG_DRM_EVDI='))])
         # Verify actual driver/dependency payloads, not just potentially stale indexes.
         result['driver_and_dependencies'] = []

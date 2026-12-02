@@ -138,8 +138,14 @@ directory listings, and graphics-library hashes.
 
 The original kernel has AMDGPU and its helper modules built in. It also has the
 USB `udl` display driver, while `evdi.ko.gz` appears in the loadable module inventory.
-No VirtIO GPU, Bochs, Cirrus, vmwgfx, or simpledrm device driver appears in those
-inventories. The `/usr/lib64/dri` directory contains only `radeonsi_dri.so`.
+The hash-pinned Eve ROOT-A inventory records `virtio-gpu.ko`, `virtio_dma_buf.ko`,
+and `ttm.ko`, but `CONFIG_DRM_VIRTIO_GPU=m`; those files are not in the recovery
+initramfs. The same config has `CONFIG_DRM_I915=y` and `CONFIG_DRM_UDL=y`, but
+`CONFIG_DRM_FBDEV_EMULATION`, `CONFIG_FB_EFI`, and `CONFIG_FB_VESA` are disabled,
+and no `simpledrm`, `simplefb`, `efifb`, or `vesafb` entry appears in the packaged
+module indexes. Thus there is no evidence-backed early simple-framebuffer fallback
+for `frecon` in this image. The `/usr/lib64/dri` directory contains only
+`radeonsi_dri.so`.
 The original Radeon Vulkan library and minigbm are also present.
 
 The [release-R154 minigbm helper source](https://chromium.googlesource.com/chromiumos/platform/minigbm/+/34003c9c8b50661346e49b06389a028ce970f539/minigbm_helpers.c)
