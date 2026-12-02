@@ -161,3 +161,14 @@ fence/TRAP batches, IH write pointers 32 and 64, and guest acknowledgement of
 each vector; missing-acknowledgement and failed-fence controls continue to exit
 without accepting the later event. This strengthens integration evidence for
 the shared path but remains a synthetic guest test, not original AMDGPU boot.
+
+## UDL bulk transport component (2026-12-01)
+
+The UDL protocol component now includes an owner-supplied bounded bulk path.
+`udl_bulk_transport_submit` chunks already encoded commands at the configured
+endpoint packet size, rejects transfers above the configured maximum, and
+stops at the first failed submission without fabricating completion. Focused
+tests cover configuration, byte preservation, chunk boundaries, and partial
+failure. This remains host-side transport evidence only: no USB host
+controller, DisplayLink firmware, guest UDL attachment, or graphical login is
+claimed.
