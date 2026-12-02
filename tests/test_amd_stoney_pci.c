@@ -9,6 +9,10 @@ static bool dma_write(void *ctx,uint64_t a,const void *in,size_t n)
 { struct memory *m=ctx;if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(m->b+a,in,n);return true; }
 static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
 static bool deliver(void *ctx){struct memory *m=ctx;m->interrupts++;return true;}
+static bool pcie_read(void *ctx,uint32_t index,uint32_t *value)
+{ uint32_t *seen=ctx; *seen=index; if(index!=0xc0014044) return false; *value=0x00000a00; return true; }
+static bool pcie_write(void *ctx,uint32_t index,uint32_t value)
+{ (void)ctx; (void)index; (void)value; return false; }
 int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t v=0;
  assert(amd_stoney_pci_config_read(&d,0,4,&v)&&v==0x98e41002);
  assert(amd_stoney_pci_config_read(&d,0x10,4,&v)&&v==0xe000000c);
@@ -21,6 +25,9 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(d.pcie_index==0xc0014044);
  assert(!amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_PCIE_DATA2,4,&v));
  assert(!amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_PCIE_INDEX2,2,0));
+ uint32_t seen=0; assert(amd_stoney_pci_bind_pcie_backend(&d,&seen,pcie_read,pcie_write));
+ assert(amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_PCIE_DATA2,4,&v)&&v==0xa00&&seen==0xc0014044);
+ assert(!amd_stoney_pci_bind_pcie_backend(&d,NULL,pcie_read,NULL));
  assert(amd_stoney_pci_config_write(&d,0x20,4,0xffffffffU));
  assert(amd_stoney_pci_config_read(&d,0x20,4,&v)&&v==0xffffff01U);
  assert(amd_stoney_pci_config_write(&d,0x20,4,0x3001));

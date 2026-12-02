@@ -28,6 +28,9 @@ struct amd_stoney_pci {
     uint16_t io_base;
     bool io_probe;
     uint32_t pcie_index;
+    void *pcie_context;
+    bool (*pcie_read)(void *, uint32_t, uint32_t *);
+    bool (*pcie_write)(void *, uint32_t, uint32_t);
 };
 
 /* NBIO 6.1 SOC15 PCIe indirect window (BAR5, byte offsets). */
@@ -35,7 +38,14 @@ struct amd_stoney_pci {
 #define AMD_STONEY_PCIE_DATA2  0x604U
 typedef bool (*amd_stoney_pci_dma_read)(void *, uint64_t, void *, size_t);
 typedef bool (*amd_stoney_pci_dma_write)(void *, uint64_t, const void *, size_t);
+typedef bool (*amd_stoney_pci_pcie_read)(void *, uint32_t, uint32_t *);
+typedef bool (*amd_stoney_pci_pcie_write)(void *, uint32_t, uint32_t);
 bool amd_stoney_pci_init(struct amd_stoney_pci *);
+/* Attach an owner-supplied NBIO PCIe-indirect register bank. Missing or
+ * rejecting callbacks preserve the guest-visible unsupported operation. */
+bool amd_stoney_pci_bind_pcie_backend(struct amd_stoney_pci *, void *,
+                                      amd_stoney_pci_pcie_read,
+                                      amd_stoney_pci_pcie_write);
 /* Bind the documented SDMA-v3 ring executor to an owner-supplied address
  * space.  No implicit RAM or interrupt backend is created. */
 bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *, void *,
