@@ -46,3 +46,9 @@ The Grunt KERN-A does not expose a textual `.config`/IKCONFIG blob, so the exact
 - `kernel/drivers/base/firmware_loader/firmware_class.ko` — firmware loading support is built in.
 
 The preserved command line contains `drm.trace=0x106` and `i915.modeset=1`, but no `nomodeset`. The latter is an unusual cross-profile argument and is not evidence of an AMD display configuration. ROOT-A contains legacy `/lib/firmware/radeon/*` files but no `/lib/firmware/amdgpu/*` paths, and the embedded initramfs contains no GPU firmware. Therefore the driver is built in, but the required modern AMDGPU firmware availability is not established. Grunt remains a separate AMD profile and is not yet eligible for unchanged-guest boot.
+
+## Grunt firmware-source audit
+
+The extracted Grunt kernel contains no `CONFIG_EXTRA_FIRMWARE`, `CONFIG_EXTRA_FIRMWARE_DIR`, `amdgpu/`, or `radeon/` embedded-firmware marker. The initramfs contains no firmware paths. ROOT-A contains only legacy `/lib/firmware/radeon/*` files; no `amdgpu` directory or alternate early firmware path was found. This is consistent with an older Radeon firmware layout, not proof that modern AMDGPU firmware can initialize the target device.
+
+The inventory ranking requires all three gates together: (1) built-in or early GPU driver, (2) matching firmware at initialization time, and (3) a matching ROOT-A renderer stack. Grunt currently satisfies gate 1 and has a promising renderer stack, but fails gate 2. No scanned board satisfies all three gates.
