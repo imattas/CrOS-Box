@@ -77,6 +77,13 @@ enum amd_sdma_status amd_stoney_sdma_service(struct amd_stoney_sdma *s)
     s->ring.rptr=s->rb_rptr>>2; s->ring.wptr=s->rb_wptr>>2;
     s->ring.writeback=((uint64_t)s->rptr_addr_hi<<32)|(s->rptr_addr_lo&UINT32_C(0xfffffffc));
     s->ring.writeback_enabled=(s->rb_control&0x1000U)!=0;
+    if (!(s->control & 1U) && s->ring.wptr != s->ring.rptr) {
+        uint32_t header = 0;
+        uint64_t address = s->ring.base + (s->ring.rptr & (s->ring.bytes - 1));
+        if (!s->executor.read(s->executor.context, address, &header, sizeof header))
+            return AMD_SDMA_MEMORY;
+        if (header == 6U) return AMD_SDMA_UNSUPPORTED;
+    }
     enum amd_sdma_status result=amd_sdma_ring_run_policy(&s->executor,&s->ring,(s->ib_control&1U)!=0);
     s->rb_rptr=(uint32_t)(s->ring.rptr<<2);
     return result;

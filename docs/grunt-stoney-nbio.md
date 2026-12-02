@@ -86,3 +86,5 @@ follows.
 The same test enables documented RPTR writeback and verifies the four-byte
 consumer pointer in system memory; a failed writeback remains an explicit DMA
 failure rather than being treated as completed work.
+It also verifies that a ring TRAP is rejected before callback delivery when
+`TRAP_ENABLE` is clear, without latching a false engine stop.
