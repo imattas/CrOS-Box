@@ -267,7 +267,9 @@ selection contract as a validation helper. It checks the `VFCT` signature and
 declared table length, walks the image records from `VBIOSImageOffset`, matches
 the complete PCI bus/device/function and vendor/device identity, bounds-checks
 each image, and requires the selected payload to begin with the ATOM `55 aa`
-signature. The helper returns only a slice of caller-supplied bytes; it never
+signature. The image header is the published packed `0x1c`-byte
+`VFCT_IMAGE_HEADER`, with `imageLength` at byte `0x18`; zero-length records are
+rejected so malformed tables cannot stall traversal. The helper returns only a slice of caller-supplied bytes; it never
 creates a VBIOS, fills missing firmware, or reports a match for a different
 board.
 
@@ -277,7 +279,8 @@ matching Grunt VFCT table or VBIOS payload is currently included, so this
 capability does not remove the unchanged-guest firmware boundary.
 
 Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/2d5667b6c3d7adf0f8551bbac7c707fb87155611/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c),
-[VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h)
+[VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h),
+[independent packed-layout implementation](https://github.com/CL0utM4N/UnifiedRed/blob/main/UnifiedRed/kern_vbios.hpp)
 
 The companion `amd_atom_bios_parse` helper now validates and indexes the
 ATOM 2.2 header, master data table, and master command table, including every

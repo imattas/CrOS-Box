@@ -12,21 +12,22 @@ static void image(unsigned char *p, unsigned bus, unsigned dev, unsigned fn,
                   unsigned vendor, unsigned device, unsigned len)
 {
     put32(p + 0, bus); put32(p + 4, dev); put32(p + 8, fn);
-    put16(p + 0x0c, vendor); put16(p + 0x0e, device); put32(p + 20, len);
-    p[24] = 0x55; p[25] = 0xaa;
+    put16(p + 0x0c, vendor); put16(p + 0x0e, device);
+    put32(p + 24, len);
+    p[28] = 0x55; p[29] = 0xaa;
 }
 
 int main(void)
 {
-    unsigned char table[0x48 + 24 + 4 + 24 + 4] = {0};
+    unsigned char table[0x48 + 28 + 4 + 28 + 4] = {0};
     struct amd_vfct_image out;
     const unsigned length = sizeof(table);
     memcpy(table, "VFCT", 4); put32(table + 4, length); put32(table + 0x34, 0x48);
     image(table + 0x48, 0, 1, 0, 0x1002, 0x1234, 4);
-    image(table + 0x48 + 28, 0, 2, 0, 0x1002, 0x98e4, 4);
+    image(table + 0x48 + 32, 0, 2, 0, 0x1002, 0x98e4, 4);
     assert(amd_vfct_find_image(table, sizeof(table), 0, 2, 0, 0x1002,
                                0x98e4, &out));
-    assert(out.offset == 0x48 + 28 + 24 && out.length == 4);
+    assert(out.offset == 0x48 + 32 + 28 && out.length == 4);
     assert(!amd_vfct_find_image(table, sizeof(table), 0, 2, 0, 0x8086,
                                 0x98e4, &out));
     assert(!amd_vfct_find_image(table, sizeof(table), 0, 3, 0, 0x1002,
@@ -43,7 +44,11 @@ int main(void)
         assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
         memcpy(bad, table, sizeof(bad)); put32(bad + 0x34, 0x47);
         assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
-        memcpy(bad, table, sizeof(bad)); bad[0x48 + 24] = 0;
+        memcpy(bad, table, sizeof(bad)); bad[0x48 + 28] = 0;
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 1, 0, 0x1002, 0x1234, &out));
+        memcpy(bad, table, sizeof(bad)); put32(bad + 0x48 + 24, 0);
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 1, 0, 0x1002, 0x1234, &out));
+        memcpy(bad, table, sizeof(bad)); put32(bad + 0x48 + 24, sizeof(bad));
         assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 1, 0, 0x1002, 0x1234, &out));
     }
     assert(!amd_vfct_find_image(NULL, sizeof(table), 0, 0, 0, 0, 0, &out));

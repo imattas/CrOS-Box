@@ -2,7 +2,7 @@
 #include <string.h>
 
 #define VFCT_HEADER_SIZE 0x48U
-#define VFCT_IMAGE_HEADER_SIZE 24U
+#define VFCT_IMAGE_HEADER_SIZE 0x1cU
 #define VFCT_IMAGE_OFFSET_FIELD 0x34U
 #define VFCT_VENDOR_ID_FIELD 0x0cU
 #define VFCT_DEVICE_ID_FIELD 0x0eU
@@ -32,8 +32,11 @@ bool amd_vfct_find_image(const uint8_t *table, size_t size,
         uint32_t image_length;
         if (length - offset < VFCT_IMAGE_HEADER_SIZE)
             return false;
-        image_length = le32(table + offset + 20);
-        if (image_length > length - offset - VFCT_IMAGE_HEADER_SIZE)
+        image_length = le32(table + offset + 24);
+        /* A zero-sized image would never advance the cursor.  Linux's
+         * amdgpu_acpi_vfct_bios path treats it as malformed rather than
+         * accepting an empty VBIOS. */
+        if (!image_length || image_length > length - offset - VFCT_IMAGE_HEADER_SIZE)
             return false;
         if (le32(table + offset) == bus &&
             le32(table + offset + 4) == device &&
