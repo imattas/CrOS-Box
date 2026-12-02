@@ -9,6 +9,7 @@ struct amd_stoney_firmware_record {
     const char *name;
     size_t size;
     const char *sha256;
+    bool embedded_in_kern_a;
 };
 
 /* Inventory/validation only; this does not execute firmware. */

@@ -85,6 +85,8 @@ are represented by `amd_stoney_firmware`. The manifest checks the exact public
 firmware path, byte length, and SHA-256 identity before a future engine loader
 may accept a payload. It intentionally does not load or execute firmware and
 does not imply AMDGPU initialization.
+Each record explicitly carries the evidence-backed `embedded_in_kern_a` source
+flag; ROOT-A presence is not inferred from the kernel's broad module metadata.
 
 The manifest now also exposes bounded payload staging. Given a known firmware
 name and exact manifest size, it performs one owner-supplied memory write and

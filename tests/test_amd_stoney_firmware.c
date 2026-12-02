@@ -12,6 +12,7 @@ int main(void)
     assert(r && n==8);
     for(size_t i=0;i<n;++i){
         assert(amd_stoney_firmware_find(r[i].name)==&r[i]);
+        assert(r[i].embedded_in_kern_a);
         assert(amd_stoney_firmware_size_allowed(r[i].name,r[i].size));
         assert(amd_stoney_firmware_sha256_allowed(r[i].name,r[i].sha256));
         assert(!amd_stoney_firmware_size_allowed(r[i].name,r[i].size+1));
