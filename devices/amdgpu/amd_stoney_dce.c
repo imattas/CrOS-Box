@@ -8,6 +8,15 @@ enum {
     REG_PITCH        = 0x1a06 * 4,
     REG_SURFACE_HIGH = 0x1a07 * 4,
     REG_INTERRUPT    = 0x1a17 * 4,
+    REG_H_TOTAL      = 0x1b80 * 4,
+    REG_H_BLANK      = 0x1b81 * 4,
+    REG_H_SYNC_A     = 0x1b82 * 4,
+    REG_V_TOTAL      = 0x1b87 * 4,
+    REG_V_BLANK      = 0x1b8d * 4,
+    REG_V_SYNC_A     = 0x1b8e * 4,
+    REG_CRTC_CONTROL = 0x1b9c * 4,
+    REG_CRTC_STATUS  = 0x1ba3 * 4,
+    REG_MASTER_EN    = 0x1bc2 * 4,
     REG_HPD_STATUS0  = 0x1898 * 4,
     REG_HPD_CONTROL0 = 0x1899 * 4,
 };
@@ -19,6 +28,10 @@ enum {
     PITCH_MASK = 0x00007fffU,
     SURFACE_HIGH_MASK = 0x000000ffU,
     INTERRUPT_MASK = 0x00000001U,
+    TIMING_PAIR_MASK = 0x3fff3fffU,
+    TOTAL_MASK = 0x00003fffU,
+    CRTC_CONTROL_MASK = 0x00000001U,
+    MASTER_EN_MASK = 0x00000001U,
     HPD_CONTROL_STATE_MASK = 0x01010100U,
 };
 
@@ -54,6 +67,15 @@ bool amd_stoney_dce_read(const struct amd_stoney_dce *d, uint32_t offset,
     case REG_PITCH: *value=d->pitch; return true;
     case REG_SURFACE_HIGH: *value=d->surface_address_high; return true;
     case REG_INTERRUPT: *value=d->interrupt_control; return true;
+    case REG_H_TOTAL: *value=d->h_total; return true;
+    case REG_H_BLANK: *value=d->h_blank_start_end; return true;
+    case REG_H_SYNC_A: *value=d->h_sync_a; return true;
+    case REG_V_TOTAL: *value=d->v_total; return true;
+    case REG_V_BLANK: *value=d->v_blank_start_end; return true;
+    case REG_V_SYNC_A: *value=d->v_sync_a; return true;
+    case REG_CRTC_CONTROL: *value=d->crtc_control; return true;
+    case REG_CRTC_STATUS: *value=0; return true;
+    case REG_MASTER_EN: *value=d->crtc_master_en; return true;
     default: break;
     }
     unsigned index; bool control;
@@ -75,6 +97,14 @@ bool amd_stoney_dce_write(struct amd_stoney_dce *d, uint32_t offset,
     case REG_PITCH: d->pitch=value & PITCH_MASK; return true;
     case REG_SURFACE_HIGH: d->surface_address_high=value & SURFACE_HIGH_MASK; return true;
     case REG_INTERRUPT: d->interrupt_control=value & INTERRUPT_MASK; return true;
+    case REG_H_TOTAL: d->h_total=value & TOTAL_MASK; return true;
+    case REG_H_BLANK: d->h_blank_start_end=value & TIMING_PAIR_MASK; return true;
+    case REG_H_SYNC_A: d->h_sync_a=value & TIMING_PAIR_MASK; return true;
+    case REG_V_TOTAL: d->v_total=value & TOTAL_MASK; return true;
+    case REG_V_BLANK: d->v_blank_start_end=value & TIMING_PAIR_MASK; return true;
+    case REG_V_SYNC_A: d->v_sync_a=value & TIMING_PAIR_MASK; return true;
+    case REG_CRTC_CONTROL: if (value & ~CRTC_CONTROL_MASK) return false; d->crtc_control=value; return true;
+    case REG_MASTER_EN: if (value & ~MASTER_EN_MASK) return false; d->crtc_master_en=value; return true;
     default: break;
     }
     unsigned index; bool control;

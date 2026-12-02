@@ -63,6 +63,16 @@ device; those remain unimplemented and guest integration is not claimed.
 Sources: [DCE-v11 offsets](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_d.h),
 [DCE-v11 masks](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_sh_mask.h)
 
+The DCE-v11 model now also retains the documented DCP0/CRTC0 timing and
+master-control subset: horizontal/vertical totals, blanking and sync pairs,
+`CRTC_CONTROL`, `CRTC_MASTER_EN`, and a read-only status boundary. Generated
+14-bit timing masks and the one-bit master controls are enforced; status is not
+invented and remains zero until a real timing engine is implemented. This is
+configuration-state infrastructure, not a claim of scanout, vblank, or DRM.
+
+Sources: [DCE-v11 register offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_d.h),
+[DCE-v11 register masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_sh_mask.h)
+
 The eight Stoney firmware records embedded in the pinned Grunt KERN-A image
 are represented by `amd_stoney_firmware`. The manifest checks the exact public
 firmware path, byte length, and SHA-256 identity before a future engine loader
