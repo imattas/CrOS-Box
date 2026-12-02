@@ -29,7 +29,8 @@ int main(void)
     assert(!amd_stoney_dce_read(&d,0x18c2*4,4,&v));
     assert(!amd_stoney_dce_read(&d,en+1,4,&v));
     assert(!amd_stoney_dce_read(&d,en,2,&v));
-    assert(!amd_stoney_dce_read(&d,0x1a01*4,4,&v));
+    assert(amd_stoney_dce_write(&d,0x1a01*4,4,0x81234567) &&
+           amd_stoney_dce_read(&d,0x1a01*4,4,&v) && v==0x81234567);
     assert(amd_stoney_dce_write(&d,0x1b80*4,4,0xffffffff) &&
            amd_stoney_dce_read(&d,0x1b80*4,4,&v) && v==0x3fff);
     assert(amd_stoney_dce_write(&d,0x1b81*4,4,0xffffffff) &&

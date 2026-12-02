@@ -70,6 +70,10 @@ master-control subset: horizontal/vertical totals, blanking and sync pairs,
 invented and remains zero until a real timing engine is implemented. This is
 configuration-state infrastructure, not a claim of scanout, vblank, or DRM.
 
+The DCP0 `GRPH_CONTROL` register is also retained with its generated field
+layout. It is a configuration register only; no pixel fetch or format conversion
+is implied until a documented memory/scanout backend is attached.
+
 Sources: [DCE-v11 register offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_d.h),
 [DCE-v11 register masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_sh_mask.h)
 

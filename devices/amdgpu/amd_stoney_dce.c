@@ -4,6 +4,7 @@
 /* dce_11_0_d.h register indices for DCP0. */
 enum {
     REG_ENABLE       = 0x1a00 * 4,
+    REG_CONTROL      = 0x1a01 * 4,
     REG_SURFACE      = 0x1a04 * 4,
     REG_PITCH        = 0x1a06 * 4,
     REG_SURFACE_HIGH = 0x1a07 * 4,
@@ -63,6 +64,7 @@ bool amd_stoney_dce_read(const struct amd_stoney_dce *d, uint32_t offset,
     if (!d || !value || !valid(size, offset)) return false;
     switch (offset) {
     case REG_ENABLE: *value=d->grph_enable; return true;
+    case REG_CONTROL: *value=d->grph_control; return true;
     case REG_SURFACE: *value=d->surface_address; return true;
     case REG_PITCH: *value=d->pitch; return true;
     case REG_SURFACE_HIGH: *value=d->surface_address_high; return true;
@@ -92,6 +94,7 @@ bool amd_stoney_dce_write(struct amd_stoney_dce *d, uint32_t offset,
     if (!d || !valid(size, offset)) return false;
     switch (offset) {
     case REG_ENABLE: d->grph_enable=value & ENABLE_MASK; return true;
+    case REG_CONTROL: d->grph_control=value; return true;
     case REG_SURFACE: d->surface_address=(d->surface_address & ~SURFACE_MASK) |
                                       (value & SURFACE_MASK); return true;
     case REG_PITCH: d->pitch=value & PITCH_MASK; return true;
