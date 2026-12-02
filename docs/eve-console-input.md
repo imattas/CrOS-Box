@@ -74,6 +74,11 @@ suite last passed at `d0301d7`; it was not rerun for this change, so this report
 does not claim a new full-suite result. The new test will run in future full
 regressions alongside the existing Gumboz baseline and explicit-stop tests.
 
+The same regression was rerun from the repository root on 2026-12-01 and
+completed successfully (`Ran 1 test in 131.422s`, host exit 0). This confirms
+the VirtIO console path remains operational after the KBL resource work; it
+does not promote the result to graphical ChromeOS login.
+
 ## Remaining work
 
 Chrome's original userspace renderer remains independently blocked as described
