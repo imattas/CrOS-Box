@@ -327,3 +327,15 @@ declared table length (`0x41002020`) and image offset (`0x49002020`) are outside
 the archive/table bounds. No valid VFCT table or PCI-matching `1002:98e4`
 image was therefore recovered from this image. The scan is negative evidence,
 not a substitute for a board-matched ACPI/VBIOS dump.
+
+## Public Stoney VBIOS comparison
+
+The public ChromiumOS `coreboot/blobs` branch `firmware-grunt-11031.B` contains
+`soc/amd/stoneyridge/VBIOS.bin` (64,512 bytes, SHA-256
+`af96cd27baf0ec69a79786754ada7eb3684b3c135daaf8e761cefa4c2e79b2d74`). Its
+standard PCI expansion-ROM `PCIR` header identifies vendor `1002`, device
+`98e0`, while the unchanged Grunt guest enumerates `1002:98e4`. CrOS-Box now
+has a strict PCIR identity inspector for this comparison, but deliberately does
+not substitute that generic ROM for Grunt or treat it as VFCT evidence. A
+board-matched `98e4` ROM/VFCT image remains required before firmware-backed
+AMDGPU initialization can be claimed.

@@ -19,4 +19,10 @@ struct amd_atom_bios {
 /* Validate and index a caller-owned ATOM ROM. No command is executed. */
 bool amd_atom_bios_parse(const uint8_t *, size_t, struct amd_atom_bios *);
 
+/* Read the standard PCI expansion-ROM identity without executing ATOM data.
+ * This is inspection only; callers must decide whether a generic ROM is
+ * appropriate for their exact board profile. */
+bool amd_atom_bios_pci_identity(const uint8_t *, size_t,
+                                uint16_t *vendor_id, uint16_t *device_id);
+
 #endif

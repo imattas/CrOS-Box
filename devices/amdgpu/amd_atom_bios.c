@@ -55,3 +55,18 @@ bool amd_atom_bios_parse(const uint8_t *rom, size_t size,
     }
     return true;
 }
+
+bool amd_atom_bios_pci_identity(const uint8_t *rom, size_t size,
+                                uint16_t *vendor_id, uint16_t *device_id)
+{
+    uint16_t pcir;
+    if (!rom || !vendor_id || !device_id || size < 0x1a ||
+        rom[0] != 0x55 || rom[1] != 0xaa)
+        return false;
+    pcir = le16(rom + 0x18);
+    if (!range(size, pcir, 8) || memcmp(rom + pcir, "PCIR", 4) != 0)
+        return false;
+    *vendor_id = le16(rom + pcir + 4);
+    *device_id = le16(rom + pcir + 6);
+    return true;
+}

@@ -19,6 +19,11 @@ int main(void)
     put16(rom + data + 4, 0x300); put16(rom + 0x300, 8);
     put16(rom + commands + 4 + 2 * 46, 0x320); put16(rom + 0x320, 6);
     assert(amd_atom_bios_parse(rom, sizeof rom, &bios));
+    put16(rom + 0x18, 0x380); memcpy(rom + 0x380, "PCIR", 4);
+    put16(rom + 0x384, 0x1002); put16(rom + 0x386, 0x98e4);
+    { uint16_t vendor = 0, device = 0;
+      assert(amd_atom_bios_pci_identity(rom, sizeof rom, &vendor, &device));
+      assert(vendor == 0x1002 && device == 0x98e4); }
     assert(bios.header_offset == header && bios.master_data_offset == data);
     assert(bios.master_command_offset == commands);
     assert(bios.data_offsets[0] == 0x300 && bios.command_offsets[46] == 0x320);
@@ -34,9 +39,13 @@ int main(void)
         assert(!amd_atom_bios_parse(bad, sizeof bad, &bios));
         memcpy(bad, rom, sizeof bad); put16(bad + commands + 4 + 2 * 46, 0x7ff);
         assert(!amd_atom_bios_parse(bad, sizeof bad, &bios));
+        memcpy(bad, rom, sizeof bad); memcpy(bad + 0x380, "BAD!", 4);
+        { uint16_t vendor = 0, device = 0;
+          assert(!amd_atom_bios_pci_identity(bad, sizeof bad, &vendor, &device)); }
     }
     assert(!amd_atom_bios_parse(NULL, sizeof rom, &bios));
     assert(!amd_atom_bios_parse(rom, sizeof rom, NULL));
     assert(!amd_atom_bios_parse(rom, 0x49, &bios));
+    assert(!amd_atom_bios_pci_identity(NULL, sizeof rom, NULL, NULL));
     return 0;
 }
