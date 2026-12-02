@@ -10,6 +10,7 @@
 struct amd_stoney_dce {
     uint32_t grph_enable;
     uint32_t grph_control;
+    uint32_t grph_update;
     uint32_t surface_address;
     uint32_t pitch;
     uint32_t surface_address_high;

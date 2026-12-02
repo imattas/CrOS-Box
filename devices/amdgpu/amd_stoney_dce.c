@@ -5,6 +5,7 @@
 enum {
     REG_ENABLE       = 0x1a00 * 4,
     REG_CONTROL      = 0x1a01 * 4,
+    REG_UPDATE       = 0x1a11 * 4,
     REG_SURFACE      = 0x1a04 * 4,
     REG_PITCH        = 0x1a06 * 4,
     REG_SURFACE_HIGH = 0x1a07 * 4,
@@ -33,6 +34,7 @@ enum {
     TOTAL_MASK = 0x00003fffU,
     CRTC_CONTROL_MASK = 0x00000001U,
     MASTER_EN_MASK = 0x00000001U,
+    GRPH_UPDATE_MASK = 0x1111010fU,
     HPD_CONTROL_STATE_MASK = 0x01010100U,
 };
 
@@ -65,6 +67,7 @@ bool amd_stoney_dce_read(const struct amd_stoney_dce *d, uint32_t offset,
     switch (offset) {
     case REG_ENABLE: *value=d->grph_enable; return true;
     case REG_CONTROL: *value=d->grph_control; return true;
+    case REG_UPDATE: *value=d->grph_update; return true;
     case REG_SURFACE: *value=d->surface_address; return true;
     case REG_PITCH: *value=d->pitch; return true;
     case REG_SURFACE_HIGH: *value=d->surface_address_high; return true;
@@ -95,6 +98,7 @@ bool amd_stoney_dce_write(struct amd_stoney_dce *d, uint32_t offset,
     switch (offset) {
     case REG_ENABLE: d->grph_enable=value & ENABLE_MASK; return true;
     case REG_CONTROL: d->grph_control=value; return true;
+    case REG_UPDATE: if (value & ~GRPH_UPDATE_MASK) return false; d->grph_update=value; return true;
     case REG_SURFACE: d->surface_address=(d->surface_address & ~SURFACE_MASK) |
                                       (value & SURFACE_MASK); return true;
     case REG_PITCH: d->pitch=value & PITCH_MASK; return true;
