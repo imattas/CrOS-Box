@@ -1,6 +1,7 @@
 #ifndef CROS_BOX_AMD_STONEY_PCI_H
 #define CROS_BOX_AMD_STONEY_PCI_H
 #include "../pci/pci_memory_bar.h"
+#include "amd_stoney_nbio.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -10,6 +11,7 @@
  * Stoney NBIO/MMIO and display state remain explicit unsupported operations. */
 struct amd_stoney_pci {
     struct pci_memory_bar bars[6];
+    struct amd_stoney_nbio nbio;
     uint16_t command;
     uint16_t io_base;
 };
@@ -17,4 +19,6 @@ bool amd_stoney_pci_init(struct amd_stoney_pci *);
 bool amd_stoney_pci_config_read(struct amd_stoney_pci *,unsigned,unsigned,uint32_t *);
 bool amd_stoney_pci_config_write(struct amd_stoney_pci *,unsigned,unsigned,uint32_t);
 bool amd_stoney_pci_mmio_contains(const struct amd_stoney_pci *,uint64_t,size_t);
+bool amd_stoney_pci_mmio_read(const struct amd_stoney_pci *,uint64_t,unsigned,uint32_t *);
+bool amd_stoney_pci_mmio_write(struct amd_stoney_pci *,uint64_t,unsigned,uint32_t);
 #endif

@@ -8,5 +8,10 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(amd_stoney_pci_config_read(&d,0x20,4,&v)&&v==0x3001);
  assert(amd_stoney_pci_config_read(&d,0x24,4,&v)&&v==0xf0d00000);
  assert(amd_stoney_pci_config_write(&d,4,2,6));assert(amd_stoney_pci_mmio_contains(&d,0xe0000000,4096));
+ assert(amd_stoney_pci_mmio_read(&d,0xf0000000+0x00c3*4,4,&v)&&v==512);
+ assert(amd_stoney_pci_mmio_write(&d,0xf0000000+0x00ff*4,4,0xffffffff));
+ assert(amd_stoney_pci_mmio_read(&d,0xf0000000+0x00ff*4,4,&v)&&v==3);
+ assert(!amd_stoney_pci_mmio_read(&d,0xf0000000+0x000f*4,4,&v));
+ assert(!amd_stoney_pci_mmio_read(&d,0xe0000000,4,&v));
  assert(!amd_stoney_pci_mmio_contains(&d,0xe0000000,0x10000001));
- puts("Stoney PCI identity, BAR geometry, command gating and bounds passed");return 0;}
+ puts("Stoney PCI/NBIO identity, BAR geometry, documented MMIO and bounds passed");return 0;}
