@@ -34,3 +34,15 @@ Sources:
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)
 * [Generated offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_6_1_offset.h)
 * [Generated masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_6_1_sh_mask.h)
+
+## Stoney IP-block boundary
+
+The matching ChromiumOS `vi.c` source registers Stoney with `gmc_v8_0`,
+`cz_ih`, `gfx_v8_1`, `sdma_v3_0`, `dce_v11_0`, `uvd_v6_2`, and `vce_v3_4`.
+Those generations are distinct from the Raven/SOC15 SDMA-v4 and DCE models
+used by the Gumboz experiments.  CrOS-Box therefore does not route Stoney
+guest accesses into those unrelated models.  The current Stoney implementation
+ends at the PCI/BAR2/NBIO contract; engine, IH, SDMA-v3, and DCE-v11 behavior
+remain separate implementation tasks.
+
+Source: [ChromiumOS `vi.c` Stoney IP registration](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/vi.c)

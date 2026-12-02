@@ -8,7 +8,8 @@
     "profile": "grunt-stoney-amdgpu",
     "status": "component-tested",
     "firmware": {"source": "KERN-A embedded vmlinux", "files": 8, "verified": true},
-    "renderer": "radeonsi_dri.so"
+    "renderer": "radeonsi_dri.so",
+    "ip_blocks": ["vi_common", "gmc_v8_0", "cz_ih", "gfx_v8_1", "sdma_v3_0", "dce_v11_0", "uvd_v6_2", "vce_v3_4"]
   },
   "ec": {"profile": "amd-fch/cr50", "status": "component-tested"},
   "tpm": {"profile": "software-cr50", "status": "component-tested"},
