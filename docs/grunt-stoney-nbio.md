@@ -83,3 +83,6 @@ The host-side service test also submits a documented TRAP packet through this
 ring and observes the existing trap callback plus RPTR advancement. This is
 component-level event delivery only; no Stoney guest IH routing or DRM claim
 follows.
+The same test enables documented RPTR writeback and verifies the four-byte
+consumer pointer in system memory; a failed writeback remains an explicit DMA
+failure rather than being treated as completed work.

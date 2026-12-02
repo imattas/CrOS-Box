@@ -43,10 +43,12 @@ int main(void)
     struct amd_sdma ring_base={.context=&m,.read=mem_read_real,.write=mem_write_real};
     assert(amd_stoney_sdma_init(&s,&ring_base));
     assert(amd_stoney_sdma_register_write(&s,0x81*4,4,0x10));
-    assert(amd_stoney_sdma_register_write(&s,0x80*4,4,1|(6<<1)));
+    assert(amd_stoney_sdma_register_write(&s,0x80*4,4,1|(6<<1)|0x1000));
+    assert(amd_stoney_sdma_register_write(&s,0x89*4,4,0x3000));
     assert(amd_stoney_sdma_register_write(&s,0x85*4,4,20<<2));
     assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
     assert(s.rb_rptr==(20<<2) && m.b[0x2000]==0xef && m.b[0x2003]==0xde);
+    assert(m.b[0x3000]==20 && m.b[0x3001]==0 && m.b[0x3002]==0 && m.b[0x3003]==0);
     assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
     memset(&m,0,sizeof m); f.traps=0;
     put32(m.b+0x1000,6); put32(m.b+0x1004,0x42);
