@@ -64,6 +64,26 @@ lists board-specific recovery versions and links to Google-hosted downloads.
 The catalog is unofficial; downloaded image bytes are treated as inputs and
 are not committed to the repository.
 
+## MrChromebox Stoney RW_LEGACY payload check
+
+The current MrChromebox `sources.sh` names `rwl_altfw_stoney` as
+`rwl_altfw-str-mrchromebox_20260927.bin` under its RW_LEGACY download root.
+The downloaded 7,733,248-byte artifact had SHA-256
+`437ecc0e0494b604a855b30fa8715a06a1ba695c2a3bc950e2fa4b24bf7cad09`.
+Its CBFS listing contains `altfw/edk2` and an `altfw/list` manifest whose
+entries identify only the EDK2 UEFI bootloader. A read-only scan of the full
+artifact found no structurally valid, checksum-valid PCI option ROM. This
+does not establish whether the EDK2 payload has any UEFI graphics support; it
+only means this RW_LEGACY file did not provide a legacy VBIOS candidate for
+the Grunt VFCT experiment. It is a third-party alternative-boot payload, not
+Grunt's original Google firmware.
+
+The script source and filename are published in [MrChromebox `sources.sh`](https://raw.githubusercontent.com/MrChromebox/scripts/main/sources.sh).
+The source declares a separate Stoney RW_LEGACY file and separate
+HSW/BDW-only headless VBIOS filename. Do not treat the latter as Stoney GPU
+evidence. The binary remains a local, ignored research input and is not
+committed.
+
 The tool writes only ignored extraction artifacts and refuses AP firmware whose
 hash differs from the recovery manifest. It does not run firmware or modify
 ChromeOS partitions.
