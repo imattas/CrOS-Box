@@ -300,6 +300,12 @@ allows the unchanged driver to enable the device without manufacturing any
 GPU MMIO or firmware state; the next unsupported access remains the real
 Stoney initialization boundary.
 
+The PCIe indirect data port also accepts an explicit owner callback through
+`amd_stoney_pci_bind_pcie_backend`. The callback receives the exact selected
+32-bit address and must provide the data (and optionally accept writes). No
+default callback is installed, so an unverified Grunt fuse remains an explicit
+guest-visible failure rather than an invented revision.
+
 The next unchanged-guest access is source-correlated: the kernel's `vi_get_rev_id`
 uses the NBIO 6.1 SOC15 PCIe indirect window to select
 `ATI_REV_ID_FUSE_MACRO__ADDRESS` (`0xc0014044`), then reads the corresponding
