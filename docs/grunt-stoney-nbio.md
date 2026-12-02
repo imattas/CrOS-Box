@@ -313,3 +313,10 @@ data register and extracts bits 12:9. CrOS-Box now models the documented
 BAR5 index write at `0x600` and keeps the data read explicitly unsupported,
 because the Grunt-specific fuse value is not established. This advances the
 guest to the exact evidence boundary without inventing a revision ID.
+
+A read-only byte scan of the preserved 4.98-GB Grunt archive found one `VFCT`
+sequence at byte offset `1709570270`, but it is ordinary filesystem text: its
+declared table length (`0x41002020`) and image offset (`0x49002020`) are outside
+the archive/table bounds. No valid VFCT table or PCI-matching `1002:98e4`
+image was therefore recovered from this image. The scan is negative evidence,
+not a substitute for a board-matched ACPI/VBIOS dump.
