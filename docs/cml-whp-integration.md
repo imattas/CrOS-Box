@@ -56,6 +56,26 @@ fabricated and no i915/DRM initialization or `/dev/dri` availability is claimed.
 This narrows the next dependency to the documented register contract at that
 offset (and subsequent platform/IRQ/VBT behavior).
 
+### Hatch i915 integration rerun (2026-12-01)
+
+The unchanged `hatch-kern-a-vmlinuz` was rerun with the hash-pinned Hatch
+recovery image, the recorded kernel command line, `--cml-gpu-preassigned`, and
+the bounded 12-second WHP run. The kernel discovered `00:02.0` as `8086:9b41`,
+enabled the i915 device (`0000 -> 0002`), and then reached the same first
+unsupported operation:
+
+```
+CML GPU MMIO read GPA=0xd0078000 size=8 value=0x0 unsupported
+MMIO emulation failed at GPA 0xd0078000: 0x8
+```
+
+The process exited with status 1 because the explicit stop was preserved. The
+complete trace is `logs/hatch-i915-integration-20261201.log` with SHA-256
+`b49783747858a42b0982dbdd4bbc495af720b0bed36191ec5e93a1783f5240c8`.
+No `/dev/dri`, modeset, or graphical-login result was observed. The next
+evidence boundary is the documented CML register contract at BAR0+`0x78000`;
+do not replace this stop with a guessed value.
+
 ## Opt-in Intel PVINFO contract
 
 The follow-up `--cml-gpu-pvinfo` profile combines the preassigned apertures
