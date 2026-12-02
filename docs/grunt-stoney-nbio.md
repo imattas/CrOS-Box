@@ -162,3 +162,25 @@ not synthesize interrupt vectors, timestamps, or a guest DRM device.
 
 Sources: [OSS 3.0 offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_d.h),
 [OSS 3.0 masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_sh_mask.h)
+
+## Stoney SMU mailbox transport
+
+The Stoney SMU register model is exposed in the non-prefetchable BAR5 register
+aperture, not in the BAR0 framebuffer/SDMA aperture.  It implements the
+source-defined `SMC_IND_INDEX`, `SMC_IND_ACCESS_CNTL`, `SMC_MESSAGE_0`,
+`SMC_RESP_0`, and `SMC_MSG_ARG_0` dword transports.  Index and access state are
+retained, the access value is limited to its documented low-byte field, and a
+message write is accepted only when an owner-provided callback supplies the
+response.  Reads of an unknown response and indexed data access remain explicit
+failures; no default success or fabricated SMU state is returned.
+
+This separation avoids aliasing the same byte offsets as the SDMA register
+block.  The callback boundary models the documented synchronous mailbox
+contract, but does not execute firmware, complete a clock/power transition, or
+claim AMDGPU initialization.  Tests cover message/argument ordering, response
+publication, missing/rejecting callbacks, alignment, width, and unsupported
+indexed-data/response writes.
+
+Sources: [Stoney firmware load policy](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ucode.c),
+[KV SMU mailbox](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/kv_smc.c),
+[SMU 7.0 offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/smu/smu_7_0_0_d.h)
