@@ -417,10 +417,13 @@ int main(void) {
     assert(kbl_display_domain_pipe(g.display,true));
     assert(kbl_display_domain_timing(g.display,&display_timing,0));
     uint64_t irq=1;assert(mm(&g,0x4400c,4,true,&irq)); /* DEIER pipe A. */
-    irq=0;assert(mm(&g,0x44004,4,true,&irq)); /* no DEIMR mask. */
+    irq=1;assert(mm(&g,0x44004,4,true,&irq)); /* mask pipe-A vblank. */
     vblank_events=0;assert(kbl_gpu_pci_set_vblank_irq(&g,vblank_irq,&vblank_events));
     uint64_t pipe_enable=1u<<17;assert(mm(&g,0x70024,4,true,&pipe_enable));
     g.de_iir=0;
+    assert(kbl_gpu_pci_display_advance(&g,420000));
+    assert(vblank_events==0); /* source status may latch while delivery is masked. */
+    irq=0;assert(mm(&g,0x44004,4,true,&irq)); /* unmask the source. */
     assert(kbl_gpu_pci_display_advance(&g,383856));
     assert(vblank_events==1);
     uint32_t display_width=0,display_height=0,display_control=0;
