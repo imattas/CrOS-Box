@@ -8,7 +8,7 @@ class Keymap(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),'86768eef4fe7250f0a9ec34f469e039678787b1da1eb1b12c30f4b23e3f50e19')
         table=raw.decode().split('atkbd_set2_keycode[ATKBD_KEYMAP_SIZE] = {',1)[1].split('#else',1)[1].split('#endif',1)[0]
         original=list(map(int,re.findall(r'\d+',table)))
-        host=re.search(r'set2\[128\]=\{(.*?)\};',(ROOT/'vmm/src/windows.c').read_text(),re.S)
+        host=re.search(r'set2\[128\]=\{(.*?)\};',(ROOT/'runtime/windows.c').read_text(),re.S)
         pairs={int(a):int(b,16) for a,b in re.findall(r'\[(\d+)\]=0x([0-9a-f]+)',host[1])}
         self.assertEqual(len(pairs),86)
         for key,code in pairs.items():self.assertEqual(original[(code&127)|((code&128)<<1)],key)
