@@ -1,0 +1,22 @@
+#ifndef CROS_BOX_AMD_STONEY_SDMA_H
+#define CROS_BOX_AMD_STONEY_SDMA_H
+
+#include "amd_sdma.h"
+
+/* Stoney selects sdma_v3_0.  The register offsets are intentionally kept out
+ * of this host-side packet gate until the matching generated headers are
+ * pinned; packet semantics and TRAP_ENABLE are source-backed. */
+struct amd_stoney_sdma {
+    struct amd_sdma executor;
+    uint32_t control;
+};
+
+bool amd_stoney_sdma_init(struct amd_stoney_sdma *, const struct amd_sdma *);
+/* Only the documented SDMA0_CNTL TRAP_ENABLE and UTC_L1_ENABLE fields are
+ * modeled here.  Other control bits are rejected without state changes. */
+bool amd_stoney_sdma_control_read(const struct amd_stoney_sdma *, uint32_t *);
+bool amd_stoney_sdma_control_write(struct amd_stoney_sdma *, uint32_t);
+enum amd_sdma_status amd_stoney_sdma_execute(struct amd_stoney_sdma *,
+                                             const void *, size_t, size_t *);
+
+#endif

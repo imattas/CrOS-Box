@@ -215,6 +215,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney NBIO test build failed' }
     & ./build/test-amd-stoney-nbio.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney NBIO tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_stoney_sdma.c src/amd_stoney_sdma.c src/amd_sdma.c -o build/test-amd-stoney-sdma.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney SDMA test build failed' }
+    & ./build/test-amd-stoney-sdma.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney SDMA tests failed' }
     $gpuSources += 'src/gen8_ppgtt.c'
     $gpuSources += 'devices/virtio_gpu/virtio_gpu_edid.c'
     $gpuSources += @('src/kbl_display_domain.c','src/kbl_vblank_timeline.c','src/kbl_power_well.c','src/kbl_plane_latch.c','src/kbl_plane_fetch.c')
