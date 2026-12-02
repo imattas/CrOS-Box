@@ -73,3 +73,7 @@ The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and
 `UTC_L1_ENABLE`; ring pointers, cache controls, and packet execution remain
 explicitly unsupported until their complete state effects are modeled.
+The documented `SDMA0_GFX_RB_CNTL`, `GFX_RB_RPTR`, `GFX_RB_WPTR`, and
+`GFX_IB_CNTL` registers are now also persistent, masked register state. Their
+DMA fetch, writeback timer, interrupt, and packet effects remain unsupported;
+register persistence is not guest SDMA execution.

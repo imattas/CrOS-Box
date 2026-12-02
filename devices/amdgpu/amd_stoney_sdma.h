@@ -9,6 +9,10 @@
 struct amd_stoney_sdma {
     struct amd_sdma executor;
     uint32_t control;
+    uint32_t rb_control;
+    uint32_t rb_rptr;
+    uint32_t rb_wptr;
+    uint32_t ib_control;
 };
 
 /* BAR0 register-only state used before a packet executor is attached. */

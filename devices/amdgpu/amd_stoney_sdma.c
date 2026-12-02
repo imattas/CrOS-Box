@@ -4,6 +4,12 @@
 /* sdma_v3_0_sh_mask.h: TRAP_ENABLE bit 0, UTC_L1_ENABLE bit 1. */
 #define STONEY_CNTL_MASK 0x3U
 #define STONEY_CNTL_OFFSET (0x001cU * 4U)
+#define STONEY_RB_CNTL_OFFSET (0x0080U * 4U)
+#define STONEY_RB_RPTR_OFFSET (0x0083U * 4U)
+#define STONEY_RB_WPTR_OFFSET (0x0085U * 4U)
+#define STONEY_IB_CNTL_OFFSET (0x008aU * 4U)
+#define STONEY_RB_CNTL_MASK 0x0f9f327fU
+#define STONEY_IB_CNTL_MASK 0x000f0111U
 
 bool amd_stoney_sdma_register_init(struct amd_stoney_sdma *s)
 {
@@ -15,18 +21,35 @@ bool amd_stoney_sdma_register_init(struct amd_stoney_sdma *s)
 bool amd_stoney_sdma_register_read(const struct amd_stoney_sdma *s,
                                    uint32_t offset, unsigned size, uint32_t *v)
 {
-    if (!s || !v || size != 4 || offset != STONEY_CNTL_OFFSET) return false;
-    *v = s->control;
-    return true;
+    if (!s || !v || size != 4) return false;
+    switch (offset) {
+    case STONEY_CNTL_OFFSET: *v=s->control; return true;
+    case STONEY_RB_CNTL_OFFSET: *v=s->rb_control; return true;
+    case STONEY_RB_RPTR_OFFSET: *v=s->rb_rptr; return true;
+    case STONEY_RB_WPTR_OFFSET: *v=s->rb_wptr; return true;
+    case STONEY_IB_CNTL_OFFSET: *v=s->ib_control; return true;
+    default: return false;
+    }
 }
 
 bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *s,
                                     uint32_t offset, unsigned size, uint32_t v)
 {
-    if (!s || size != 4 || offset != STONEY_CNTL_OFFSET ||
-        (v & ~STONEY_CNTL_MASK)) return false;
-    s->control = v;
-    return true;
+    if (!s || size != 4) return false;
+    switch (offset) {
+    case STONEY_CNTL_OFFSET:
+        if (v & ~STONEY_CNTL_MASK) return false;
+        s->control=v; return true;
+    case STONEY_RB_CNTL_OFFSET:
+        if (v & ~STONEY_RB_CNTL_MASK) return false;
+        s->rb_control=v; return true;
+    case STONEY_RB_RPTR_OFFSET: s->rb_rptr=v; return true;
+    case STONEY_RB_WPTR_OFFSET: s->rb_wptr=v; return true;
+    case STONEY_IB_CNTL_OFFSET:
+        if (v & ~STONEY_IB_CNTL_MASK) return false;
+        s->ib_control=v; return true;
+    default: return false;
+    }
 }
 
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *s, const struct amd_sdma *base)
