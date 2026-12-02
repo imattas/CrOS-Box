@@ -131,3 +131,34 @@ EU-disable and display/fuse inputs are board state; the status reads and
 `GEN6_GT_MODE` writes are ordinary initialization/workaround operations. No
 source-backed causal link from this sequence to the PS/2 reset was found, so
 the reset boundary remains explicit.
+
+## WHP BAR/GGTT mapping audit
+
+The WHP runtime uses the emulator memory-exit callback for the KBL BAR; it does
+not call `WHvMapGpaRange` for the MMIO BAR. The audit records the guest-visible
+BAR contract at profile setup and logs every intercepted GPA in the upper GGTT
+half (`BAR0 + 0x800000`). For the current profile:
+
+| Item | Value |
+| --- | --- |
+| BAR0 base | `0xd0000000` |
+| BAR0 length | `0x01000000` (16 MiB) |
+| GGTT upper-half base | `0xd0800000` |
+| GGTT backing length | `0x00800000` (8 MiB) |
+| Required permissions | read/write |
+| Required granularity | 4 KiB |
+
+`kbl_gpu_pci_validate_ggtt_mapping()` checks BAR alignment, supported 2/4/8
+MiB GGTT sizes, page alignment, read/write permissions, exact upper-half base,
+and containment within BAR0. Undersized, misaligned, or read-only mappings fail
+without changing device state. This validates the contract only; it does not
+install or widen a WHP mapping. The guest still stops at the i915 GGTT
+`ioremap` boundary until a real WHP mapping transaction is observed.
+
+The valid WHP run recorded on 2026-12-01 in
+`logs/eve-kbl-whp-ggtt-audit-20261201.log` (SHA-256
+`e17ce99a6a17e25123b68488055438518d3cca71f2af04532449f61762673787`) printed
+the valid contract at startup, then reached the same two RCS reset timeouts and
+`Failed to map the ggtt page table` / probe error `-12`. No upper-window GPA
+request was observed before i915's `ioremap` failure, so no guest-visible
+mapping change is justified.

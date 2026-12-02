@@ -24,6 +24,14 @@ static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_p
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
 static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){return kbl_gpu_pci_mmio(g,true,bar+o,n,w,v);}
 int main(void) {
+    assert(kbl_gpu_pci_validate_ggtt_mapping(bar,0x1000000,0x800000,
+        bar+0x800000,0x800000,true,true));
+    assert(!kbl_gpu_pci_validate_ggtt_mapping(bar,0x1000000,0x800000,
+        bar+0x800000,0x400000,true,true));
+    assert(!kbl_gpu_pci_validate_ggtt_mapping(bar+0x1000,0x1000000,0x800000,
+        bar+0x801000,0x800000,true,true));
+    assert(!kbl_gpu_pci_validate_ggtt_mapping(bar,0x1000000,0x800000,
+        bar+0x800000,0x800000,true,false));
     struct gen9_gtt_window *window=gen9_gtt_window_create(8388608);assert(window);
     struct kbl_gpu_pci g={0};assert(kbl_gpu_pci_init(&g,window));
     uint64_t fw=0x00010001;

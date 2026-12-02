@@ -5,6 +5,21 @@
 #define GMADR_PAGE 4096u
 #define GMADR_PAGES (0x10000000u/GMADR_PAGE)
 
+bool kbl_gpu_pci_validate_ggtt_mapping(uint64_t bar_base,uint64_t bar_size,
+    uint64_t ggtt_size,uint64_t mapped_base,uint64_t mapped_size,
+    bool read,bool write) {
+    const uint64_t page=0x1000;
+    if(!bar_size || (bar_size&(bar_size-1)) || (bar_base&(bar_size-1)) ||
+       (bar_size&((page)-1)) || !ggtt_size ||
+       (ggtt_size!=0x200000 && ggtt_size!=0x400000 && ggtt_size!=0x800000) ||
+       (mapped_base&(page-1)) || (mapped_size&(page-1)) ||
+       mapped_size!=ggtt_size || !read || !write) return false;
+    uint64_t upper=bar_base+bar_size/2;
+    if(upper<bar_base || upper+ggtt_size<upper ||
+       upper+ggtt_size>bar_base+bar_size) return false;
+    return mapped_base==upper;
+}
+
 static uint32_t mask(unsigned n){return n==4?UINT32_MAX:(1u<<(n*8))-1u;}
 static bool width(unsigned o,unsigned n){return (n==1||n==2||n==4)&&o<=256-n;}
 static bool ring_reg(uint64_t o,unsigned *e,unsigned *r) {

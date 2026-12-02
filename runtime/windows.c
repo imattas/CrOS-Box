@@ -615,6 +615,15 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
         return ok?S_OK:E_INVALIDARG;
     }
     if(m->kbl_gpu_probe && memory->GpaAddress>=0xd0000000 && memory->GpaAddress<0xd1000000) {
+        uint64_t upper=UINT64_C(0xd0800000);
+        if(memory->GpaAddress>=upper)
+            fprintf(stderr,"KBL GGTT GPA request %s GPA=0x%llx offset=0x%llx size=%u aligned=%s window=%s perms=rw contract=%s\n",
+                memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
+                (unsigned long long)(memory->GpaAddress-upper),memory->AccessSize,
+                ((memory->GpaAddress&0xfff)==0)?"yes":"no",
+                (memory->GpaAddress+memory->AccessSize<=UINT64_C(0xd1000000))?"in-range":"out-of-range",
+                kbl_gpu_pci_validate_ggtt_mapping(UINT64_C(0xd0000000),UINT64_C(0x1000000),
+                    UINT64_C(0x800000),upper,UINT64_C(0x800000),true,true)?"valid":"invalid");
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=kbl_gpu_pci_mmio(&m->kbl_gpu,true,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
         if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
@@ -926,6 +935,16 @@ int main(int argc,char **argv) {
         m.kbl_window=gen9_gtt_window_create(8u*1024u*1024u);
         if(!m.kbl_window||!kbl_gpu_pci_init(&m.kbl_gpu,m.kbl_window) ||
            !kbl_gpu_pci_bind_guest_memory(&m.kbl_gpu,&m.memory))goto cleanup;
+        fprintf(stderr,"KBL BAR0 contract base=0x%llx size=0x%llx upper-GGTT=0x%llx size=0x%llx page-aligned=yes perms=rw overlap=%s mapping=%s\n",
+                (unsigned long long)m.kbl_gpu.bar.base,(unsigned long long)m.kbl_gpu.bar.size,
+                (unsigned long long)(m.kbl_gpu.bar.base+m.kbl_gpu.bar.size/2),
+                (unsigned long long)UINT64_C(0x800000),
+                kbl_gpu_pci_validate_ggtt_mapping(m.kbl_gpu.bar.base,m.kbl_gpu.bar.size,
+                    UINT64_C(0x800000),m.kbl_gpu.bar.base+m.kbl_gpu.bar.size/2,
+                    UINT64_C(0x800000),true,true)?"none":"invalid",
+                kbl_gpu_pci_validate_ggtt_mapping(m.kbl_gpu.bar.base,m.kbl_gpu.bar.size,
+                    UINT64_C(0x800000),m.kbl_gpu.bar.base+m.kbl_gpu.bar.size/2,
+                    UINT64_C(0x800000),true,true)?"valid":"invalid");
         if(m.kbl_eve_inferred)kbl_gpu_pci_set_eve_topology(&m.kbl_gpu,true);
         if(kbl_native)kbl_gpu_pci_set_pvinfo(&m.kbl_gpu,false);
         fprintf(stderr,"Experimental Kaby Lake GPU 00:02.0 8086:591e rev 02; %s; %s\n",

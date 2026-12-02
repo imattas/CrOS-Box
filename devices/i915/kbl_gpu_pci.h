@@ -130,6 +130,11 @@ bool kbl_gpu_pci_set_gt_irq(struct kbl_gpu_pci *,kbl_gt_irq,void *);
 bool kbl_gpu_pci_gt_raise(struct kbl_gpu_pci *,uint32_t source);
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
+/* Validate the WHP-visible upper-half GGTT mapping contract.  This is a
+ * pure boundary check: it does not install or widen any guest mapping. */
+bool kbl_gpu_pci_validate_ggtt_mapping(uint64_t bar_base,uint64_t bar_size,
+    uint64_t ggtt_size,uint64_t mapped_base,uint64_t mapped_size,
+    bool read,bool write);
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *,const struct eve_opregion *,uint64_t);
 bool kbl_gpu_pci_ppgtt_translate(const struct kbl_gpu_pci *,uint64_t,uint64_t *);
 /* Advance the owner-supplied display clock and publish a real modeled vblank
