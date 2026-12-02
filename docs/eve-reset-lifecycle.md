@@ -1,0 +1,48 @@
+# Eve guest reset lifecycle evidence
+
+This note distinguishes the shared port-`0x64` reset mechanism from the guest
+conditions that trigger it. The reset handler remains unchanged.
+
+## VirtIO diagnostic path
+
+The original VirtIO module probe uses an intentionally bounded diagnostic
+command with `init=/bin/sh -c ...`. In the preserved
+`logs/eve-original-modprobe.log`, the root filesystem mounts, PID 1 runs
+`/sbin/modprobe`, and the kernel reports:
+
+```
+Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000100
+CPU: 0 PID: 1 Comm: modprobe
+Reset-port write: port=0x64 width=1 value=0xfe
+```
+
+The reset therefore follows PID 1 termination and kernel panic handling, not a
+VirtIO GPU completion. The module-probe command, image, and log hash are
+preserved in `logs/eve-virtio-driver.json` (`log_sha256`:
+`ca7cb590b05aaf6c54770f936de55555ff168fdd77ac5bb238f01c4036d7a42d`).
+
+## Kaby Lake inferred path
+
+The unchanged Eve guest with `--kbl-gpu-eve-inferred` reaches idle `GEN6_GDRST`
+completion, writes the documented private-PAT state, and then emits:
+
+```
+Reset-port write: port=0x64 width=1 value=0xfe
+Diagnostic platform reset 1: recreating hardware and direct kernel boot
+```
+
+The surrounding trace contains no `Kernel panic`, `Attempted to kill init`, or
+PID-1 exit message. A second reset follows the same i915 initialization path
+before the bounded time limit. This is evidence of a guest-issued system reset
+after an unresolved later i915 transition, not evidence that CrOS-Box should
+suppress or reinterpret the reset. The test remains a driver-progression
+experiment; no DRM node or graphical login is claimed.
+
+## Boot-argument difference
+
+The VirtIO evidence intentionally starts a shell/modprobe diagnostic and waits
+for a bounded interval. The KBL integration uses the recorded Eve recovery
+kernel command line with the opt-in KBL GPU profile. These are different guest
+lifecycle experiments, so identical reset-port bytes do not imply identical
+causes. Future comparisons must record the full command line and classify PID-1
+exit, kernel panic, driver reset, and normal reboot separately.
