@@ -204,3 +204,21 @@ The same run still reports the two RCS reset timeouts followed by
 `Failed to map the ggtt page table` and probe error `-12`; no upper GGTT GPA
 request occurs. Thus zero GGTT size is ruled out, while the remaining
 `ioremap_nocache()` failure is still unresolved and no BAR geometry is changed.
+
+## x86 `ioremap` branch audit
+
+The exact pinned kernel source tree is not present in the repository, so no
+guest binary or kernel source was modified. The standard x86 implementation
+has four relevant failure classes after the caller computes
+`phys_addr = 0xd0800000` and `size = 0x00800000`: invalid/overflowing range,
+vmalloc-area allocation failure, page-table installation failure, and cache
+memtype reservation failure. The trace rules out zero size, address overflow,
+RAM overlap, and PCI `_CRS` rejection, but does not identify which of the
+remaining branches returned `NULL`.
+
+An unmodified diagnostic run added the documented boot options
+`ignore_loglevel dyndbg="file arch/x86/mm/ioremap.c +p"`. The kernel emitted no
+`ioremap.c` dynamic-debug lines while retaining the same `-12` result, so no
+cache, vmalloc, or page-table behavior is changed speculatively. The next
+authoritative step is obtaining the matching Eve kernel source/config or a
+kernel-supported tracepoint for the `ioremap` return path.
