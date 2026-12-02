@@ -244,3 +244,22 @@ unsupported response writes.
 Sources: [Stoney firmware load policy](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ucode.c),
 [KV SMU mailbox](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/kv_smc.c),
 [SMU 7.0 offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/smu/smu_7_0_0_d.h)
+
+## VFCT image selection boundary
+
+`amd_vfct_find_image` implements the documented Linux AMDGPU ACPI VFCT
+selection contract as a validation helper. It checks the `VFCT` signature and
+declared table length, walks the image records from `VBIOSImageOffset`, matches
+the complete PCI bus/device/function and vendor/device identity, bounds-checks
+each image, and requires the selected payload to begin with the ATOM `55 aa`
+signature. The helper returns only a slice of caller-supplied bytes; it never
+creates a VBIOS, fills missing firmware, or reports a match for a different
+board.
+
+The focused test covers matching and non-matching records, malformed lengths,
+truncation, bad signatures, null inputs, and multiple image records. No
+matching Grunt VFCT table or VBIOS payload is currently included, so this
+capability does not remove the unchanged-guest firmware boundary.
+
+Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/2d5667b6c3d7adf0f8551bbac7c707fb87155611/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c),
+[VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h)

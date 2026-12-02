@@ -1,0 +1,52 @@
+#include "amd_vfct.h"
+#include <assert.h>
+#include <string.h>
+
+static void put16(unsigned char *p, unsigned v)
+{ p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8); }
+static void put32(unsigned char *p, unsigned v)
+{ p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8);
+  p[2] = (unsigned char)(v >> 16); p[3] = (unsigned char)(v >> 24); }
+
+static void image(unsigned char *p, unsigned bus, unsigned dev, unsigned fn,
+                  unsigned vendor, unsigned device, unsigned len)
+{
+    put32(p + 0, bus); put32(p + 4, dev); put32(p + 8, fn);
+    put16(p + 0x0c, vendor); put16(p + 0x0e, device); put32(p + 20, len);
+    p[24] = 0x55; p[25] = 0xaa;
+}
+
+int main(void)
+{
+    unsigned char table[0x48 + 24 + 4 + 24 + 4] = {0};
+    struct amd_vfct_image out;
+    const unsigned length = sizeof(table);
+    memcpy(table, "VFCT", 4); put32(table + 4, length); put32(table + 0x34, 0x48);
+    image(table + 0x48, 0, 1, 0, 0x1002, 0x1234, 4);
+    image(table + 0x48 + 28, 0, 2, 0, 0x1002, 0x98e4, 4);
+    assert(amd_vfct_find_image(table, sizeof(table), 0, 2, 0, 0x1002,
+                               0x98e4, &out));
+    assert(out.offset == 0x48 + 28 + 24 && out.length == 4);
+    assert(!amd_vfct_find_image(table, sizeof(table), 0, 2, 0, 0x8086,
+                                0x98e4, &out));
+    assert(!amd_vfct_find_image(table, sizeof(table), 0, 3, 0, 0x1002,
+                                0x98e4, &out));
+    assert(!amd_vfct_find_image(table, sizeof(table), 0, 2, 0, 0x1002,
+                                0x98e4, NULL));
+    {
+        unsigned char bad[sizeof(table)];
+        memcpy(bad, table, sizeof(bad)); bad[0] = 'X';
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
+        memcpy(bad, table, sizeof(bad)); put32(bad + 4, 0x47);
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
+        memcpy(bad, table, sizeof(bad)); put32(bad + 4, sizeof(bad) + 1);
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
+        memcpy(bad, table, sizeof(bad)); put32(bad + 0x34, 0x47);
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 2, 0, 0x1002, 0x98e4, &out));
+        memcpy(bad, table, sizeof(bad)); bad[0x48 + 24] = 0;
+        assert(!amd_vfct_find_image(bad, sizeof(bad), 0, 1, 0, 0x1002, 0x1234, &out));
+    }
+    assert(!amd_vfct_find_image(NULL, sizeof(table), 0, 0, 0, 0, 0, &out));
+    assert(!amd_vfct_find_image(table, 0, 0, 0, 0, 0, 0, &out));
+    return 0;
+}
