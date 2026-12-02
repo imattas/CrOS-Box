@@ -49,3 +49,10 @@ SDMA-v3 MMIO offsets, `cz_ih` metadata, and DCE-v11 behavior remain separate
 guest-integration tasks.
 
 Source: [ChromiumOS `vi.c` Stoney IP registration](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/vi.c)
+
+The DCE-v11 DCP0 surface-control subset is also modeled independently:
+`GRPH_ENABLE`, primary surface address/high address, pitch, and page-flip
+interrupt mask.  Their offsets and masks come from the public generated
+`dce_11_0_d.h` and `dce_11_0_sh_mask.h` definitions.  This does not provide
+timing, connector detection, ATOMBIOS programming, VRAM scanout, or a DRM
+device; those remain unimplemented and guest integration is not claimed.
