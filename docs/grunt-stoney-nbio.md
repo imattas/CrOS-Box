@@ -60,6 +60,22 @@ rearming. The PCI integration test exercises vector DMA, WPTR writeback,
 delivery, and acknowledgement. No physical IH ring size, interrupt line, or
 reset value is inferred for the Grunt guest.
 
+## VBIOS and firmware boundary
+
+The pinned AMDGPU BIOS helper (`downloads/zork-kernel-amdgpu_bios.c`) follows
+the APU path: an APU does not provide a normal PCI expansion ROM, and the
+VBIOS must come from the platform firmware's ACPI VFCT data. The Stoney kernel
+inventory confirms the eight matching `amdgpu/stoney_*.bin` records in the
+guest image, but it does not provide a matching Grunt VFCT table or a verified
+system-BIOS payload for this VM. The PCI profile therefore deliberately does
+not synthesize a ROM, VFCT table, SMU-ready response, or engine state.
+
+The next firmware dependency is an evidence package containing the matching
+Grunt VFCT bytes (or an authoritative equivalent), its board/BIOS identity,
+and the parser-visible checksum and table geometry. Until that exists, the
+validated firmware blobs can only be hashed and staged through an explicit
+owner callback; they cannot be claimed as loaded AMDGPU firmware.
+
 Sources:
 
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)
