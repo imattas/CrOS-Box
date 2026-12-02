@@ -36,7 +36,16 @@
         "intel_gvt_load_firmware",
         "verify_firmware"
       ]
+    },
+    "intel_gvt.c": {
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/intel_gvt.c",
+      "sha256": "90d4e60a197f2acef20266503dd98e2931f49ee7dc9a16e482b54fc96d863adf",
+      "functions": [
+        "save_mmio",
+        "handle_mmio",
+        "save_initial_hw_state"
+      ]
     }
   },
-  "conclusion": "Guest virtual-register storage is separate from completed shadow-GGTT publication and physical host invalidation. Do not copy default handler as standalone hardware semantics."
+  "conclusion": "Guest virtual-register storage is initialized from an MMIO snapshot captured by reading the actual host GPU. Do not treat the GVT FORCEWAKE request-register read as a universal zero value. Guest virtual-register storage is separate from completed shadow-GGTT publication and physical host invalidation."
 }

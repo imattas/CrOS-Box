@@ -53,6 +53,33 @@ itself establish the value returned by this guest's initial read. The explicit
 stop remains until read semantics and their applicable Kaby Lake behavior are
 verified. See the existing [forcewake evidence](gen9-forcewake-contract.md).
 
+### Recovery AP firmware and the GVT read state
+
+The recovery image's original updater was parsed read-only with
+`tools/extract_recovery_firmware.py`. It contains the 16 MiB Eve AP member
+`images/ap-eve.ro-9584-107-0.rw-9584-230-0.bin`, SHA-256
+`c0b59a24a80ea6c2b7eb387632fd80f959ffe9bbbbc8a50e48375d648fda2e32`. This is
+byte-identical to the previously pinned Eve AP image. Its CBFS contains
+`vbt.bin` in `COREBOOT`, `FW_MAIN_A`, and `FW_MAIN_B`; a structural scan found no
+checksum-valid standalone Intel PCI option ROM. The VBT supplies display
+topology data, but it does not establish runtime MMIO reset state.
+
+The pinned ChromeOS GVT source clarifies the virtual read path. In
+[`handlers.c` at `a4b7ca125cbd`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/gvt/handlers.c),
+the Gen9 `FORCEWAKE_GT` entry uses the default register read and a custom write.
+The default read returns the vGPU's virtual-register storage; the write handler
+updates that storage and mirrors its low request bits to the acknowledgement
+register. The storage is initialized from a GVT firmware snapshot. The matching
+[`intel_gvt.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/a4b7ca125cbd/drivers/gpu/drm/i915/intel_gvt.c)
+captures that snapshot by reading the real host GPU's MMIO registers.
+
+So the GVT contract does not provide a universal initial value for
+`FORCEWAKE_MT`: it inherits the physical host GPU's snapshot. The recovered Eve
+AP and its VBT cannot supply that dynamic snapshot, and this AMD host has no
+matching Kaby Lake register state. Keep the guest read explicitly unsupported
+until matching hardware evidence or an authoritative Kaby Lake reset value is
+available; do not return zero merely to pass i915's all-ones MMIO health check.
+
 The full native Windows suite passed on 2026-12-02, including both preserved
 ChromeOS serial-login paths and the existing Eve/KBL GPU checks. Those baseline
 tests do not exercise the newer 16883 image or promote this trace into an i915
@@ -74,9 +101,9 @@ ChromeOS recovery-image or GPU-ROM extractor.
 
 ## Next dependency
 
-Establish the documented 32-bit read behavior for `FORCEWAKE_MT` on the matching
-Kaby Lake generation, then add a focused component test before connecting any
-read response to the guest path. Preserve the current stop if authoritative
-evidence does not settle the read value. Even after that boundary is resolved,
+Obtain matching Eve/Kaby Lake initial MMIO evidence or authoritative
+`FORCEWAKE_MT` reset/read semantics, then add a focused component test before
+connecting any read response to the guest path. Preserve the current stop until
+that evidence settles the value. Even after that boundary is resolved,
 the existing Kaby Lake topology, reset, GGTT, display, rendering, and desktop
 gates remain separate.
