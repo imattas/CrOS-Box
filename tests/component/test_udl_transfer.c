@@ -4,7 +4,30 @@
 #include <string.h>
 #include "udl_transfer.h"
 
+static uint8_t submitted[128];
+static size_t submitted_size,submit_calls,fail_call;
+static bool submit_bulk(void *ctx,const uint8_t *p,size_t n) {
+    assert(ctx==&submitted_size && p && n<=sizeof submitted-submitted_size);
+    if(fail_call && submit_calls+1==fail_call){submit_calls++;return false;}
+    memcpy(submitted+submitted_size,p,n);submitted_size+=n;submit_calls++;return true;
+}
+
 int main(void) {
+    struct udl_bulk_transport transport;
+    assert(!udl_bulk_transport_init(NULL,64,16,submit_bulk,&submitted_size));
+    assert(!udl_bulk_transport_init(&transport,0,16,submit_bulk,&submitted_size));
+    assert(!udl_bulk_transport_init(&transport,64,0,submit_bulk,&submitted_size));
+    assert(!udl_bulk_transport_init(&transport,64,16,NULL,&submitted_size));
+    assert(udl_bulk_transport_init(&transport,64,16,submit_bulk,&submitted_size));
+    uint8_t bulk[37];for(size_t i=0;i<sizeof bulk;i++)bulk[i]=(uint8_t)i;
+    submitted_size=submit_calls=fail_call=0;
+    assert(udl_bulk_transport_submit(&transport,bulk,sizeof bulk));
+    assert(submitted_size==sizeof bulk&&submit_calls==3&&!memcmp(submitted,bulk,sizeof bulk));
+    assert(!udl_bulk_transport_submit(&transport,bulk,65)&&submit_calls==3);
+    fail_call=2;submitted_size=submit_calls=0;
+    assert(!udl_bulk_transport_submit(&transport,bulk,sizeof bulk));
+    assert(submit_calls==2&&submitted_size==16&&!memcmp(submitted,bulk,16));
+    assert(!udl_bulk_transport_submit(&transport,NULL,1));
     uint8_t reg_cmd[4]={0}; size_t reg_size=0;
     assert(udl_encode_register_write(0xff,0x00,reg_cmd,sizeof reg_cmd,&reg_size));
     assert(reg_size==4 && reg_cmd[0]==0xaf && reg_cmd[1]==0x20 &&

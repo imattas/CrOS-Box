@@ -1,6 +1,23 @@
 #include "udl_transfer.h"
 #include <string.h>
 
+bool udl_bulk_transport_init(struct udl_bulk_transport *t,size_t max_transfer,
+                             size_t max_packet,udl_bulk_submit submit,void *context) {
+    if(!t || !max_transfer || !max_packet || max_packet>max_transfer || !submit)return false;
+    *t=(struct udl_bulk_transport){max_transfer,max_packet,submit,context};
+    return true;
+}
+bool udl_bulk_transport_submit(struct udl_bulk_transport *t,const uint8_t *data,size_t size) {
+    if(!t || !t->submit || !data || !size || size>t->max_transfer)return false;
+    size_t offset=0;
+    while(offset<size) {
+        size_t n=t->max_packet<size-offset?t->max_packet:size-offset;
+        if(!t->submit(t->context,data+offset,n))return false;
+        offset+=n;
+    }
+    return true;
+}
+
 #define UDL_MAX_CMD_PIXELS 255u
 #define UDL_RLX_HEADER 7u
 #define UDL_RLX_MIN_PIXELS 2u

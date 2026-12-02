@@ -37,10 +37,10 @@
     {
       "name": "udl-evdi",
       "guest_driver": "CONFIG_DRM_UDL=y / CONFIG_DRM_EVDI=m",
-      "component_status": "not-attached",
+      "component_status": "protocol-and-transport-component",
       "guest_integration": "no-usb-controller",
       "functional_desktop": false,
-      "unsupported": ["usb-host-controller", "displaylink-transport"]
+      "unsupported": ["usb-host-controller", "displaylink-firmware", "guest-drm-attachment"]
     }
   ]
 }

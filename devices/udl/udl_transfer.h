@@ -27,6 +27,21 @@ struct udl_control_request {
     uint8_t payload[16];
 };
 
+typedef bool (*udl_bulk_submit)(void *,const uint8_t *,size_t);
+struct udl_bulk_transport {
+    size_t max_transfer;
+    size_t max_packet;
+    udl_bulk_submit submit;
+    void *context;
+};
+
+/* Owner-supplied USB bulk path for already encoded UDL commands. The owner
+ * chooses endpoint packet geometry; failed callbacks stop at the first failed
+ * chunk and never fabricate completion. */
+bool udl_bulk_transport_init(struct udl_bulk_transport *,size_t max_transfer,
+                             size_t max_packet,udl_bulk_submit,void *context);
+bool udl_bulk_transport_submit(struct udl_bulk_transport *,const uint8_t *,size_t);
+
 enum udl_blank_mode {
     UDL_BLANK_MODE_ON = 0x00,
     UDL_BLANK_MODE_BLANKED = 0x01,

@@ -12,7 +12,7 @@ it does not mean the unchanged ChromeOS guest has initialized the device.
 | Eve / Kaby Lake i915 | `CONFIG_DRM_I915=y`; packaged `iris_dri.so` | PCI identity, BAR/GGTT, forcewake, GT reset/interrupt state, vblank timing and owner-driven active-plane pixel fetch | Guest reaches documented topology/reset work, then requests a platform reset; no modeset or DRM node observed | `GEN8_FUSE2`/topology and reset contract remain explicit where evidence is incomplete |
 | CML / i915 | i915 source/profile only; no successful Eve guest integration | Documented PCI/BAR/GGTT/GMADR component profile and explicit inferred opt-in | Guest probe stops at unresolved CML topology/DFSM behavior | No fabricated DFSM, display timing, or reset completion |
 | Gumboz / AMDGPU | AMDGPU built in; original Radeon userspace is present | SDMA polling/fence, TRAP→IH ring publication, synthetic interrupt routing, and explicit MMIO/aperture boundaries | No guest AMDGPU initialization; primary DRM device is absent | NBIO STRAP0, VRAM mode and ASF01 remain evidence-blocked |
-| UDL / EVDI | UDL built in; EVDI module packaged | None: no USB host controller or source-backed EVDI transport is present | Not attempted | USB/displaylink behavior would require a separate documented device contract |
+| UDL / EVDI | UDL built in; EVDI module packaged | UDL protocol encoders and owner-supplied bounded USB bulk transport | Not attached to guest; no USB host controller | USB host-controller topology, DisplayLink firmware and guest DRM attachment remain unsupported |
 
 The matrix deliberately separates a supported device contract from the later
 guest milestones: original-driver initialization, `/dev/dri` creation, and
