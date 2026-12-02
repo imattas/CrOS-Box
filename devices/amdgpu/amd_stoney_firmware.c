@@ -33,7 +33,7 @@ static unsigned hexval(char c){if(c>='0'&&c<='9')return (unsigned)(c-'0');if(c>=
 static uint32_t le32(const uint8_t *p){return ((uint32_t)p[0])|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
 static bool common_header_allowed(const uint8_t *p,size_t size)
 {
-    const size_t common=36;
+    const size_t common=32;
     uint32_t image,header,ucode_offset,ucode_size;
     if(!p || size<common)return false;
     image=le32(p); header=le32(p+4); ucode_size=le32(p+20); ucode_offset=le32(p+24);

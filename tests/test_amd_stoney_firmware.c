@@ -16,6 +16,8 @@ static uint8_t *load_file(const char *path,size_t *size)
     if(!p || fread(p,1,(size_t)n,f)!=(size_t)n){free(p);p=NULL;}
     fclose(f); if(size)*size=p?(size_t)n:0; return p;
 }
+static uint32_t le32(const uint8_t *p)
+{ return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24); }
 int main(void)
 {
     size_t n=0; const struct amd_stoney_firmware_record *r=amd_stoney_firmware_records(&n);
@@ -30,6 +32,18 @@ int main(void)
     }
     assert(!amd_stoney_firmware_find(NULL));
     assert(!amd_stoney_firmware_find("amdgpu/stoney_unknown.bin"));
+    for(size_t i=0;i<n;++i){
+        char path[128]; const char *leaf=strrchr(r[i].name,'/'); size_t bytes=0;
+        assert(leaf && snprintf(path,sizeof path,"logs/grunt-builtin-firmware/amdgpu_%s",leaf+1)>0);
+        uint8_t *blob=load_file(path,&bytes), *dst=calloc(1,r[i].size+1);
+        assert(blob && dst && bytes==r[i].size);
+        assert(amd_stoney_firmware_payload_allowed(r[i].name,blob,bytes));
+        struct memory fm={dst,r[i].size+1,0};
+        uint32_t off=le32(blob+24), ucode=le32(blob+20);
+        assert(amd_stoney_firmware_stage_ucode(r[i].name,blob,bytes,0,&fm,write_fw));
+        assert(fm.writes==1 && ucode>0 && dst[0]==blob[off]);
+        free(blob); free(dst);
+    }
     size_t official_size=0; uint8_t *payload=load_file("logs/grunt-builtin-firmware/amdgpu_stoney_sdma.bin",&official_size);
     uint8_t *backing=calloc(1,r[0].size+32);
     assert(payload && official_size==r[0].size && backing);
