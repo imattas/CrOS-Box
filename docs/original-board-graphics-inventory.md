@@ -53,10 +53,44 @@ fuse access; the recovered `1002:98e0` ROM does not establish the guest's
 `1002:98e4` identity, fuse value, or firmware-loading behavior.
 
 The five i915 images have common EGL/GBM and `libvirglrenderer` files, but no
-Mesa DRI driver was found in ROOT-A. Thus their built-in kernel driver does not
-establish that Chrome can render with the image's existing userspace. No
-SwiftShader, llvmpipe, or lavapipe fallback was found in these six ROOT-A
-trees.
+Mesa Gallium DRI driver was found in ROOT-A. All five do contain
+`/usr/lib64/libvulkan_intel.so` and an Intel Vulkan ICD JSON pointing to that
+library. Chrome's bundled `libGLESv2.so` also contains ANGLE Vulkan backend
+code. These files make a native Vulkan renderer path plausible without
+`iris_dri.so`, but this scan does not establish that original Chrome selects
+Vulkan, that the ANV dependency closure is complete, or that the guest i915
+device initializes. No SwiftShader, llvmpipe, or lavapipe fallback was found in
+these ROOT-A trees.
+
+## Atlas / Pixelbook Go candidate scan on 2026-12-02
+
+The Google-hosted Atlas recovery ZIP listed by the [cros.download Atlas
+catalog](https://cros.download/recovery/atlas) was scanned read-only. Its ZIP
+SHA-256 is `1e532bb8f41f74b84549bd745cd3f150d0a254392460c2f8ff987eefc73e21c2`;
+the unpacked recovery image SHA-256 is
+`2cd02ebbfb1588d786684448cd34e6b0ca34cac6719a20b1c9cf9651985becdb`. KERN-A
+kernel SHA-256 is
+`0588b20301a20bac53438334c58d2500470ff860c2fa9e57a570d514a888c01d`; its
+release is `5.10.257-26435-gd321309e1817`.
+
+The image's `modules.builtin` includes i915, while the embedded initramfs has
+no separate GPU module. ROOT-A includes `/usr/lib64/libvulkan_intel.so` and
+`/usr/share/vulkan/icd.d/intel_icd.x86_64.json`, whose `library_path` points to
+that driver. The library contains ANV identifiers. ROOT-A has no
+`iris_dri.so`, while Chrome's `/opt/google/chrome/libGLESv2.so` contains ANGLE
+Vulkan backend code. `/etc/chrome_dev.conf` is comments only and
+`/etc/init/ui.conf` contains no explicit Vulkan/ANGLE selection; that does not
+establish the final Chrome command line, since session_manager and build
+defaults may add flags.
+
+This is a promising userspace packaging lead, not a validated graphics target.
+The scan did not resolve the full Vulkan shared-library closure or the active
+Chrome backend, and no Atlas guest boot, i915 initialization, `/dev/dri`, or
+desktop result was produced. The kernel GPU-config auditor also failed while
+decoding Atlas's embedded vmlinux payload; the independent initramfs scan and
+direct `modules.builtin` read succeeded. Detailed raw inventories are in the
+ignored `logs/atlas-graphics-inventory-20261202.json` and
+`logs/atlas-initramfs-inventory-20261202.json`.
 
 Reproduce the scans from temporary unpacked `.bin` files with
 `tools/inventory_online_graphics.py` and
@@ -68,9 +102,11 @@ Reproduce the scans from temporary unpacked `.bin` files with
 
 ## Evidence boundary
 
-None of the six additional images supplies both a built-in/early GPU driver
-and a matching ROOT-A DRI renderer with its full image-specific graphics path
-verified. Grunt is the closest package match, but firmware and hardware
-identity remain unresolved. Eve remains the only profile with demonstrated
-original VirtIO scanout and input integration, but its Chrome renderer
-dependency is still missing. No guest files were copied between boards.
+The six additional images provide built-in GPU drivers, with either a Vulkan
+userspace route (Intel profiles) or `radeonsi_dri.so` (Grunt), but none has yet
+demonstrated original guest GPU initialization. Atlas is a new Vulkan-path
+candidate whose exact Chrome backend selection and guest integration are
+unverified. Grunt remains blocked on firmware and hardware identity. Eve
+remains the only profile with demonstrated original VirtIO scanout and input
+integration, but its Chrome renderer dependency is still missing. No guest
+files were copied between boards.
