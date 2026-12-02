@@ -79,3 +79,7 @@ DMA fetch, writeback timer, interrupt, and packet effects remain unsupported;
 register persistence is not guest SDMA execution.
 The ring base and RPTR writeback address registers are likewise retained with
 their documented alignment rule; no host memory is touched by these writes.
+The host-side service test also submits a documented TRAP packet through this
+ring and observes the existing trap callback plus RPTR advancement. This is
+component-level event delivery only; no Stoney guest IH routing or DRM claim
+follows.

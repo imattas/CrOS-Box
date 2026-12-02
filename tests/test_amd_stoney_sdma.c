@@ -48,6 +48,18 @@ int main(void)
     assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
     assert(s.rb_rptr==(20<<2) && m.b[0x2000]==0xef && m.b[0x2003]==0xde);
     assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
+    memset(&m,0,sizeof m); f.traps=0;
+    put32(m.b+0x1000,6); put32(m.b+0x1004,0x42);
+    struct amd_sdma trap_ring_base={.context=&m,.read=mem_read_real,
+                                    .write=mem_write_real,
+                                    .trap_context=&f,.trap=trap};
+    assert(amd_stoney_sdma_init(&s,&trap_ring_base));
+    assert(amd_stoney_sdma_control_write(&s,1));
+    assert(amd_stoney_sdma_register_write(&s,0x81*4,4,0x10));
+    assert(amd_stoney_sdma_register_write(&s,0x80*4,4,1|(6<<1)));
+    assert(amd_stoney_sdma_register_write(&s,0x85*4,4,8<<2));
+    assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
+    assert(f.traps==1 && s.rb_rptr==(8<<2));
     puts("Stoney SDMA-v3 TRAP_ENABLE gate and explicit packet semantics passed");
     return 0;
 }
