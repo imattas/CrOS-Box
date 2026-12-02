@@ -222,3 +222,13 @@ An unmodified diagnostic run added the documented boot options
 cache, vmalloc, or page-table behavior is changed speculatively. The next
 authoritative step is obtaining the matching Eve kernel source/config or a
 kernel-supported tracepoint for the `ioremap` return path.
+
+## Symbol/configuration inventory
+
+The local Eve artifacts contain `eve-kern-a-vmlinuz` and `eve-kern-b-vmlinuz`,
+but no matching `vmlinux`, `System.map`, DWARF data, kernel source tree, or
+embedded build configuration that identifies the exact x86 `ioremap` branch.
+The pinned files under `downloads/` cover the i915 driver and register
+definitions, not the architecture memory-management implementation. This is
+therefore a genuine evidence boundary; the KBL guest path remains paused at
+`ioremap_nocache()` rather than changing BAR, ACPI, PAT, or WHP behavior.
