@@ -80,11 +80,12 @@ the VirtIO console path remains operational after the KBL resource work; it
 does not promote the result to graphical ChromeOS login.
 
 On 2026-12-02, the full suite exposed a timeout in this observer rather than a
-VM failure: it piped `tail -n 120 /var/log/messages` into `/dev/kmsg`, feeding
-output back into the active messages log and delaying the end marker. The
-regression now omits that live-log dump while retaining service, input-device,
-udev, process, scanout, and pixel assertions. The focused rerun passed in
-130.187 seconds with original image hashes unchanged.
+VM failure: piping a dump of `/var/log/messages` back through `/dev/kmsg`
+delayed the end marker past the test deadline. Bounding the dump to 120 lines
+still timed out, while omitting it completed successfully. The regression
+retains service, input-device, udev, process, scanout, and pixel assertions.
+The focused rerun passed in 130.187 seconds with original image hashes
+unchanged.
 
 ## Remaining work
 

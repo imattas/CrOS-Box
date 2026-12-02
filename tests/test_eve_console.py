@@ -29,10 +29,9 @@ class Console(unittest.TestCase):
         reference = evidence['runs']['eve-normal-console-ready']
         command = reference['command'].copy()
         command[0] = str(ROOT / 'build/cros-box.exe')
-        # The observer sends its output back through /dev/kmsg. Dumping the
-        # active messages file into that same log can feed back indefinitely
-        # and prevent NORMAL_INPUT_END, so keep this acceptance probe bounded
-        # to service, device, udev and process state.
+        # The observer sends output back through /dev/kmsg. Dumping the active
+        # messages file delayed its end marker past the test deadline, so keep
+        # this acceptance probe to service, device, udev and process state.
         append_index = command.index('--append') + 1
         command[append_index] = command[append_index].replace(
             ' tail -n 120 /var/log/messages;', '')
