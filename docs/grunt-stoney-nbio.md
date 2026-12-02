@@ -328,6 +328,14 @@ the archive/table bounds. No valid VFCT table or PCI-matching `1002:98e4`
 image was therefore recovered from this image. The scan is negative evidence,
 not a substitute for a board-matched ACPI/VBIOS dump.
 
+## Source-backed Stoney XCLK
+
+The pinned `vi.c` source returns `10000` in AMDGPU's 10-kHz clock units for
+`CHIP_STONEY` when the device is an APU. This represents a 100 MHz XCLK even
+though the VBIOS reports 48 MHz. CrOS-Box exposes this as a profile helper only;
+it does not use the value to select a fuse revision, create VFCT bytes, execute
+SMU firmware, or claim that the unchanged guest initialized AMDGPU.
+
 ## Public Stoney VBIOS comparison
 
 The public ChromiumOS `coreboot/blobs` branch `firmware-grunt-11031.B` contains
