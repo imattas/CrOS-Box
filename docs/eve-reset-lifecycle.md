@@ -76,3 +76,27 @@ status polling between PAT programming and port `0x64`/`0xfe`.
 Accordingly, the PAT writes are classified as a completed initialization step,
 not the cause of the reset. The later i915 transition remains unresolved and
 the real guest reset request remains the stopping boundary.
+
+## Post-PAT GT/status sequence
+
+The trace after PAT programming matches source-defined Gen9 discovery and
+workaround accesses:
+
+| Offset | Source symbol | Role | Evidence status |
+| --- | --- | --- | --- |
+| `0xa26c` | `CTC_MODE` | timestamp/crystal-clock source selection | 32-bit read consumed by `intel_device_info.c` |
+| `0x120010` | `HSW_EDRAM_CAP` | optional eDRAM capability | 32-bit read; zero means no eDRAM |
+| `0x9134` | `GEN9_EU_DISABLE(0)` | fused EU-disable mask | 32-bit read; board fuse state remains profile-dependent |
+| `0x2098` | `HWSTAM` | ring interrupt status mask | 32-bit state/mask write; no completion implied |
+| `0x4094` | `GEN8_RING_FAULT_REG` | ring fault status | 32-bit idle/no-fault read |
+| `0x2024` | `PGTBL_ER` | page-table error status | 32-bit status read/clear |
+| `0x2064` | `IPEIR_I965` | instruction-pointer error status | 32-bit status read |
+| `0x20b0` | `EIR` | error status | 32-bit status read |
+| `0x20d0` | `GEN6_GT_MODE` | masked GT workaround command/state | upper-half mask selects low-half bits |
+
+The pinned source establishes these widths and roles, but does not show a reset
+or power transition at the point where the guest later emits `0x64`/`0xfe`.
+EU-disable and display/fuse inputs are board state; the status reads and
+`GEN6_GT_MODE` writes are ordinary initialization/workaround operations. No
+source-backed causal link from this sequence to the PS/2 reset was found, so
+the reset boundary remains explicit.
