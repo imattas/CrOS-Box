@@ -183,9 +183,15 @@ bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *g,struct guest_memory *m)
     if(!g || !m || !m->data)return false;
     g->guest_memory=m;return true;
 }
+static void de_irq_update(struct kbl_gpu_pci *g) {
+    bool level=(g->de_iir&g->de_ier&~g->de_imr&1u)!=0;
+    if(level==g->vblank_irq_level)return;
+    g->vblank_irq_level=level;
+    if(g->vblank_irq)g->vblank_irq(g->vblank_irq_context,level);
+}
 bool kbl_gpu_pci_set_vblank_irq(struct kbl_gpu_pci *g,kbl_vblank_irq irq,void *context) {
     if(!g)return false;
-    g->vblank_irq=irq;g->vblank_irq_context=context;return true;
+    g->vblank_irq=irq;g->vblank_irq_context=context;de_irq_update(g);return true;
 }
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *g,
                               const struct eve_opregion *o,uint64_t asls) {
@@ -204,8 +210,7 @@ bool kbl_gpu_pci_display_advance(struct kbl_gpu_pci *g,uint64_t ticks) {
         /* DE_PIPEA_VBLANK_IVB is bit 0 in the pinned i915 register header. */
         g->de_isr|=1u;
         if((g->de_ier&1u) && !(g->de_imr&1u)) {
-            g->de_iir|=1u;
-            if(g->vblank_irq)g->vblank_irq(g->vblank_irq_context);
+            g->de_iir|=1u;de_irq_update(g);
         }
         /* PIPE_VBLANK_INTERRUPT_STATUS is bit 1 and its enable is bit 17. */
         if(g->pipe_a_enable&(1u<<17))g->pipe_a_stat|=1u<<1;
@@ -440,16 +445,19 @@ bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *g,bool ready,uint64_t a,unsigned n,boo
     if(o==0x44004 && n==4) {
         if(w)g->de_imr=(uint32_t)*v;
         else *v=g->de_imr;
+        if(w)de_irq_update(g);
         return true;
     }
     if(o==0x44008 && n==4) {
         if(w)g->de_iir &= ~((uint32_t)*v);
         else *v=g->de_iir;
+        if(w)de_irq_update(g);
         return true;
     }
     if(o==0x4400c && n==4) {
         if(w)g->de_ier=(uint32_t)*v;
         else *v=g->de_ier;
+        if(w)de_irq_update(g);
         return true;
     }
     /* On Gen9 the global 0x20d0 location is GEN6_GT_MODE. */

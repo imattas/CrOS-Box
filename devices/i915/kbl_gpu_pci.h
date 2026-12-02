@@ -10,7 +10,7 @@
 #include "eve_opregion.h"
 #include <stdbool.h>
 #include <stdint.h>
-typedef void (*kbl_vblank_irq)(void *);
+typedef void (*kbl_vblank_irq)(void *,bool);
 
 /* Evidence-backed Eve Kaby Lake function: 8086:591e, PCI revision 2.
  * This is intentionally only a PCI/GGTT slice, not a complete i915 GPU. */
@@ -72,6 +72,7 @@ struct kbl_gpu_pci {
     uint32_t de_ier;
     kbl_vblank_irq vblank_irq;
     void *vblank_irq_context;
+    bool vblank_irq_level;
     uint32_t pipe_a_stat;
     uint32_t pipe_a_enable;
     uint32_t gt_mode;

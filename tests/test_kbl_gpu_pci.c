@@ -10,7 +10,10 @@ static bool display_allow(void *ctx,uint64_t address,size_t size,bool write) {
     return m && !write && address<=m->size && size<=m->size-address;
 }
 static unsigned vblank_events;
-static void vblank_irq(void *ctx) { assert(ctx==&vblank_events);vblank_events++; }
+static bool vblank_level;
+static void vblank_irq(void *ctx,bool level) {
+    assert(ctx==&vblank_events);vblank_events++;vblank_level=level;
+}
 static void wr64(struct guest_memory *m,uint64_t a,uint64_t v){assert(a+8<=m->size);memcpy(m->data+a,&v,8);}
 static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
@@ -418,14 +421,15 @@ int main(void) {
     assert(kbl_display_domain_timing(g.display,&display_timing,0));
     uint64_t irq=1;assert(mm(&g,0x4400c,4,true,&irq)); /* DEIER pipe A. */
     irq=1;assert(mm(&g,0x44004,4,true,&irq)); /* mask pipe-A vblank. */
-    vblank_events=0;assert(kbl_gpu_pci_set_vblank_irq(&g,vblank_irq,&vblank_events));
+    vblank_events=0;vblank_level=false;
+    assert(kbl_gpu_pci_set_vblank_irq(&g,vblank_irq,&vblank_events));
     uint64_t pipe_enable=1u<<17;assert(mm(&g,0x70024,4,true,&pipe_enable));
     g.de_iir=0;
     assert(kbl_gpu_pci_display_advance(&g,420000));
     assert(vblank_events==0); /* source status may latch while delivery is masked. */
     irq=0;assert(mm(&g,0x44004,4,true,&irq)); /* unmask the source. */
     assert(kbl_gpu_pci_display_advance(&g,383856));
-    assert(vblank_events==1);
+    assert(vblank_events==1&&vblank_level);
     uint32_t display_width=0,display_height=0,display_control=0;
     assert(kbl_gpu_pci_display_frame_info(&g,&display_width,&display_height,&display_control));
     assert(display_width==4 && display_height==1 && display_control==0x84002000);
@@ -439,6 +443,7 @@ int main(void) {
     irq=0;assert(mm(&g,0x44000,4,false,&irq)&&irq==1);
     irq=0;assert(mm(&g,0x44008,4,false,&irq)&&irq==1);
     irq=1;assert(mm(&g,0x44008,4,true,&irq));
+    assert(vblank_events==2&&!vblank_level); /* W1C deasserts the owner level. */
     wr(&g,0x10,4,UINT32_MAX);assert(rd(&g,0x10,4)==0xff000004);
     assert(!mm(&g,0x800000,8,false,&out));
     puts("Kaby Lake PCI identity, BAR, GGTT, flush and explicit-stop tests passed");
