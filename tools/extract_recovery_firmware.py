@@ -207,17 +207,19 @@ def main():
     ap.add_argument('images', nargs='*', type=Path,
                     help='recovery image paths; defaults to images/chromeos_*_recovery*')
     args = ap.parse_args()
-    paths = args.images or sorted((ROOT / 'images').glob('chromeos_*_recovery*'))
+    output_root = args.output.resolve()
+    paths = ([path.resolve() for path in args.images] if args.images else
+             sorted((ROOT / 'images').glob('chromeos_*_recovery*')))
     reports = []
     for path in paths:
         try:
-            report = extract(path, args.output)
+            report = extract(path, output_root)
             reports.append(report)
             print(path.name, 'extracted', len(report['extracted']), 'firmware records')
         except Exception as exc:
             print(path.name, 'SKIPPED:', str(exc))
-    args.output.mkdir(parents=True, exist_ok=True)
-    manifest = args.output / 'manifest.json'
+    output_root.mkdir(parents=True, exist_ok=True)
+    manifest = output_root / 'manifest.json'
     manifest.write_text(json.dumps(reports, indent=2) + '\n')
     print('manifest:', manifest.relative_to(ROOT))
 
