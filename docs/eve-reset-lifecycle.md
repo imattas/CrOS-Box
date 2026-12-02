@@ -46,3 +46,18 @@ kernel command line with the opt-in KBL GPU profile. These are different guest
 lifecycle experiments, so identical reset-port bytes do not imply identical
 causes. Future comparisons must record the full command line and classify PID-1
 exit, kernel panic, driver reset, and normal reboot separately.
+
+## Controlled PID-1 run
+
+On 2026-12-01 the inferred KBL profile was rerun with the recorded Eve command
+line and `init=/sbin/init` (no diagnostic shell), for a bounded 20-second run.
+The first reset still followed the same sequence: idle `GEN6_GDRST` completion,
+PAT writes, then port `0x64`/`0xfe`. The trace contains no panic, `Attempted to
+kill init`, or unsupported MMIO marker before the reset. After each reset the
+direct-kernel diagnostic path restarted and repeated the i915 sequence until
+the time limit.
+
+The complete trace is `logs/eve-kbl-controlled-init-20261201.log` with SHA-256
+`9a167c0d2f73148ede5f4cd143b81fd63ebcce8035b3386e20f377d716e4a2e8`. This
+keeps the reset boundary intact; it does not establish a missing modeset or a
+graphical-login path.
