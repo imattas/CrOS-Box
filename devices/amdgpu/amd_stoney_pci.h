@@ -46,6 +46,13 @@ bool amd_stoney_pci_init(struct amd_stoney_pci *);
 bool amd_stoney_pci_bind_pcie_backend(struct amd_stoney_pci *, void *,
                                       amd_stoney_pci_pcie_read,
                                       amd_stoney_pci_pcie_write);
+/* Bind the source-backed Stoney SMU mailbox.  No default response is
+ * synthesized; an owner must implement each message or indexed access. */
+bool amd_stoney_pci_bind_smu(struct amd_stoney_pci *, void *,
+                             amd_stoney_smu_notify);
+bool amd_stoney_pci_bind_smu_index(struct amd_stoney_pci *, void *,
+                                   amd_stoney_smu_index_read,
+                                   amd_stoney_smu_index_write);
 /* Bind the documented SDMA-v3 ring executor to an owner-supplied address
  * space.  No implicit RAM or interrupt backend is created. */
 bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *, void *,

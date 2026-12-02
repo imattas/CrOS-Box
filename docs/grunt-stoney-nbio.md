@@ -227,6 +227,13 @@ message write is accepted only when an owner-provided callback supplies the
 response.  Reads of an unknown response and indexed data access remain explicit
 failures; no default success or fabricated SMU state is returned.
 
+The PCI profile exposes explicit `amd_stoney_pci_bind_smu` and
+`amd_stoney_pci_bind_smu_index` owner hooks. Once a platform owner supplies
+the documented mailbox or indexed-register behavior, BAR5 accesses reach the
+same SMU state model used by the focused tests. Without those callbacks the
+guest still observes an unsupported operation; the PCI layer does not invent
+an SMU response or engine-ready state.
+
 `SMC_IND_DATA` can be connected to an owner-supplied indexed-register backend.
 The backend receives the exact 32-bit index from `SMC_IND_INDEX` and must apply
 the read or write itself; absent or rejecting backends leave the access

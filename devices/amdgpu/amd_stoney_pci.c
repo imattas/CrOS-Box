@@ -14,6 +14,23 @@ bool amd_stoney_pci_bind_pcie_backend(struct amd_stoney_pci *d, void *context,
     d->pcie_write=write;
     return true;
 }
+bool amd_stoney_pci_bind_smu(struct amd_stoney_pci *d, void *context,
+                             amd_stoney_smu_notify notify)
+{
+    if (!d || !notify)
+        return false;
+    d->smu.context = context;
+    d->smu.notify = notify;
+    return true;
+}
+bool amd_stoney_pci_bind_smu_index(struct amd_stoney_pci *d, void *context,
+                                   amd_stoney_smu_index_read read,
+                                   amd_stoney_smu_index_write write)
+{
+    if (!d)
+        return false;
+    return amd_stoney_smu_set_index_backend(&d->smu, context, read, write);
+}
 bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *d, void *context,
                              amd_stoney_pci_dma_read read,
                              amd_stoney_pci_dma_write write)

@@ -13,6 +13,14 @@ static bool pcie_read(void *ctx,uint32_t index,uint32_t *value)
 { uint32_t *seen=ctx; *seen=index; if(index!=0xc0014044) return false; *value=0x00000a00; return true; }
 static bool pcie_write(void *ctx,uint32_t index,uint32_t value)
 { (void)ctx; (void)index; (void)value; return false; }
+struct smu_state { unsigned calls; uint32_t index, indexed; };
+static bool smu_notify(void *ctx,uint32_t message,uint32_t argument,uint32_t *response)
+{ struct smu_state *s=ctx; if(message!=0x12 || argument!=0x55)return false;
+  s->calls++; *response=0x1234; return true; }
+static bool smu_index_read(void *ctx,uint32_t index,uint32_t *value)
+{ struct smu_state *s=ctx; if(index!=s->index)return false; *value=s->indexed; return true; }
+static bool smu_index_write(void *ctx,uint32_t index,uint32_t value)
+{ struct smu_state *s=ctx; if(index!=s->index)return false; s->indexed=value; return true; }
 int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t v=0;
  assert(amd_stoney_pci_config_read(&d,0,4,&v)&&v==0x98e41002);
  assert(amd_stoney_pci_config_read(&d,0x10,4,&v)&&v==0xe000000c);
@@ -33,6 +41,15 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(amd_stoney_pci_config_write(&d,0x20,4,0x3001));
  assert(amd_stoney_pci_config_read(&d,0x20,4,&v)&&v==0x3001U);
  assert(!amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_SMC_RESPONSE,4,&v));
+ struct smu_state smu={0,0x123,0x456};
+ assert(amd_stoney_pci_bind_smu(&d,&smu,smu_notify));
+ assert(amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_SMC_MSG_ARG0,4,0x55));
+ assert(amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_SMC_MESSAGE,4,0x12));
+ assert(amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_SMC_RESPONSE,4,&v)&&v==0x1234&&smu.calls==1);
+ assert(amd_stoney_pci_bind_smu_index(&d,&smu,smu_index_read,smu_index_write));
+ assert(amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_SMC_IND_INDEX,4,0x123));
+ assert(amd_stoney_pci_mmio_read(&d,0xf0d00000+AMD_STONEY_SMC_IND_DATA,4,&v)&&v==0x456);
+ assert(amd_stoney_pci_mmio_write(&d,0xf0d00000+AMD_STONEY_SMC_IND_DATA,4,0x789)&&smu.indexed==0x789);
  assert(amd_stoney_pci_mmio_read(&d,0xf0000000+0x00c3*4,4,&v)&&v==512);
  assert(amd_stoney_pci_mmio_write(&d,0xf0000000+0x00ff*4,4,0xffffffff));
  assert(amd_stoney_pci_mmio_read(&d,0xf0000000+0x00ff*4,4,&v)&&v==3);
