@@ -16,6 +16,26 @@ static size_t smbios_strings(uint8_t *p,const char *const *strings,size_t count)
     p[size++]=0;return size;
 }
 static uint32_t r32(const uint8_t *p){uint32_t v;memcpy(&v,p,4);return v;}
+static uint16_t r16(const uint8_t *p){uint16_t v;memcpy(&v,p,2);return v;}
+static void rsdt_checksum(uint8_t *rsdt,uint32_t length){sum(rsdt,length,9);}
+static int rsdt_prepare_append(struct guest_memory *m,uint32_t address,
+                               uint8_t **out,uint32_t *length_out) {
+    uint8_t *rsdt=guest_ptr(m,0xf1100,40);
+    if(!rsdt||memcmp(rsdt,"RSDT",4))return -1;
+    uint32_t length=r32(rsdt+4);
+    /* The RSDT occupies 0xf1100..0xf11ff; the FADT begins at 0xf1200. */
+    if(length<40||length>0xfc||((length-36)&3)||r32(rsdt+36)!=0xf1200||
+       !guest_ptr(m,0xf1100,length+4))return -1;
+    unsigned checksum=0;for(uint32_t i=0;i<length;i++)checksum+=rsdt[i];
+    if(checksum&0xff)return -1;
+    for(uint32_t offset=36;offset<length;offset+=4)
+        if(r32(rsdt+offset)==address)return -1;
+    *out=rsdt;*length_out=length;return 0;
+}
+static void rsdt_append(uint8_t *rsdt,uint32_t length,uint32_t address) {
+    p32(rsdt+length,address);p32(rsdt+4,length+4);
+    rsdt_checksum(rsdt,length+4);
+}
 static bool valid_id(const char id[64]) {
     if(!id||!id[0])return false;
     for(unsigned i=0;i<64;i++){if(!id[i])return true;if((uint8_t)id[i]<32||(uint8_t)id[i]>126)return false;}
@@ -102,9 +122,47 @@ int firmware_add_ec_probe(struct guest_memory *m) {
     uint8_t *area=guest_ptr(m,0xf0000,0x4000);
     if(!area)return -1;
     uint8_t *rsdt=area+0x1100,*ssdt=area+0x1500;
-    if(memcmp(rsdt,"RSDT",4)||r32(rsdt+4)!=40||r32(rsdt+36)!=0xf1200)return -1;
-    unsigned checksum=0;for(unsigned i=0;i<40;i++)checksum+=rsdt[i];if(checksum&255)return -1;
+    uint32_t length;
+    if(r32(rsdt+36)!=0xf1200||rsdt_prepare_append(m,0xf1500,&rsdt,&length))return -1;
     memset(ssdt,0,36+sizeof aml);header(ssdt,"SSDT",36+sizeof aml,2);
     memcpy(ssdt+36,aml,sizeof aml);sum(ssdt,36+sizeof aml,9);
-    p32(rsdt+40,0xf1500);p32(rsdt+4,44);sum(rsdt,44,9);return 0;
+    rsdt_append(rsdt,length,0xf1500);return 0;
+}
+
+int firmware_add_vfct(struct guest_memory *m,const uint8_t *rom,size_t rom_size,
+                      uint8_t bus,uint8_t device,uint8_t function,
+                      uint16_t vendor_id,uint16_t device_id) {
+    const uint32_t vfct_address=0xe0000;
+    const uint32_t vfct_aperture=0x10000;
+    const uint32_t vfct_header_size=0x48;
+    const uint32_t image_header_size=0x1c;
+    uint8_t *vfct,*rsdt;uint32_t rsdt_length;
+    if(!m||!rom||device>=32||function>=8||!vendor_id||
+       rom_size<512||rom_size%512||rom_size>vfct_aperture-vfct_header_size-image_header_size||
+       rom[0]!=0x55||rom[1]!=0xaa||
+       (size_t)rom[2]*512!=rom_size||
+       r16(rom+0x18)>rom_size-0x18||
+       memcmp(rom+r16(rom+0x18),"PCIR",4))return -1;
+    uint16_t pcir=r16(rom+0x18);
+    uint16_t pcir_length=r16(rom+pcir+0x0a);
+    if(pcir_length<0x18||pcir_length>rom_size-pcir||
+       r16(rom+pcir+4)!=vendor_id||
+       (size_t)r16(rom+pcir+0x10)*512!=rom_size)return -1;
+    unsigned rom_checksum=0;for(size_t i=0;i<rom_size;i++)rom_checksum+=rom[i];
+    if(rom_checksum&0xff)return -1;
+    uint32_t length=vfct_header_size+image_header_size+(uint32_t)rom_size;
+    vfct=guest_ptr(m,vfct_address,vfct_aperture);
+    if(!vfct||rsdt_prepare_append(m,vfct_address,&rsdt,&rsdt_length))return -1;
+
+    memmove(vfct+vfct_header_size+image_header_size,rom,rom_size);
+    memset(vfct,0,vfct_header_size+image_header_size);
+    header(vfct,"VFCT",length,1);
+    p32(vfct+0x34,vfct_header_size);
+    uint8_t *image=vfct+vfct_header_size;
+    p32(image+0,bus);p32(image+4,device);p32(image+8,function);
+    p16(image+12,vendor_id);p16(image+14,device_id);
+    p32(image+24,(uint32_t)rom_size);
+    sum(vfct,length,9);
+    rsdt_append(rsdt,rsdt_length,vfct_address);
+    return 0;
 }

@@ -807,6 +807,17 @@ static DWORD WINAPI deadline(void *context) {
     }
     return 0;
 }
+static bool attach_stoney_vfct(struct guest_memory *memory,const char *path) {
+    FILE *file=fopen(path,"rb");if(!file)return false;
+    if(fseek(file,0,SEEK_END)){fclose(file);return false;}
+    long length=ftell(file);
+    if(length<512||length>0xff9c||fseek(file,0,SEEK_SET)){fclose(file);return false;}
+    uint8_t *rom=malloc((size_t)length);if(!rom){fclose(file);return false;}
+    bool read_ok=fread(rom,1,(size_t)length,file)==(size_t)length&&fgetc(file)==EOF&&!ferror(file);
+    fclose(file);
+    bool result=read_ok&&firmware_add_vfct(memory,rom,(size_t)length,0,1,0,0x1002,0x98e4)==0;
+    free(rom);return result;
+}
 int main(int argc,char **argv) {
     int result=1;BOOL present=FALSE;bool smoke=false,probe=false;
     const char *bootblock=NULL;
@@ -816,7 +827,7 @@ int main(int argc,char **argv) {
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false;
-    const char *ec_path=NULL;
+    const char *ec_path=NULL,*stoney_vbios_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -844,6 +855,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
         else if(!strcmp(argv[i],"--ec-lpc-probe")&&i+1<argc)ec_path=argv[++i];
+        else if(!strcmp(argv[i],"--stoney-vbios")&&i+1<argc)stoney_vbios_path=argv[++i];
         else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
@@ -875,9 +887,10 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
+    if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
     bool noaux_on=noaux&&(noaux==command||noaux[-1]==' ')&&(!noaux[noaux_len]||noaux[noaux_len]==' ');
     const char *bare=strstr(command,"psmouse.proto=bare");size_t bare_len=strlen("psmouse.proto=bare");
@@ -1184,6 +1197,12 @@ boot_again:
            (m.cml_gpu_probe?firmware_prepare_cml_profile(&m.memory,m.tpm_polling):
             firmware_prepare_profile(&m.memory,m.tpm_polling))) {
             fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;
+        }
+        if(stoney_vbios_path) {
+            if(!attach_stoney_vfct(&m.memory,stoney_vbios_path)) {
+                fprintf(stderr,"Stoney VFCT candidate ROM rejected: %s\n",stoney_vbios_path);goto cleanup;
+            }
+            fprintf(stderr,"Source-shaped VFCT published for PCI 00:01.0 1002:98e4 from supplied ROM; table bytes are generated, not a recovered physical VFCT\n");
         }
         if(ec_path&&firmware_add_ec_probe(&m.memory)){fprintf(stderr,"EC probe ACPI attachment failed\n");goto cleanup;}
         if(eve_profile)fprintf(stderr,"CrOS-Box virtual Eve userspace profile: attached ROM RO_FRID=%s; FWID remains development loader; no physical Eve or Google firmware execution claim\n",rom_frid);

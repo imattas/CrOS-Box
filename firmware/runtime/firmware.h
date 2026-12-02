@@ -18,4 +18,10 @@ bool firmware_rom_frid(const void *rom,size_t size,char out[64]);
 int firmware_prepare_eve_userspace(struct guest_memory *,bool,const char frid[64]);
 /* Append opt-in virtual GOOG0004 LPC discovery; rejects repeated attachment. */
 int firmware_add_ec_probe(struct guest_memory *);
+/* Publish one unmodified x86 AMD option ROM through a coreboot-shaped VFCT
+ * ACPI table. The VFCT PCI identity comes from the endpoint; its PCIR device
+ * ID may differ, as with the preserved Liara/Stoney recovery ROM. */
+int firmware_add_vfct(struct guest_memory *,const uint8_t *rom,size_t rom_size,
+                      uint8_t bus,uint8_t device,uint8_t function,
+                      uint16_t vendor_id,uint16_t device_id);
 #endif

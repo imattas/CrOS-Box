@@ -67,8 +67,9 @@ the APU path: the VBIOS is obtained through platform firmware's ACPI VFCT data.
 The Stoney kernel inventory confirms the eight matching
 `amdgpu/stoney_*.bin` records in the guest image. The recovery updater also
 contains validated Grunt-family AP option ROMs, including a Liara ROM. No
-original Liara/Grunt VFCT table has been recovered, so the device model does
-not yet publish a VFCT table or claim firmware-backed initialization.
+original Liara/Grunt VFCT table has been recovered. The opt-in runtime can
+publish a generated source-shaped VFCT from an explicitly supplied ROM, but
+does not claim the physical table or firmware-backed initialization.
 
 The Liara ROM's PCIR device ID is `1002:98e0`, while the guest-visible Stoney
 ID and the public Liara hardware report use `1002:98e4`. This mismatch alone
@@ -282,11 +283,12 @@ rejected so malformed tables cannot stall traversal. The helper returns only a s
 creates a VBIOS, fills missing firmware, or reports a match for a different
 board.
 
-The focused test covers matching and non-matching records, malformed lengths,
-truncation, bad signatures, null inputs, and multiple image records. Recovery
-AP firmware now supplies an unchanged Liara VBIOS candidate, but no matching
-VFCT table has been recovered or built into the VM. This helper therefore does
-not remove the unchanged-guest firmware boundary.
+The focused helper test covers matching and non-matching records, malformed
+lengths, truncation, bad signatures, null inputs, and multiple image records.
+It is separate from the runtime VFCT publisher described above: the helper
+only searches supplied table bytes and never creates a table. Recovery AP
+firmware supplies an unchanged Liara VBIOS candidate, but this does not remove
+the unchanged-guest fuse boundary.
 
 Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/2d5667b6c3d7adf0f8551bbac7c707fb87155611/drivers/gpu/drm/amd/amdgpu/amdgpu_bios.c),
 [VFCT image layout](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/include/atombios.h),
@@ -368,9 +370,12 @@ an unchanged 65,024-byte option ROM (SHA-256
 PCIR header identifies `1002:98e0`; the public Liara rev6 hardware report
 identifies `1002:98e4` at `00:01.0`. Coreboot's published VFCT builder sets the
 VFCT record's device ID from the enumerated PCI endpoint independently of the
-ROM's PCIR ID. This makes the extracted Liara ROM a source-backed candidate
-payload for a `98e4` VFCT record. It does not reconstruct the original VFCT
-bytes or prove that this AP image matches every Liara revision. The current
+ROM's PCIR ID. CrOS-Box now supports an explicit `--stoney-vbios ROM` input
+together with `--stoney-gpu-probe`: it validates and publishes a generated,
+source-shaped VFCT for `00:01.0 / 1002:98e4` and the supplied unmodified ROM.
+It does not recover original VFCT bytes, establish that this AP image matches
+every Liara revision, or synthesize the unresolved Stoney fuse. The current
 guest still stops at the earlier fuse read; no VBIOS handoff or AMDGPU
-initialization is claimed. Reproduction details are in
+initialization is claimed. Host-side VFCT and malformed-input tests are
+included in the Windows build. Reproduction details are in
 [the recovery ROM inventory](stoney-recovery-rom-inventory.md).

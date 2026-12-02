@@ -44,17 +44,25 @@ The pinned Grunt kernel's AMDGPU PCI table matches Stoney `1002:98e4`, not
 resolve that access because the guest requests the fuse value before BIOS
 loading. No register value is inferred here.
 
-The next useful implementation step is a VFCT builder using the published
-coreboot layout, the exact Liara PCI BDF/ID, and the unmodified extracted Liara
-ROM, with bounds and checksum tests. Its guest effect must remain unclaimed
-until the preceding fuse boundary is independently resolved and the unchanged
-guest exercises the table.
+CrOS-Box now has an opt-in VFCT builder using the published coreboot layout,
+the reported Liara PCI BDF/ID, and a caller-supplied, unmodified option ROM.
+It validates the ROM image size, PCIR structure, vendor, and checksum, writes a
+generated VFCT table at `0xE0000`, and adds it to the existing ACPI RSDT. The
+API and RSDT append path have regression tests for malformed and boundary
+inputs. This is a source-shaped generated table, not a recovered physical
+VFCT. The guest effect remains unclaimed: Grunt still reaches the preceding
+fuse boundary before it requests VBIOS data.
 
 ## Reproduction
 
 ```powershell
 .venv-tools/Scripts/python.exe tools/extract_recovery_amd_roms.py
 ```
+
+The broader [cros.download recovery catalog](https://cros.download/recovery)
+lists board-specific recovery versions and links to Google-hosted downloads.
+The catalog is unofficial; downloaded image bytes are treated as inputs and
+are not committed to the repository.
 
 The tool writes only ignored extraction artifacts and refuses AP firmware whose
 hash differs from the recovery manifest. It does not run firmware or modify
@@ -65,4 +73,5 @@ Sources:
 * [Coreboot VFCT image structure](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/e38441355c294085084231d469b1026456f16333/src/include/acpi/acpi.h)
 * [Coreboot VFCT creation from the PCI endpoint and option ROM](https://github.com/coreboot/coreboot/blob/main/src/device/pci_rom.c)
 * [Public Liara rev6 hardware report](https://forums.linuxmint.com/viewtopic.php?t=375953)
+* [Board and recovery-image catalog](https://cros.download/recovery)
 * Pinned guest PCI table: `downloads/zork-kernel-amdgpu_drv.c`

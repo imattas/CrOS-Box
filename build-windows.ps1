@@ -799,6 +799,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware test build failed' }
     & ./build/test-firmware.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_vfct.c src/firmware.c src/boot.c -o build/test-firmware-vfct.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VFCT firmware test build failed' }
+    & ./build/test-firmware-vfct.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VFCT firmware tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_spi.c src/amd_spi.c -o build/test-amd-spi.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD SPI test build failed' }
     & ./build/test-amd-spi.exe
