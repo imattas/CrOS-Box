@@ -53,7 +53,12 @@ Source: [ChromiumOS `vi.c` Stoney IP registration](https://chromium.googlesource
 
 The DCE-v11 DCP0 surface-control subset is also modeled independently:
 `GRPH_ENABLE`, primary surface address/high address, pitch, and page-flip
-interrupt mask.  Their offsets and masks come from the public generated
+interrupt mask.  The HPD0 status/control pair is additionally modeled with
+documented read-only status, persistent polarity/enable fields, and write-one-
+to-clear ACK bits. Their offsets and masks come from the public generated
 `dce_11_0_d.h` and `dce_11_0_sh_mask.h` definitions.  This does not provide
 timing, connector detection, ATOMBIOS programming, VRAM scanout, or a DRM
 device; those remain unimplemented and guest integration is not claimed.
+
+Sources: [DCE-v11 offsets](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_d.h),
+[DCE-v11 masks](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_sh_mask.h)
