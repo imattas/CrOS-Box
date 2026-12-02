@@ -41,6 +41,10 @@ int main(void)
         assert(amd_stoney_firmware_payload_allowed(r[i].name,blob,bytes));
         struct memory fm={dst,r[i].size+1,0};
         uint32_t off=le32(blob+24), ucode=le32(blob+20);
+        struct amd_stoney_firmware_metadata meta;
+        assert(amd_stoney_firmware_metadata_read(r[i].name,blob,bytes,&meta));
+        assert(meta.image_size==bytes && meta.header_size==le32(blob+4));
+        assert(meta.ucode_version==le32(blob+8) && meta.ucode_size==ucode && meta.ucode_offset==off);
         assert(amd_stoney_firmware_stage_ucode(r[i].name,blob,bytes,0,&fm,write_fw));
         assert(fm.writes==1 && ucode>0 && dst[0]==blob[off]);
         free(blob); free(dst);
@@ -49,6 +53,7 @@ int main(void)
     uint8_t *backing=calloc(1,r[0].size+32);
     assert(payload && official_size==r[0].size && backing);
     assert(amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
+    assert(!amd_stoney_firmware_metadata_read(r[0].name,payload,official_size,NULL));
     payload[0]^=1;
     assert(!amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
     payload[0]^=1;

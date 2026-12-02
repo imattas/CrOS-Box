@@ -31,6 +31,7 @@ static void sha256_update(struct sha256_ctx *c,const uint8_t *p,size_t n){c->bit
 static void sha256_final(struct sha256_ctx *c,uint8_t out[32]){uint64_t bits=c->bits;c->block[c->used++]=0x80;if(c->used>56){memset(c->block+c->used,0,64-c->used);sha256_block(c,c->block);c->used=0;}memset(c->block+c->used,0,56-c->used);for(unsigned i=0;i<8;i++)c->block[56+i]=(uint8_t)(bits>>(56-8*i));sha256_block(c,c->block);for(unsigned i=0;i<8;i++)putbe32(out+4*i,c->h[i]);}
 static unsigned hexval(char c){if(c>='0'&&c<='9')return (unsigned)(c-'0');if(c>='a'&&c<='f')return (unsigned)(c-'a'+10);return 16;}
 static uint32_t le32(const uint8_t *p){return ((uint32_t)p[0])|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
+static uint16_t le16(const uint8_t *p){return (uint16_t)p[0]|((uint16_t)p[1]<<8);}
 static bool common_header_allowed(const uint8_t *p,size_t size)
 {
     const size_t common=32;
@@ -79,6 +80,21 @@ bool amd_stoney_firmware_payload_allowed(const char *name,const uint8_t *payload
     if(!r || !payload || size!=r->size || !common_header_allowed(payload,size) || strlen(r->sha256)!=64) return false;
     sha256_init(&c); sha256_update(&c,payload,size); sha256_final(&c,digest);
     for(unsigned i=0;i<32;i++){unsigned hi=hexval(r->sha256[2*i]),lo=hexval(r->sha256[2*i+1]);if(hi>15||lo>15||digest[i]!=(uint8_t)((hi<<4)|lo))return false;}
+    return true;
+}
+
+bool amd_stoney_firmware_metadata_read(const char *name, const uint8_t *payload,
+    size_t size, struct amd_stoney_firmware_metadata *out)
+{
+    if (!out || !amd_stoney_firmware_payload_allowed(name, payload, size))
+        return false;
+    out->image_size = le32(payload);
+    out->header_size = le32(payload + 4);
+    out->ucode_version = le32(payload + 8);
+    out->header_version_major = le16(payload + 12);
+    out->header_version_minor = le16(payload + 14);
+    out->ucode_size = le32(payload + 20);
+    out->ucode_offset = le32(payload + 24);
     return true;
 }
 

@@ -102,6 +102,10 @@ The verifier also checks the documented `common_firmware_header` geometry
 (`size_bytes`, header length, payload offset, and payload bounds) before any
 staging write. The pinned `sdma_v3_0.c` source uses this header through
 `amdgpu_ucode_validate`; no undocumented engine-ready register is inferred.
+The metadata reader exposes the validated image size, header size, ucode
+version, header major/minor version, and payload range used by the pinned
+driver. These fields are inspection state only and do not imply that the SMU
+accepted or executed the image.
 The firmware model also exposes `stage_ucode`, which copies only the
 `ucode_array_offset_bytes`/`ucode_size_bytes` range selected by the validated
 header. This matches the pinned `amdgpu_ucode_init_single_fw` extraction step;

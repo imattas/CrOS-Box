@@ -12,6 +12,16 @@ struct amd_stoney_firmware_record {
     bool embedded_in_kern_a;
 };
 
+struct amd_stoney_firmware_metadata {
+    uint32_t image_size;
+    uint32_t header_size;
+    uint32_t ucode_version;
+    uint16_t header_version_major;
+    uint16_t header_version_minor;
+    uint32_t ucode_size;
+    uint32_t ucode_offset;
+};
+
 enum amd_stoney_firmware_load_type {
     AMD_STONEY_FIRMWARE_LOAD_SMU = 1
 };
@@ -24,6 +34,8 @@ bool amd_stoney_firmware_size_allowed(const char *name, size_t size);
 bool amd_stoney_firmware_sha256_allowed(const char *name, const char *sha256);
 /* Hash supplied bytes and require the pinned size and SHA-256 identity. */
 bool amd_stoney_firmware_payload_allowed(const char *, const uint8_t *, size_t);
+bool amd_stoney_firmware_metadata_read(const char *, const uint8_t *, size_t,
+    struct amd_stoney_firmware_metadata *);
 typedef bool (*amd_stoney_firmware_write)(void *, uint64_t, const void *, size_t);
 /* Bounded payload staging only; this does not execute microcode. */
 bool amd_stoney_firmware_stage(const char *, const uint8_t *, size_t, uint64_t,
