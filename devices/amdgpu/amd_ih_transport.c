@@ -9,6 +9,16 @@ bool amd_ih_sdma41_gfx_route(struct amd_ih_event *event,uint32_t context) {
     uint8_t encoded[32];if(!amd_ih_event_encode(&next,encoded))return false;
     *event=next;return true;
 }
+bool amd_ih_stoney_sdma_route(struct amd_ih_event *event,uint8_t ring_id,
+    uint32_t context) {
+    if(!event || event->vmid || ring_id>0x0f || context>0x0fffffffu)return false;
+    struct amd_ih_event next=*event;
+    /* cz_ih uses legacy client 0, while sdma_v3_0 registers source 0xe0. */
+    next.client_id=0; next.source_id=0xe0; next.ring_id=ring_id;
+    next.source_data[0]=context;
+    uint8_t encoded[32]; if(!amd_ih_event_encode(&next,encoded))return false;
+    *event=next; return true;
+}
 bool amd_ih_event_encode(const struct amd_ih_event *e,uint8_t out[32]) {
     if(!e || !out || e->client_id>255 || e->source_id>255 || e->ring_id>255 ||
        e->vmid>15 || e->vmid_source>1 || e->timestamp>UINT64_C(0xffffffffffff) ||

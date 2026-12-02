@@ -88,3 +88,17 @@ consumer pointer in system memory; a failed writeback remains an explicit DMA
 failure rather than being treated as completed work.
 It also verifies that a ring TRAP is rejected before callback delivery when
 `TRAP_ENABLE` is clear, without latching a false engine stop.
+
+The Stoney SDMA-v3 interrupt route is now represented separately from the
+SDMA-v4.1/SOC15 bridge.  The pinned `cz_ih.c` decoder uses the legacy client
+ID 0 and decodes source ID from the low byte of the first IH dword; pinned
+`sdma_v3_0.c` registers `VISLANDS30_IV_SRCID_SDMA_TRAP` (`0xe0`) and consumes
+the ring ID as SDMA instance/queue metadata.  `amd_stoney_sdma_ih_bridge`
+publishes those fields through the existing real DMA/IH controller, preserves
+masking, pending-entry, acknowledgement, and delivery failures, and requires
+the owner to supply the ring ID.  This is a source-backed component capability;
+it does not claim guest Stoney AMDGPU initialization or DRM availability.
+
+Sources: [Stoney IH decoder](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/cz_ih.c),
+[Stoney SDMA IRQ registration](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/sdma_v3_0.c),
+[VI Islands 3.0 source IDs](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/ivsrcid/ivsrcid_vislands30.h)
