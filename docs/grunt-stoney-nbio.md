@@ -109,3 +109,14 @@ packet fetch/execution, legacy Stoney IH vector DMA, interrupt delivery, and
 consumer acknowledgement. The integration test uses real backing memory and
 checks the published client/source fields; it remains host-side evidence and
 does not imply that an unchanged Grunt guest has initialized AMDGPU.
+
+The source-generated OSS 3.0 register definitions now also have a separate
+`amd_stoney_ih` state model. It preserves the IH ring-control, base, RPTR, WPTR,
+writeback-address, IH control, and VMID-LUT fields. Writes enforce the published
+masks and alignment rules; `WPTR_OVERFLOW_CLEAR` performs its documented
+write-one-to-clear operation on the overflow status bit. Unknown widths and
+offsets remain explicit failures. This is register/state evidence only: it does
+not synthesize interrupt vectors, timestamps, or a guest DRM device.
+
+Sources: [OSS 3.0 offsets](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_d.h),
+[OSS 3.0 masks](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_sh_mask.h)

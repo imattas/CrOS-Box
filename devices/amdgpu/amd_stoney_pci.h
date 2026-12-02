@@ -4,6 +4,7 @@
 #include "amd_stoney_nbio.h"
 #include "amd_stoney_dce.h"
 #include "amd_stoney_sdma.h"
+#include "amd_stoney_ih.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -16,6 +17,7 @@ struct amd_stoney_pci {
     struct amd_stoney_nbio nbio;
     struct amd_stoney_dce dce;
     struct amd_stoney_sdma sdma;
+    struct amd_stoney_ih ih;
     uint16_t command;
     uint16_t io_base;
 };
