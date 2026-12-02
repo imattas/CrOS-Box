@@ -10,6 +10,7 @@
 #include "eve_opregion.h"
 #include <stdbool.h>
 #include <stdint.h>
+typedef void (*kbl_vblank_irq)(void *);
 
 /* Evidence-backed Eve Kaby Lake function: 8086:591e, PCI revision 2.
  * This is intentionally only a PCI/GGTT slice, not a complete i915 GPU. */
@@ -69,6 +70,8 @@ struct kbl_gpu_pci {
     uint32_t de_imr;
     uint32_t de_iir;
     uint32_t de_ier;
+    kbl_vblank_irq vblank_irq;
+    void *vblank_irq_context;
     uint32_t pipe_a_stat;
     uint32_t pipe_a_enable;
     uint32_t gt_mode;
@@ -115,6 +118,8 @@ bool kbl_gpu_pci_init(struct kbl_gpu_pci *,struct gen9_gtt_window *);
 void kbl_gpu_pci_set_pvinfo(struct kbl_gpu_pci *,bool);
 /* Opt-in topology inferred from public Eve GT2 observations; not a raw dump. */
 void kbl_gpu_pci_set_eve_topology(struct kbl_gpu_pci *,bool);
+/* Optional owner notification for a real configured pipe-A vblank event. */
+bool kbl_gpu_pci_set_vblank_irq(struct kbl_gpu_pci *,kbl_vblank_irq,void *);
 void kbl_gpu_pci_destroy(struct kbl_gpu_pci *);
 bool kbl_gpu_pci_bind_guest_memory(struct kbl_gpu_pci *,struct guest_memory *);
 bool kbl_gpu_pci_map_opregion(struct kbl_gpu_pci *,const struct eve_opregion *,uint64_t);
