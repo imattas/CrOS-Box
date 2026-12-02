@@ -39,6 +39,7 @@ int main(void) {
     assert(kbl_gpu_pci_bind_guest_memory(&g,&guest));
     assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
     assert((rd(&g,8,4)&255)==2 && ((rd(&g,8,4)>>24)&255)==3);
+    assert(rd(&g,0x50,2)==0x0300); /* BDW_GMCH_GGMS=3 => 8 MiB GGTT. */
     assert(rd(&g,0x10,4)==((uint32_t)bar|4));
     assert(rd(&g,0x18,4)==0xc000000c); /* documented 256 MiB GMADR default */
     wr(&g,0x18,4,UINT32_MAX);assert(rd(&g,0x18,4)==0xf000000c);

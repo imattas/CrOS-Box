@@ -162,3 +162,23 @@ the valid contract at startup, then reached the same two RCS reset timeouts and
 `Failed to map the ggtt page table` / probe error `-12`. No upper-window GPA
 request was observed before i915's `ioremap` failure, so no guest-visible
 mapping change is justified.
+
+## GGTT size discovery boundary
+
+The resource audit showed BAR0 correctly published as base `0xd0000000`,
+length `0x01000000`, non-prefetchable, and memory-enabled before the failure.
+The guest did not issue an upper-window access because i915 failed earlier.
+The pinned `gen8_get_total_gtt_size()` source decodes `BDW_GMCH_CTRL`/`SNB_GMCH_CTRL`
+bits 9:8: zero means a zero-length GGTT, while value 3 selects `1 << 3` MiB,
+or 8 MiB. The KBL profile now publishes the documented `0x0300` value at GPU
+config offset `0x50`, matching its existing 8 MiB private GSM backing. This is
+configuration discovery, not a fabricated MMIO completion or a widened WHP
+mapping.
+
+The follow-up run `logs/eve-kbl-ggms-audit-20261201.log` (SHA-256
+`7e7a51ea1ff3c7b34581315057f473280252bdbbc43f176ec723d6cdd712f53c`) confirms
+the guest reads offset `0x50` as `0x0300` with BAR0 memory decoding enabled.
+The same run still reports the two RCS reset timeouts followed by
+`Failed to map the ggtt page table` and probe error `-12`; no upper GGTT GPA
+request occurs. Thus zero GGTT size is ruled out, while the remaining
+`ioremap_nocache()` failure is still unresolved and no BAR geometry is changed.

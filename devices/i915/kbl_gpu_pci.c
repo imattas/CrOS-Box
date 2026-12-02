@@ -262,6 +262,10 @@ uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned
     if(o<4) { uint32_t id=0x591e8086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
     if(o==4&&n<=2)return (uint32_t)g->command & mask(n);
     if(o==8&&n==4)return 0x03000002;
+    /* Pinned i915 SNB_GMCH_CTRL/BDW_GMCH_CTRL: GGMS bits 9:8.  Value 3
+     * decodes through gen8_get_total_gtt_size() to an 8 MiB GGTT, matching
+     * this profile's documented private GSM backing. */
+    if(o==0x50&&n==2)return 0x0300;
     if(o>=0x10&&o<0x18) {
         if(o+n>0x18)return UINT32_MAX;
         return pci_memory_bar_read(&g->bar,o-0x10,n,&v)?v:UINT32_MAX;
