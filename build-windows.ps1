@@ -223,6 +223,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney DCE test build failed' }
     & ./build/test-amd-stoney-dce.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney DCE tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_amd_stoney_firmware.c src/amd_stoney_firmware.c -o build/test-amd-stoney-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney firmware manifest test build failed' }
+    & ./build/test-amd-stoney-firmware.exe
+    if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney firmware manifest tests failed' }
     $gpuSources += 'src/gen8_ppgtt.c'
     $gpuSources += 'devices/virtio_gpu/virtio_gpu_edid.c'
     $gpuSources += @('src/kbl_display_domain.c','src/kbl_vblank_timeline.c','src/kbl_power_well.c','src/kbl_plane_latch.c','src/kbl_plane_fetch.c')

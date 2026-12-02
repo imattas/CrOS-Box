@@ -62,3 +62,9 @@ device; those remain unimplemented and guest integration is not claimed.
 
 Sources: [DCE-v11 offsets](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_d.h),
 [DCE-v11 masks](https://raw.githubusercontent.com/torvalds/linux/master/drivers/gpu/drm/amd/include/asic_reg/dce/dce_11_0_sh_mask.h)
+
+The eight Stoney firmware records embedded in the pinned Grunt KERN-A image
+are represented by `amd_stoney_firmware`. The manifest checks the exact public
+firmware path, byte length, and SHA-256 identity before a future engine loader
+may accept a payload. It intentionally does not load or execute firmware and
+does not imply AMDGPU initialization.
