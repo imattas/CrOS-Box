@@ -22,6 +22,13 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(amd_stoney_pci_mmio_read(&d,0xe0000000+0x83*4,4,&v)&&v==0x12345678);
  assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x85*4,4,0x87654321));
  assert(amd_stoney_pci_mmio_read(&d,0xe0000000+0x85*4,4,&v)&&v==0x87654321);
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x81*4,4,0x00abc000));
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x82*4,4,0x00000012));
+ assert(amd_stoney_pci_mmio_read(&d,0xe0000000+0x81*4,4,&v)&&v==0x00abc000);
+ assert(amd_stoney_pci_mmio_read(&d,0xe0000000+0x82*4,4,&v)&&v==0x12);
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x88*4,4,0x00000034));
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x89*4,4,0x00def000));
+ assert(!amd_stoney_pci_mmio_write(&d,0xe0000000+0x89*4,4,1));
  assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x8a*4,4,0x00000111));
  assert(amd_stoney_pci_mmio_read(&d,0xe0000000+0x8a*4,4,&v)&&v==0x00000111);
  assert(!amd_stoney_pci_mmio_write(&d,0xe0000000+0x8a*4,4,0x80000000));

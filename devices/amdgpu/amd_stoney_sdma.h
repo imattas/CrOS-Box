@@ -10,8 +10,12 @@ struct amd_stoney_sdma {
     struct amd_sdma executor;
     uint32_t control;
     uint32_t rb_control;
+    uint32_t rb_base;
+    uint32_t rb_base_hi;
     uint32_t rb_rptr;
     uint32_t rb_wptr;
+    uint32_t rptr_addr_hi;
+    uint32_t rptr_addr_lo;
     uint32_t ib_control;
 };
 

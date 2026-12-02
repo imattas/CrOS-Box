@@ -5,8 +5,12 @@
 #define STONEY_CNTL_MASK 0x3U
 #define STONEY_CNTL_OFFSET (0x001cU * 4U)
 #define STONEY_RB_CNTL_OFFSET (0x0080U * 4U)
+#define STONEY_RB_BASE_OFFSET (0x0081U * 4U)
+#define STONEY_RB_BASE_HI_OFFSET (0x0082U * 4U)
 #define STONEY_RB_RPTR_OFFSET (0x0083U * 4U)
 #define STONEY_RB_WPTR_OFFSET (0x0085U * 4U)
+#define STONEY_RPTR_ADDR_HI_OFFSET (0x0088U * 4U)
+#define STONEY_RPTR_ADDR_LO_OFFSET (0x0089U * 4U)
 #define STONEY_IB_CNTL_OFFSET (0x008aU * 4U)
 #define STONEY_RB_CNTL_MASK 0x0f9f327fU
 #define STONEY_IB_CNTL_MASK 0x000f0111U
@@ -25,8 +29,12 @@ bool amd_stoney_sdma_register_read(const struct amd_stoney_sdma *s,
     switch (offset) {
     case STONEY_CNTL_OFFSET: *v=s->control; return true;
     case STONEY_RB_CNTL_OFFSET: *v=s->rb_control; return true;
+    case STONEY_RB_BASE_OFFSET: *v=s->rb_base; return true;
+    case STONEY_RB_BASE_HI_OFFSET: *v=s->rb_base_hi; return true;
     case STONEY_RB_RPTR_OFFSET: *v=s->rb_rptr; return true;
     case STONEY_RB_WPTR_OFFSET: *v=s->rb_wptr; return true;
+    case STONEY_RPTR_ADDR_HI_OFFSET: *v=s->rptr_addr_hi; return true;
+    case STONEY_RPTR_ADDR_LO_OFFSET: *v=s->rptr_addr_lo; return true;
     case STONEY_IB_CNTL_OFFSET: *v=s->ib_control; return true;
     default: return false;
     }
@@ -43,8 +51,14 @@ bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *s,
     case STONEY_RB_CNTL_OFFSET:
         if (v & ~STONEY_RB_CNTL_MASK) return false;
         s->rb_control=v; return true;
+    case STONEY_RB_BASE_OFFSET: s->rb_base=v; return true;
+    case STONEY_RB_BASE_HI_OFFSET: s->rb_base_hi=v; return true;
     case STONEY_RB_RPTR_OFFSET: s->rb_rptr=v; return true;
     case STONEY_RB_WPTR_OFFSET: s->rb_wptr=v; return true;
+    case STONEY_RPTR_ADDR_HI_OFFSET: s->rptr_addr_hi=v; return true;
+    case STONEY_RPTR_ADDR_LO_OFFSET:
+        if (v & 3U) return false;
+        s->rptr_addr_lo=v; return true;
     case STONEY_IB_CNTL_OFFSET:
         if (v & ~STONEY_IB_CNTL_MASK) return false;
         s->ib_control=v; return true;
