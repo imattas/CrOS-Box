@@ -37,6 +37,9 @@ int main(void)
     payload[0]^=1;
     assert(!amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
     payload[0]^=1;
+    payload[4]=0xff;
+    assert(!amd_stoney_firmware_payload_allowed(r[0].name,payload,official_size));
+    payload[4]=0x34;
     struct memory m={backing,r[0].size+32,0};
     assert(amd_stoney_firmware_stage(r[0].name,payload,r[0].size,16,&m,write_fw));
     assert(m.writes==1 && backing[16]==payload[0]);

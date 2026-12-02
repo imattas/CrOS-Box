@@ -98,6 +98,10 @@ SHA-256 implementation and requires an exact match to the pinned KERN-A
 payload. The regression test validates the preserved `stoney_sdma` blob and
 rejects a one-byte mutation; this is payload-integrity validation, not firmware
 execution or proof of AMDGPU initialization.
+The verifier also checks the documented `common_firmware_header` geometry
+(`size_bytes`, header length, payload offset, and payload bounds) before any
+staging write. The pinned `sdma_v3_0.c` source uses this header through
+`amdgpu_ucode_validate`; no undocumented engine-ready register is inferred.
 
 The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and

@@ -30,6 +30,16 @@ static void sha256_init(struct sha256_ctx *c){static const uint32_t iv[8]={0x6a0
 static void sha256_update(struct sha256_ctx *c,const uint8_t *p,size_t n){c->bits+=(uint64_t)n*8;while(n){size_t take=64-c->used;if(take>n)take=n;memcpy(c->block+c->used,p,take);c->used+=take;p+=take;n-=take;if(c->used==64){sha256_block(c,c->block);c->used=0;}}}
 static void sha256_final(struct sha256_ctx *c,uint8_t out[32]){uint64_t bits=c->bits;c->block[c->used++]=0x80;if(c->used>56){memset(c->block+c->used,0,64-c->used);sha256_block(c,c->block);c->used=0;}memset(c->block+c->used,0,56-c->used);for(unsigned i=0;i<8;i++)c->block[56+i]=(uint8_t)(bits>>(56-8*i));sha256_block(c,c->block);for(unsigned i=0;i<8;i++)putbe32(out+4*i,c->h[i]);}
 static unsigned hexval(char c){if(c>='0'&&c<='9')return (unsigned)(c-'0');if(c>='a'&&c<='f')return (unsigned)(c-'a'+10);return 16;}
+static uint32_t le32(const uint8_t *p){return ((uint32_t)p[0])|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
+static bool common_header_allowed(const uint8_t *p,size_t size)
+{
+    const size_t common=36;
+    uint32_t image,header,ucode_offset,ucode_size;
+    if(!p || size<common)return false;
+    image=le32(p); header=le32(p+4); ucode_size=le32(p+20); ucode_offset=le32(p+24);
+    if(image!=size || header<common || header>size || ucode_offset<header || ucode_offset>size)return false;
+    return ucode_size<=size-ucode_offset;
+}
 
 static const struct amd_stoney_firmware_record records[] = {
     {"amdgpu/stoney_sdma.bin", 10624, "c23d03726ffdfb1fe253cfbfe36ab82ce5e69bede0d6c4157de71edb967a5fbb", true},
@@ -63,7 +73,7 @@ bool amd_stoney_firmware_payload_allowed(const char *name,const uint8_t *payload
 {
     const struct amd_stoney_firmware_record *r=amd_stoney_firmware_find(name);
     struct sha256_ctx c; uint8_t digest[32];
-    if(!r || !payload || size!=r->size || strlen(r->sha256)!=64) return false;
+    if(!r || !payload || size!=r->size || !common_header_allowed(payload,size) || strlen(r->sha256)!=64) return false;
     sha256_init(&c); sha256_update(&c,payload,size); sha256_final(&c,digest);
     for(unsigned i=0;i<32;i++){unsigned hi=hexval(r->sha256[2*i]),lo=hexval(r->sha256[2*i+1]);if(hi>15||lo>15||digest[i]!=(uint8_t)((hi<<4)|lo))return false;}
     return true;
