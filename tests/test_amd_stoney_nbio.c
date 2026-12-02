@@ -11,6 +11,7 @@ int main(void)
     const uint32_t interrupt2 = 0x00f2U * 4U;
     const uint32_t fb = 0x00ffU * 4U;
     const uint32_t sdma = 0x01d0U * 4U;
+    const uint32_t sdma1 = 0x01d1U * 4U;
     const uint32_t ih = 0x01d2U * 4U;
     const uint32_t strap = 0x000fU * 4U;
 
@@ -28,6 +29,8 @@ int main(void)
     assert(amd_stoney_nbio_read(&d, interrupt2, 4, &v) && v == 0x12345678);
     assert(amd_stoney_nbio_write(&d, sdma, 4, 0xffffffff));
     assert(amd_stoney_nbio_read(&d, sdma, 4, &v) && v == 0x001f0ffcU);
+    assert(amd_stoney_nbio_write(&d, sdma1, 4, 0x00060020));
+    assert(amd_stoney_nbio_read(&d, sdma1, 4, &v) && v == 0x00060020);
     assert(amd_stoney_nbio_write(&d, ih, 4, 0x00050010));
     assert(amd_stoney_nbio_read(&d, ih, 4, &v) && v == 0x00050010);
     assert(!amd_stoney_nbio_read(&d, fb + 1, 4, &v));

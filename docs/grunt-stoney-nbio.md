@@ -12,8 +12,9 @@ Implemented state transitions:
 * `BIF_FB_EN` preserves the independent framebuffer read/write enable bits.
 * `INTERRUPT_CNTL` applies the generated writable-field mask, and
   `INTERRUPT_CNTL2` stores the IH dummy-read address.
-* `BIF_SDMA0_DOORBELL_RANGE` and `BIF_IH_DOORBELL_RANGE` preserve only their
-  documented offset and size fields.
+* `BIF_SDMA0_DOORBELL_RANGE`, `BIF_SDMA1_DOORBELL_RANGE`, and
+  `BIF_IH_DOORBELL_RANGE` preserve only their documented offset and size
+  fields.
 
 Accesses must be aligned 32-bit MMIO operations. Unknown offsets, invalid
 widths, and writes to read-only state fail without changing state.

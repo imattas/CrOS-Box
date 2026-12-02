@@ -13,6 +13,7 @@ struct amd_stoney_nbio {
     uint32_t interrupt_cntl2;
     uint32_t framebuffer_enable;
     uint32_t sdma0_doorbell_range;
+    uint32_t sdma1_doorbell_range;
     uint32_t ih_doorbell_range;
 };
 

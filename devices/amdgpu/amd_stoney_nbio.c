@@ -9,6 +9,7 @@ enum {
     REG_INTERRUPT2   = 0x00f2 * 4,
     REG_FB_ENABLE    = 0x00ff * 4,
     REG_SDMA0_DB     = 0x01d0 * 4,
+    REG_SDMA1_DB     = 0x01d1 * 4,
     REG_IH_DB        = 0x01d2 * 4,
 };
 
@@ -44,6 +45,7 @@ bool amd_stoney_nbio_read(const struct amd_stoney_nbio *d, uint32_t offset,
     case REG_INTERRUPT2: *value = d->interrupt_cntl2; return true;
     case REG_FB_ENABLE:  *value = d->framebuffer_enable; return true;
     case REG_SDMA0_DB:   *value = d->sdma0_doorbell_range; return true;
+    case REG_SDMA1_DB:   *value = d->sdma1_doorbell_range; return true;
     case REG_IH_DB:      *value = d->ih_doorbell_range; return true;
     case REG_STRAP0:
         /* The raw Gumboz/Stoney strap is board evidence, not a default. */
@@ -71,6 +73,10 @@ bool amd_stoney_nbio_write(struct amd_stoney_nbio *d, uint32_t offset,
         return true;
     case REG_SDMA0_DB:
         d->sdma0_doorbell_range = (d->sdma0_doorbell_range & ~DOORBELL_WRITABLE) |
+                                  (value & DOORBELL_WRITABLE);
+        return true;
+    case REG_SDMA1_DB:
+        d->sdma1_doorbell_range = (d->sdma1_doorbell_range & ~DOORBELL_WRITABLE) |
                                   (value & DOORBELL_WRITABLE);
         return true;
     case REG_IH_DB:

@@ -15,5 +15,5 @@
   "firmware": {"profile": "stoney-interpreter", "status": "evidence-blocked"},
   "guest_image": {"version": "16883.10.0 beta", "hash": "c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af"},
   "evidence_status": "component-tested",
-  "unsupported_contracts": ["STONEY_PCI_BAR_GEOMETRY", "STONEY_NBIO_AND_MMIO", "STONEY_DISPLAY_RESET", "ORIGINAL_FIRMWARE_HANDOFF"]
+  "unsupported_contracts": ["STONEY_STRAP0_VALUE", "STONEY_BAR0_ENGINE_MMIO", "STONEY_DISPLAY_RESET", "ORIGINAL_FIRMWARE_HANDOFF"]
 }
