@@ -174,12 +174,19 @@ message write is accepted only when an owner-provided callback supplies the
 response.  Reads of an unknown response and indexed data access remain explicit
 failures; no default success or fabricated SMU state is returned.
 
+`SMC_IND_DATA` can be connected to an owner-supplied indexed-register backend.
+The backend receives the exact 32-bit index from `SMC_IND_INDEX` and must apply
+the read or write itself; absent or rejecting backends leave the access
+unsupported. The index register follows the pinned full-width address mask, so
+values are not rejected merely because they are not four-byte aligned. The
+model still does not invent indexed-register contents or execute SMU firmware.
+
 This separation avoids aliasing the same byte offsets as the SDMA register
 block.  The callback boundary models the documented synchronous mailbox
 contract, but does not execute firmware, complete a clock/power transition, or
 claim AMDGPU initialization.  Tests cover message/argument ordering, response
-publication, missing/rejecting callbacks, alignment, width, and unsupported
-indexed-data/response writes.
+publication, missing/rejecting callbacks, full-width indexed access, width, and
+unsupported response writes.
 
 Sources: [Stoney firmware load policy](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/amdgpu_ucode.c),
 [KV SMU mailbox](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/kv_smc.c),
