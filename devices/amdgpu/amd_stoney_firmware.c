@@ -63,6 +63,9 @@ const struct amd_stoney_firmware_record *amd_stoney_firmware_find(const char *na
     return NULL;
 }
 
+enum amd_stoney_firmware_load_type amd_stoney_firmware_load_type(void)
+{ return AMD_STONEY_FIRMWARE_LOAD_SMU; }
+
 bool amd_stoney_firmware_size_allowed(const char *name, size_t size)
 { const struct amd_stoney_firmware_record *r=amd_stoney_firmware_find(name); return r && r->size==size; }
 

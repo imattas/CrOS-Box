@@ -12,9 +12,14 @@ struct amd_stoney_firmware_record {
     bool embedded_in_kern_a;
 };
 
+enum amd_stoney_firmware_load_type {
+    AMD_STONEY_FIRMWARE_LOAD_SMU = 1
+};
+
 /* Inventory/validation only; this does not execute firmware. */
 const struct amd_stoney_firmware_record *amd_stoney_firmware_records(size_t *count);
 const struct amd_stoney_firmware_record *amd_stoney_firmware_find(const char *name);
+enum amd_stoney_firmware_load_type amd_stoney_firmware_load_type(void);
 bool amd_stoney_firmware_size_allowed(const char *name, size_t size);
 bool amd_stoney_firmware_sha256_allowed(const char *name, const char *sha256);
 /* Hash supplied bytes and require the pinned size and SHA-256 identity. */

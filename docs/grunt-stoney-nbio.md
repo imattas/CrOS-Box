@@ -106,6 +106,10 @@ The firmware model also exposes `stage_ucode`, which copies only the
 `ucode_array_offset_bytes`/`ucode_size_bytes` range selected by the validated
 header. This matches the pinned `amdgpu_ucode_init_single_fw` extraction step;
 it does not start or execute the microcode.
+The profile records the pinned loader policy as `AMDGPU_FW_LOAD_SMU` for
+Stoney. Consequently, staged bytes remain an SMU handoff input; the model does
+not claim that the host directly executes them or that an engine-ready state
+has been reached.
 
 The Stoney BAR0 model now exposes only the source-backed `SDMA0_CNTL` register
 at dword offset `0x001c`. Its two implemented fields are `TRAP_ENABLE` and

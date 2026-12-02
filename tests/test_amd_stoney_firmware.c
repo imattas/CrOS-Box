@@ -32,6 +32,7 @@ int main(void)
     }
     assert(!amd_stoney_firmware_find(NULL));
     assert(!amd_stoney_firmware_find("amdgpu/stoney_unknown.bin"));
+    assert(amd_stoney_firmware_load_type()==AMD_STONEY_FIRMWARE_LOAD_SMU);
     for(size_t i=0;i<n;++i){
         char path[128]; const char *leaf=strrchr(r[i].name,'/'); size_t bytes=0;
         assert(leaf && snprintf(path,sizeof path,"logs/grunt-builtin-firmware/amdgpu_%s",leaf+1)>0);
