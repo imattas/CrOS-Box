@@ -286,3 +286,16 @@ validated separately from `logs/grunt-builtin-firmware`; those files are not
 injected into the guest image. This distinguishes a built-in driver from an
 early-available firmware payload and keeps the unchanged-guest boundary
 explicit.
+
+The first unchanged Grunt probe reached PCI BAR enumeration. BAR4's standard
+all-ones size probe is modeled as persistent state: a full-width write of
+`0xffffffff` returns the documented 256-byte I/O mask `0xffffff01`, and a
+subsequent assignment restores the I/O base. This is PCI resource-discovery
+behavior only; it does not imply that the guest has initialized the GPU.
+
+The follow-up probe also exercises the PCI command register. The model accepts
+the documented I/O-space, memory-space, and bus-master enable bits (including
+the guest's `0x0003` I/O+memory transition) and rejects reserved bits. This
+allows the unchanged driver to enable the device without manufacturing any
+GPU MMIO or firmware state; the next unsupported access remains the real
+Stoney initialization boundary.

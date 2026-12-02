@@ -26,6 +26,7 @@ struct amd_stoney_pci {
     struct amd_stoney_smu smu;
     uint16_t command;
     uint16_t io_base;
+    bool io_probe;
 };
 typedef bool (*amd_stoney_pci_dma_read)(void *, uint64_t, void *, size_t);
 typedef bool (*amd_stoney_pci_dma_write)(void *, uint64_t, const void *, size_t);
