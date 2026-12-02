@@ -30,7 +30,8 @@ bool amd_atom_bios_parse(const uint8_t *rom, size_t size,
     if (!range(size, header, ATOM_HEADER_SIZE) ||
         le16(rom + header) != ATOM_HEADER_SIZE ||
         rom[header + 2] != 2 || rom[header + 3] != 2 ||
-        memcmp(rom + header + 4, "ATOM", 4) != 0)
+        (memcmp(rom + header + 4, "ATOM", 4) != 0 &&
+         memcmp(rom + header + 4, "MOTA", 4) != 0))
         return false;
     data = le16(rom + header + 32);
     commands = le16(rom + header + 30);

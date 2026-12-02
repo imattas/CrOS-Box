@@ -285,7 +285,8 @@ Sources: [AMDGPU VFCT parser](https://linux.googlesource.com/linux/kernel/git/to
 [independent packed-layout implementation](https://github.com/CL0utM4N/UnifiedRed/blob/main/UnifiedRed/kern_vbios.hpp)
 
 The companion `amd_atom_bios_parse` helper now validates and indexes the
-ATOM 2.2 header, master data table, and master command table, including every
+ATOM 2.2 header (including both Linux-accepted `ATOM` and byte-swapped `MOTA`
+signatures), master data table, and master command table, including every
 non-null table's bounds. It intentionally does not execute ATOM commands or
 turn a syntactically valid ROM into a claim of working Stoney hardware. This
 is the reusable ROM-validation step needed after a matching VFCT image is

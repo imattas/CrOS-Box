@@ -19,6 +19,9 @@ int main(void)
     put16(rom + data + 4, 0x300); put16(rom + 0x300, 8);
     put16(rom + commands + 4 + 2 * 46, 0x320); put16(rom + 0x320, 6);
     assert(amd_atom_bios_parse(rom, sizeof rom, &bios));
+    memcpy(rom + header + 4, "MOTA", 4);
+    assert(amd_atom_bios_parse(rom, sizeof rom, &bios));
+    memcpy(rom + header + 4, "ATOM", 4);
     put16(rom + 0x18, 0x380); memcpy(rom + 0x380, "PCIR", 4);
     put16(rom + 0x384, 0x1002); put16(rom + 0x386, 0x98e4);
     { uint16_t vendor = 0, device = 0;
