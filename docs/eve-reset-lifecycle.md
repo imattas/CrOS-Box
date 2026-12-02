@@ -241,6 +241,14 @@ exact Eve build's symbols/configuration. It identifies the next diagnostic
 boundary but does not justify changing BAR geometry, ACPI, PAT, or WHP mapping
 behavior.
 
+The public source also confirms why the existing trace cannot distinguish the
+three silent branches: `get_vm_area_caller()` failure, `memtype_kernel_map_sync()`
+failure, and `ioremap_page_range()` failure all converge on the same cleanup
+return with no branch-specific printk. A temporary ftrace/dynamic-debug boot
+configuration is not usable on this image because the attempted
+`arch/x86/mm/ioremap.c` dynamic-debug filter produced no records. No production
+configuration or device behavior was changed.
+
 ## Symbol/configuration inventory
 
 The local Eve artifacts contain `eve-kern-a-vmlinuz` and `eve-kern-b-vmlinuz`,
