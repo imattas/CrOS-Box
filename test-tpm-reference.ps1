@@ -1,7 +1,7 @@
 # Experimental, separate from the production device suite. Requires the pinned
 # dependencies described in docs/tpm-engine-build.md. Uses test-only platform NV.
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+$root = $PSScriptRoot
 Push-Location $root
 try {
     $t = 'downloads/ms-tpm-20-ref/TPMCmd'
