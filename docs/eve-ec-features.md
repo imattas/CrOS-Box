@@ -51,10 +51,10 @@ copy before Linux starts. No original image is modified.
 existing framing, flash-read and event-state tests remain enabled. Reproduce:
 
 ```powershell
-python vmm/tests/test_ec_eve_profile.py
-python vmm/tests/test_ec_dispatch_original.py
-python vmm/tests/test_ec_lpc_original.py
-powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1
+python tests/test_ec_eve_profile.py
+python tests/test_ec_dispatch_original.py
+python tests/test_ec_lpc_original.py
+powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
 ```
 
 ## Guest boundary and next dependency

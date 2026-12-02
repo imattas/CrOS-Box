@@ -7,7 +7,7 @@ new original-driver discovery or successful installation.
 
 ## Original flash layout
 
-`python vmm/tools/inspect_eve_ec.py downloads/eve-firmwareupdate` inventories
+`python tools/inspect_eve_ec.py downloads/eve-firmwareupdate` inventories
 the pinned original updater without extracting or modifying firmware. Both
 the package and embedded EC image SHA-256 are required to match. The EC image
 contains FMAP **1.0** at `0x22000`, named `EC_FMAP`, with base `0x10088000` and

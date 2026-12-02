@@ -49,7 +49,7 @@ separate states in the future owner.
 ## Reproduction and results
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/trace_kbl_clock_startup.py
+.venv-tools/Scripts/python.exe tools/trace_kbl_clock_startup.py
 ```
 
 The probe hash-checks source and register definitions, compiles unchanged clock

@@ -7,7 +7,7 @@ source and physical-board log are SHA-256 pinned in
 `link-memory-map-evidence.json`. Reproduce the static audit with:
 
 ```
-python vmm/tools/audit_link_memory_map.py
+python tools/audit_link_memory_map.py
 ```
 
 The audit checks eight read sites in the original stage at domain set-resources
@@ -55,7 +55,7 @@ unproven.
 
 ## Boundary-register component
 
-`vmm/include/intel_dram_boundaries.h` implements the eight documented registers
+`include/intel_dram_boundaries.h` implements the eight documented registers
 as an Intel-specific bank. Aligned byte, word and DWORD accesses preserve
 unwritten lanes. Reserved bits read zero; writes cannot change them. A write
 setting bit 0 commits its address bits and locks the whole register, including
@@ -160,7 +160,7 @@ No Link boot, storage discovery or firmware handoff is inferred from this run.
 
 ## Original reservation arithmetic and protection scope
 
-`python vmm/tools/audit_link_reserved_memory.py` checks the pinned original
+`python tools/audit_link_reserved_memory.py` checks the pinned original
 stage's GGC/TSEG instructions and records the comparison with Intel's contract
 in `link-reserved-memory-audit.json`. This is static evidence, not executed
 register reads or observed Link settings.
@@ -235,7 +235,7 @@ the full suite was not rerun for this static evidence update.
 
 ## Original payload's pre-kernel trigger
 
-`python vmm/tools/inspect_link_payload.py` extracts and hashes the original
+`python tools/inspect_link_payload.py` extracts and hashes the original
 `fallback/payload` at CBFS header offset 73C880h in the pinned Link AP image.
 Its banner is `U-Boot 2011.12-g3110373 (Nov 18 2015 - 13:04:37)`. The short
 commit resolves to published U-Boot commit
@@ -309,7 +309,7 @@ behavior changed and the full native suite was not rerun.
 
 ## GGC register owner
 
-`vmm/include/intel_ggc.h` implements the documented D0:F0 50h–51h register
+`include/intel_ggc.h` implements the documented D0:F0 50h–51h register
 contract from Intel 326769-004 section 2.5.13 (pages 53–55), independently of
 GPU rendering. Uncore reset supplies 0028h. Aligned byte/word accesses retain
 unwritten lanes; GGCLCK locks the entire register, including itself. A write
@@ -342,7 +342,7 @@ platform attachment, guest storage discovery, root mount or firmware handoff.
 
 ## Cross-register reservation geometry
 
-`vmm/include/intel_reserved_layout.h` composes the GGC size decoder with the
+`include/intel_reserved_layout.h` composes the GGC size decoder with the
 boundary register bank. It checks BDSM = TOLUD - DSM size and BGSM = BDSM -
 GSM size, guards subtraction, and requires TSEGMB at or below BGSM with the
 documented 8 MiB base alignment. The returned half-open ranges cover DSM,
@@ -375,7 +375,7 @@ storage and firmware-handoff acceptance gates remain unproven.
 
 ## Original finalizer prefix execution
 
-`python vmm/tests/test_link_ggc_finalizer.py` now extracts the hash-pinned
+`python tests/test_link_ggc_finalizer.py` now extracts the hash-pinned
 original stage from the Link AP image and runs its northbridge-finalizer
 prefix through the existing software CPU. The bounded probe begins at
 13A97Ch in a synthetic flat protected-mode context. It supplies no SMM entry,
@@ -421,7 +421,7 @@ The interpreter and GGC model were unchanged throughout.
 
 ## DPR evidence conflict
 
-`python vmm/tools/audit_link_dpr.py` pins a conflict relevant to the next
+`python tools/audit_link_dpr.py` pins a conflict relevant to the next
 finalizer instruction. The original sequence reads F000005Ch, sets bit 0,
 and writes the DWORD back. This establishes software intent, not that the
 physical register accepts that bit as a lock.

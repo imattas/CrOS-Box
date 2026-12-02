@@ -171,3 +171,12 @@ and its startup sequence remain unimplemented. No original
 guest has initialized this device, created Intel DRM nodes or reached graphical
 login through it. Existing VirtIO console support and its missing guest renderer
 remain separate. STRAP0 and ASF01 handling is unchanged.
+
+## Atomic frame extraction
+
+The display domain now exposes `kbl_display_domain_frame`, which stages every
+row through the documented linear-plane GGTT fetch path before copying anything
+to the caller. It rejects insufficient capacity, unsupported geometry, aliasing,
+and any failed row read without partially modifying the output buffer. This is
+component-level scanout infrastructure for a future presenter; it does not add
+an Intel DRM attachment or claim original guest initialization.

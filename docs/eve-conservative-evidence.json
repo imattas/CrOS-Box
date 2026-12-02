@@ -7,7 +7,7 @@
     {
       "case": "default",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
         "--disk",
@@ -25,7 +25,7 @@
     {
       "case": "filtered-stop",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
         "--disk",
@@ -44,7 +44,7 @@
     {
       "case": "filtered-faults",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
         "--disk",

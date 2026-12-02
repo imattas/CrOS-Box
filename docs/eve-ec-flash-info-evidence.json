@@ -2,7 +2,7 @@
   "scope": "Pinned Eve FLASH_INFO discovery and geometry, not flash mutation, protection, reset, firmware update or completed installation.",
   "base_commit": "5462ef925aa7850c09656d5d898447c9653fe46d",
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-ec-flash-info.log",
     "sha256": "e641b46d19043439319afa89a96635eee0ac0270ad3b6587e468a06fab5eb65d",
@@ -11,7 +11,7 @@
   "original_guest": {
     "scope": "Original ectool HELLO and flashrom discovery with unchanged Eve software.\n\nDiagnostic shell boot, not normal startup, completed installation or EC update.\n",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -63,39 +63,39 @@
   ],
   "artifacts": [
     {
-      "path": "vmm/src/ec_read_commands.c",
+      "path": "src/ec_read_commands.c",
       "sha256": "0a18de7289e382ce1290134744d94b4536dbb91c99b7dd617ab8576a6779112f"
     },
     {
-      "path": "vmm/include/ec_read_commands.h",
+      "path": "include/ec_read_commands.h",
       "sha256": "6ea601a96fe91e1b0974840c25714ab1228a617afd0d724737403f69a367d67f"
     },
     {
-      "path": "vmm/tests/test_ec_flash_info.c",
+      "path": "tests/test_ec_flash_info.c",
       "sha256": "bfcce69879b42bf151ee6c05066b9a50125f43da1afb9efc52acec4f0a6fd464"
     },
     {
-      "path": "vmm/tests/test_ec_flash_info_original.py",
+      "path": "tests/test_ec_flash_info_original.py",
       "sha256": "cc65ec9e01dd93c0271009521169ec1f967c3fe3c009cad6d2173b3c63fda08d"
     },
     {
-      "path": "vmm/tests/test_ec_read_commands.c",
+      "path": "tests/test_ec_read_commands.c",
       "sha256": "de75f1b653c20c575562c8a6f4bd9706fdbd74ebe685c464a95eb5833c69e640"
     },
     {
-      "path": "vmm/tests/test_ec_dispatch_original.py",
+      "path": "tests/test_ec_dispatch_original.py",
       "sha256": "7df55ea453e182f7c5a9c456472e4cc66e428dacd1176974c23f715a65206a7b"
     },
     {
-      "path": "vmm/tests/test_ec_userspace_original.py",
+      "path": "tests/test_ec_userspace_original.py",
       "sha256": "607ca78d1380e6610fe58c719e22e6f6c9b11eee2dba24eaa46e068706a9f09b"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "d46ccbf8d558c6123b41e1529e7a812cebb67f8be050b228a8485c3afb3ed4af"
     },
     {
-      "path": "vmm/test-windows.ps1",
+      "path": "test-windows.ps1",
       "sha256": "6148f75791d698209b3c8a29ac5090dcf7ecde9539dc2885ec8232f05566c465"
     },
     {

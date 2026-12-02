@@ -1,13 +1,13 @@
 {
   "scope": "Synthetic native WHP guest capability probe; no original ChromeOS boot or production CPU-policy change",
   "command": [
-    "vmm/build/whp-amd-contract-probe.exe"
+    "build/whp-amd-contract-probe.exe"
   ],
   "timeout_seconds": 10,
   "exit_code": 0,
   "sha256": {
-    "vmm/tools/whp_amd_contract_probe.c": "fd4ce4531117cb2aa5180c66f6be5658ef8cdeb0113b1c7e5149885a7b054ee3",
-    "vmm/build/whp-amd-contract-probe.exe": "b6eed5a9e2094ad29bbba1f205b8a4292f392b215d861a2b5a3944c3940676d6",
+    "tools/whp_amd_contract_probe.c": "fd4ce4531117cb2aa5180c66f6be5658ef8cdeb0113b1c7e5149885a7b054ee3",
+    "build/whp-amd-contract-probe.exe": "b6eed5a9e2094ad29bbba1f205b8a4292f392b215d861a2b5a3944c3940676d6",
     "downloads/eve-amd.c": "a4f651ee42a511e6d7a0dcbae52b4d660cc92008a70281287ba1e9cbdc2940fd",
     "downloads/eve-msr-index.h": "a17e883ff66364e89b64fa3f0790ba3437d4d74af81263a906abe0568fabb192",
     "downloads/eve-cpufeatures.h": "2c34042d0d910775ba2f8f4e3805f6ddc8f09873712f4f864f29bd1cd7258f85"

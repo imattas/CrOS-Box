@@ -47,7 +47,7 @@ leaving the GPU-side reads unsupported or inconsistent.
 
 ## Reproduction
 
-Run `.venv-tools/Scripts/python.exe vmm/tools/trace_hatch_stolen.py`. It verifies
+Run `.venv-tools/Scripts/python.exe tools/trace_hatch_stolen.py`. It verifies
 the source/header hashes, extracts unchanged original size/base/discovery
 functions, and compiles them with Clang. PCI reads enforce the exact BDF,
 offset, width and read order. E820 and resource services are explicit host

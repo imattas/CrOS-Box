@@ -10,7 +10,7 @@ registers, lock acknowledgements, guest driver or graphical-login capability.
 Run from the repository root:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/trace_kbl_dp_clock.py
+.venv-tools/Scripts/python.exe tools/trace_kbl_dp_clock.py
 ```
 
 The probe checks SHA-256 before extracting unchanged C functions from the

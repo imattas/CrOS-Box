@@ -127,7 +127,7 @@ route and all GPU commands remain incomplete; frecon is still headless.
 From the repository root:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/inspect_virtio_image.py images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin --sha256 3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78
+.venv-tools/Scripts/python.exe tools/inspect_virtio_image.py images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin --sha256 3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78
 ```
 
 The read-only tool validates the image hash and both GPT copies, extracts the

@@ -43,7 +43,7 @@ Without this option CMOS is volatile. Persistence is byte-level, not a
 transaction across an entire guest vboot block; interrupted writes can leave a
 bad guest CRC, which must be handled by real vboot initialization.
 
-`python vmm/tests/test_nvram_guest.py` runs Google's original `crossystem`:
+`python tests/test_nvram_guest.py` runs Google's original `crossystem`:
 
 1. Set `clear_tpm_owner_request=1` and verify success/readback.
 2. End that VM and launch a fresh VM with the same state file.
@@ -110,12 +110,12 @@ functionality must remain distinct from physical-chip host-resistance claims.
 
 ## Reproduction
 
-Build with `powershell -File vmm/build-windows.ps1`, run
-`python vmm/tests/test_nvram_guest.py`, and inspect `logs/nvram-write.log` and
+Build with `powershell -File build-windows.ps1`, run
+`python tests/test_nvram_guest.py`, and inspect `logs/nvram-write.log` and
 `logs/nvram-read.log`. Extract board artifacts with
-`.venv-tools/Scripts/python.exe vmm/tools/extract_board_firmware.py`.
+`.venv-tools/Scripts/python.exe tools/extract_board_firmware.py`.
 That helper requires dissect.extfs/dissect.util and never runs the updater.
-Run `python vmm/tools/record_evidence.py` after experiments to hash source image,
+Run `python tools/record_evidence.py` after experiments to hash source image,
 kernels, firmware artifacts, executable, AML and logs into
 `logs/reproducibility.json`, with board/version, boot arguments and device map.
 This manifest describes the working tree, including uncommitted changes; retain

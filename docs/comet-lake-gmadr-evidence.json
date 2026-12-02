@@ -24,7 +24,7 @@
   },
   "validation": {
     "date": "2026-11-20",
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "process_exit": 0,
     "logs": {
       "logs/native-suite-cml-gmadr.log": "a03cde49e6bc57b33a98db634ebce9c6e64a2d00ea8f46008524a40bc83dd8c0",

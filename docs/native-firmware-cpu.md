@@ -9,9 +9,9 @@ WHP, QEMU, a Linux runtime, patched guest instructions, or a replacement bootblo
 ## Current verified checkpoint
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1
-python vmm/tools/extract_picasso_bootblock.py
-vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin
+powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1
+python tools/extract_picasso_bootblock.py
+build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin
 ```
 
 The runner loads the original 65,536-byte bootblock at `0x02030000`, establishes
@@ -134,7 +134,7 @@ emits POST B0, refreshes its timestamp, clears BSS, and rebuilds the stack befor
 calling the bootblock C entry. The regression now executes these original bytes:
 
 ```powershell
-vmm/build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin --test-s3-wake
+build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin --test-s3-wake
 ```
 
 After the original capture write succeeds, this explicit test requests S3
@@ -551,7 +551,7 @@ AMD55570-B1 public reference. That reference does not resolve ASF01 semantics.
 
 ## Stock next-stage inventory
 
-`python vmm/tools/inventory_firmware_stages.py` produces
+`python tools/inventory_firmware_stages.py` produces
 `logs/firmware-stage-inventory.json` from the pinned AP image without modifying
 or executing it. It validates a unique structural FMAP, walks aligned CBFS file
 records within COREBOOT/FW_MAIN_A/FW_MAIN_B, bounds-checks metadata and stage

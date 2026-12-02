@@ -1,6 +1,6 @@
 # SATA device reset implementation design
 
-The device-layer SRST lifecycle is implemented in `vmm/src/ata_device.c`.
+The device-layer SRST lifecycle is implemented in `src/ata_device.c`.
 A separate internal D2H receiver now implements FIFO ownership and publication.
 An internal reset-response helper now transfers completed diagnostic results to
 that receiver. Engine/scheduler attachment and original guest reset acceptance
@@ -157,7 +157,7 @@ controller attachment and physical controller identity remain open.
 
 ## Implemented receiver subset
 
-`vmm/src/ahci_receive.c` now owns a copied D2H response independently of the
+`src/ahci_receive.c` now owns a copied D2H response independently of the
 sender. Its internal API distinguishes accepted, ignored, deferred, published,
 rejected, busy, unsupported and DMA-fault outcomes. Acceptance is not a successful
 guest-memory write. The stopped path retains the response until publication is

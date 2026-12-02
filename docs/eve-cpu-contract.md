@@ -67,8 +67,8 @@ a claim about every WHP version or AMD model.
 ## Reproduction and consequence
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_amd_contract_probe.c -lwinhvplatform -o vmm/build/whp-amd-contract-probe.exe
-python -c "import subprocess; subprocess.run(['vmm/build/whp-amd-contract-probe.exe'], check=True, timeout=10)"
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_amd_contract_probe.c -lwinhvplatform -o build/whp-amd-contract-probe.exe
+python -c "import subprocess; subprocess.run(['build/whp-amd-contract-probe.exe'], check=True, timeout=10)"
 ```
 
 [Evidence](eve-cpu-contract-evidence.json) records the final output and hashes.

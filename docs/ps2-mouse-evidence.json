@@ -2,23 +2,23 @@
   "scope": "Original Eve diagnostic pointer integration; no Chrome graphical login or firmware boot claim",
   "base_commit": "0212467dacc473db6a050ef96c2cea000024e05f",
   "source_sha256": {
-    "vmm/include/ps2_mouse.h": "a548a1a812f1d4ccdb3df972f1c863a39e7410f172c35762bfdf3c643681f9e7",
-    "vmm/src/ps2_mouse.c": "1fbd2c750d08fdf2f427b061f5072f7e0d224812aed54bf1a4383af166c59468",
-    "vmm/tests/test_ps2_mouse.c": "623c06a303c0ea572e35a73a114f9b8518e7bb1cb96a6b11b21458a89696a281",
-    "vmm/include/ps2_keyboard.h": "9a03f9f925c8f7b894e765e961cf959cd2e757d726513970f60b693cf9af13e8",
-    "vmm/src/ps2_keyboard.c": "b774da0df44fe6732c4bb1dc5415df89c97de48f95af26feca3d07407f232a82",
-    "vmm/tests/test_ps2_aux.c": "4a3f19999aef54729ab7a3c254b23fb02db3bd45ed4c220760f89bf6d82f7c74",
-    "vmm/include/win_display.h": "e60bd0f9eaf81521fe3a1cf03945767f757e3b48dac79625b685b4724eb5900d",
-    "vmm/src/win_display.c": "37ffe2cc882134b27f62af3f04ac7e74b96d718b8c60afb1094326df65326988",
-    "vmm/tests/test_win_display.c": "21da84fd80c8e6230403f63dc830eb0a944db4310205993e1c473823faeefef5",
-    "vmm/src/windows.c": "b4c067c6a9a70beb1cd09f387443694429ecb7c7411bb871afa327a104432122",
-    "vmm/tests/test_eve_mouse.py": "13822f5e51086554f8e5e6d08b34ab3d633a11d62eede55185c9b867c2e65163",
-    "vmm/build-windows.ps1": "e017e463f642e502013656a2bda63456516e6869675c34d989f91e296a49566d",
-    "vmm/test-windows.ps1": "231ed134e5e534412fba455cebf9564ddd42c1a853b16e68883abe0a6a7bf716"
+    "include/ps2_mouse.h": "a548a1a812f1d4ccdb3df972f1c863a39e7410f172c35762bfdf3c643681f9e7",
+    "src/ps2_mouse.c": "1fbd2c750d08fdf2f427b061f5072f7e0d224812aed54bf1a4383af166c59468",
+    "tests/test_ps2_mouse.c": "623c06a303c0ea572e35a73a114f9b8518e7bb1cb96a6b11b21458a89696a281",
+    "include/ps2_keyboard.h": "9a03f9f925c8f7b894e765e961cf959cd2e757d726513970f60b693cf9af13e8",
+    "src/ps2_keyboard.c": "b774da0df44fe6732c4bb1dc5415df89c97de48f95af26feca3d07407f232a82",
+    "tests/test_ps2_aux.c": "4a3f19999aef54729ab7a3c254b23fb02db3bd45ed4c220760f89bf6d82f7c74",
+    "include/win_display.h": "e60bd0f9eaf81521fe3a1cf03945767f757e3b48dac79625b685b4724eb5900d",
+    "src/win_display.c": "37ffe2cc882134b27f62af3f04ac7e74b96d718b8c60afb1094326df65326988",
+    "tests/test_win_display.c": "21da84fd80c8e6230403f63dc830eb0a944db4310205993e1c473823faeefef5",
+    "src/windows.c": "b4c067c6a9a70beb1cd09f387443694429ecb7c7411bb871afa327a104432122",
+    "tests/test_eve_mouse.py": "13822f5e51086554f8e5e6d08b34ab3d633a11d62eede55185c9b867c2e65163",
+    "build-windows.ps1": "e017e463f642e502013656a2bda63456516e6869675c34d989f91e296a49566d",
+    "test-windows.ps1": "231ed134e5e534412fba455cebf9564ddd42c1a853b16e68883abe0a6a7bf716"
   },
   "executable_sha256": "087838cb5bb9f3e58527900f9839456b93568b45751a2978a5d96d4c969d9249",
   "suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-ps2-mouse.log",
     "sha256": "ada030c10b1b411e29fe5ab1760d0e63a656df9ac730730c23d303c292e454bd"
@@ -48,7 +48,7 @@
   "guest": {
     "scope": "Original Eve psmouse/evdev via Windows pointer messages and virtual AUX IRQ12.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -108,17 +108,17 @@
     "missing_y_sign": {
       "build_exit": 0,
       "mutant_exit": 3221226505,
-      "assertion": "Assertion failed: ps2_mouse_peek(m,&b)&&b==expected, file vmm/tests/test_ps2_mouse.c, line 6"
+      "assertion": "Assertion failed: ps2_mouse_peek(m,&b)&&b==expected, file tests/test_ps2_mouse.c, line 6"
     },
     "wrong_default_rate": {
       "build_exit": 0,
       "mutant_exit": 3221226505,
-      "assertion": "Assertion failed: m.rate==100&&!m.enabled, file vmm/tests/test_ps2_mouse.c, line 8"
+      "assertion": "Assertion failed: m.rate==100&&!m.enabled, file tests/test_ps2_mouse.c, line 8"
     },
     "enable_keeps_counts": {
       "build_exit": 0,
       "mutant_exit": 3221226505,
-      "assertion": "Assertion failed: m.x==0&&m.y==0, file vmm/tests/test_ps2_mouse.c, line 18"
+      "assertion": "Assertion failed: m.x==0&&m.y==0, file tests/test_ps2_mouse.c, line 18"
     }
   },
   "clang_diagnostics": {

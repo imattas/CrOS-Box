@@ -68,7 +68,7 @@ tests pass. Four compiling mutations—lost AUX tag, lost IRQ, lost TX busy stat
 and polluted keyboard resend history—are rejected. Clang analysis reports zero
 diagnostics.
 
-`python vmm/tests/test_eve_aux_contract.py` hashes and compiles nine original
+`python tests/test_eve_aux_contract.py` hashes and compiles nine original
 Eve `i8042.c` helpers at `ca5ac6161115`, then runs their actual AUX discovery path
 against this model's ports. The original 5A loopback, clock-bit checks and A5
 IRQ test pass without no-loop or IRQ-test bypasses. Suppressing delivery makes

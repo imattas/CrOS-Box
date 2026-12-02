@@ -76,7 +76,7 @@ The command manifest retains original init and dm-verity without `rdinit`.
 There is no graphical-login evidence.
 
 Full native Windows validation on 2026-11-20:
-`powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`
+`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`
 completed with exit **0** and the final compatibility-success message.
 Local evidence: `logs/native-suite-sdma-comparisons.log` and `.exit` (not
 committed). The suite rebuilds and runs both changed C tests; no test-list

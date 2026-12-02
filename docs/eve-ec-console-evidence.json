@@ -2,16 +2,16 @@
   "base_commit": "6c63f71774a994393b8502111dc53dff8614563e",
   "scope": "Eve EC software UART ring and console snapshots; no physical UART, original firmware execution or graphical login.",
   "source_byte_hashes": {
-    "vmm/include/ec_console.h": "1ddf5c42a773011c2654e13407689f965488c7c1df4c731d7660389638dacf46",
-    "vmm/src/ec_console.c": "90aa42181c491d74f63d33054a356f519d0fbb26dad1cdda659f86cdd8a401e8",
-    "vmm/src/windows.c": "f90b9f11595abe37f4ab79cdec337d871e37378594a451d02e5efdc2530fdd3d",
-    "vmm/tests/test_ec_console.c": "45c28af11300c590875a05555d394542f459b37cb5270f606841d111c2266a14",
-    "vmm/tests/test_ec_console_original.py": "4ecfd3ca803a87a80171cffaaab6828e4e4cd34c7fd1ac27bf899a557055ff97",
-    "vmm/tests/test_ec_lpc_original.py": "0d049bb69e7a45acbbe9b4757f227ab1b78f6ae2f35504bf2a64146b8b7a6475",
-    "vmm/build-windows.ps1": "4c56b513e2000f0854f3b70d3ede044ccd666198bf87b71c55ee8e15d1fc9676",
-    "vmm/test-windows.ps1": "d474c8b4f934327cdff33877791f7bf83afd365615b23d7823c6200887ae4805",
-    "vmm/src/ec_read_commands.c": "840cac50630d82bf33c928ba191aac93424037773e48c43a20f42840e8921c06",
-    "vmm/tests/test_ec_dispatch_original.py": "4158e50451d205b9d91ea4dd2a615764ae87135d9563fbc5d2defed8cbde271f"
+    "include/ec_console.h": "1ddf5c42a773011c2654e13407689f965488c7c1df4c731d7660389638dacf46",
+    "src/ec_console.c": "90aa42181c491d74f63d33054a356f519d0fbb26dad1cdda659f86cdd8a401e8",
+    "src/windows.c": "f90b9f11595abe37f4ab79cdec337d871e37378594a451d02e5efdc2530fdd3d",
+    "tests/test_ec_console.c": "45c28af11300c590875a05555d394542f459b37cb5270f606841d111c2266a14",
+    "tests/test_ec_console_original.py": "4ecfd3ca803a87a80171cffaaab6828e4e4cd34c7fd1ac27bf899a557055ff97",
+    "tests/test_ec_lpc_original.py": "0d049bb69e7a45acbbe9b4757f227ab1b78f6ae2f35504bf2a64146b8b7a6475",
+    "build-windows.ps1": "4c56b513e2000f0854f3b70d3ede044ccd666198bf87b71c55ee8e15d1fc9676",
+    "test-windows.ps1": "d474c8b4f934327cdff33877791f7bf83afd365615b23d7823c6200887ae4805",
+    "src/ec_read_commands.c": "840cac50630d82bf33c928ba191aac93424037773e48c43a20f42840e8921c06",
+    "tests/test_ec_dispatch_original.py": "4158e50451d205b9d91ea4dd2a615764ae87135d9563fbc5d2defed8cbde271f"
   },
   "authoritative_sources": [
     {
@@ -71,7 +71,7 @@
   },
   "first_guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -98,13 +98,13 @@
   "validation": {
     "native_tests": "Passed",
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-console-final.log",
       "log_sha256": "29637306dee782a72f1ad31c3f4a7d7851375661f57a5ca34d7fc17891a127f9",
       "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
     },
-    "static_analysis": "clang --analyze -std=c17 -Wall -Wextra -Ivmm/include vmm/src/ec_console.c exited 0 with no diagnostics",
+    "static_analysis": "clang --analyze -std=c17 -Wall -Wextra -Iinclude src/ec_console.c exited 0 with no diagnostics",
     "earlier_full_suite": {
       "log": "logs/native-suite-ec-console.log",
       "exit_code": 0,
@@ -140,7 +140,7 @@
     "eve_console": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -227,7 +227,7 @@
   "focused_probes": [
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -253,7 +253,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -279,7 +279,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -305,7 +305,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -340,7 +340,7 @@
   },
   "final_suite_ec_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

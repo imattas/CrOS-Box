@@ -2,16 +2,16 @@
   "base_commit": "42da5ca",
   "scope": "Read-only EC command backend component, not attached to LPC or original guest",
   "artifacts": {
-    "vmm/src/ec_read_commands.c": "1ec11153cfb0dbba7e5e8d19587a5ce94732e71f63abdff80f052890f1b224a2",
-    "vmm/include/ec_read_commands.h": "b1d902d21b3e8b5fc6e43be0a60fca2811a35a4ef6cf125edac84c762ea073bf",
-    "vmm/tests/test_ec_read_commands.c": "bb2ee2fc71eaf3dadff70bb0dcbd8834ecfabda9fc380f1a7aa4655664e7fbc3",
-    "vmm/tests/test_ec_read_commands.py": "3c9cb81b98fa739b212aad1bf779dd3dace25fa9c962974338b775ed326abf5a",
-    "vmm/test-windows.ps1": "b99b73a6df3a0e9bbf914002fef821b669151602c6419e4f82651e82160d4adf"
+    "src/ec_read_commands.c": "1ec11153cfb0dbba7e5e8d19587a5ce94732e71f63abdff80f052890f1b224a2",
+    "include/ec_read_commands.h": "b1d902d21b3e8b5fc6e43be0a60fca2811a35a4ef6cf125edac84c762ea073bf",
+    "tests/test_ec_read_commands.c": "bb2ee2fc71eaf3dadff70bb0dcbd8834ecfabda9fc380f1a7aa4655664e7fbc3",
+    "tests/test_ec_read_commands.py": "3c9cb81b98fa739b212aad1bf779dd3dace25fa9c962974338b775ed326abf5a",
+    "test-windows.ps1": "b99b73a6df3a0e9bbf914002fef821b669151602c6419e4f82651e82160d4adf"
   },
   "source_contract": "docs/eve-ec-contract-evidence.json",
   "original_image": "docs/eve-ec-lifecycle-evidence.json",
   "focused_tests": {
-    "command": "python vmm/tests/test_ec_read_commands.py",
+    "command": "python tests/test_ec_read_commands.py",
     "result": "2 passed; full backing reads and 6144 comparisons against each original revision"
   },
   "mutations": {
@@ -21,19 +21,19 @@
         "mutation": "wrong-hello",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: ec_read_commands(&b,1,0,p,4,&r)&&r.result==0&&r.size==4&&get32(r.data)==v+0x01020304u, file vmm/tests/test_ec_read_commands.c, line 19\r\n"
+        "stderr": "Assertion failed: ec_read_commands(&b,1,0,p,4,&r)&&r.result==0&&r.size==4&&get32(r.data)==v+0x01020304u, file tests/test_ec_read_commands.c, line 19\r\n"
       },
       {
         "mutation": "fake-read-success",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: ec_read_commands(&b,17,0,p,8,&r)&&r.result==2&&r.size==0&&reads==before, file vmm/tests/test_ec_read_commands.c, line 28\r\n"
+        "stderr": "Assertion failed: ec_read_commands(&b,17,0,p,8,&r)&&r.result==2&&r.size==0&&reads==before, file tests/test_ec_read_commands.c, line 28\r\n"
       },
       {
         "mutation": "reject-valid-empty-tail",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: ec_read_commands(&b,17,0,p,8,&r)&&r.result==0&&r.size==0, file vmm/tests/test_ec_read_commands.c, line 31\r\n"
+        "stderr": "Assertion failed: ec_read_commands(&b,17,0,p,8,&r)&&r.result==0&&r.size==0, file tests/test_ec_read_commands.c, line 31\r\n"
       }
     ]
   },
@@ -42,7 +42,7 @@
     "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
   },
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log_sha256": "089f2460574d761c9bb5727b03c57680eab478655da6938386db249b349ebe86",
     "baseline_logs": [
@@ -58,7 +58,7 @@
     "eve_console": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",

@@ -30,8 +30,8 @@ D0000000h. These are explicit test settings, not a measured Link firmware
 handoff profile. There is no ATA I/O, disk discovery, complete PCI scan,
 expansion-ROM probe or firmware-managed kernel handoff in this test.
 
-Run `python vmm/tests/test_link_bar_callback.py` after building Windows tools.
-The test is also compiled/run by `vmm/build-windows.ps1`, reached by the full
+Run `python tests/test_link_bar_callback.py` after building Windows tools.
+The test is also compiled/run by `build-windows.ps1`, reached by the full
 Windows regression suite. The runner imposes a ten-second external timeout,
 invalidates any earlier success before starting, records partial timeout
 output, and reports failures. Evidence is in `logs/whp-link-bar-probe.json`

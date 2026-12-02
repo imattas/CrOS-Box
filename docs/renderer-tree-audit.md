@@ -10,7 +10,7 @@ It does not establish a new working renderer or graphical login.
 Run from the repository root:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/audit_renderer_tree.py
+.venv-tools/Scripts/python.exe tools/audit_renderer_tree.py
 ```
 
 The tool opens each source image read-only, verifies its previously recorded

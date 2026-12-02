@@ -2,7 +2,7 @@
   "scope": "Eve modeled EC RO loading and original version/HELLO discovery; no EC CPU execution, firmware update, installation completion or graphical login.",
   "base_commit": "d28c93af10f6dff55461ea85eebe721780fb4d82",
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs\\native-suite-ec-version.log",
     "sha256": "b80402043502b14d5a66dccbd0cec615f414202c81adf7bd4f271319d7a5fde3",
@@ -11,7 +11,7 @@
   "original_guest": {
     "scope": "Original ectool HELLO and flashrom discovery with unchanged Eve software.\n\nDiagnostic shell boot, not normal startup, completed installation or EC update.\n",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -62,35 +62,35 @@
   ],
   "artifacts": [
     {
-      "path": "vmm/src/ec_version.c",
+      "path": "src/ec_version.c",
       "sha256": "2457654d6a9567de0e1a51e2b058f338d87c1afb18cee71c9e8c2f7b00ab901c"
     },
     {
-      "path": "vmm/include/ec_version.h",
+      "path": "include/ec_version.h",
       "sha256": "50109b8964b756d22174f9d1ef5f62fe26de529623c91bfb67a8069d865c0764"
     },
     {
-      "path": "vmm/src/windows.c",
+      "path": "src/windows.c",
       "sha256": "eb1da4589f3fd2876cb996ade3ca0e0363e224f880715113146df98d5ea40120"
     },
     {
-      "path": "vmm/tests/test_ec_version.c",
+      "path": "tests/test_ec_version.c",
       "sha256": "3e990a90707ef5dd7c3d175e01013483ce3f3f09e8f3fb1b9ee397d76f58904e"
     },
     {
-      "path": "vmm/tests/test_ec_version_original.py",
+      "path": "tests/test_ec_version_original.py",
       "sha256": "7ef0002e40e0b68e27a561b9bf5a6178c5cecb171fd57cdad01b89d3600556b9"
     },
     {
-      "path": "vmm/tests/test_ec_userspace_original.py",
+      "path": "tests/test_ec_userspace_original.py",
       "sha256": "52327a72d99d7fc6ab66e81f9aa61dbaaf1c3f12abce90ce6e59bfce9f8ea0d6"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "2508900f757fdb2b067b7c80747eb4df03ff6c6a7b0cd9a996507fe72b8be402"
     },
     {
-      "path": "vmm/test-windows.ps1",
+      "path": "test-windows.ps1",
       "sha256": "38e724d5281a405a36413254fe188b4c4d419bf580a73fda442047d6635a977f"
     },
     {

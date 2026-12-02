@@ -106,7 +106,7 @@
     "timestamp_utc": "2026-11-20T22:08:48.826830+00:00",
     "scope": "Original Hatch installed kernel CPU diagnostic on AMD WHP; no disk or GPU attached, not a Hatch platform or boot claim",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-b-vmlinuz",
       "--append",
@@ -125,7 +125,7 @@
     "timestamp_utc": "2026-11-20T22:10:12.960417+00:00",
     "scope": "Original Hatch recovery kernel on existing experimental AMD-WHP platform; not a Hatch hardware profile",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
       "--disk",

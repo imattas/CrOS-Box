@@ -9,7 +9,7 @@ be removed before those contracts exist.
 
 ## Executable original-source evidence
 
-Run `python vmm/tools/trace_eve_psmouse.py`. It verifies the retained kernel
+Run `python tools/trace_eve_psmouse.py`. It verifies the retained kernel
 configuration and three source hashes, extracts the original functions from
 kernel revision `ca5ac6161115`, compiles them on the host, and executes them with
 recording callbacks. It never installs these helpers into the guest or alters

@@ -61,10 +61,10 @@ Fresh executions at revision aa4e53e reproduced these boundaries:
 
 | Path | Verified boundary | Evidence |
 | --- | --- | --- |
-| Original Link kernel under WHP | Unhandled RDMSR C0010015h at FFFFFFFF8154D8ABh, before storage discovery | `python vmm/tests/test_link_msr_stop.py`: 2 tests passed; `logs/link-msr-stop.json` |
-| Original Link bootblock interpreter | Unsupported RDMSR 194h at FFFFFB38h | `python vmm/tests/test_link_firmware_tsc.py`: 1 test passed; `logs/link-firmware-tsc.json` |
-| Original Gumboz bootblock interpreter | Unsupported ASF01 access at FED80901h | `python vmm/tests/test_firmware_cpu.py`: 3 tests passed; firmware-stop logs |
-| Isolated original Link northbridge finalizer | GGC lock executes; next read at F000005Ch remains unsupported | `python vmm/tests/test_link_ggc_finalizer.py`: rebuilt and passed; `logs/link-ggc-finalizer.json` |
+| Original Link kernel under WHP | Unhandled RDMSR C0010015h at FFFFFFFF8154D8ABh, before storage discovery | `python tests/test_link_msr_stop.py`: 2 tests passed; `logs/link-msr-stop.json` |
+| Original Link bootblock interpreter | Unsupported RDMSR 194h at FFFFFB38h | `python tests/test_link_firmware_tsc.py`: 1 test passed; `logs/link-firmware-tsc.json` |
+| Original Gumboz bootblock interpreter | Unsupported ASF01 access at FED80901h | `python tests/test_firmware_cpu.py`: 3 tests passed; firmware-stop logs |
+| Isolated original Link northbridge finalizer | GGC lock executes; next read at F000005Ch remains unsupported | `python tests/test_link_ggc_finalizer.py`: rebuilt and passed; `logs/link-ggc-finalizer.json` |
 
 Passing these checks means the expected diagnostic behavior was reproduced.
 It does not mean any blocked access succeeded. The Link kernel diagnostic

@@ -34,7 +34,7 @@
     "hardware reset domains"
   ],
   "validation": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "process_exit": 0,
     "logs": {
       "native-suite-gen9-gtt-window.log": "67faacb8ba5270d646ccf9c25caf531d336ec25d388a9b96e59e41b344ac1992",

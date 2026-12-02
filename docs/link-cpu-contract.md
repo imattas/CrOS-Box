@@ -75,7 +75,7 @@ revision, or Intel CPU identity has been added. L1/L2/L3 remain open.
 
 ## Exception-delivery prerequisite
 
-`vmm/tests/test_whp_exception_delivery.c` compares native and intercepted then
+`tests/test_whp_exception_delivery.c` compares native and intercepted then
 reinjected #GP delivery in separate WHP partitions. Synthetic CPL0 guests in
 32-bit protected mode and 64-bit long mode install real GDT/IDT entries and a stack. Their exception
 handler halts so the test can inspect the hardware-created frame.
@@ -120,7 +120,7 @@ Link's three storage gates remain unchanged.
 
 ## Stateful CPUID-limit component
 
-`vmm/include/intel_misc.h` and `vmm/src/intel_misc.c` implement an unattached,
+`include/intel_misc.h` and `src/intel_misc.c` implement an unattached,
 partial 1A0h state owner. Initialization requires an explicit register snapshot
 and basic CPUID maximum (supported range 3..255). There is no baked-in physical
 Link value, hardware reset value or firmware-handoff claim. Initialization
@@ -157,7 +157,7 @@ the explicit opaque-bit preservation tests below.
 
 ## WHP execution of the register transition
 
-`vmm/tests/test_whp_intel_misc.c` executes a synthetic long-mode instruction
+`tests/test_whp_intel_misc.c` executes a synthetic long-mode instruction
 sequence using CPUID, RDMSR and WRMSR. It starts from the explicitly synthetic
 snapshot 401801h, saves CPUID's limited maximum, clears bit 22 through actual
 guest instructions, saves the restored maximum and reads back 1A0h. A test-only
@@ -193,7 +193,7 @@ of the separate `test_whp_exception_delivery.c` regression.
 
 ## Translated instruction fetch
 
-`vmm/src/whp_fetch.c` replaces direct RIP-as-RAM indexing in the WHP register
+`src/whp_fetch.c` replaces direct RIP-as-RAM indexing in the WHP register
 fixture. The caller supplies a linear address; the helper translates each of
 1..15 bytes through [WHvTranslateGva](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvtranslategva)
 with execute validation and then checks the physical address against the
@@ -314,7 +314,7 @@ snapshot; undocumented writes remain unsupported.
 
 ## Original firmware MISC_ENABLE write intent
 
-The 2026-11-20 static audit `python vmm/tools/audit_link_firmware_misc.py`
+The 2026-11-20 static audit `python tools/audit_link_firmware_misc.py`
 adds original-image evidence beyond the Dell observation. In the hash-pinned
 expanded original coreboot stage, the instruction interval at 100275h–1002C9h
 establishes EBP=602h, copies it to ECX, and later replaces CX with 1A0h.

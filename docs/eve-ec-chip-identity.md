@@ -27,7 +27,7 @@ image and its build version cannot substitute for this internal-ROM byte.
 
 ## Original executable contract
 
-Run `python vmm/tests/test_ec_chip_info_original.py` from the repository root.
+Run `python tests/test_ec_chip_info_original.py` from the repository root.
 The test verifies the preserved EC member provenance, locates command 5 in both
 original command tables, and executes each unmodified Thumb handler with code
 and identity fixtures mapped read-only. It supplies synthetic vendor/device

@@ -38,8 +38,8 @@ Chromebook firmware layout.
 ## Reproduction
 
 ```powershell
-python vmm/tools/extract_picasso_bootblock.py
-vmm/build/cros-box.exe --picasso-bootblock images/gumboz-stock-bootblock.bin --flash-readonly images/gumboz-stock-ap.bin --run-seconds 3
+python tools/extract_picasso_bootblock.py
+build/cros-box.exe --picasso-bootblock images/gumboz-stock-bootblock.bin --flash-readonly images/gumboz-stock-ap.bin --run-seconds 3
 ```
 
 The current run returns 1 on #GP at `WRMSR`, with `RCX=0x250` and
@@ -51,7 +51,7 @@ would not implement those semantics; this dependency remains unfinished.
 
 ### Fixed-MTRR decoder groundwork
 
-`vmm/src/amd_mtrr.c` now models the eleven fixed-range register banks and the
+`src/amd_mtrr.c` now models the eleven fixed-range register banks and the
 two fixed-range SYSCFG controls and low-DRAM enable, using the
 [AMD Family 17h Models 00h-2Fh OSRR, revision 3.03](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/56255_OSRR.pdf).
 It preserves hidden RdDram/WrDram bits when modification is disabled, masks them
@@ -75,7 +75,7 @@ still stops at the same WRMSR; this change does not establish further boot progr
 
 ### WHP memory-routing prerequisites
 
-`vmm/tests/test_whp_memory.c` executes real guest loads, stores, and instruction
+`tests/test_whp_memory.c` executes real guest loads, stores, and instruction
 fetches against a page whose permissions change while retaining the same virtual
 CPU. It checks the access result, exit address/type, backing bytes, and permission
 revocation. The full Windows suite runs it with a ten-second process timeout.
@@ -111,7 +111,7 @@ returned `0xc0350006` when the list included fixed MTRRs, MTRRdefType, or SYS_CF
 The attempted runtime integration was removed; the existing diagnostic entry
 still runs and reports the original fixed-MTRR #GP.
 
-`vmm/tests/test_whp_msr_actions.c` isolates each requested register in a fresh
+`tests/test_whp_msr_actions.c` isolates each requested register in a fresh
 partition. On this host, all eleven fixed MTRRs, MTRRdefType (`0x2ff`), and
 SYS_CFG (`0xc0010010`) reject interception at setup: thirteen unavailable
 registers. IORRs (`0xc0010016` through `0xc0010019`), TOP_MEM, and an unknown

@@ -23,7 +23,7 @@ The actual original Eve driver is pinned to `ca5ac6161115`:
   SHA-256 `41a13306fe5066dd197a6cd52b2dc67b5ac98379fc6225a8e95e50596ea45ad2`.
   Its common configuration is 56 bytes, with split 32-bit queue addresses.
 
-`vmm/tools/check_virtio_pci_source.py` checks those hashes and compiles the
+`tools/check_virtio_pci_source.py` checks those hashes and compiles the
 original common structure plus unchanged `vp_get_features`, `vp_get_status`,
 `vp_set_status`, and `vp_iowrite64_twopart` bodies against MMIO adapters for this
 model. It tests layout, feature/status access and actual split-address writes.

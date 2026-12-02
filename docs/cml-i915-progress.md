@@ -67,7 +67,7 @@ AMDGPU initialization, DRM availability, or a graphical login.
 
 * `test-cml-gpu-pci.exe`: CML PCI identity, BARs, host bridge, stolen memory,
   GGTT, GMADR, PVINFO, and FPGA_DBG behavior.
-* `vmm/build-windows.ps1`: complete native Windows regression suite passed.
+* `build-windows.ps1`: complete native Windows regression suite passed.
 * Original installed Hatch guest: default profile still reaches the documented
   `SKL_DFSM` stop; inferred profile reaches `GEN6_GT_MODE` and then polls
   without producing a DRM device.

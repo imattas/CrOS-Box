@@ -24,7 +24,7 @@ The newer candidate now has an independent [Gen9 client GGTT component](gen9-gtt
 Hatch encoder. It is not an attached GPU and does not replace Link's Ivy Bridge
 format. The Helios platform and original i915 integration gates remain open.
 
-Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_i915_targets.py`.
+Run `.venv-tools/Scripts/python.exe tools/inspect_i915_targets.py`.
 The tool verifies both original image SHA-256 values and both GPT copies,
 reads ROOT-A without mounting or changing it, hashes the three module
 inventories and lists Mesa drivers. For Link it also extracts the configuration

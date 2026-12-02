@@ -73,7 +73,7 @@
   },
   "validation": {
     "date": "2026-11-20",
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "result": "All native Windows compatibility regressions passed",
     "guest_scope": "Both original Gumboz installed-system paths reached serial login and TPM ready; no guest Intel GPU integration",

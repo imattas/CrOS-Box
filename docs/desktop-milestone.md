@@ -72,7 +72,7 @@ demonstrates an original firmware stage transition or integrated Verified Boot.
 
 ## Baseline refreshed on 2026-11-18
 
-`python vmm/tools/probe_installed_services.py` completed successfully using the
+`python tools/probe_installed_services.py` completed successfully using the
 recorded installed boot configuration and persistent TPM. The serial command
 completion marker is present. Chrome still reports `Failed to open primary
 graphics device.` This baseline boots without the experimental GPU.
@@ -167,7 +167,7 @@ The separate stop-only probe is retained as a control.
    verify sustained rendering and input. Preserve logs, boot arguments, device
    configuration and image hashes. Report remaining services separately.
 
-Every device-model change must run the full `vmm/test-windows.ps1` suite, retaining
+Every device-model change must run the full `test-windows.ps1` suite, retaining
 the firmware, installed-root, TPM and persistence tests. Extend regression
 coverage as each guest-visible graphics behavior is verified. A login screenshot
 does not establish authentication, networking, updates, hardware-backed security,

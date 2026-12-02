@@ -111,7 +111,7 @@ not reproduce the full kernel ABI or run a guest driver. The source hash is
 `3a68d06ccbc7447f86b2aac4b24c90aa5d1fa509f4f033abd77eae73a03205b3`.
 The test requires that source; missing or changed source fails rather than
 skips. The source URL is recorded in `ih-interrupt-contract.md`. Generated
-harnesses and binaries stay in ignored `vmm/build`.
+harnesses and binaries stay in ignored `build`.
 
 The unchanged decoder recovers all supplied fields from 4,096 deterministic
 test events and advances RPTR by 32 bytes from a nonzero starting position.
@@ -151,7 +151,7 @@ Paths are relative to `drivers/gpu/drm/amd/` at
 `https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/`.
 
 Both focused and WHP checks are included in the complete native Windows suite.
-On 2026-11-20 the complete `vmm/test-windows.ps1` run completed with exit 0
+On 2026-11-20 the complete `test-windows.ps1` run completed with exit 0
 and its final compatibility-success message. Local evidence is
 `logs/native-suite-ih-transport.log` and `.exit`. The new host test, connected
 WHP test and missing-EOI negative control passed. Both original ChromeOS

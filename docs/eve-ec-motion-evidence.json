@@ -2,17 +2,17 @@
   "base_commit": "6b1663d2262a9e7e84664490877efbe6989b7dfc",
   "scope": "Zero-sample motion-count discovery and shared presence byte, not physical sensor initialization, EC firmware execution or full EC registration.",
   "source_byte_hashes": {
-    "vmm/include/ec_motion.h": "6c72b2880257f9192b1981c555ba69900349198a27d215fe56f803c8e58e4a9c",
-    "vmm/src/ec_motion.c": "179cb8d77cd01c1364e2ca5ed6b348d8d62973162ccc65c56f389486f8e8eddd",
-    "vmm/include/ec_lpc.h": "0275ce71aa48f3984d724955db7271c9210e02bf27ef6dfda701103458ac4095",
-    "vmm/src/ec_lpc.c": "bb5a0adcdb1ca662ebc9922975e135ddc4d13b6786484ed01a8039f58fcb2ea5",
-    "vmm/src/windows.c": "a40f5e1b8622c0381ce1cb8436e947c46d0f7f2bb3f1fa5b5c58d7e825973862",
-    "vmm/tests/test_ec_motion.c": "7a7034581675a73674d5b456db01b341111a33a9ee42973d30ce675b20e276fd",
-    "vmm/tests/test_ec_motion_original.py": "d8010d92f1e0a76ee92826ec939da84a92b44fe9faf959eb5b968af928a5551e",
-    "vmm/tests/test_ec_lpc.c": "7eaecefdd77634e238a7420fa4edc0acaf7809863e3c2a27916c123e4fd959b4",
-    "vmm/tests/test_ec_lpc_original.py": "5557c512565f833ce3c865c71ffa073e9f16cb5e6fa4b911282dc04f7953a86f",
-    "vmm/build-windows.ps1": "04758cbc0155cf802ec1e020657f7214458c86b6deb6cf38e2a4930e6c62e01d",
-    "vmm/test-windows.ps1": "ed2ba10ab519d405eb747bba2dc786eaeb33befe5d5c31dddc426e146afb4575"
+    "include/ec_motion.h": "6c72b2880257f9192b1981c555ba69900349198a27d215fe56f803c8e58e4a9c",
+    "src/ec_motion.c": "179cb8d77cd01c1364e2ca5ed6b348d8d62973162ccc65c56f389486f8e8eddd",
+    "include/ec_lpc.h": "0275ce71aa48f3984d724955db7271c9210e02bf27ef6dfda701103458ac4095",
+    "src/ec_lpc.c": "bb5a0adcdb1ca662ebc9922975e135ddc4d13b6786484ed01a8039f58fcb2ea5",
+    "src/windows.c": "a40f5e1b8622c0381ce1cb8436e947c46d0f7f2bb3f1fa5b5c58d7e825973862",
+    "tests/test_ec_motion.c": "7a7034581675a73674d5b456db01b341111a33a9ee42973d30ce675b20e276fd",
+    "tests/test_ec_motion_original.py": "d8010d92f1e0a76ee92826ec939da84a92b44fe9faf959eb5b968af928a5551e",
+    "tests/test_ec_lpc.c": "7eaecefdd77634e238a7420fa4edc0acaf7809863e3c2a27916c123e4fd959b4",
+    "tests/test_ec_lpc_original.py": "5557c512565f833ce3c865c71ffa073e9f16cb5e6fa4b911282dc04f7953a86f",
+    "build-windows.ps1": "04758cbc0155cf802ec1e020657f7214458c86b6deb6cf38e2a4930e6c62e01d",
+    "test-windows.ps1": "ed2ba10ab519d405eb747bba2dc786eaeb33befe5d5c31dddc426e146afb4575"
   },
   "authoritative_sources": [
     {
@@ -159,7 +159,7 @@
   "original_comparison_log_sha256": "9c0edd1f80c1876325740fa4c387ca42ba7345ccea2191fce94d3df2119e5fed",
   "guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -185,7 +185,7 @@
   },
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-motion.log",
       "log_sha256": "52e3ec5ddd132916da74f2d7f83a38d3fc99194f08adf46e3ccd9008063c77d2",

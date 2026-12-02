@@ -3,17 +3,17 @@
   "base_commit": "809a22e",
   "scope": "Actual attached ROM RO identity and original Eve configuration/automatic VirtIO driver loading; not physical Eve, graphical login, successful installation or firmware execution.",
   "source_byte_hashes": {
-    "vmm/src/firmware.c": "e0874ff6598fd83fd0a86863249490d4c0408cb02915b020cb173b4fa8c46906",
-    "vmm/src/windows.c": "36696004b872e8ac05c326967b09a18f593a35d66825958be760375257d16e41",
-    "vmm/include/firmware.h": "96561ccbaa377c5406442df755a1833454821721e3707656838e427eb925203b",
-    "vmm/include/dsdt.h": "b4d42fcf7e0c253dcd574945f0188cf79b7fad699c153297cc174ea3c06723b8",
-    "vmm/tools/generate_dsdt.py": "2c26be21d5e727d68630905289c358c962cafd66697d15ccf0bf09aef10d47b7",
-    "vmm/tools/extract_eve_firmware.py": "7f297ed5d5b402d8ca0652dbe9801184e5f2851a59eefe4798a9b17ddc4a050f",
-    "vmm/tests/test_firmware_identity.c": "c328a940ea05a03a5cc9bd00083471fc479e825f1264bcedd2d69d1d81010e84",
-    "vmm/tests/test_eve_identity.py": "d8fedd968edc45149b36c915c2f6741b1a41b058b716e0010cc8455ffbfb5903",
-    "vmm/tests/test_eve_normal_startup.py": "91f73a70fa35e0027d65ee2636e8bf79e30ce500db889c1528f14907ae1ddafd",
-    "vmm/build-windows.ps1": "38e4ddc74de35e119757138f571d65e3dcf8fd575aecf4d2fc9d43724b068aff",
-    "vmm/test-windows.ps1": "4b2fc68e7433f364e2e1d624497f566c4b88db464a79b0ea0bb5e25ad827970f"
+    "src/firmware.c": "e0874ff6598fd83fd0a86863249490d4c0408cb02915b020cb173b4fa8c46906",
+    "src/windows.c": "36696004b872e8ac05c326967b09a18f593a35d66825958be760375257d16e41",
+    "include/firmware.h": "96561ccbaa377c5406442df755a1833454821721e3707656838e427eb925203b",
+    "include/dsdt.h": "b4d42fcf7e0c253dcd574945f0188cf79b7fad699c153297cc174ea3c06723b8",
+    "tools/generate_dsdt.py": "2c26be21d5e727d68630905289c358c962cafd66697d15ccf0bf09aef10d47b7",
+    "tools/extract_eve_firmware.py": "7f297ed5d5b402d8ca0652dbe9801184e5f2851a59eefe4798a9b17ddc4a050f",
+    "tests/test_firmware_identity.c": "c328a940ea05a03a5cc9bd00083471fc479e825f1264bcedd2d69d1d81010e84",
+    "tests/test_eve_identity.py": "d8fedd968edc45149b36c915c2f6741b1a41b058b716e0010cc8455ffbfb5903",
+    "tests/test_eve_normal_startup.py": "91f73a70fa35e0027d65ee2636e8bf79e30ce500db889c1528f14907ae1ddafd",
+    "build-windows.ps1": "38e4ddc74de35e119757138f571d65e3dcf8fd575aecf4d2fc9d43724b068aff",
+    "test-windows.ps1": "4b2fc68e7433f364e2e1d624497f566c4b88db464a79b0ea0bb5e25ad827970f"
   },
   "executable_sha256": "65e888aed11eac078cbeff03fc8f0064dc12f4c4f33f498058b70393c9c4f410",
   "original_firmware": {
@@ -33,7 +33,7 @@
     "eve-identity": {
       "scope": "Original Eve configuration selection using the attached ROM's actual RO identity.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -62,7 +62,7 @@
     "eve-normal-startup": {
       "scope": "Original init and automatic VirtIO driver loading on the existing failed-install Eve target.\n\nNot firmware/GPT boot, completed installation, or graphical login. Uses the\nexisting target/TPM pair; no state recreation or guest shell/module injection.\n",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -98,7 +98,7 @@
     "eve-chrome-version": {
       "scope": "Diagnostic original browser --version, not normal UI or graphics initialization",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -124,7 +124,7 @@
     "eve-normal-profile-pmclock": {
       "scope": "Original init, 2 GiB, explicit ACPI PM clocksource; failed-install target",
       "command": [
-        "vmm/build/cros-box.exe",
+        "build/cros-box.exe",
         "--kernel",
         "images/eve-kern-b-vmlinuz",
         "--target",
@@ -157,7 +157,7 @@
     },
     "eve-ui-log-inspection": {
       "command": [
-        "vmm/build/cros-box.exe",
+        "build/cros-box.exe",
         "--kernel",
         "images/eve-kern-b-vmlinuz",
         "--target",
@@ -188,7 +188,7 @@
     },
     "eve-ui-errors": {
       "command": [
-        "vmm/build/cros-box.exe",
+        "build/cros-box.exe",
         "--kernel",
         "images/eve-kern-b-vmlinuz",
         "--target",
@@ -224,13 +224,13 @@
         "mutation": "wrong-frid-byte",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: !strcmp(id,\"Google_Eve.test-ROM\"), file vmm/tests/test_firmware_identity.c, line 14\r\n"
+        "stderr": "Assertion failed: !strcmp(id,\"Google_Eve.test-ROM\"), file tests/test_firmware_identity.c, line 14\r\n"
       },
       {
         "mutation": "duplicate-ro-frid",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: !firmware_rom_frid(rom,sizeof rom,id), file vmm/tests/test_firmware_identity.c, line 17\r\n"
+        "stderr": "Assertion failed: !firmware_rom_frid(rom,sizeof rom,id), file tests/test_firmware_identity.c, line 17\r\n"
       }
     ],
     "clang_analyzer_diagnostics": 0,
@@ -242,7 +242,7 @@
     "extraction_refusal": {
       "command": [
         ".venv-tools/Scripts/python.exe",
-        "vmm/tools/extract_eve_firmware.py",
+        "tools/extract_eve_firmware.py",
         "images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin",
         "logs\\eve-extraction-refuse.bin"
       ],
@@ -251,7 +251,7 @@
     }
   },
   "full_windows_regression": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": {
       "path": "logs/native-suite-eve-userspace.log",

@@ -27,7 +27,7 @@
     "test_eve_tpm_polling.py": "passed (2 tests; transient timeout marker did not reproduce)"
   },
   "native_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "result": "passed",
     "log": "logs/native-suite-continuation.log",
     "success_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot.",

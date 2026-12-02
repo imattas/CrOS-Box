@@ -3,7 +3,7 @@
   "driver_probe": {
     "scope": "Original Eve module-to-first-command diagnostic; not normal boot or GPU completion.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -23,7 +23,7 @@
   },
   "failed_shell_probe": {
     "command": [
-      "vmm/build/cros-box.exe",
+      "build/cros-box.exe",
       "--kernel",
       "images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -40,7 +40,7 @@
   },
   "crosid_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

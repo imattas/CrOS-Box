@@ -1,5 +1,6 @@
 #include "kbl_display_domain.h"
 #include <stdlib.h>
+#include <string.h>
 enum clock_mode { MANUAL_EVENTS, CLOCKED_EVENTS, UNSYNCHRONIZED };
 struct kbl_display_domain {
     struct kbl_power_well power;
@@ -113,6 +114,27 @@ bool kbl_display_domain_fetch(struct kbl_display_domain *d,struct gen9_gtt_windo
        overlap(out,n,d,sizeof *d) || !m->data || overlap(m->data,m->size,d,sizeof *d) ||
        !gen9_gtt_window_disjoint(g,d,sizeof *d))return false;
     return kbl_plane_latch_fetch(&d->plane,g,m,row,out,n,allow,ctx);
+}
+bool kbl_display_domain_frame(struct kbl_display_domain *d,struct gen9_gtt_window *g,
+    struct guest_memory *m,void *out,size_t capacity,gen9_gtt_allow allow,void *ctx) {
+    uint32_t width=0,height=0,control=0;
+    if(!d || !g || !m || !m->data || !out || !allow ||
+       overlap(out,capacity,d,sizeof *d) || overlap(out,capacity,m,sizeof *m) ||
+       overlap(out,capacity,m->data,m->size) ||
+       !kbl_display_domain_frame_info(d,&width,&height,&control))return false;
+    (void)control;
+    size_t row_bytes=(size_t)width*4,total;
+    if(!width || !height || row_bytes/4!=width ||
+       height>SIZE_MAX/row_bytes || (total=row_bytes*(size_t)height)>capacity)return false;
+    unsigned char *staged=malloc(total);
+    if(!staged)return false;
+    for(unsigned row=0;row<height;row++) {
+        if(!kbl_display_domain_fetch(d,g,m,row,staged+(size_t)row*row_bytes,
+                                     row_bytes,allow,ctx)) {
+            free(staged);return false;
+        }
+    }
+    memcpy(out,staged,total);free(staged);return true;
 }
 bool kbl_display_domain_frame_info(const struct kbl_display_domain *d,
     uint32_t *width,uint32_t *height,uint32_t *control) {

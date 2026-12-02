@@ -26,27 +26,27 @@
     }
   ],
   "source_sha256": {
-    "vmm/include/win_display.h": {
+    "include/win_display.h": {
       "raw_sha256": "c6dfa6d21ed6f7249004860a8fc13a08d9a8132cb7efd0094a2c029807c2ce19",
       "lf_normalized_sha256": "c6dfa6d21ed6f7249004860a8fc13a08d9a8132cb7efd0094a2c029807c2ce19"
     },
-    "vmm/include/virtio_gpu_control.h": {
+    "include/virtio_gpu_control.h": {
       "raw_sha256": "e9f93b712418a400d06dbb0bd2e4bad3b8d9b085754348ee0c3237f3d2062c08",
       "lf_normalized_sha256": "e9f93b712418a400d06dbb0bd2e4bad3b8d9b085754348ee0c3237f3d2062c08"
     },
-    "vmm/src/win_display.c": {
+    "src/win_display.c": {
       "raw_sha256": "63a648efe4bf44d56e074d52f326a17103d9b43c1a49a21feeabdf322454d7b5",
       "lf_normalized_sha256": "63a648efe4bf44d56e074d52f326a17103d9b43c1a49a21feeabdf322454d7b5"
     },
-    "vmm/src/windows.c": {
+    "src/windows.c": {
       "raw_sha256": "1f40a56e23e9f5826aba672fcb55914386e4549a5dc1273724af7b20658c40f3",
       "lf_normalized_sha256": "9e38c9bd6eae7c2d7c589a6f53b2022a7ec132572ebde19c5394b59037de03fd"
     },
-    "vmm/tests/test_win_display.c": {
+    "tests/test_win_display.c": {
       "raw_sha256": "643869e5da08773d9c6e33c4b2a59642d21c9e0eb9b0ccee17dc6eb42066a9ed",
       "lf_normalized_sha256": "643869e5da08773d9c6e33c4b2a59642d21c9e0eb9b0ccee17dc6eb42066a9ed"
     },
-    "vmm/tests/test_eve_display.py": {
+    "tests/test_eve_display.py": {
       "raw_sha256": "9eb2a93e30c15b1db3f9e38caa2a2cbf25d2a5bb32a7ec1f25f7514417926c1b",
       "lf_normalized_sha256": "9eb2a93e30c15b1db3f9e38caa2a2cbf25d2a5bb32a7ec1f25f7514417926c1b"
     }
@@ -69,7 +69,7 @@
     "scope": "Original Eve modetest cursor rendering and movement; diagnostic init, no graphical login or mouse input",
     "commands": [
       [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -83,7 +83,7 @@
         "--display"
       ],
       [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",

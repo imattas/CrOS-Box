@@ -27,7 +27,7 @@ References at the exact original kernel revision:
 
 ## Reproduction
 
-    .venv-tools/Scripts/python.exe vmm/tools/audit_eve_gpu_identity.py
+    .venv-tools/Scripts/python.exe tools/audit_eve_gpu_identity.py
 
 The tool checks hashes of all seven downloaded source files before use. It
 compiles the original PCI header, stepping enum, structure and revision table

@@ -2,12 +2,12 @@
   "base_commit": "fd45278",
   "scope": "Original Eve EC absent-PD rejection and bounded version discovery; no complete EC registration, updating, graphical login or firmware boot.",
   "source_byte_hashes": {
-    "vmm/src/ec_read_commands.c": "1657d93aa36fad95b890375fe5e376b6a630b6594376872d0552e200790169f0",
-    "vmm/include/ec_read_commands.h": "e6b32995b1d0880ab4436ed53cd87bcb2ce4c590c47d443f68f6c1e0f1fe1896",
-    "vmm/tests/test_ec_read_commands.c": "8dc9d6de47df00fbfe6bc6212a300cf47945f3b5e969a58260a35ba59d1572b3",
-    "vmm/tests/test_ec_dispatch_original.py": "d343f9a8998a149e2a72158a47103a836fa324c40e0dd13d3b178e095f102a41",
-    "vmm/tests/test_ec_lpc_original.py": "e865b9c4eded740ee205b9cb92142a76ffb85a0fc532b1f6285fe0cf13611365",
-    "vmm/test-windows.ps1": "7cf2940b437e6a284ec5e7710bd84b0c3439dbd8da67a21b068da120d48fca68"
+    "src/ec_read_commands.c": "1657d93aa36fad95b890375fe5e376b6a630b6594376872d0552e200790169f0",
+    "include/ec_read_commands.h": "e6b32995b1d0880ab4436ed53cd87bcb2ce4c590c47d443f68f6c1e0f1fe1896",
+    "tests/test_ec_read_commands.c": "8dc9d6de47df00fbfe6bc6212a300cf47945f3b5e969a58260a35ba59d1572b3",
+    "tests/test_ec_dispatch_original.py": "d343f9a8998a149e2a72158a47103a836fa324c40e0dd13d3b178e095f102a41",
+    "tests/test_ec_lpc_original.py": "e865b9c4eded740ee205b9cb92142a76ffb85a0fc532b1f6285fe0cf13611365",
+    "test-windows.ps1": "7cf2940b437e6a284ec5e7710bd84b0c3439dbd8da67a21b068da120d48fca68"
   },
   "original_thumb_comparison": {
     "scope": "Execute bounded original Eve Thumb dispatch/lookup code against the C model.\nThis is a host harness, not EC firmware boot or whole-device emulation.\n",
@@ -1084,7 +1084,7 @@
   },
   "original_guest": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -1162,7 +1162,7 @@
   "validation_status": "Passed: complete native Windows suite exited 0 with final success marker",
   "date_utc": "2026-11-21T08:20:20.408488+00:00",
   "native_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-ec-discovery.log",
     "log_sha256": "c496c3d152f49d36622138680a56775bad067c583eeb118f8bb24ed308bbd419"
@@ -1234,7 +1234,7 @@
   "console_regression": {
     "scope": "Original Eve console key echo after instrumented init; not graphical login.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--target",

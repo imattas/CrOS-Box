@@ -1,7 +1,7 @@
 downloads/
 images/
 logs/
-vmm/build/
+build/
 *.pyc
 __pycache__/
 .venv/

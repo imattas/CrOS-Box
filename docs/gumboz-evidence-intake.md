@@ -72,8 +72,8 @@ configuration and does not depend on promoting the experimental GPU profile.
 Run from the repository root:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tests/test_gumboz_evidence_inventory.py
-.venv-tools/Scripts/python.exe vmm/tools/inventory_gumboz_evidence.py > logs/gumboz-evidence-inventory.json
+.venv-tools/Scripts/python.exe tests/test_gumboz_evidence_inventory.py
+.venv-tools/Scripts/python.exe tools/inventory_gumboz_evidence.py > logs/gumboz-evidence-inventory.json
 ```
 
 The inventory embeds the current hardware-reference profile, its SHA-256, source

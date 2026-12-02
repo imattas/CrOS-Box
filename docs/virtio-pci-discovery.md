@@ -56,7 +56,7 @@ booted with the existing opt-in reduced AMD capability profile and original
 recovery command line plus the previously retained serial diagnostics. No guest
 binary, module, filesystem or firmware was edited or injected.
 
-The new `vmm/tests/test_eve_virtio_pci.py` hashes the original image and kernel
+The new `tests/test_eve_virtio_pci.py` hashes the original image and kernel
 before and after execution. It saves the exact command, executable hash, result
 and log hash in `logs/eve-virtio-pci-probe.json`, and serial/MMIO output in the
 companion `.log`.

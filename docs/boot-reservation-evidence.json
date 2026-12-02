@@ -12,7 +12,7 @@
   },
   "hatch_diagnostic": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-installed-kern-a-vmlinuz",
       "--target",
@@ -39,7 +39,7 @@
   },
   "validation": {
     "date": "2026-11-20",
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "result": "Full native suite, both baseline serial logins and additional reserved-memory login passed",
     "logs": {
@@ -50,7 +50,7 @@
     }
   },
   "reserved_guest_command": [
-    "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+    "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
     "--kernel",
     "C:\\Users\\imattas\\AppData\\Local\\Temp\\cros-box-selected-kernel-h0gbzjav\\vmlinuz",
     "--target",

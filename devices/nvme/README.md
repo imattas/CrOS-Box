@@ -1,3 +1,3 @@
 # NVMe storage
 
-Current implementation: `vmm/src/nvme.c` and `vmm/src/disk_backend.c`.
+Current implementation: `src/nvme.c` and `src/disk_backend.c`.

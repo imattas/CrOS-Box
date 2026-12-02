@@ -85,7 +85,7 @@ PG1 readiness. Clang static analysis reported no diagnostics.
 The host-side original-source probe is:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/trace_kbl_power_well.py
+.venv-tools/Scripts/python.exe tools/trace_kbl_power_well.py
 ```
 
 It hash-checks the pinned power-well source and `i915_reg.h`, compiles unchanged

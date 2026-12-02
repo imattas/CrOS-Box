@@ -69,7 +69,7 @@ failure. The cryptographic primitive suite is not an independent security certif
 
 ## Installed-system attempt and remaining work
 
-Run `python vmm/tools/boot_installed_tpm.py --seconds 20` to reopen the preserved
+Run `python tools/boot_installed_tpm.py --seconds 20` to reopen the preserved
 `images/cros-box-installed.img.tpm-v2`. Use `--create-tpm` only for explicit first
 creation; it refuses existing files. The script records exact arguments and output
 in `logs/installed-tpm-command.json` and `logs/cros-box-installed-tpm.log`.

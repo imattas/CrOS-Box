@@ -55,7 +55,7 @@ The harness also requires the return sentinel, restored stack, preserved
 EBX/ESI/EDI/EBP, exactly 49 transactions, and restored configuration. The
 Python wrapper pins the original image and stage, checks entry disassembly,
 imposes a ten-second timeout and invalidates stale success before each run.
-Run `python vmm/tests/test_link_resources_callback.py` after the Windows build.
+Run `python tests/test_link_resources_callback.py` after the Windows build.
 The full Windows suite builds and runs it automatically. Detailed traces and
 hashes are in `logs/whp-link-resources-probe.log` and `.json`.
 
@@ -77,7 +77,7 @@ The adjacent `.exit` file records status; the suite wrapper was confirmed termin
 
 ## Assignment is a separate original-firmware operation
 
-`python vmm/tools/audit_link_resource_assignment.py` checks the hash-pinned
+`python tools/audit_link_resource_assignment.py` checks the hash-pinned
 original set-resources operation at 10D932h. Its instructions test resource
 flags against 40000000h at 10D94Dh; unassigned resources take an error-reporting
 path that skips programming. The six records in the discovery trace contain

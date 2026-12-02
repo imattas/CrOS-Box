@@ -41,8 +41,8 @@ recorded in the existing reserved-memory audit.
 Build and run the read-only probe:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_smi_capability_probe.c -lwinhvplatform -o vmm/build/whp-smi-capability-probe.exe
-& vmm/build/whp-smi-capability-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_smi_capability_probe.c -lwinhvplatform -o build/whp-smi-capability-probe.exe
+& build/whp-smi-capability-probe.exe
 ```
 
 On this host the query returned extended VM exits 0x7fff and

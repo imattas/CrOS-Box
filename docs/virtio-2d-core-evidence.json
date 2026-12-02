@@ -26,21 +26,21 @@
     {
       "mutation": "ignore-source-offset",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: virtio_gpu_2d_pixels(g,1,got,48) && !memcmp(got,expected,48), file vmm/tests/test_virtio_gpu_2d.c, line 41\r\n"
+      "diagnostic": "Assertion failed: virtio_gpu_2d_pixels(g,1,got,48) && !memcmp(got,expected,48), file tests/test_virtio_gpu_2d.c, line 41\r\n"
     },
     {
       "mutation": "ignore-dynamic-dma-policy",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: !virtio_gpu_2d_transfer(g,1,all,0), file vmm/tests/test_virtio_gpu_2d.c, line 47\r\n"
+      "diagnostic": "Assertion failed: !virtio_gpu_2d_transfer(g,1,all,0), file tests/test_virtio_gpu_2d.c, line 47\r\n"
     },
     {
       "mutation": "flush-outside-request",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: !frame[i], file vmm/tests/test_virtio_gpu_2d.c, line 54\r\n"
+      "diagnostic": "Assertion failed: !frame[i], file tests/test_virtio_gpu_2d.c, line 54\r\n"
     }
   ],
   "static_analysis": {
-    "command": "clang --analyze -std=c17 -Wall -Wextra -Werror -Ivmm/include vmm/src/virtio_gpu_2d.c -o logs/virtio-gpu-2d-analysis.plist",
+    "command": "clang --analyze -std=c17 -Wall -Wextra -Werror -Iinclude src/virtio_gpu_2d.c -o logs/virtio-gpu-2d-analysis.plist",
     "exit_code": 0,
     "diagnostics": 0
   },
@@ -62,7 +62,7 @@
   "original_driver_boundary": {
     "scope": "Original Eve module-to-first-command diagnostic; not normal boot or GPU completion.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

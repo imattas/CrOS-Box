@@ -3,20 +3,20 @@
   "base_commit": "247f23a",
   "scope": "Original Eve diagnostic modetest and frecon pixels presented in a Windows window; not graphical login or normal startup",
   "source_hashes": {
-    "vmm/src/win_display.c": "ab7092d65c71e9a1361138f05993e0a21501ad748b2304eb7e6d76c332126c57",
-    "vmm/include/win_display.h": "10b887f44e72756c1cbfaf09445d05d58f92414107416907d663dc50b5230043",
-    "vmm/src/windows.c": "28bbaef14ec3e6fb141601323aa7c454185b6dbb898faa00e0dd80146e9262fa",
-    "vmm/tests/test_win_display.c": "3666571bca32b5880db03057ebf1ca607b22afe753289fdc091d8254967982fd",
-    "vmm/tests/test_eve_display.py": "08f93aa0ffb194615a03e2f00a0dbe99fc6bf8b57c2012ba7b3aabc846e5f448",
-    "vmm/build-windows.ps1": "337b9ce2efebdbfba8a1589d056a760c0216e6c751dc474bcd8777838b57bf12",
-    "vmm/test-windows.ps1": "5593a0e44a095f98d2621a7f671cfd3d2641355c7fa51551d223025dcdfc1fa3"
+    "src/win_display.c": "ab7092d65c71e9a1361138f05993e0a21501ad748b2304eb7e6d76c332126c57",
+    "include/win_display.h": "10b887f44e72756c1cbfaf09445d05d58f92414107416907d663dc50b5230043",
+    "src/windows.c": "28bbaef14ec3e6fb141601323aa7c454185b6dbb898faa00e0dd80146e9262fa",
+    "tests/test_win_display.c": "3666571bca32b5880db03057ebf1ca607b22afe753289fdc091d8254967982fd",
+    "tests/test_eve_display.py": "08f93aa0ffb194615a03e2f00a0dbe99fc6bf8b57c2012ba7b3aabc846e5f448",
+    "build-windows.ps1": "337b9ce2efebdbfba8a1589d056a760c0216e6c751dc474bcd8777838b57bf12",
+    "test-windows.ps1": "5593a0e44a095f98d2621a7f671cfd3d2641355c7fa51551d223025dcdfc1fa3"
   },
   "executable_sha256": "8334ae922701702ad90e20c54e39d52c23023cf41bad8b78a2ced69d2e0c183e",
   "observations": {
     "eve-display": {
       "scope": "Original Eve modetest pixels in the Windows presenter; not a ChromeOS desktop.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -38,7 +38,7 @@
     "eve-frecon-display": {
       "scope": "Original frecon rendering diagnostic text; no login or input forwarding",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -59,7 +59,7 @@
     }
   },
   "native_validation": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs\\native-suite-win-display-final.log",
     "log_sha256": "fc27c59726ca8d624b48be166bb77352c5a0ff19f86523a85ceea5aa17b87009",
@@ -79,13 +79,13 @@
       "mutation": "swap-red-blue",
       "compile_exit": 0,
       "test_exit": 3221226505,
-      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file vmm/tests/test_win_display.c, line 20\r\n"
+      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file tests/test_win_display.c, line 20\r\n"
     },
     {
       "mutation": "invert-height",
       "compile_exit": 0,
       "test_exit": 3221226505,
-      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file vmm/tests/test_win_display.c, line 20\r\n"
+      "output": "Assertion failed: GetPixel(dc,100,100)==RGB(10,20,30), file tests/test_win_display.c, line 20\r\n"
     }
   ],
   "static_analysis_diagnostics": 0,
@@ -103,7 +103,7 @@
   },
   "earlier_resolution_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -121,7 +121,7 @@
   },
   "failed_missing_devpts_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

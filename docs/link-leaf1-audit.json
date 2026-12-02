@@ -22,7 +22,7 @@
     "extract_sha256": "c3edc4676f874e16d5bd974e95ef4faf08f373807d39fe25e7ab47064b129986"
   },
   "interpreter": {
-    "path": "vmm\\src\\x86_firmware.c",
+    "path": "src/x86_firmware.c",
     "sha256": "8945ed93d2ecd81f4aa5182f8f73bdb51f7ade69547e21f970ad59ca2c43e55c",
     "cr4_reset": 0,
     "accepted_cr4_mask": "00000204",

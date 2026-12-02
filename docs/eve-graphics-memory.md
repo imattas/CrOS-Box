@@ -9,7 +9,7 @@ as a complete Kaby Lake platform or infer physical Eve register defaults.
 
 Run:
 
-    .venv-tools/Scripts/python.exe vmm/tools/trace_eve_graphics_memory.py
+    .venv-tools/Scripts/python.exe tools/trace_eve_graphics_memory.py
 
 The shared stolen-memory probe now accepts a strictly selected Eve source
 profile while preserving its default Hatch behavior. It hashes the exact

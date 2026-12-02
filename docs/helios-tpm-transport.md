@@ -159,7 +159,7 @@ no new guest run or full Windows suite was performed.
 
 ### Controlled execution of the original SPI caller
 
-`vmm/tools/trace_hatch_cr50_spi.py` executes the hash-pinned production payload's
+`tools/trace_hatch_cr50_spi.py` executes the hash-pinned production payload's
 original receive handler, register-read routine and cycle-reset routine under
 Unicorn 2.1.4. It maps the first firmware copy at 0x40000, RAM and a bounded SPP
 fixture. It intercepts only diagnostic logging and sleep-accounting callees;
@@ -189,7 +189,7 @@ zero register or accepting every unknown operation.
 
 The [execution record](hatch-cr50-spi-execution.json) includes hook identities,
 payload hash, fixture state and all samples. Reproduce with
-`.venv-tools/Scripts/python.exe vmm/tools/trace_hatch_cr50_spi.py` after installing
+`.venv-tools/Scripts/python.exe tools/trace_hatch_cr50_spi.py` after installing
 the analysis-only dependency `unicorn==2.1.4` and extracting the original payload
 as `downloads/hatch-cr50.bin.prod`. No firmware binaries are committed.
 

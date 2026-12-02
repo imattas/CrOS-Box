@@ -47,7 +47,7 @@ implemented by the packet framing module below**.
 
 ## Implemented component
 
-`vmm/src/ec_host_packet.c` provides bounded protocol-3 request/response framing
+`src/ec_host_packet.c` provides bounded protocol-3 request/response framing
 with a separate command-dispatch callback. It is not connected to the VMM bus
 and does not advertise an EC, execute firmware or implement EC commands.
 

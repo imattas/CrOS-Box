@@ -6,7 +6,7 @@ requires coherent platform devices, including its Cr50 SPI controller.
 
 ## Reproducible completion contract
 
-Run `.venv-tools/Scripts/python.exe vmm/tools/trace_hatch_spi_completion.py`.
+Run `.venv-tools/Scripts/python.exe tools/trace_hatch_spi_completion.py`.
 The tool checks SHA-256 pins before extracting and compiling the unchanged
 `pxa2xx_spi_dma_transfer_complete` and `pxa2xx_spi_dma_callback` functions from
 Hatch kernel revision `a4b7ca125cbd`. Register constants also come from the

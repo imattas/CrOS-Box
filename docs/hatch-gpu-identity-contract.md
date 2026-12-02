@@ -21,7 +21,7 @@ PCI revision, subsystem IDs, fuse state, or topology.
 
 ## Reproduction and validation scope
 
-Run `python vmm/tools/audit_hatch_gpu_identity.py` from the repository root.
+Run `python tools/audit_hatch_gpu_identity.py` from the repository root.
 It requires Python, clang, and the three original files in `downloads/`,
 named `hatch-i915_pciids.h`, `hatch-i915_pci.c`, and `hatch-intel_step.c`.
 Download the linked Gitiles files with `?format=TEXT` and base64-decode them.

@@ -7,7 +7,7 @@
   "protection_query": {
     "scope": "Read-only diagnostic shell, original ectool and flashrom; not normal init, installation or firmware update.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -47,7 +47,7 @@
       "sha256": "4312c6ca9ab74258da2578812fcf68e1dc7ec65e93970b30a17171448f3ca8d8"
     },
     {
-      "path": "vmm/tests/test_ec_chip_info_original.py",
+      "path": "tests/test_ec_chip_info_original.py",
       "sha256": "489d7b7c70f1046c67f8bd0b13705d2d9bb50e23dc1a31caa7fb9bd3477d9e18"
     },
     {

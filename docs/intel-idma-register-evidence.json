@@ -10,7 +10,7 @@
     "intel-idma-interrupt-evidence.json",
     "intel-idma-block-evidence.json"
   ],
-  "test": "vmm/tests/test_intel_idma.c",
+  "test": "tests/test_intel_idma.c",
   "unsupported": [
     "active cancellation and delayed-disable termination",
     "nonempty suspend/drain",

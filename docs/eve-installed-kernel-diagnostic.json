@@ -1,7 +1,7 @@
 {
   "scope": "Direct original KERN-B kernel diagnostic against read-only original ROOT-A; not GPT-selected installed boot",
   "command": [
-    "vmm/build/cros-box.exe",
+    "build/cros-box.exe",
     "--kernel",
     "images\\eve-kern-b-vmlinuz",
     "--disk",

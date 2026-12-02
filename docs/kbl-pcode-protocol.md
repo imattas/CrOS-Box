@@ -1,7 +1,7 @@
 # PCODE transport completion is not CDCLK approval
 
 The original driver's acceptance rules are now executable in
-`vmm/tools/trace_kbl_pcode_protocol.py`. They establish a transport contract but
+`tools/trace_kbl_pcode_protocol.py`. They establish a transport contract but
 do not justify returning a successful CDCLK preparation response from CrOS-Box.
 The probe found two ways a superficial mailbox model could incorrectly satisfy
 the driver: echoing the request data, and using an unrecognized completion status.
@@ -46,7 +46,7 @@ the applicable status/command behavior is established.
 ## Executed checks
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/trace_kbl_pcode_protocol.py
+.venv-tools/Scripts/python.exe tools/trace_kbl_pcode_protocol.py
 ```
 
 The probe hash-checks both sources, compiles the unchanged status decoders,

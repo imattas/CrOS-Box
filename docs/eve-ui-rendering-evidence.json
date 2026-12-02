@@ -6,7 +6,7 @@
     "eve-live-ui": {
       "scope": "Diagnostic shell starts background log observer and execs original init; not clean normal boot",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -34,7 +34,7 @@
     "eve-swiftshader": {
       "scope": "Diagnostic original UI restart with original Chrome software-renderer flags, not default boot",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -62,7 +62,7 @@
     "eve-swiftshader-argv": {
       "scope": "Diagnostic renderer-flag argument propagation audit",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -90,7 +90,7 @@
     "eve-direct-renderer": {
       "scope": "Diagnostic direct original session_manager after stopping original ui; explicit renderer flags; not default boot",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",

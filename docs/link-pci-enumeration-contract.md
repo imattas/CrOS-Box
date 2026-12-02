@@ -42,7 +42,7 @@ discovery, root mount or full-suite result is claimed by this audit.
 
 ## WHP interrupt delivery prerequisite
 
-`vmm/tools/whp_apic_delivery_probe.c` tests the backend mechanism needed before
+`tools/whp_apic_delivery_probe.c` tests the backend mechanism needed before
 MSI may be advertised. Microsoft's
 [WHvRequestInterrupt API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvrequestinterrupt)
 accepts a destination, vector, delivery type and trigger mode. API success alone
@@ -69,9 +69,9 @@ Exact output, source/executable hashes and timestamps are recorded in
 Reproduce the positive case:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/whp_apic_delivery_probe.c vmm/src/msi_message.c -lwinhvplatform -o vmm/build/whp-apic-delivery-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/whp_apic_delivery_probe.c src/msi_message.c -lwinhvplatform -o build/whp-apic-delivery-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'APIC probe build failed' }
-python -c "import subprocess; subprocess.run(['vmm/build/whp-apic-delivery-probe.exe'],check=True,timeout=10)"
+python -c "import subprocess; subprocess.run(['build/whp-apic-delivery-probe.exe'],check=True,timeout=10)"
 ```
 
 This establishes synthetic backend delivery only. It does not decode an MSI
@@ -134,9 +134,9 @@ Consequently, neither a Boolean pin-edge detector nor polling final snapshots
 is a sufficient event source. The implementation must retain those mutations
 at their owner and keep delivery acknowledgment separate from status clearing.
 
-Reproduce with `clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include
-vmm/tools/probe_ahci_interrupt_transitions.c vmm/src/ahci_interrupt.c -o
-vmm/build/probe-ahci-interrupt-transitions.exe`, then run the executable.
+Reproduce with `clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude
+tools/probe_ahci_interrupt_transitions.c src/ahci_interrupt.c -o
+build/probe-ahci-interrupt-transitions.exe`, then run the executable.
 Compilation and execution exited 0; output is in
 `logs/ahci-interrupt-transitions.log`. This probe generates no MSI and executes
 no original guest. Production code is unchanged; no full suite was rerun.
@@ -174,7 +174,7 @@ binding, disk discovery and root mounting remain unproven.
 
 ## IS observer to WHP delivery experiment
 
-`vmm/tools/whp_ahci_msi_probe.c` connects the shared AHCI interrupt observer
+`tools/whp_ahci_msi_probe.c` connects the shared AHCI interrupt observer
 through the existing MSI decoder to `WHvRequestInterrupt`. This is a fixed
 single-message, enabled fixture with synthetic port causes and a synthetic
 32-bit guest. It implements no PCI capability, mask/mode transition, disk
@@ -341,7 +341,7 @@ validate its domain/bus backlinks, sibling topology, path fields, flags and
 pointer bounds across the PCI siblings. This is stronger than an isolated
 byte-pattern hit, but the layout source revision remains different.
 
-Reproduce with `python vmm/tools/inspect_link_static_pci.py`. It pins the input
+Reproduce with `python tools/inspect_link_static_pci.py`. It pins the input
 and expanded-stage hashes and rejects changed or truncated images. Output is
 `logs/link-static-pci-identity.json`; source hashes and extraction details are
 in `link-subsystem-source-inventory.json`. The tool does not modify firmware.
@@ -368,7 +368,7 @@ programming of C0001AE0h at 2Ch under normal enumeration/resource enabling.
 This is an inference from original data and instructions, not a claim that
 firmware execution has reached the write or that physical readback was observed.
 
-Reproduce with `python vmm/tools/inspect_link_subsystem_code.py` (uses the
+Reproduce with `python tools/inspect_link_subsystem_code.py` (uses the
 already-installed Capstone decoder). The report
 `logs/link-subsystem-write-path.json` records decoder version, raw instruction
 bytes, block hashes, pointers and decoded instructions. The script verifies

@@ -2,7 +2,7 @@
   "base_commit": "dc370ba",
   "scope": "Host-driven plane 1/A latch component and actual GGTT pixel reads; no guest GPU attachment",
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
   },
@@ -58,23 +58,23 @@
   },
   "artifacts": [
     {
-      "path": "vmm/src/kbl_plane_latch.c",
+      "path": "src/kbl_plane_latch.c",
       "sha256": "65fcca126b634cc91de00bd5f78d31d73edce0ebb7d7e0d6b80bb5df5003ef06"
     },
     {
-      "path": "vmm/include/kbl_plane_latch.h",
+      "path": "include/kbl_plane_latch.h",
       "sha256": "6c2fffda1c2bbe22f7c5b42ab16d77c30cba8bf777a5d14755201c3e010f289c"
     },
     {
-      "path": "vmm/tests/test_kbl_plane_latch.c",
+      "path": "tests/test_kbl_plane_latch.c",
       "sha256": "92552cdf14b769cd963a63d3c24b59c312f70ca2fef115da34871f53e9188c98"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "c354a810dc30be5b80ee86a9b4e2d28eda63ca8ad7b4e9cbb7a0f9117503d84b"
     },
     {
-      "path": "vmm/src/kbl_plane_fetch.c",
+      "path": "src/kbl_plane_fetch.c",
       "sha256": "8502a8fea383e7d72c4bea2ae2bf9f64fb3745eee61e3bd0ae31a51eb9b8770e"
     },
     {

@@ -62,7 +62,7 @@ clear, status writeback or register readback is fabricated here.
 
 ## Validation and remaining work
 
-`vmm/tests/test_intel_idma_chain.c` first failed because the API did not exist,
+`tests/test_intel_idma_chain.c` first failed because the API did not exist,
 then passed after implementation. Tests exercise real byte movement through
 two memory-backed descriptors above 4 GB, fetch stalls, first/second-descriptor
 faults, mapped-memory boundaries, DONE/partial-chain rejection, the 4 GB pointer

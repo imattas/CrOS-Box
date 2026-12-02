@@ -1,6 +1,6 @@
 # EC protocol negotiation and real backing reads
 
-`vmm/src/ec_read_commands.c` adds a separate, bounded command backend to the
+`src/ec_read_commands.c` adds a separate, bounded command backend to the
 existing protocol-3 framing component. It implements three version-0 commands
 derived from the original Eve EC source. It is **not connected to LPC or exposed
 to the guest**. No new `/dev/cros_ec`, updater or installation success follows.
@@ -47,7 +47,7 @@ not returned as a claim that its firmware has executed.
 
 ## Validation
 
-`python vmm/tests/test_ec_read_commands.py` compiles the native component tests
+`python tests/test_ec_read_commands.py` compiles the native component tests
 against a temporary copy of the hash-pinned original EC image. The tests read
 the entire 512 KiB backing in bounded chunks, compare returned bytes, exercise
 HELLO wraparound, check the protocol response, test empty/end/out-of-range reads,

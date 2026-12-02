@@ -194,7 +194,7 @@ must retain the explicit unresolved I-bit policy. Do not use NO_SRST or alter
 the guest driver to avoid the dependency. Current tests exercise pieces of this
 sequence separately; no original-driver trace or L1/L2/L3 result is established.
 
-Reproduce: `python vmm/tools/probe_link_reset_decisions.py`. It checks pinned
+Reproduce: `python tools/probe_link_reset_decisions.py`. It checks pinned
 source hashes, compiles with warnings as errors, executes under a ten-second
 timeout and records source/generated hashes and nine observed cases in
 `logs/link-reset-decisions.json`. All nine cases matched on this run. No
@@ -869,7 +869,7 @@ guest compatibility claim follows from these component results.
 
 ### Synthetic WHP guest attachment
 
-`vmm/tests/test_whp_ahci.c` runs actual 32-bit guest instructions against the
+`tests/test_whp_ahci.c` runs actual 32-bit guest instructions against the
 shared PCI adapter, HBA, port engine and file-backed SATA device. Its small
 test-only CF8/CFC router selects 00:1f.2 for the implemented command/BAR fields;
 it supplies no PCI identity and does not implement device enumeration. An
@@ -899,7 +899,7 @@ The third case below adds synthetic CPU delivery. The production Windows executa
 does not attach this controller. Link L1/L2/L3 remain unachieved.
 
 The test is compiled and run with a 15-second process deadline by
-`vmm/test-windows.ps1`. This is a synthetic guest integration check of the
+`test-windows.ps1`. This is a synthetic guest integration check of the
 existing model, not a new ATA implementation or an original Link boot claim.
 
 Validation: both focused cases passed, followed by the full native Windows

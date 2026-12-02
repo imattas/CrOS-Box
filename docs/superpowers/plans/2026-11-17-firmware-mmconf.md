@@ -9,7 +9,7 @@
 **Sources:** AMD OSRR 56255 revision 3.03 printed pages 27 and 128–129; coreboot e6103af7ae `amd_pci_mmconf.c`. Native C17/Windows and existing Python regressions.
 
 - [x] Write failing decoder tests covering register validation, enable/disable, all bus-range encodings, BDF/offset/width routing, high addresses, rejected backend accesses and unchanged outputs.
-- [x] Implement `vmm/include/amd_mmconf.h`, `vmm/src/amd_mmconf.c`; diagnostic initialization selects zero for unspecified base. Reject unsupported reserved encodings, unaligned windows/accesses rather than inventing fault behavior.
+- [x] Implement `include/amd_mmconf.h`, `src/amd_mmconf.c`; diagnostic initialization selects zero for unspecified base. Reject unsupported reserved encodings, unaligned windows/accesses rather than inventing fault behavior.
 - [x] Extend platform tests and integration: UC routing, collision rejection, relocation, S3 register restoration. Add native build targets and retain PM1 logging through the composed bus.
 - [x] Run original cold/resume firmware; pin observed next stops and evidence. Update documentation without claiming a complete PCI topology or firmware handoff.
 - [x] Run full Windows suite, independent review, and commit the scoped changes.

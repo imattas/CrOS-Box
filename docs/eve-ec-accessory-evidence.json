@@ -2,20 +2,20 @@
   "base_commit": "cb82e44e5a6a9ec88adcc37b7d2f15fd411faee3",
   "scope": "Retained LPC payload semantics and per-port accessory metadata. No physical PD attach/disconnect, power negotiation, original EC boot or installation completion.",
   "source_byte_hashes": {
-    "vmm/include/ec_pd_identity.h": "bdc858e40fb065bd2725af193cd7e4ce810c93cef83e62b5df3a6134777aaab3",
-    "vmm/src/ec_pd_identity.c": "9d0e9ca93687f5a6e21f2eafd34b0bdd95fcfd138602ea21583ca31cdba5be80",
-    "vmm/include/ec_host_packet.h": "5b9d85b308a0b3897f0a8af7db849cb31124e621af4a476801271e39dc99a61a",
-    "vmm/src/ec_host_packet.c": "f070076413f6cc29b35faec9a62e63a0e0b3c1d6c59a48036aca7c2625cc9ac4",
-    "vmm/src/ec_lpc.c": "ba4570f70b1884c93d4a431829727ddae31e9f53119d796e97ae5034908e950e",
-    "vmm/src/windows.c": "5824cad98f71a1aca20ba8dd1bcb1342ee7691d11f6f029e626edda6d15065b7",
-    "vmm/tests/test_ec_pd_identity.c": "701c63c4dc32b74e749fe9c4c99427beaa4eaac8472bea8d1a685e01c71bc41f",
-    "vmm/tests/test_ec_pd_identity_original.py": "46a7fa571a0c618bacf565f13c8db0a9e18a4c9119090f2c5df8981710f54263",
-    "vmm/tests/test_ec_host_packet.c": "825a0a785432ec44e7c62258052a5daacd29b58763cf3fd832f85d83d3ca1a18",
-    "vmm/tests/test_ec_packet_original.py": "1eadca83a571c7e687b7c505e2e19a77922e5be9b22c26dafded810e73b96a0f",
-    "vmm/tests/test_ec_lpc.c": "0d2e34daf93549ac1ca07b4b3340fa05f02b5363ed67a0798f30053cdc83f6d2",
-    "vmm/tests/test_ec_lpc_original.py": "858860f1c1ffb94aa41839a6c04b8556f007a09f616c3a8db8d1d5d70f50ae50",
-    "vmm/build-windows.ps1": "36fd2407ba2cc88d8bdbf56ff88fa277b8059774723182cfae5f12392bb3e16c",
-    "vmm/test-windows.ps1": "c47ae03caae8a4a496d4ab20a2100fc0d088f65ff4281fa30ba281f2c5a76c28"
+    "include/ec_pd_identity.h": "bdc858e40fb065bd2725af193cd7e4ce810c93cef83e62b5df3a6134777aaab3",
+    "src/ec_pd_identity.c": "9d0e9ca93687f5a6e21f2eafd34b0bdd95fcfd138602ea21583ca31cdba5be80",
+    "include/ec_host_packet.h": "5b9d85b308a0b3897f0a8af7db849cb31124e621af4a476801271e39dc99a61a",
+    "src/ec_host_packet.c": "f070076413f6cc29b35faec9a62e63a0e0b3c1d6c59a48036aca7c2625cc9ac4",
+    "src/ec_lpc.c": "ba4570f70b1884c93d4a431829727ddae31e9f53119d796e97ae5034908e950e",
+    "src/windows.c": "5824cad98f71a1aca20ba8dd1bcb1342ee7691d11f6f029e626edda6d15065b7",
+    "tests/test_ec_pd_identity.c": "701c63c4dc32b74e749fe9c4c99427beaa4eaac8472bea8d1a685e01c71bc41f",
+    "tests/test_ec_pd_identity_original.py": "46a7fa571a0c618bacf565f13c8db0a9e18a4c9119090f2c5df8981710f54263",
+    "tests/test_ec_host_packet.c": "825a0a785432ec44e7c62258052a5daacd29b58763cf3fd832f85d83d3ca1a18",
+    "tests/test_ec_packet_original.py": "1eadca83a571c7e687b7c505e2e19a77922e5be9b22c26dafded810e73b96a0f",
+    "tests/test_ec_lpc.c": "0d2e34daf93549ac1ca07b4b3340fa05f02b5363ed67a0798f30053cdc83f6d2",
+    "tests/test_ec_lpc_original.py": "858860f1c1ffb94aa41839a6c04b8556f007a09f616c3a8db8d1d5d70f50ae50",
+    "build-windows.ps1": "36fd2407ba2cc88d8bdbf56ff88fa277b8059774723182cfae5f12392bb3e16c",
+    "test-windows.ps1": "c47ae03caae8a4a496d4ab20a2100fc0d088f65ff4281fa30ba281f2c5a76c28"
   },
   "authoritative_sources": [
     {
@@ -228,7 +228,7 @@
   },
   "guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -254,7 +254,7 @@
   },
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-accessory.log",
       "log_sha256": "5f400e6fc9b15c5811dffd1cc0495a5b5abbbac4a5a3f778230ed4fb584dd77b",

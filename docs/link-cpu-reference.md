@@ -28,7 +28,7 @@ is invalid or that every physical reserved bit must read zero.
 The original HTML is preserved at
 `downloads/link-cpu-reference-dell-xps-report.html`, SHA-256
 `11601d27206c088235a1b3424cc8132a3b29726759ec06fe010d0446f9ca760c`.
-Run `python vmm/tools/inspect_link_cpu_reference.py` to regenerate the JSON.
+Run `python tools/inspect_link_cpu_reference.py` to regenerate the JSON.
 The importer verifies the exact source hash, CPU brand/signature and row counts.
 It exports only CPU fields, not the report's unrelated system inventory.
 
@@ -57,7 +57,7 @@ capture in the reference does not prevent interpretation of this leaf. It
 still matters for the indexed leaves and does not authorize assigning subleaf
 indices to the other rows.
 
-`python vmm/tools/audit_link_leaf1.py` verifies the original report and pinned
+`python tools/audit_link_leaf1.py` verifies the original report and pinned
 Intel manual, audits the current interpreter revision, and writes
 `link-leaf1-audit.json`. This is an offline report, not a runtime profile.
 All four observations have OSXSAVE set in ECX. Intel's
@@ -102,9 +102,9 @@ not Intel values to copy into Link.
 Reproduce from the repository root:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_cpuid_state_probe.c -lwinhvplatform -o vmm/build/whp-cpuid-state-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_cpuid_state_probe.c -lwinhvplatform -o build/whp-cpuid-state-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'CPUID state probe build failed' }
-python -c "import subprocess; subprocess.run(['vmm/build/whp-cpuid-state-probe.exe'],check=True,timeout=15)"
+python -c "import subprocess; subprocess.run(['build/whp-cpuid-state-probe.exe'],check=True,timeout=15)"
 ```
 
 `logs/whp-cpuid-state-probe.json` preserves all samples, arguments, timestamp,

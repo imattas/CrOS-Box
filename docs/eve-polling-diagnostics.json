@@ -2,7 +2,7 @@
   "eve-polling-long": {
     "scope": "Direct failed-install Eve target, original no-IRQ Cr50 and original userspace",
     "command": [
-      "vmm/build/cros-box.exe",
+      "build/cros-box.exe",
       "--kernel",
       "images/eve-kern-b-vmlinuz",
       "--target",
@@ -25,7 +25,7 @@
   },
   "eve-original-modprobe": {
     "command": [
-      "vmm/build/cros-box.exe",
+      "build/cros-box.exe",
       "--kernel",
       "images/eve-kern-b-vmlinuz",
       "--target",
@@ -55,7 +55,7 @@
       {
         "phase": "create",
         "command": [
-          "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+          "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
           "--kernel",
           "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
           "--disk",
@@ -77,7 +77,7 @@
       {
         "phase": "reopen",
         "command": [
-          "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+          "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
           "--kernel",
           "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
           "--disk",
@@ -109,7 +109,7 @@
     "kernel_a_attributes": 0,
     "log_sha256": "fab057e79a77ac676f959e5d487cd88ba2b81977d4941d79d2d83b28fbf923b2",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\stock-recovery-vmlinuz",
       "--disk",
@@ -128,7 +128,7 @@
     ]
   },
   "native_validation": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs\\native-suite-eve-polling.log",
     "log_sha256": "768303763302018f039bfbc96466c656e053ce8afcd891adf5056ecbf1995fac",

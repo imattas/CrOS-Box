@@ -13,7 +13,7 @@
     "access": "Read via web tool; separate local download timed out; no PDF artifact hash claimed"
   },
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-w25x40-final.log",
     "sha256": "e23019a6a04d84ef0d0a088623e82d8e5bc69c2cd6389f5effec0313589c2ff7",
@@ -48,19 +48,19 @@
   ],
   "artifacts": [
     {
-      "path": "vmm/src/w25x40.c",
+      "path": "src/w25x40.c",
       "sha256": "b026a8362f1cecf84b2bc330f76203669547b3ff00062d2f9adb1f208087e994"
     },
     {
-      "path": "vmm/include/w25x40.h",
+      "path": "include/w25x40.h",
       "sha256": "fd90393230fb2254d18477433db6831114594da6854c70027595233fa5a1c001"
     },
     {
-      "path": "vmm/tests/test_w25x40.c",
+      "path": "tests/test_w25x40.c",
       "sha256": "0507657a7291d73207b58dcf288516a0d80b6ab675055f9e0aab97499a7acc64"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "af495ab8b50cff2c225ef44574a36f9d7b2805abecf7b46b952ab21f88034c91"
     },
     {

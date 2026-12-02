@@ -2,16 +2,16 @@
   "base_commit": "9d823e8ff6a14c0a5d248d53fcdc83dc16b498cb",
   "scope": "Stored panic record with copy-before-OLD_HOSTCMD update; console version metadata. No panic producer, reset/sysjump or installation completion.",
   "source_byte_hashes": {
-    "vmm/include/ec_panic.h": "9dd248f407a367942aaefe518b8eef3c3ad69c1f09be5d92ccfa37f2ba110997",
-    "vmm/src/ec_panic.c": "231d3ee37559426a6cdb47ff3a4102ecbd0d4156f58ac202d0a8373eef8876ea",
-    "vmm/src/ec_read_commands.c": "b8341c24162e15362a8327a78415a5dbd63b3c6d280a13b3dcecfe153d2ee574",
-    "vmm/src/windows.c": "36495564d7c6a829d32e1d639dc2e773319fa1e2de2c65d541d533837d9f6254",
-    "vmm/tests/test_ec_panic.c": "f15aeba53fe7d1f0dcf6c8108188e3c5cba5e4f254f7d98fdc975135fcf9273b",
-    "vmm/tests/test_ec_panic_original.py": "986825a27c460c3b156a00919ec9ed341f14839b114ca722d17dd4ae95fa57bd",
-    "vmm/tests/test_ec_dispatch_original.py": "d96e61386ff6a72fbfe4da7f9452847517d31b191c4088939e35265eb11c9342",
-    "vmm/tests/test_ec_lpc_original.py": "6187ebed8ebaedad21800ba3514577d52b8ffc756ae0734d444b10c88b52e168",
-    "vmm/build-windows.ps1": "c97c0bd2cf8543d37589026636305d617611750854bec32662aace5c80ce733c",
-    "vmm/test-windows.ps1": "3ba9586ecb7c04d0311e387235aed764823e312d1ecae2015a80642f2c04585c"
+    "include/ec_panic.h": "9dd248f407a367942aaefe518b8eef3c3ad69c1f09be5d92ccfa37f2ba110997",
+    "src/ec_panic.c": "231d3ee37559426a6cdb47ff3a4102ecbd0d4156f58ac202d0a8373eef8876ea",
+    "src/ec_read_commands.c": "b8341c24162e15362a8327a78415a5dbd63b3c6d280a13b3dcecfe153d2ee574",
+    "src/windows.c": "36495564d7c6a829d32e1d639dc2e773319fa1e2de2c65d541d533837d9f6254",
+    "tests/test_ec_panic.c": "f15aeba53fe7d1f0dcf6c8108188e3c5cba5e4f254f7d98fdc975135fcf9273b",
+    "tests/test_ec_panic_original.py": "986825a27c460c3b156a00919ec9ed341f14839b114ca722d17dd4ae95fa57bd",
+    "tests/test_ec_dispatch_original.py": "d96e61386ff6a72fbfe4da7f9452847517d31b191c4088939e35265eb11c9342",
+    "tests/test_ec_lpc_original.py": "6187ebed8ebaedad21800ba3514577d52b8ffc756ae0734d444b10c88b52e168",
+    "build-windows.ps1": "c97c0bd2cf8543d37589026636305d617611750854bec32662aace5c80ce733c",
+    "test-windows.ps1": "3ba9586ecb7c04d0311e387235aed764823e312d1ecae2015a80642f2c04585c"
   },
   "authoritative_sources": [
     {
@@ -356,7 +356,7 @@
   },
   "guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -384,7 +384,7 @@
   "focused_runs": [
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -410,7 +410,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -436,7 +436,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -463,7 +463,7 @@
   ],
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-panic-final.log",
       "log_sha256": "47977099ea1fe42abc509d217796d51eba587d2bc0f6879f3723fdcb2a2d0ec3",
@@ -496,7 +496,7 @@
     "eve_console": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",

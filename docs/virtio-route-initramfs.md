@@ -26,7 +26,7 @@ The original ROOT-A inventory establishes `CONFIG_DRM_VIRTIO_GPU=m` and the
 actual `virtio-gpu.ko` payload and dependencies. That is a different filesystem
 from the embedded recovery initramfs currently executing `/init`.
 
-`vmm/tools/inspect_eve_initramfs.py` performs a reproducible read-only inspection:
+`tools/inspect_eve_initramfs.py` performs a reproducible read-only inspection:
 
 1. Require the original Eve KERN-A extracted kernel SHA-256
    `fe891b3686ddfdafdf883a67a6337ac979a239f3682681f5a8abca2c16f54b0d`.
@@ -45,7 +45,7 @@ from that archive; it does not claim that no later recovery path could mount
 ROOT-A or invoke a loader from another filesystem.
 
 The packaging boundary is now a regression gate in
-`vmm/tests/test_eve_initramfs_modules.py`: the hash-pinned recovery initramfs
+`tests/test_eve_initramfs_modules.py`: the hash-pinned recovery initramfs
 must continue to report no module or module-loader paths, while the separate
 ROOT-A inventory must continue to report `CONFIG_DRM_VIRTIO_GPU=m` and the
 `virtio-gpu.ko` payload. This prevents a host-side VirtIO change from being
@@ -54,7 +54,7 @@ mistaken for early guest driver availability.
 Reproduce from the repository root:
 
 ```powershell
-python vmm/tools/inspect_eve_initramfs.py images/eve-kern-a-vmlinuz
+python tools/inspect_eve_initramfs.py images/eve-kern-a-vmlinuz
 ```
 
 ## Failed diagnostic and its limit

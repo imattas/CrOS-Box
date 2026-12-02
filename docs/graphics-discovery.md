@@ -41,7 +41,7 @@ impossibility. Link software-CPU research remains a separate unimplemented
 OS-execution path; switching to it does not resolve the Gumboz desktop gate.
 
 Gumboz on WHP is the primary platform; Link software CPU work is independent.
-Keep the installed serial-login regressions in `vmm/test-windows.ps1` mandatory
+Keep the installed serial-login regressions in `test-windows.ps1` mandatory
 while graphics changes are developed. `test_installed_boot.py` checks original
 init, dm-verity and persistent TPM-backed state; `test_fresh_installed.py` also
 checks preserved original partitions and the separate verified-GPT loader path.
@@ -98,7 +98,7 @@ no password. `sudo -n` requests a password, but the UI/Chrome log files are read
 without elevation. No accounts, guest binaries, boot arguments, or root contents
 were changed for this inspection.
 
-`python vmm/tools/probe_installed_services.py` reuses the recorded installed boot
+`python tools/probe_installed_services.py` reuses the recorded installed boot
 arguments and existing TPM state, adds serial input, logs in, and reads the logs.
 It waits four seconds after login so Chrome has time to start. It preserves the
 command in `logs/installed-service-probe-command.json` and serial output in
@@ -131,7 +131,7 @@ authorization mismatch and demonstrates key reuse; the graphics failure remains.
 
 ## Exact image inventory
 
-Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_graphics.py`. It hashes the
+Run `.venv-tools/Scripts/python.exe tools/inspect_graphics.py`. It hashes the
 entire recovery image against the preserved expected SHA-256, opens ROOT-A read-only,
 and writes `logs/stock-graphics-inventory.json` with kernel-module inventories,
 directory listings, and graphics-library hashes.
@@ -174,7 +174,7 @@ the hardware work to actual register and device interactions; it provides no
 NBIO identity, AUX completion, I2C response or successful clock programming.
 
 The subsequent decoder update resolves the SET_FB_BASE analysis limit described
-below. `python vmm/tools/inspect_atom_control_flow.py --command asic_init` now
+below. `python tools/inspect_atom_control_flow.py --command asic_init` now
 decodes all 16 statically discovered command tables in each ROM with no missing
 table or unsupported opcode: 1022 instruction locations for 15d8/c1 and 1024
 for 15dd/c4. These counts are static coverage, not execution progress.
@@ -208,7 +208,7 @@ The available GFX-info v2.2 layout describes IP versions, topology maxima and
 register addresses, not a raw NBIO strap field. These inspected tables cannot
 justify choosing the unknown STRAP0 value. No runtime model was changed.
 
-`python vmm/tools/extract_gpu_roms.py` verifies the preserved Gumboz AP SHA-256,
+`python tools/extract_gpu_roms.py` verifies the preserved Gumboz AP SHA-256,
 finds the original uncompressed CBFS option-ROM entries, and validates their PCI
 headers, lengths, identities, and byte checksums. Three copies of each ROM in the
 AP image agree byte-for-byte. Existing differing output files are never overwritten.
@@ -244,7 +244,7 @@ field. Some Raven2 silicon can report a Family 17h Model 1xh CPUID. A CPUID alon
 does not always settle the selection. These rules explain ROM lookup; they do
 not establish the hardware revision, fitted display, or exact Gumboz SKU hardware.
 
-`python vmm/tools/resolve_gpu_rom.py --pci-id 0x100215d8 --cpuid 0x00820f01`
+`python tools/resolve_gpu_rom.py --pci-id 0x100215d8 --cpuid 0x00820f01`
 evaluates that **candidate input**, verifies the selected original ROM SHA-256,
 and prints JSON without changing VM configuration or guest artifacts. Apparent
 Picasso/Raven1 requires explicit `--hob-silicon-id` evidence. Unknown silicon is
@@ -275,7 +275,7 @@ must not be used to manufacture a board revision. Sources:
 
 ### Register access component
 
-`vmm/src/amd_gpu_regs.c` implements the documented 32-bit access mechanism with
+`src/amd_gpu_regs.c` implements the documented 32-bit access mechanism with
 a single callback backend for direct and indirect registers. The opt-in WHP probe
 below now attaches it through the NBIO backend; the normal boot has no GPU attached.
 
@@ -309,7 +309,7 @@ establish successful original-driver probing, DRM registration or graphics outpu
 
 ### NBIO memory backend
 
-`vmm/src/amd_gpu_nbio.c` supplies three registers to that access component:
+`src/amd_gpu_nbio.c` supplies three registers to that access component:
 
 | BAR-relative byte offset | Register | Implemented behavior |
 | --- | --- | --- |
@@ -342,7 +342,7 @@ by this backend. It does not yet make the original kernel discover a DRM device.
 
 ### PCI memory BAR component
 
-`vmm/src/pci_memory_bar.c` supplies reusable 32-bit and 64-bit memory BAR behavior
+`src/pci_memory_bar.c` supplies reusable 32-bit and 64-bit memory BAR behavior
 for eventual GPU PCI integration. Size, initial base, width and prefetchability
 are explicit inputs; the component selects no GPU identity or board-specific BAR
 layout. It does not implement a complete PCI configuration header.
@@ -424,7 +424,7 @@ it does not implement a graphical desktop.
 Reproduce with:
 
 ```powershell
-python vmm/tools/boot_installed_tpm.py --verified-gpt --gpu-probe --seconds 20 --log-prefix logs/gpu-probe-installed
+python tools/boot_installed_tpm.py --verified-gpt --gpu-probe --seconds 20 --log-prefix logs/gpu-probe-installed
 ```
 
 Exit code **1 is expected** for the currently unsupported register access. A
@@ -520,7 +520,7 @@ as a result of this research.
 
 ## GFX9 depth-zero GART translation component
 
-`vmm/src/amd_gpu_gart.c` implements the flat-table address translation used by
+`src/amd_gpu_gart.c` implements the flat-table address translation used by
 the non-XGMI path in the matching kernel's
 [gmc_v9_0_gart_init](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/gmc_v9_0.c).
 That path selects depth zero, block size zero and eight bytes per GPU page.
@@ -563,7 +563,7 @@ configuration without table reads.
 
 ## SDMA memory-packet execution component
 
-`vmm/src/amd_sdma.c` executes a deliberately limited synchronous packet stream,
+`src/amd_sdma.c` executes a deliberately limited synchronous packet stream,
 using the original matching driver's
 [sdma_v4_0.c](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/amdgpu/sdma_v4_0.c)
 emitters and AMD's
@@ -606,7 +606,7 @@ packet bytes separate from DMA memory and enforce the memory backend contract.
 byte-buffer page tables/data. It covers cross-page copies and writes, little-endian
 fence data, permission faults before and during a copy, preserved prior writes,
 blocked later fences, truncated input, invalid options, overlapping copies and
-address overflow. It is part of `vmm/build-windows.ps1` and the full Windows suite.
+address overflow. It is part of `build-windows.ps1` and the full Windows suite.
 The test backend only accepts local, unsnooped memory type zero and does not
 claim to execute cache attributes or model a physical board's memory topology.
 
@@ -619,7 +619,7 @@ Source SHA-256:
 
 ## SDMA ring consumption component
 
-`vmm/src/amd_sdma_ring.c` connects memory-backed ring storage to the packet
+`src/amd_sdma_ring.c` connects memory-backed ring storage to the packet
 executor. The matching driver's `sdma_v4_0_ring_get_rptr` and
 `sdma_v4_0_ring_set_wptr` establish byte-valued hardware pointers (driver dword
 counters shift by two). `sdma_v4_0_gfx_resume` programs the ring base in 256-byte
@@ -747,7 +747,7 @@ Additional source SHA-256:
 
 ## SDMA0 queue-register adapter
 
-`vmm/src/amd_sdma_queue.c` connects a supported register subset to the functional
+`src/amd_sdma_queue.c` connects a supported register subset to the functional
 ring consumer. Addresses use the published Vega10 SDMA0 segment-0 base `0x1260`
 in dwords plus the offsets from the exact headers included by the matching driver:
 [sdma0_4_2_offset.h](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/asic_reg/sdma0/sdma0_4_2_offset.h)
@@ -1230,7 +1230,7 @@ the passing cache test.
 
 ## ATOM data-table contract (inventory)
 
-`python vmm/tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
+`python tools/inspect_atom_rom.py` reads both hash-pinned original ROMs and
 writes `logs/stock-atom-inventory.json`. Table layouts are taken from
 [atomfirmware.h at kernel commit f1167629f209](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/drivers/gpu/drm/amd/include/atomfirmware.h),
 matching the commit suffix of the installed kernel release. This is source
@@ -1338,7 +1338,7 @@ probe remains blocked at `0xD10034BC` and the firmware at `0xFED80901`.
 
 ## Static control flow of the original clock command
 
-`python vmm/tools/inspect_atom_control_flow.py` writes
+`python tools/inspect_atom_control_flow.py` writes
 `logs/stock-atom-clock-control-flow.json`. It decodes command-relative control
 flow from entry offset six, follows both conditional edges, terminates a path
 at EOT, and recursively inventories called tables. Loops are represented as
@@ -1474,7 +1474,7 @@ interface. The later DCN3 direct-programming branch in the same file must not be
 substituted for this DCN1 path. A reference-frequency variable alone does not
 provide a functioning pixel clock or scanout.
 
-`python vmm/tools/inspect_atom_control_flow.py --command setpixelclock` now
+`python tools/inspect_atom_control_flow.py --command setpixelclock` now
 records this command's potential call graph separately in
 `logs/stock-atom-pixel-clock-control-flow.json`. The decoder adds the original
 MUL32/DIV32 operand encodings and SWITCH case lists, including default fallthrough.

@@ -87,9 +87,9 @@ From the preserved Windows workspace (with the existing Unicorn/Capstone test
 runtime and pinned original artifacts):
 
 ```powershell
-python vmm/tests/test_ec_events_original.py
-python vmm/tests/test_ec_lpc_original.py
-powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1
+python tests/test_ec_events_original.py
+python tests/test_ec_lpc_original.py
+powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
 ```
 
 Missing original artifacts are failures, not skipped tests. No generated image,

@@ -66,7 +66,7 @@ as value, disable supplies zero. This is source comparison, not execution of
 the complete original driver.
 
 The full `powershell -NoProfile -ExecutionPolicy Bypass -File
-vmm/test-windows.ps1` run passed with process status 0, exit-file value 0,
+test-windows.ps1` run passed with process status 0, exit-file value 0,
 and the final compatibility-success marker in
 `logs/native-suite-gen9-forcewake.log`. Both original Gumboz installed-system
 paths produced `TPM ready` and `localhost login:` in

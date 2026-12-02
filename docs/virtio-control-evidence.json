@@ -4,22 +4,22 @@
     {
       "mutation": "apply-before-preflight",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: !virtio_gpu_2d_pixels(core,7,pixels,32), file vmm/tests/test_virtio_gpu_control.c, line 66\r\n"
+      "diagnostic": "Assertion failed: !virtio_gpu_2d_pixels(core,7,pixels,32), file tests/test_virtio_gpu_control.c, line 66\r\n"
     },
     {
       "mutation": "ignore-bus-master",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: !virtio_gpu_control(pci,core,0,request,n,1024,768), file vmm/tests/test_virtio_gpu_control.c, line 70\r\n"
+      "diagnostic": "Assertion failed: !virtio_gpu_control(pci,core,0,request,n,1024,768), file tests/test_virtio_gpu_control.c, line 70\r\n"
     },
     {
       "mutation": "skip-second-queue-protection",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: !virtio_gpu_pci_payload_allowed(pci,16384,4,false), file vmm/tests/test_virtio_gpu_control.c, line 54\r\n"
+      "diagnostic": "Assertion failed: !virtio_gpu_pci_payload_allowed(pci,16384,4,false), file tests/test_virtio_gpu_control.c, line 54\r\n"
     },
     {
       "mutation": "wrong-fence-token",
       "exit_code": 3221226505,
-      "diagnostic": "Assertion failed: load(ram+8196,4)==1&&load(ram+8200,8)==0x123456789abcdef0ULL, file vmm/tests/test_virtio_gpu_control.c, line 60\r\n"
+      "diagnostic": "Assertion failed: load(ram+8196,4)==1&&load(ram+8200,8)==0x123456789abcdef0ULL, file tests/test_virtio_gpu_control.c, line 60\r\n"
     }
   ],
   "static_analysis": [
@@ -47,7 +47,7 @@
   "initial_driver_probe": {
     "scope": "Original Eve diagnostic GPU initialization; not normal startup or a desktop.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -68,7 +68,7 @@
   "original_guest_modeset_regression": {
     "scope": "Original Eve diagnostic DRM initialization and modetest; no visible desktop.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -88,7 +88,7 @@
   },
   "modetest_connector_query": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -105,7 +105,7 @@
   },
   "modetest_interactive_deadline_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -123,7 +123,7 @@
   },
   "modetest_newline_completion": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

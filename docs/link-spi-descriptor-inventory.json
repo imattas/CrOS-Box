@@ -46,7 +46,7 @@
   },
   "independent_ifdtool_check": {
     "command": [
-      "vmm/build/link-ifdtool.exe",
+      "build/link-ifdtool.exe",
       "-d",
       "images/link-stock-ap.bin"
     ],

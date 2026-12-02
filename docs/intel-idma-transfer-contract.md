@@ -44,7 +44,7 @@ or let unvalidated descriptor reads reach arbitrary host memory. The driver's
 Run from the repository root:
 
 ```powershell
-python vmm/tools/trace_hatch_idma_descriptors.py
+python tools/trace_hatch_idma_descriptors.py
 ```
 
 The analysis tool hash-pins the original downloaded `idma64.c` and `.h`, extracts

@@ -60,7 +60,7 @@ in original kernel discovery before root/init. Logs include actual port, width,
 value, command, response size and the first unsupported command. Reproduction:
 
 ```powershell
-python vmm/tests/test_ec_lpc_original.py
+python tests/test_ec_lpc_original.py
 ```
 
 This is successful initial protocol negotiation, not successful overall driver

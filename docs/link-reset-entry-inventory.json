@@ -43,7 +43,7 @@
     ]
   },
   "timestamp_scratchpad_execution": {
-    "model": "vmm/include/link_boot_scratch.h",
+    "model": "include/link_boot_scratch.h",
     "report": "logs/whp-link-reset-scratch.json",
     "stop_rip": "fffffa94",
     "cf8_write": "8000f8dc",

@@ -51,4 +51,4 @@ restart while retaining the persistent-state guarantees.
   A subsequent process verifies the expected entire flash image and unchanged
   preserved AP source.
 - Run the full native suite with
-  `powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`.
+  `powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`.

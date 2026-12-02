@@ -141,11 +141,11 @@
     }
   },
   "validation": {
-    "command": "python vmm/tests/test_eve_ec_inventory.py",
+    "command": "python tests/test_eve_ec_inventory.py",
     "result": "3 passed",
     "scope": "Read-only original package inventory; no device behavior or original guest boot",
     "existing_ap_inventory": {
-      "command": "python vmm/tests/test_firmware_stage_inventory.py",
+      "command": "python tests/test_firmware_stage_inventory.py",
       "result": "3 passed"
     }
   },

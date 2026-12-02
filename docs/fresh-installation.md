@@ -42,11 +42,11 @@ Use a new target name and new log prefixes for another run; creation refuses to
 overwrite existing images. The installer will repartition its named target.
 
 ```powershell
-python vmm/tools/create_disk.py images/cros-box-fresh-20261117.img --gib 64
-python vmm/tools/install_guest.py --target images/cros-box-fresh-20261117.img --seconds 1800 --log-prefix logs/fresh-install-20261117
-python vmm/tools/inspect_installed.py --disk images/cros-box-fresh-20261117.img --kernel-output images/fresh-20261117-kern-a-vmlinuz --report logs/fresh-20261117-boot-inputs.json
-python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --create-tpm --seconds 45 --log-prefix logs/fresh-20261117-first-boot
-python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --seconds 20 --log-prefix logs/fresh-20261117-repeat-boot
+python tools/create_disk.py images/cros-box-fresh-20261117.img --gib 64
+python tools/install_guest.py --target images/cros-box-fresh-20261117.img --seconds 1800 --log-prefix logs/fresh-install-20261117
+python tools/inspect_installed.py --disk images/cros-box-fresh-20261117.img --kernel-output images/fresh-20261117-kern-a-vmlinuz --report logs/fresh-20261117-boot-inputs.json
+python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --create-tpm --seconds 45 --log-prefix logs/fresh-20261117-first-boot
+python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --kernel-file images/fresh-20261117-kern-a-vmlinuz --seconds 20 --log-prefix logs/fresh-20261117-repeat-boot
 ```
 
 Exact VM arguments and guest installation commands are preserved beside each log.

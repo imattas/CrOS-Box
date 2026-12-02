@@ -1,6 +1,6 @@
 # Eve original display connections and VBT delivery
 
-The source experiment in vmm/tools/trace_eve_display_table.py uses the
+The source experiment in tools/trace_eve_display_table.py uses the
 hash-pinned original VBT and matching kernel revision ca5ac6161115.
 It compiles unchanged i915 _get_blocksize, find_section,
 get_lvds_dvo_timing and fill_detail_timing_data helpers with original
@@ -9,7 +9,7 @@ irrelevant name/flag storage; they do not emulate a GPU.
 
 Reproduce:
 
-    .venv-tools/Scripts/python.exe vmm/tools/trace_eve_display_table.py
+    .venv-tools/Scripts/python.exe tools/trace_eve_display_table.py
 
 ## Original table results
 

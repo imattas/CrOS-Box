@@ -2,7 +2,7 @@
   "base_commit": "e87ab38",
   "scope": "Configured progressive DP/eDP timeline from externally supplied pixel-clock ticks; not PLL, startup acknowledgement or guest timing registers",
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
   },
@@ -61,19 +61,19 @@
   },
   "artifacts": [
     {
-      "path": "vmm/src/kbl_vblank_timeline.c",
+      "path": "src/kbl_vblank_timeline.c",
       "sha256": "07f65f004d81906924fe34d53a37d5a507a8f6dde3442057906366fff2f0ef68"
     },
     {
-      "path": "vmm/include/kbl_vblank_timeline.h",
+      "path": "include/kbl_vblank_timeline.h",
       "sha256": "e8b1d95bf2fc1a25af13bbdc84047a119babd2ba0dc5499a8144c6217dce5c7d"
     },
     {
-      "path": "vmm/tests/test_kbl_vblank_timeline.c",
+      "path": "tests/test_kbl_vblank_timeline.c",
       "sha256": "1935320f8387782e591505cbf23a186f2b005f6627277c0491d9b0324e97a2cd"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "51a7dfefe17ad2ea84402ff5bcda2a2c720affb14c51866072b79dadbbe560d6"
     },
     {

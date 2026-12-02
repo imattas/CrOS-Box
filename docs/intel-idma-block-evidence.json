@@ -15,7 +15,7 @@
     }
   ],
   "ctl_evidence": "intel-idma-transfer-evidence.json",
-  "test": "vmm/tests/test_intel_idma_block.c",
+  "test": "tests/test_intel_idma_block.c",
   "unsupported": [
     "linked descriptors",
     "burst encodings other than zero",

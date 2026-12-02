@@ -1,7 +1,7 @@
 # Separate Cr50 register and slave layers
 
-`vmm/src/cr50.c` implements the device register state and FIFO framing.
-`vmm/src/cr50_i2c.c` implements byte-oriented slave transactions and a readiness
+`src/cr50.c` implements the device register state and FIFO framing.
+`src/cr50_i2c.c` implements byte-oriented slave transactions and a readiness
 pin callback. Neither file includes DesignWare, GPIO, PIC, or Windows headers.
 The TPM command engine is injected separately and is not implemented here.
 
@@ -50,6 +50,6 @@ interrupts. With an explicit `--tpm-state` or `--tpm-create` attachment, the
 original kernel initializes TPM 2.0 and original `tpmc` executes commands.
 Without an engine attachment, GO still fails and the TPM class remains empty.
 
-`vmm/tests/test_cr50.c` runs in the permanent Windows suite. It covers locality,
+`tests/test_cr50.c` runs in the permanent Windows suite. It covers locality,
 partial/full-capacity frames, burst accounting, retry, cancelled writes,
 readiness transitions, invalid sizes, missing engines and malformed responses.

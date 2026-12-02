@@ -2,33 +2,33 @@
   "base_commit": "845b57d",
   "scope": "Opt-in virtual EC LPC packet transport and original Eve initial negotiation; no complete EC registration, updating, installation, graphical login or firmware execution.",
   "source_byte_hashes": {
-    "vmm/include/ec_lpc.h": "18f899f157c3b69ec65de3ff3605e52f1e9f8dd35a1faf68ffb4f62f2b3a54c1",
-    "vmm/src/ec_lpc.c": "56524220ff1e8d28588e625f10ed785e4114cf8d984a4e52bbe089799b36da17",
-    "vmm/tests/test_ec_lpc.c": "baccaf1fcb600e2a658ff821c04e9330309a7e067c9e4f956ba48e37af819345",
-    "vmm/tests/test_ec_lpc_original.py": "09dc4863280add42ad9a0821cd91e1ab88cbdb547a860cbdca4c69c3b9d79969",
-    "vmm/src/windows.c": "93333314545ae14f4d2c74508bdade11d84e6d535f3ef92329eef4bb513bc366",
-    "vmm/src/firmware.c": "e4dfa684864cdf6fe651598f69b352833aca5be3ea19d649156b73401b5f6b0a",
-    "vmm/include/firmware.h": "a6f1660e10b83a26caace4895835628946154bd1ea80d65d39340cefd8785f1a",
-    "vmm/tests/test_firmware_identity.c": "10d377f56888a9c630717242d0796606ece92c9c5af4507104b5d3f88609fe6b",
-    "vmm/build-windows.ps1": "6a69707c42529cc4f851b8d853898dc11cfba5b25a0d771c8b56726dfc5cc810",
-    "vmm/test-windows.ps1": "42176fff05a1cdaa38970ff4ef7702af85e9f1be133b2142a6d95c312874fba1"
+    "include/ec_lpc.h": "18f899f157c3b69ec65de3ff3605e52f1e9f8dd35a1faf68ffb4f62f2b3a54c1",
+    "src/ec_lpc.c": "56524220ff1e8d28588e625f10ed785e4114cf8d984a4e52bbe089799b36da17",
+    "tests/test_ec_lpc.c": "baccaf1fcb600e2a658ff821c04e9330309a7e067c9e4f956ba48e37af819345",
+    "tests/test_ec_lpc_original.py": "09dc4863280add42ad9a0821cd91e1ab88cbdb547a860cbdca4c69c3b9d79969",
+    "src/windows.c": "93333314545ae14f4d2c74508bdade11d84e6d535f3ef92329eef4bb513bc366",
+    "src/firmware.c": "e4dfa684864cdf6fe651598f69b352833aca5be3ea19d649156b73401b5f6b0a",
+    "include/firmware.h": "a6f1660e10b83a26caace4895835628946154bd1ea80d65d39340cefd8785f1a",
+    "tests/test_firmware_identity.c": "10d377f56888a9c630717242d0796606ece92c9c5af4507104b5d3f88609fe6b",
+    "build-windows.ps1": "6a69707c42529cc4f851b8d853898dc11cfba5b25a0d771c8b56726dfc5cc810",
+    "test-windows.ps1": "42176fff05a1cdaa38970ff4ef7702af85e9f1be133b2142a6d95c312874fba1"
   },
   "firmware_source_manifest": "docs/eve-ec-contract-evidence.json",
   "mutations": {
     "poll_consumes_busy": {
       "compile_exit": 0,
       "test_exit": 3221226505,
-      "stderr": "Assertion failed: read(&e,0x204)==0x0a&&!calls, file vmm/tests/test_ec_lpc.c, line 27\r\n"
+      "stderr": "Assertion failed: read(&e,0x204)==0x0a&&!calls, file tests/test_ec_lpc.c, line 27\r\n"
     },
     "ack_keeps_to_host": {
       "compile_exit": 0,
       "test_exit": 3221226505,
-      "stderr": "Assertion failed: read(&e,0x200)==0&&read(&e,0x204)==8, file vmm/tests/test_ec_lpc.c, line 32\r\n"
+      "stderr": "Assertion failed: read(&e,0x200)==0&&read(&e,0x204)==8, file tests/test_ec_lpc.c, line 32\r\n"
     },
     "fake_completion": {
       "compile_exit": 0,
       "test_exit": 3221226505,
-      "stderr": "Assertion failed: !ec_lpc_step(&e), file vmm/tests/test_ec_lpc.c, line 37\r\n"
+      "stderr": "Assertion failed: !ec_lpc_step(&e), file tests/test_ec_lpc.c, line 37\r\n"
     }
   },
   "clang_analysis": {
@@ -276,14 +276,14 @@
   "validation_status": "Passed; complete native Windows suite exited 0 with final success marker",
   "date_utc": "2026-11-21T08:01:28.030425+00:00",
   "native_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-ec-lpc.log",
     "log_sha256": "0dc4254094a964adf1a5c94cd23c0f7605d325afc2fa4e5a46ebc7d932322ce5"
   },
   "original_guest": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -331,7 +331,7 @@
   "console_regression": {
     "scope": "Original Eve console key echo after instrumented init; not graphical login.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--target",

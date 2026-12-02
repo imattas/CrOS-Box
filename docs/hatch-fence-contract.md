@@ -1,6 +1,6 @@
 # Original Hatch fence programming contract
 
-`vmm/tools/trace_hatch_fences.py` executes the unchanged
+`tools/trace_hatch_fences.py` executes the unchanged
 `i965_write_fence_reg` body from kernel revision `a4b7ca125cbd` against recording
 uncore services. All four source files are SHA-256 pinned. It extracts the
 actual register and tiling definitions instead of copying their numeric values
@@ -52,7 +52,7 @@ prose remains recorded above.
 
 ## Reproduction and results
 
-Run `python vmm/tools/trace_hatch_fences.py` with the pinned sources in
+Run `python tools/trace_hatch_fences.py` with the pinned sources in
 `downloads/` and clang available. The temporary host harness is removed after
 execution. No guest image, firmware or root filesystem is changed.
 

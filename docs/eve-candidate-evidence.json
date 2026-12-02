@@ -183,7 +183,7 @@
     "timestamp_utc": "2026-11-20T22:16:12.242456+00:00",
     "scope": "Original Eve recovery kernel on existing experimental AMD-WHP platform; no Eve hardware-profile claim",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
       "--disk",

@@ -3,51 +3,51 @@
   "scope": "Bounded opt-in PS/2 input; original Eve atkbd/evdev integration, not a desktop milestone",
   "artifacts": [
     {
-      "path": "vmm/src/ps2_keyboard.c",
+      "path": "src/ps2_keyboard.c",
       "sha256": "f5fe84bbaf5671a668cf1a696fdb4751393f87d94112cec93f16f37aafb1d9c6"
     },
     {
-      "path": "vmm/include/ps2_keyboard.h",
+      "path": "include/ps2_keyboard.h",
       "sha256": "053697f37f60f7eccb69b9edb34bb04e64e364b7d9c66e58dd0d86a42e5ed136"
     },
     {
-      "path": "vmm/src/windows.c",
+      "path": "src/windows.c",
       "sha256": "1921d7086b397eba1ea003cc02e78b49488717a1939272ce13fefa517ca5746f"
     },
     {
-      "path": "vmm/src/win_display.c",
+      "path": "src/win_display.c",
       "sha256": "3bbbf93a14ba63ee58cacf9882aa8d9ba0f2280c1301781160d7a95027ed2a56"
     },
     {
-      "path": "vmm/include/win_display.h",
+      "path": "include/win_display.h",
       "sha256": "f67e0d8824e3193f7fdbc827baedc1366241b0d1a868e18adecc81b77f1bef13"
     },
     {
-      "path": "vmm/tests/test_ps2_keyboard.c",
+      "path": "tests/test_ps2_keyboard.c",
       "sha256": "14b4c6156bb7e3be05e89dbabd2d66f5526313a73694c6236e8f706264d2e6c5"
     },
     {
-      "path": "vmm/tests/test_ps2_original_keymap.py",
+      "path": "tests/test_ps2_original_keymap.py",
       "sha256": "b62a2415fdcadd03aed14cca2e89802ca9cc98261757e3498ebb5ac4f799820e"
     },
     {
-      "path": "vmm/tests/test_eve_keyboard.py",
+      "path": "tests/test_eve_keyboard.py",
       "sha256": "863144fb26c612d95443f9b3dabb1c8ecf84abcf77d8f9510ac0bd7e131cec32"
     },
     {
-      "path": "vmm/tests/test_win_display.c",
+      "path": "tests/test_win_display.c",
       "sha256": "e8db104064c5f8fd0a100b092d2f5fb656b647bf41c036f1f3d02fe1f2dd030c"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "8f4fe5f92eca6d46b56c801e7965dcdad7d998ea5b14aa97ca502effd04662df"
     },
     {
-      "path": "vmm/test-windows.ps1",
+      "path": "test-windows.ps1",
       "sha256": "5e45e43061982ab131b84b0b892310915f9188aa3ae86de51e77312822f94755"
     },
     {
-      "path": "vmm/build/cros-box.exe",
+      "path": "build/cros-box.exe",
       "sha256": "a014c2fd76a0af1f1a51a63fc645888486841a63094a29e79faa6c23b243b48e"
     }
   ],
@@ -101,7 +101,7 @@
     ]
   },
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "path": "logs/native-suite-ps2-keyboard-verified.log",
     "sha256": "a8724c8ebe98e9a03f157b276532472bfbe1ce7c4852f8a8bdf22d832cdcd012"
@@ -119,7 +119,7 @@
   "original_guest": {
     "scope": "Original atkbd/evdev receiving synthetic Windows window key events; not a desktop.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -181,31 +181,31 @@
         "mutation": "missing-break-prefix",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: read_data(&k)==0xf0, file vmm/tests/test_ps2_keyboard.c, line 17\r\n"
+        "stderr": "Assertion failed: read_data(&k)==0xf0, file tests/test_ps2_keyboard.c, line 17\r\n"
       },
       {
         "mutation": "lost-irq",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: level, file vmm/tests/test_ps2_keyboard.c, line 13\r\n"
+        "stderr": "Assertion failed: level, file tests/test_ps2_keyboard.c, line 13\r\n"
       },
       {
         "mutation": "early-bat",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: !k.scanning&&!k.count, file vmm/tests/test_ps2_keyboard.c, line 32\r\n"
+        "stderr": "Assertion failed: !k.scanning&&!k.count, file tests/test_ps2_keyboard.c, line 32\r\n"
       },
       {
         "mutation": "discard-controller-reply",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: !ps2_keyboard_write(&k,0x60,0xf4), file vmm/tests/test_ps2_keyboard.c, line 51\r\n"
+        "stderr": "Assertion failed: !ps2_keyboard_write(&k,0x60,0xf4), file tests/test_ps2_keyboard.c, line 51\r\n"
       },
       {
         "mutation": "led-cancels-repeat",
         "compile_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: k.repeat==0x1c, file vmm/tests/test_ps2_keyboard.c, line 21\r\n"
+        "stderr": "Assertion failed: k.repeat==0x1c, file tests/test_ps2_keyboard.c, line 21\r\n"
       }
     ]
   },

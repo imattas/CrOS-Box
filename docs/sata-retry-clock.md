@@ -34,7 +34,7 @@ runtime attachment is added here. Unsupported paths remain explicit.
 
 Source: preserved SATA 3.0 Gold specification, PDF pages 321–322, extracted in
 `downloads/sata-retry-clock-source.txt`. Tests in
-`vmm/tests/test_sata_handshake.c` cover all four failed paired-exchange phases,
+`tests/test_sata_handshake.c` cover all four failed paired-exchange phases,
 explicit wait origin, repeated events, deadline boundaries, longer intervals,
 qualification cancellation, held reset, reset release, restart generations and
 maximum representable time. These run in the full Windows suite. Passing them

@@ -13,8 +13,8 @@ Each configuration uses a fresh partition and VP; all are deleted afterward.
 From the repository root in PowerShell:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_xsave_probe.c -lwinhvplatform -o vmm/build/whp-xsave-probe.exe
-& vmm/build/whp-xsave-probe.exe *> logs/whp-xsave-dependency.log
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_xsave_probe.c -lwinhvplatform -o build/whp-xsave-probe.exe
+& build/whp-xsave-probe.exe *> logs/whp-xsave-dependency.log
 $probeExit = $LASTEXITCODE
 Set-Content logs/whp-xsave-dependency.exit $probeExit
 ```
@@ -25,7 +25,7 @@ outcomes, continues independent configurations, and exits nonzero on any error.
 No guest instructions execute; CR4 and XCR0 changes are host register API calls.
 Run with `--isolate` to reproduce the individual feature-removal experiment;
 its aggregate exit is also 1. Run the permanent instruction test through
-`powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`.
+`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`.
 
 ## Initial observed results on this host
 
@@ -87,7 +87,7 @@ because each experiment includes rejected configurations. The earlier four-case
 log remains unchanged as historical evidence; the current default probe runs
 seven cases rather than four.
 
-`vmm/tests/test_whp_xsave.c` separately exercises actual synthetic protected-mode
+`tests/test_whp_xsave.c` separately exercises actual synthetic protected-mode
 guest instructions in the accepted configuration:
 
 - XSETBV sets XCR0=7; XGETBV returns it and CPUID reports the corresponding size.

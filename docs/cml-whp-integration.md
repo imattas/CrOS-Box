@@ -10,7 +10,7 @@ The unchanged original Hatch KERN-B image was run with the recorded KERN-B
 command line from `docs/hatch-candidate-evidence.json` and the recovery image:
 
 ```powershell
-.\vmm\build\cros-box.exe `
+.\build\cros-box.exe `
   --kernel images/hatch-kern-b-vmlinuz `
   --disk images/chromeos_16836.33.0_hatch_recovery_stable-channel_HatchMPKeys-v14.bin `
   --append "<recorded KERN-B arguments> console=ttyS0,115200" `

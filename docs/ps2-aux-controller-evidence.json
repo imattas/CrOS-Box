@@ -8,7 +8,7 @@
     "note": "Original-source AUX gate added during this run and executed separately; additional BAT-mask assertions also rebuilt and run separately. Device implementation unchanged during suite."
   },
   "host_source_gate": {
-    "command": "python vmm/tests/test_eve_aux_contract.py",
+    "command": "python tests/test_eve_aux_contract.py",
     "exit_code": 0,
     "log": "logs/eve-aux-contract-run.log",
     "log_sha256": "cd93b5d7cd240e5d148a58adb67dacec7043d3daa1cc40dcbaf13a4d6417e391",
@@ -39,27 +39,27 @@
     }
   ],
   "source_sha256": {
-    "vmm/include/ps2_keyboard.h": {
+    "include/ps2_keyboard.h": {
       "raw": "cfd431023e1c8eec712559221250fc27ad6e43d293e979474ee68026c8fb3893",
       "lf_normalized": "cfd431023e1c8eec712559221250fc27ad6e43d293e979474ee68026c8fb3893"
     },
-    "vmm/src/ps2_keyboard.c": {
+    "src/ps2_keyboard.c": {
       "raw": "c1a282769c6dbb5f361a71b3343abe520b1fde23146db061c0ba661a7fb5d81b",
       "lf_normalized": "333f320056fb7876f2d53febb719a618a6f9c818e6b33f971c206c6f65ee17e2"
     },
-    "vmm/tests/test_ps2_aux.c": {
+    "tests/test_ps2_aux.c": {
       "raw": "0cc66854c75a0b34007ba87e77df967e5bc75479ce1f5e59e086c15fba0851b4",
       "lf_normalized": "0cc66854c75a0b34007ba87e77df967e5bc75479ce1f5e59e086c15fba0851b4"
     },
-    "vmm/tests/test_eve_aux_contract.py": {
+    "tests/test_eve_aux_contract.py": {
       "raw": "37f55ccb3ce49255e5bcaea6146333ee62bfd8f442a8c257d5ba76db70f21ecc",
       "lf_normalized": "37f55ccb3ce49255e5bcaea6146333ee62bfd8f442a8c257d5ba76db70f21ecc"
     },
-    "vmm/build-windows.ps1": {
+    "build-windows.ps1": {
       "raw": "d7b71b7813a6f93bebeeed4dda0f507c59bac233a38812905718f1a7e4c6768c",
       "lf_normalized": "1257ff05a27e91847a96d57106a385fa37e7ec96774c85ee8dcc89b23ca5083c"
     },
-    "vmm/test-windows.ps1": {
+    "test-windows.ps1": {
       "raw": "b14c9aad92c76c0749f43621c2e7745c05bf04eedc954e3c13a2519eb15908b6",
       "lf_normalized": "27f55445f2da3846c15378069493b3b855a3214fe5a7d146552a439ae7bfb342"
     }

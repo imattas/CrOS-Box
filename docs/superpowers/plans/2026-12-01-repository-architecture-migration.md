@@ -4,7 +4,7 @@
 
 **Goal:** Add a scalable board/device/firmware architecture and machine-readable support manifests without breaking the existing native Windows build, then continue GPU work from the preserved compatibility root.
 
-**Architecture:** Board manifests own board identity, hardware profiles, evidence, and unsupported contracts. Device and firmware directories document ownership boundaries while the existing `vmm/src`, `vmm/include`, and `vmm/tests` tree remains the compatibility build root during staged migration. Later source moves can be made one device family at a time with focused build gates.
+**Architecture:** Board manifests own board identity, hardware profiles, evidence, and unsupported contracts. Device and firmware directories document ownership boundaries while the existing `src`, `include`, and `tests` tree remains the compatibility build root during staged migration. Later source moves can be made one device family at a time with focused build gates.
 
 **Tech Stack:** JSON manifests, Markdown architecture/evidence docs, C17/Clang, PowerShell, Python unittest, native Windows WHP.
 
@@ -17,7 +17,7 @@
 - Preserve explicit stops for NBIO STRAP0, VRAM mode, ASF01, Intel topology/DFSM/reset, and missing UDL transport.
 - Do not commit generated images, downloaded/proprietary firmware, temporary logs, or secrets.
 - Do not claim graphical login without original unmodified guest evidence.
-- Every structural change must leave `vmm/build-windows.ps1` and `vmm/test-windows.ps1` usable.
+- Every structural change must leave `build-windows.ps1` and `test-windows.ps1` usable.
 
 ## Review Focus
 
@@ -33,7 +33,7 @@
 - Create: `docs/repository-architecture.md`
 - Create: `docs/repository-migration.md`
 - Create: `boards/README.md`, `devices/README.md`, `firmware/README.md`, `profiles/README.md`, `tests/README.md`
-- Test: `vmm/tests/test_repository_layout.py`
+- Test: `tests/test_repository_layout.py`
 
 - [ ] Record the current compatibility roots, ownership rules, artifact exclusions, and staged migration policy.
 - [ ] Add a test that asserts required directories exist and source/build roots remain present.
@@ -47,7 +47,7 @@
 - Create: `boards/hatch/board.json`
 - Create: `boards/link/board.json`
 - Create: `profiles/manifests/schema.json`
-- Test: `vmm/tests/test_board_manifests.py`
+- Test: `tests/test_board_manifests.py`
 
 - [ ] Encode board codename, CPU backend, PCI/GPU/storage/EC/TPM/firmware profiles, evidence sources, hashes when known, and explicit unsupported contracts.
 - [ ] Use statuses only from `implemented`, `component-tested`, `guest-integrated`, `evidence-blocked`, and `unsupported`.
@@ -61,9 +61,9 @@
 - Create: `devices/virtio_gpu/README.md`, `devices/i915/README.md`, `devices/amdgpu/README.md`, `devices/tpm/README.md`, `devices/ec/README.md`
 - Create: `firmware/interpreter/README.md`, `firmware/vboot/README.md`, `firmware/verified_boot/README.md`
 - Create: `profiles/manifests/device-index.json`
-- Test: extend `vmm/tests/test_repository_layout.py`
+- Test: extend `tests/test_repository_layout.py`
 
-- [ ] Map each reusable device family to its current `vmm/src` and `vmm/include` implementation paths and test entry points.
+- [ ] Map each reusable device family to its current `src` and `include` implementation paths and test entry points.
 - [ ] Map board-specific behavior to manifests rather than moving source blindly.
 - [ ] Mark unresolved interfaces explicitly and keep generic/device-specific boundaries documented.
 - [ ] Run layout and manifest validation.
@@ -73,7 +73,7 @@
 **Files:**
 - Create: `tests/component/README.md`, `tests/board/README.md`, `tests/guest/README.md`
 - Create: `tests/test-index.json`
-- Test: extend `vmm/tests/test_repository_layout.py`
+- Test: extend `tests/test_repository_layout.py`
 
 - [ ] Classify existing component, board, and guest tests by path without duplicating test files.
 - [ ] Record the authoritative commands for focused GPU tests, the native build suite, and the full Windows wrapper.
@@ -81,7 +81,7 @@
 
 ### Task 5: Validate and commit migration
 
-- [ ] Run `git diff --check`, focused UDL/VirtIO/i915/AMDGPU tests, `vmm/build-windows.ps1`, and `vmm/test-windows.ps1`.
+- [ ] Run `git diff --check`, focused UDL/VirtIO/i915/AMDGPU tests, `build-windows.ps1`, and `test-windows.ps1`.
 - [ ] Commit only structural files in a migration commit.
 - [ ] Push the migration commit to `origin/windows-native`.
 - [ ] Continue GPU implementation in a later commit, preserving the migration boundary.

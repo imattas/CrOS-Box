@@ -23,7 +23,7 @@
 
 ## Tasks
 - [ ] Boot/memory unit tests: malformed bzImage, command line limits, guest address range boundaries.
-- [ ] Implement vmm/include and vmm/src boot loader, memory access and serial/PCI device bus.
+- [ ] Implement include and src boot loader, memory access and serial/PCI device bus.
 - [ ] Implement KVM execution and a real guest instruction smoke test; prove serial output comes from guest instructions.
 - [ ] Boot the original Google kernel; capture progress and unsupported hardware accesses.
 - [ ] Add a read-only NVMe controller with PCI discovery, admin and I/O queues, PRP DMA and interrupts; unit-test adversarial queue and DMA cases.
@@ -38,6 +38,6 @@ libraries based on the exact stock driver protocol. Original recovery UI and ful
 desktop remain the end target, not assumed consequences of the first milestone.
 
 ## Ledger
-- New source tree vmm/ isolates custom VMM work from preserved QEMU experiments. No existing git repository.
+- New source tree  isolates custom VMM work from preserved QEMU experiments. No existing git repository.
 - Chose C17 because the host already has a compiler and KVM UAPI headers; no additional runtime dependencies.
 - Original zork kernel needs NVMe rather than SATA and lacks VirtIO GPU. This guides the device roadmap.

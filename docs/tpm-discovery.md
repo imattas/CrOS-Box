@@ -12,7 +12,7 @@ execution still fails explicitly. The installed original kernel reaches
 starts normal services, and reaches the serial login prompt. The graphical UI
 exits; no desktop is claimed. See [TPM state and limits](tpm-state.md).
 
-`vmm/tests/test_tpm_discovery.py` preserves the positive stock Cr50-driver check,
+`tests/test_tpm_discovery.py` preserves the positive stock Cr50-driver check,
 requires the original DesignWare driver to bind and register an adapter, and
 requires the Cr50 identity report and a nonzero GPIO 3 interrupt count, rejects
 readiness timeouts or polling fallback, and records ACPI/TPM inventories in
@@ -55,7 +55,7 @@ SHA-256 is `479d6304674d2d9c7741184a26526c031850d32cb41e8b2ec3909672af6eaa3f`.
 
 ## Controller core
 
-`vmm/src/dw_i2c.c` implements a standalone synchronous master controller with
+`src/dw_i2c.c` implements a standalone synchronous master controller with
 64-byte RX capacity, 7-bit slave addressing, repeated START, STOP, address/data
 NACK distinction, abort flushing, interrupt masking/clearing, FIFO thresholds,
 and disabled-only target configuration. Its byte-event backend is deliberately

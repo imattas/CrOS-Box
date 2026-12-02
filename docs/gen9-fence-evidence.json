@@ -41,7 +41,7 @@
   },
   "validation": {
     "date": "2026-11-20",
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "logs": {
       "logs/native-suite-gen9-fences.log": "d334681a0ecdc1a15adf16ce5a4fc93d4185024b15c199377fb67ea134ef1d22",

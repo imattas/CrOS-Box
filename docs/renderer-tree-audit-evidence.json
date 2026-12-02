@@ -1,6 +1,6 @@
 {
   "scope": "Read-only ROOT-A pathname and selected ELF export audit; not execution or complete binary-content analysis.",
-  "command": ".venv-tools/Scripts/python.exe vmm/tools/audit_renderer_tree.py",
+  "command": ".venv-tools/Scripts/python.exe tools/audit_renderer_tree.py",
   "exit_code": 0,
   "tool_sha256": "be8c6d1cb6f5c4fbd453a27b919169c258055ed89ae843e3b9112c37819bd807",
   "raw_log": "logs\\renderer-tree-audit.json",

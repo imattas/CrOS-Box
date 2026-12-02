@@ -1,5 +1,5 @@
 {
-  "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+  "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
   "process_exit": 0,
   "scope": "Internal CML BAR/GGTT component plus preserved Gumboz guest regressions; no guest i915 probe",
   "logs": {

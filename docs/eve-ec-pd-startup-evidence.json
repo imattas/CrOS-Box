@@ -2,22 +2,22 @@
   "base_commit": "f40e2ecdc95ba17af5739b7be8317e9bce7c7d4c",
   "scope": "EC no-supplier power-info, retained discovery identity and real accessory hash-cache writes; original init reached, alternate-mode stop preserved.",
   "source_byte_hashes": {
-    "vmm/include/ec_pd_power.h": "69b1d3c1ed6ea21632ab15b75e5514a006053838bf93e0a0c0b2f6aeae9412aa",
-    "vmm/src/ec_pd_power.c": "68b2b3b589c7b7056dbaf89749554e3f3ca78e27184f8c3a702ca87ea73f47ce",
-    "vmm/tests/test_ec_pd_power.c": "95c08600a843fb2514df2874dbfd7816be44d1ae97622995d4cbbe96dfb5e7e4",
-    "vmm/tests/test_ec_pd_power_original.py": "a1a06e4950fa5ce25430e78b3b5b2e2fb561b7e6ff42773853070f959f95a769",
-    "vmm/include/ec_pd_discovery.h": "f6ab0dba98653a0df46c6eb6e3db14d4ce6cf1f07815ab63277429324fba38c4",
-    "vmm/src/ec_pd_discovery.c": "d41135f2435f7739515dae58ee10e1a7c813674ee6102e335067b9f2e6f15d6f",
-    "vmm/tests/test_ec_pd_discovery.c": "ee1e4702e952672c460f8274f35218a4c4dc8a67e721bc4271528cdd0ed5029d",
-    "vmm/tests/test_ec_pd_discovery_original.py": "c68c74257d2c300c544a623307cdf2f1e3584d8638bf9d297aefdee9d6de818c",
-    "vmm/include/ec_pd_hash.h": "981477c02bc78408017d4eae79899a30b1f4c61fa6c694670626c9ecdf5ac4e5",
-    "vmm/src/ec_pd_hash.c": "1f7164e6db1d3fa2240c7f8324670e2cf22cd21ddf84a7a9c2bc8f26d6a846d7",
-    "vmm/tests/test_ec_pd_hash.c": "5d08af507269045fea2562e4beabb3d94eaa6ee21e6094b84590905aee1be09a",
-    "vmm/tests/test_ec_pd_hash_original.py": "e4929ae1edc52b5c3e54378040a04dd930cd387927006d614d90eeb1ed8bdee3",
-    "vmm/src/windows.c": "096a6b7ce3e08922c4fd08be971c157b1ee8c5d45d08ed8cb7b86582aa2773a3",
-    "vmm/tests/test_ec_lpc_original.py": "672d9e075c7e733fa1eed385171b8b7aa0523ebf09509b395b59ed6f7c2af5be",
-    "vmm/build-windows.ps1": "9dcc3240e87da29a5c43ed14e42978a0a454d9cd3d58058625e5938a83c5786d",
-    "vmm/test-windows.ps1": "be497e2b3d2c35f0544bf65d8c0e426fb9155a30314c0f6f5fae1367afeed352"
+    "include/ec_pd_power.h": "69b1d3c1ed6ea21632ab15b75e5514a006053838bf93e0a0c0b2f6aeae9412aa",
+    "src/ec_pd_power.c": "68b2b3b589c7b7056dbaf89749554e3f3ca78e27184f8c3a702ca87ea73f47ce",
+    "tests/test_ec_pd_power.c": "95c08600a843fb2514df2874dbfd7816be44d1ae97622995d4cbbe96dfb5e7e4",
+    "tests/test_ec_pd_power_original.py": "a1a06e4950fa5ce25430e78b3b5b2e2fb561b7e6ff42773853070f959f95a769",
+    "include/ec_pd_discovery.h": "f6ab0dba98653a0df46c6eb6e3db14d4ce6cf1f07815ab63277429324fba38c4",
+    "src/ec_pd_discovery.c": "d41135f2435f7739515dae58ee10e1a7c813674ee6102e335067b9f2e6f15d6f",
+    "tests/test_ec_pd_discovery.c": "ee1e4702e952672c460f8274f35218a4c4dc8a67e721bc4271528cdd0ed5029d",
+    "tests/test_ec_pd_discovery_original.py": "c68c74257d2c300c544a623307cdf2f1e3584d8638bf9d297aefdee9d6de818c",
+    "include/ec_pd_hash.h": "981477c02bc78408017d4eae79899a30b1f4c61fa6c694670626c9ecdf5ac4e5",
+    "src/ec_pd_hash.c": "1f7164e6db1d3fa2240c7f8324670e2cf22cd21ddf84a7a9c2bc8f26d6a846d7",
+    "tests/test_ec_pd_hash.c": "5d08af507269045fea2562e4beabb3d94eaa6ee21e6094b84590905aee1be09a",
+    "tests/test_ec_pd_hash_original.py": "e4929ae1edc52b5c3e54378040a04dd930cd387927006d614d90eeb1ed8bdee3",
+    "src/windows.c": "096a6b7ce3e08922c4fd08be971c157b1ee8c5d45d08ed8cb7b86582aa2773a3",
+    "tests/test_ec_lpc_original.py": "672d9e075c7e733fa1eed385171b8b7aa0523ebf09509b395b59ed6f7c2af5be",
+    "build-windows.ps1": "9dcc3240e87da29a5c43ed14e42978a0a454d9cd3d58058625e5938a83c5786d",
+    "test-windows.ps1": "be497e2b3d2c35f0544bf65d8c0e426fb9155a30314c0f6f5fae1367afeed352"
   },
   "authoritative_sources": [
     {
@@ -157,7 +157,7 @@
   "focused_runs": [
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -183,7 +183,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -209,7 +209,7 @@
     },
     {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--disk",
@@ -236,7 +236,7 @@
   ],
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-pd-startup.log",
       "log_sha256": "bcab50133a431a0c7eb8e96662b28d9f56e08e99f906cf8cadf4e1f64a5e309f",
@@ -268,7 +268,7 @@
     "eve_console": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -322,7 +322,7 @@
   },
   "final_suite_ec_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -349,7 +349,7 @@
   "userspace_device_probe": {
     "scope": "Read-only diagnostic shell, original ectool and flashrom; not normal init, installation or firmware update.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",

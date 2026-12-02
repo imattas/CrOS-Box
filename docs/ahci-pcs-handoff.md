@@ -30,7 +30,7 @@ D3hot and delivery-fault states reject observation. AHCI HR retains PCS while
 invalidating old PHY event generations. Production runtime attachment must
 route PHY events through this API; this patch does not add that attachment.
 
-Validation: `vmm/tests/test_ahci_pcs.c` exercises the PCI path, actual digital
+Validation: `tests/test_ahci_pcs.c` exercises the PCI path, actual digital
 PHY negotiation, stale event rejection, read purity, RO/byte semantics,
 unsupported changes without partial mutation, and HR retention. It is included
 in the native Windows suite. This is component evidence, not execution of

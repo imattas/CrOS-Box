@@ -45,7 +45,7 @@ evidence.
 Run from the repository root on the preserved Windows workspace:
 
 ```powershell
-python vmm/tests/test_eve_console.py
+python tests/test_eve_console.py
 ```
 
 The regression uses the exact original kernel, existing Eve target/TPM pair,
@@ -60,7 +60,7 @@ the original console's existing `Have` line. It also requires preceding text
 to remain unchanged. A changing cursor or merely different screenshots cannot
 pass that assertion. The coordinates are specific to this profile's 1024x768
 mode and original 8x16 console font; a different image/layout needs a deliberate
-test update. The test is included in `vmm/test-windows.ps1` for future full runs.
+test update. The test is included in `test-windows.ps1` for future full runs.
 
 No device implementation or guest file changes are required by this result.
 The observer makes this instrumented startup, not the separate clean-init test.

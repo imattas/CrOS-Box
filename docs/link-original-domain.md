@@ -42,7 +42,7 @@ configuration reservations. Those inputs must agree with the virtual memory
 map before a complete original allocator/programming sequence can be claimed.
 
 Reproduce the focused callback with
-`python vmm/tests/test_link_domain_callback.py` after the Windows build.
+`python tests/test_link_domain_callback.py` after the Windows build.
 Source context is the pinned original AP/stage used by the other Link callback
 probes and the published coreboot revision
 `4bef46f6aa2be4e5ede97541673685ff6e1c3795`. The latter differs from the embedded

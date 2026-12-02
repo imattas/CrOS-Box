@@ -29,9 +29,9 @@
 ### Task 1: WHP owner attachment (complete)
 
 **Files:**
-- Modify: `vmm/src/windows.c`
-- Modify: `vmm/build-windows.ps1`
-- Test: `vmm/tests/test_cml_gpu_pci.c` (extend owner-facing routing only if a standalone helper is extracted)
+- Modify: `src/windows.c`
+- Modify: `build-windows.ps1`
+- Test: `tests/test_cml_gpu_pci.c` (extend owner-facing routing only if a standalone helper is extracted)
 
 - [x] Add an opt-in `cml_gpu_probe` machine flag and initialize/destroy the existing CML window/device.
 - [x] Route only 00:02.0 PCI config, BAR0 MMIO, and GMADR accesses to `cml_gpu_pci`; preserve all other dispatch order.
@@ -41,7 +41,7 @@
 ### Task 2: Original Hatch diagnostic (complete boundary)
 
 **Files:**
-- Modify: `vmm/tests/test_eve_kbl_gpu.py` or add a dedicated Hatch test
+- Modify: `tests/test_eve_kbl_gpu.py` or add a dedicated Hatch test
 - Create/modify: `docs/cml-whp-integration.md`
 
 - [x] Run the unchanged Hatch kernel/image with the recorded command line and opt-in CML profile.

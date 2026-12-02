@@ -22,7 +22,7 @@
     }
   },
   "validation": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "process_exit": 0,
     "logs": {
       "native-suite-gen9-gtt.log": "896e8c118d8bab2e39c277706a055c5dff3efc15bee991660cb19f7ab1f5c8e2",

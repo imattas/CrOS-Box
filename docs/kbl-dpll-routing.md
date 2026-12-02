@@ -74,7 +74,7 @@ analysis reported no diagnostics.
 Run the source integration probe with:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/trace_kbl_dpll_route.py
+.venv-tools/Scripts/python.exe tools/trace_kbl_dpll_route.py
 ```
 
 It hash-checks the pinned `intel_ddi.c` and `i915_reg.h`, compiles unchanged enable

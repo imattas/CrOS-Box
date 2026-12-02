@@ -77,7 +77,7 @@ earlier short-row case alone did not. A wrong-stride mutation and an incorrect
 original-source hash are also rejected. The mutation sources are temporary and
 are not retained as part of the implementation.
 
-Run `python vmm/tools/trace_kbl_plane_stride.py` for the independent original-source
+Run `python tools/trace_kbl_plane_stride.py` for the independent original-source
 comparison. All 512 supported linear stride encodings produced correct real
 GGTT-backed second-row bytes. The source hash is verified before compilation;
 nonlinear helper paths abort rather than return invented values. This is a

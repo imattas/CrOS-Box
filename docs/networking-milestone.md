@@ -8,7 +8,7 @@ physical Gumboz contains this NIC. It requires no Intel CPU identity change.
 
 ## Original software evidence
 
-Run `.venv-tools/Scripts/python.exe vmm/tools/inspect_platform_drivers.py`.
+Run `.venv-tools/Scripts/python.exe tools/inspect_platform_drivers.py`.
 The tool hashes the complete preserved recovery image before reading its
 filesystem, validates the module ELF class/endianness/machine and embedded
 kernel-release string, and records module hashes, dependencies and PCI aliases.
@@ -89,7 +89,7 @@ The focused test covers masked pending work, unmasking, repeated events,
 selective/all-cause acknowledgement, line transitions and invalid accesses.
 It is included in the native Windows build/test script.
 
-Validation on 2026-11-20: full `vmm/test-windows.ps1` exited 0 and printed its
+Validation on 2026-11-20: full `test-windows.ps1` exited 0 and printed its
 final success message (`logs/native-suite-e1000-interrupt.log` and `.exit`).
 Both original ChromeOS serial-login paths passed, along with STRAP0/ASF01,
 GPU/SDMA/IH and TPM regressions. No original-guest network interface or packet
@@ -126,7 +126,7 @@ requests access before bit-banging, and releases it afterward. That controller
 must use this device's actual data and preserve hardware-owner exclusion.
 Full reset, PHY and packet DMA remain outstanding.
 
-Validation on 2026-11-20: `vmm/test-windows.ps1` completed with exit 0 and its
+Validation on 2026-11-20: `test-windows.ps1` completed with exit 0 and its
 final success message (`logs/native-suite-microwire.log` and `.exit`). Both
 original serial-login paths, STRAP0/ASF01 stops and existing device tests passed.
 This adds host component/source-consumer evidence, not guest NIC initialization.
@@ -163,7 +163,7 @@ followed by PCI exposure/reset and the original driver's first probe. EEPROM
 content must consistently define the virtual adapter identity; the controller
 must not accept a bad checksum by returning a manufactured success value.
 
-Validation on 2026-11-20: full `vmm/test-windows.ps1` exited 0 with the final
+Validation on 2026-11-20: full `test-windows.ps1` exited 0 with the final
 compatibility-success message (`logs/native-suite-eecd.log` and `.exit`).
 Both original ChromeOS serial-login paths and the STRAP0/ASF01 stop regressions
 passed. No original-guest NIC discovery or network traffic is claimed.
@@ -1020,7 +1020,7 @@ provides no new AMDGPU, DRM or graphical-login evidence. STRAP0 and ASF01
 remain explicit stops.
 
 Validation: the focused C test passed with `-Wall -Wextra -Werror`. The full
-`vmm/test-windows.ps1` process returned 0; local
+`test-windows.ps1` process returned 0; local
 `logs/native-suite-e1000-rx-completion.exit` records 0 and its matching log ends
 with the full-suite success message. This includes the new mandatory test and
 the GPU/firmware explicit-stop regressions. Both original preserved-installation
@@ -1242,7 +1242,7 @@ The recovery guest can mount the original ROOT-A filesystem and confirms the
 driver inventory contains
 `/lib/modules/6.6.143-09594-gf1167629f209/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz`
 plus matching `modules.dep` files. The diagnostic
-`vmm/tests/test_e1000_module_probe.py` decompresses the preserved module inside
+`tests/test_e1000_module_probe.py` decompresses the preserved module inside
 the unmodified guest, verifies the decompressed ELF hash
 `940150232ae273bc1ee3aefa05362d351dedc8e8c3a6dbec02c7eef53f0d5bb8`, and
 attempts `insmod`, followed by `modprobe`.

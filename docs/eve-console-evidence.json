@@ -5,7 +5,7 @@
     "eve-normal-input": {
       "scope": "Original init with delayed read-only shell observer; not clean startup or interactive input proof",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -39,7 +39,7 @@
     "eve-normal-console": {
       "scope": "Original startup plus observer and synthetic Ctrl+Alt+F2 then A; screenshot differences are not alone proof of input",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -89,7 +89,7 @@
     "eve-normal-console-ready": {
       "scope": "Original startup plus observer and synthetic Ctrl+Alt+F2 then A; screenshot differences are not alone proof of input",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",
@@ -146,12 +146,12 @@
   },
   "next": "Retain console input regression and investigate a compatible original userspace rendering path",
   "focused_regression": {
-    "command": "python vmm/tests/test_eve_console.py",
+    "command": "python tests/test_eve_console.py",
     "result": "1 passed in 130.776s",
     "record": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",

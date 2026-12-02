@@ -25,7 +25,7 @@ the actual physical board's flash chip. Protection cannot be disabled in this
 mode; the NOR core has no persistence callback and guest ROM writes cannot alter
 the copied flash buffer or source file. Writable state uses the separate attachment described below.
 
-`python vmm/tests/test_flash_guest.py` runs the unchanged binary with automatic
+`python tests/test_flash_guest.py` runs the unchanged binary with automatic
 chip detection (`flashrom -p internal -r /tmp/ap.bin`), without `-c` or forced
 programmer acceptance. It proves the guest-read SHA-256 equals
 `84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec`, verifies
@@ -81,7 +81,7 @@ unsupported. No complete firmware updater success is claimed.
 
 ## Validation and next work
 
-`powershell -File vmm/build-windows.ps1` runs `test_amd_spi.c` and `test_spi_nor.c`
+`powershell -File build-windows.ps1` runs `test_amd_spi.c` and `test_spi_nor.c`
 alongside existing C tests. Coverage includes transfer-buffer boundaries,
 missing/failed backends, write-enable consumption, page wrapping, bit programming,
 sector erasure, read wrapping, and an end-to-end MMIO program/read transaction
@@ -92,7 +92,7 @@ through both cores. These tests do not execute flashrom.
 Create a separate VM-owned copy, then pass it to `--flash-state`:
 
 ```powershell
-python vmm/tools/create_flash.py images/gumboz-stock-ap.bin images/gumboz-vm-flash.bin
+python tools/create_flash.py images/gumboz-stock-ap.bin images/gumboz-vm-flash.bin
 # Add --flash-state images/gumboz-vm-flash.bin to the normal VMM arguments.
 ```
 
@@ -112,6 +112,6 @@ Google AP source remains unchanged. Logs: `logs/nvram-flash-write.log` and
 `logs/nvram-flash-persisted.log`. Flashrom can legitimately clear software
 protection while the physical WP pin is deasserted.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1`
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`
 for all native regressions. The current next priority is the missing Cr50
 transport and TPM engine, documented in [TPM discovery](tpm-discovery.md).

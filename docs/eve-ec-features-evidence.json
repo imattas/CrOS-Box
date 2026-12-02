@@ -2,18 +2,18 @@
   "base_commit": "e5f9ccb8ef1c6c1afdeda99aac9fa0b28f0f317b",
   "scope": "Original Eve EC feature metadata bound to the exact original image; guest stops explicitly on motion-sense discovery.",
   "source_byte_hashes": {
-    "vmm/include/ec_eve_profile.h": "4a8da840be9f2b6006d6d599ab09cb96e8266194e948bb8131fe08b34f09aa80",
-    "vmm/src/ec_eve_profile.c": "1851e1db9eebae7f329305c008c1a0cdc48d9b184c3e88006b2350e164c4fefd",
-    "vmm/include/ec_read_commands.h": "500c49f8f73162d0c0d57e17b702018ff268250b92fa9036aee1e1401976ef1a",
-    "vmm/src/ec_read_commands.c": "b3b58d7e13cef1f11fbd587f78bbcc2e8e273811387422a729da0bdb1e4cb91f",
-    "vmm/src/windows.c": "053d4d940a7b0a8379683e40b1f22d030adc536e23406071c280e21d8facfd9c",
-    "vmm/tests/test_ec_eve_profile.c": "b0793941c0d9f880361f97666693b6bbad6bc9181e9c73554600752fcd52b0f5",
-    "vmm/tests/test_ec_eve_profile.py": "90db4ac9b8b5d54d0d940f96da1ba8dd3df3cff6bb133467aff6c8e05d866db9",
-    "vmm/tests/test_ec_dispatch_original.py": "2303361db9dc07866c313f22fe7ef205b5a203ca046b7b5fa08ed296c9756c09",
-    "vmm/tests/test_ec_lpc_original.py": "2f1260ec3ea119eee18130957acf554664cda7e98802702cddf19b7666dd3f53",
-    "vmm/tests/test_ec_read_commands.c": "697c6d45494e11664a5f68b81329f28ed0415bbd6b3c7e6dcc197c695c5c5ff3",
-    "vmm/build-windows.ps1": "a81144f64ae4cba639dda44eef4931bee9b2676fe49e5556ea64ec781723ab71",
-    "vmm/test-windows.ps1": "58966746828063fe830ed66d977865a23a4a9b22bdb82148913c04eb30876e07"
+    "include/ec_eve_profile.h": "4a8da840be9f2b6006d6d599ab09cb96e8266194e948bb8131fe08b34f09aa80",
+    "src/ec_eve_profile.c": "1851e1db9eebae7f329305c008c1a0cdc48d9b184c3e88006b2350e164c4fefd",
+    "include/ec_read_commands.h": "500c49f8f73162d0c0d57e17b702018ff268250b92fa9036aee1e1401976ef1a",
+    "src/ec_read_commands.c": "b3b58d7e13cef1f11fbd587f78bbcc2e8e273811387422a729da0bdb1e4cb91f",
+    "src/windows.c": "053d4d940a7b0a8379683e40b1f22d030adc536e23406071c280e21d8facfd9c",
+    "tests/test_ec_eve_profile.c": "b0793941c0d9f880361f97666693b6bbad6bc9181e9c73554600752fcd52b0f5",
+    "tests/test_ec_eve_profile.py": "90db4ac9b8b5d54d0d940f96da1ba8dd3df3cff6bb133467aff6c8e05d866db9",
+    "tests/test_ec_dispatch_original.py": "2303361db9dc07866c313f22fe7ef205b5a203ca046b7b5fa08ed296c9756c09",
+    "tests/test_ec_lpc_original.py": "2f1260ec3ea119eee18130957acf554664cda7e98802702cddf19b7666dd3f53",
+    "tests/test_ec_read_commands.c": "697c6d45494e11664a5f68b81329f28ed0415bbd6b3c7e6dcc197c695c5c5ff3",
+    "build-windows.ps1": "a81144f64ae4cba639dda44eef4931bee9b2676fe49e5556ea64ec781723ab71",
+    "test-windows.ps1": "58966746828063fe830ed66d977865a23a4a9b22bdb82148913c04eb30876e07"
   },
   "authoritative_sources": [
     {
@@ -437,7 +437,7 @@
   },
   "guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -464,7 +464,7 @@
   "next_dependency": "MOTION_SENSE DUMP v1, request size 13, subcommand 0, max_sensor_count 0; derive sensor count and lifecycle-backed module status before replying.",
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs\\native-suite-ec-features.log",
       "log_sha256": "e86aa793d06c51e35d342eb5ba365d1f000a2aeb2449e67163451e3267185988",
@@ -494,7 +494,7 @@
       }
     ],
     "eve_console": {
-      "test": "vmm/tests/test_eve_console.py",
+      "test": "tests/test_eve_console.py",
       "result": "passed as part of complete suite; console prompt and key echo, not graphical login"
     },
     "preserved_stops": [

@@ -13,7 +13,7 @@ not describe that later implementation.
 
 ## Reproducible original-code test
 
-Run `python vmm/tests/test_ec_version_original.py` from the repository root.
+Run `python tests/test_ec_version_original.py` from the repository root.
 The test validates the preserved updater/member provenance through the existing
 `inspect_eve_ec` guard, extracts the original command tables, and executes the
 registered command-2 handler for each image in Unicorn. Executable bytes are

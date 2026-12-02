@@ -10,7 +10,7 @@ and [set](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platfo
 APIs operate on virtual processor state; the identifier's presence alone does
 not establish support on the current host.
 
-`vmm/tools/whp_misc_register_probe.c` tests this route in two fresh partitions.
+`tools/whp_misc_register_probe.c` tests this route in two fresh partitions.
 Each first sets and reads RIP=1234h as a positive API control, then attempts a
 read, a synthetic write, and a second read of the candidate register. The
 synthetic write operands are zero and bit 22 alone, not physical Link snapshots.
@@ -21,8 +21,8 @@ preserving a failed capability test rather than calling rejection a pass.
 Reproduction (compile succeeded with warnings as errors):
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_misc_register_probe.c -lwinhvplatform -o vmm/build/whp-misc-register-probe.exe
-python -c "import subprocess; r=subprocess.run(['vmm/build/whp-misc-register-probe.exe'], timeout=10); raise SystemExit(r.returncode)"
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_misc_register_probe.c -lwinhvplatform -o build/whp-misc-register-probe.exe
+python -c "import subprocess; r=subprocess.run(['build/whp-misc-register-probe.exe'], timeout=10); raise SystemExit(r.returncode)"
 ```
 
 Output and exit status are preserved in `logs/whp-misc-register.log` and
@@ -57,7 +57,7 @@ runtime. The backend observation below is not evidence of Intel microcode.
 
 ## Direction-specific action experiment
 
-`vmm/tools/whp_intel_msr_actions_probe.c` creates independent fresh WHP
+`tools/whp_intel_msr_actions_probe.c` creates independent fresh WHP
 partitions for read-only, write-only and combined action-list interception.
 The non-intercepted direction uses ArchitectureDefault, never IgnoreWriteReadZero.
 It executes actual RDMSR/WRMSR only when setup succeeds, then checks index,
@@ -101,9 +101,9 @@ Compile both tools with `clang -std=c17 -O2 -Wall -Wextra -Werror` and link
 timeout and the behavior probe with a thirty-second timeout. The latter also
 has a two-second per-VP execution deadline.
 
-- Action tool/output: `vmm/build/whp-intel-msr-actions-probe.exe`,
+- Action tool/output: `build/whp-intel-msr-actions-probe.exe`,
   `logs/whp-intel-msr-actions.log`, `.exit` (1).
-- Behavior tool/output: `vmm/build/whp-msr-behavior-probe.exe`,
+- Behavior tool/output: `build/whp-msr-behavior-probe.exe`,
   `logs/link-msr-signature-behavior.log`, `.exit` (0).
 
 Both tools compiled cleanly and all cases completed. No original images,
@@ -119,7 +119,7 @@ Link platform.
 
 ## Single-step observation experiment (2026-11-19)
 
-`vmm/tools/whp_msr_step_probe.c` tests a different mechanism from the rejected
+`tools/whp_msr_step_probe.c` tests a different mechanism from the rejected
 MSR action lists: TF with intercepted debug exceptions. Microsoft's
 [exception-exit contract](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/virtualprocessorexception)
 documents the exception context and required ExceptionExit enable. The probe
@@ -146,8 +146,8 @@ No such machinery has been implemented or validated. Neither case establishes
 Intel signature-register semantics or advances Link's storage discovery gates.
 
 Reproduce with `clang -std=c17 -O2 -Wall -Wextra -Werror
-vmm/tools/whp_msr_step_probe.c -lwinhvplatform -o
-vmm/build/whp-msr-step-probe.exe`, then run the executable with an external
+tools/whp_msr_step_probe.c -lwinhvplatform -o
+build/whp-msr-step-probe.exe`, then run the executable with an external
 ten-second timeout. The two cases compiled cleanly and classified successfully
 (exit 0); output is `logs/whp-msr-step.log`, exit status
 `logs/whp-msr-step.exit`. Production device/backend code is unchanged. The
@@ -156,7 +156,7 @@ standalone probe was run separately and is not part of that suite.
 
 ## Address-specific execute breakpoint (2026-11-20)
 
-`vmm/tools/whp_msr_breakpoint_probe.c` independently tests DR0/DR7 rather
+`tools/whp_msr_breakpoint_probe.c` independently tests DR0/DR7 rather
 than TF. Two fresh partitions run the same synthetic MOV/MOV/MOV/POPFD/WRMSR/HLT
 stream. TF is clear initially and after POPFD. DR0 points to WRMSR at offset
 10h; DR7 is 400h in the disabled control and 401h in the enabled case.
@@ -181,9 +181,9 @@ probe. There are only address-specific breakpoints, not a general MSR filter.
 Reproduce from the repository root:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_breakpoint_probe.c -lwinhvplatform -o vmm/build/whp-msr-breakpoint-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_msr_breakpoint_probe.c -lwinhvplatform -o build/whp-msr-breakpoint-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
-python -c "import subprocess; raise SystemExit(subprocess.run(['vmm/build/whp-msr-breakpoint-probe.exe'], timeout=10).returncode)"
+python -c "import subprocess; raise SystemExit(subprocess.run(['build/whp-msr-breakpoint-probe.exe'], timeout=10).returncode)"
 ```
 
 Output is retained in `logs/whp-msr-breakpoint.log` and `.exit`. The next
@@ -194,7 +194,7 @@ changes no production device model; the full Windows suite was not rerun.
 
 ## Original kernel signature-write boundary (2026-11-20)
 
-`python vmm/tools/probe_link_signature.py` compiles and runs the standalone
+`python tools/probe_link_signature.py` compiles and runs the standalone
 `whp_link_signature_probe.c` with a ten-second execution timeout. It verifies
 the original KERN-B and decompressed ELF hashes, resolves exactly one PT_LOAD
 mapping for page FFFFFFFF8154D000h, and checks the original instruction bytes.

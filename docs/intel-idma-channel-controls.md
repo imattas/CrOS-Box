@@ -7,7 +7,7 @@ completed termination. No runtime device behavior changes in this audit.
 
 ## Original-source control probe
 
-Run `python vmm/tools/trace_hatch_idma_controls.py` from the repository root.
+Run `python tools/trace_hatch_idma_controls.py` from the repository root.
 The tool reuses the pinned source hashes from the descriptor probe, extracts
 seven original `idma64.c` functions unchanged, and compiles them with their
 register definitions. MMIO accesses, delays and containing Linux types are

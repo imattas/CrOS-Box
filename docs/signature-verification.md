@@ -35,7 +35,7 @@ in `logs/signature-verification-commands.sh` and `logs/nvram-signature-verificat
 
 ## Native Windows verifier harness
 
-`vmm/tests/vboot_chain_verify.c` calls unmodified upstream routines from
+`tests/vboot_chain_verify.c` calls unmodified upstream routines from
 [vboot reference revision 1c0548d4](https://chromium.googlesource.com/chromiumos/platform/vboot_reference/+/1c0548d4dbd7dd00c01d38e01dee7dd8840554b6/firmware/2lib/).
 It checks, in order:
 
@@ -52,7 +52,7 @@ the work; hardware-crypto hooks report unsupported, never synthetic success.
 No OpenSSL, Linux runtime, guest execution, or external verifier is needed by this
 Windows executable.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-vboot-native.ps1`.
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File test-vboot-native.ps1`.
 The script requires a clean `firmware` tree from the pinned vboot checkout at
 `downloads/vboot-r154`, then builds with LLVM-MinGW clang. The test reads FMAP areas
 from the preserved AP image and reads KERN-A from the installed disk. It verifies
@@ -61,7 +61,7 @@ firmware body/preamble/keyblock, modified kernel body/preamble/keyblock, truncat
 and firmware blocks, and three short root-key inputs. Case results are recorded
 in `logs/native-signature-cases.json`.
 
-Both native and original-guest checks are part of `vmm/test-windows.ps1`.
+Both native and original-guest checks are part of `test-windows.ps1`.
 
 ## Optional host-side GPT/signature selection
 
@@ -96,7 +96,7 @@ dependency from the diagnostic data flow.
 Example using the independently installed fresh target:
 
 ```powershell
-python vmm/tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
+python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
 ```
 
 This selected KERN-A after real chain verification and reached original userspace,

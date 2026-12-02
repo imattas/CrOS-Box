@@ -8,9 +8,9 @@
 
 **Tech stack:** Native C17, Windows, existing Python integration tests.
 
-- [x] Add `vmm/tests/test_firmware_platform.c` first. Test guest WRMSR capture, repeated-write rejection, guest PM1 S3 write, cache flush, parked CPU, restored registers/mappings/RAM retention, and unsupported transitions.
-- [x] Add `vmm/include/firmware_platform.h` and `vmm/src/firmware_platform.c`. Compose existing models, route MSRs and memory, stop stepping while suspended, and expose an explicit host wake operation. No implicit resets or fake success.
-- [x] Integrate `vmm/tools/firmware_cpu.c` with the platform. Retain logs/state reports. Add a clearly labeled host-triggered S3 test mode that uses PM1 after a successful original capture, wakes through the platform, and executes the original resume entry. It is not a complete guest suspend test.
+- [x] Add `tests/test_firmware_platform.c` first. Test guest WRMSR capture, repeated-write rejection, guest PM1 S3 write, cache flush, parked CPU, restored registers/mappings/RAM retention, and unsupported transitions.
+- [x] Add `include/firmware_platform.h` and `src/firmware_platform.c`. Compose existing models, route MSRs and memory, stop stepping while suspended, and expose an explicit host wake operation. No implicit resets or fake success.
+- [x] Integrate `tools/firmware_cpu.c` with the platform. Retain logs/state reports. Add a clearly labeled host-triggered S3 test mode that uses PM1 after a successful original capture, wakes through the platform, and executes the original resume entry. It is not a complete guest suspend test.
 - [x] Extend the native build and original-firmware regression. Record the newly observed cold/resume stops without equating them with handoff.
 - [x] Update evidence/docs, run the full Windows suite, review, and commit only the scoped files.
 

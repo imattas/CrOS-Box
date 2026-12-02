@@ -95,14 +95,14 @@ Eve-compatible identity/firmware contract is investigated.
 ## Reproduction and regression
 
 ```powershell
-python vmm/tests/test_eve_virtio_driver.py
+python tests/test_eve_virtio_driver.py
 ```
 
 This test requires the preserved original image and installed kernel, verifies
 their hashes before and after, and runs the diagnostic above. It requires the
 specific driver, queue and first-command observations and rejects a panic,
 deadline-only result, missing PCI interrupt route or normal-init claim. It is
-included in `vmm/test-windows.ps1`. When GPU commands become supported, replace
+included in `test-windows.ps1`. When GPU commands become supported, replace
 the expected stop with stronger actual response/driver evidence rather than
 silently dropping the integration assertion.
 

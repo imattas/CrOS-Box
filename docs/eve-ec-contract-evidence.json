@@ -101,7 +101,7 @@
     "RW": "eve_v1.1.6659-ba2088ed3"
   },
   "focused_differential": {
-    "command": "python vmm/tests/test_ec_packet_original.py",
+    "command": "python tests/test_ec_packet_original.py",
     "result": "1 test passed; 10320 cases per original revision; 20640 total",
     "limits": "Original packet functions compiled with type/dispatch shims, not EC machine code or guest-driver execution"
   },
@@ -112,19 +112,19 @@
         "mutation": "ignore-bad-checksum",
         "build_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: n==8+payload&&out[0]==3&&out[2]==code&&out[3]==0, file vmm/tests/test_ec_host_packet.c, line 23\r\n"
+        "stderr": "Assertion failed: n==8+payload&&out[0]==3&&out[2]==code&&out[3]==0, file tests/test_ec_host_packet.c, line 23\r\n"
       },
       {
         "mutation": "wrong-response-checksum",
         "build_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: out[4]==payload&&out[5]==0&&out[6]==0&&out[7]==0&&!checksum(out,n), file vmm/tests/test_ec_host_packet.c, line 24\r\n"
+        "stderr": "Assertion failed: out[4]==payload&&out[5]==0&&out[6]==0&&out[7]==0&&!checksum(out,n), file tests/test_ec_host_packet.c, line 24\r\n"
       },
       {
         "mutation": "fake-unsupported-success",
         "build_exit": 0,
         "test_exit": 3221226505,
-        "stderr": "Assertion failed: !ec_host_packet(in,256,out,256,&n,command,&calls), file vmm/tests/test_ec_host_packet.c, line 47\r\n"
+        "stderr": "Assertion failed: !ec_host_packet(in,256,out,256,&n,command,&calls), file tests/test_ec_host_packet.c, line 47\r\n"
       }
     ]
   },
@@ -133,15 +133,15 @@
     "sha256": "4c1599bd42afbafbf4e110afd7baed5546630d8115b6c2e1ceaff40f5ad06e9f"
   },
   "artifacts": {
-    "vmm\\src\\ec_host_packet.c": "1ca942d0da2ed0c5c4da1bec6ebb97964540a431cc697931d569ca2b60528a1a",
-    "vmm\\include\\ec_host_packet.h": "ddf9d28d58d07cd16485e860f81f2e50063dfa40b74a190265b07b3d73045add",
-    "vmm\\tests\\test_ec_host_packet.c": "373a2f68f32bf3214c8050ba8221cad9beb43086b31130bee2e02f15c6930ebd",
-    "vmm\\tests\\test_ec_packet_original.py": "9b93d0b851093d3659ef3a6f4bf3b99e8b09b0f10d4925f7d2f0a41d14d7a690",
-    "vmm/build-windows.ps1": "b146b0ae81635677d457042fda4ebacb854361b0e99544e2f33a000e78c9728c",
-    "vmm/test-windows.ps1": "4db970d54b2e571605cd1f1c52f5e7fbfe690e5c4ba83e826f6b48eb74d88d41"
+    "src/ec_host_packet.c": "1ca942d0da2ed0c5c4da1bec6ebb97964540a431cc697931d569ca2b60528a1a",
+    "include/ec_host_packet.h": "ddf9d28d58d07cd16485e860f81f2e50063dfa40b74a190265b07b3d73045add",
+    "tests/test_ec_host_packet.c": "373a2f68f32bf3214c8050ba8221cad9beb43086b31130bee2e02f15c6930ebd",
+    "tests/test_ec_packet_original.py": "9b93d0b851093d3659ef3a6f4bf3b99e8b09b0f10d4925f7d2f0a41d14d7a690",
+    "build-windows.ps1": "b146b0ae81635677d457042fda4ebacb854361b0e99544e2f33a000e78c9728c",
+    "test-windows.ps1": "4db970d54b2e571605cd1f1c52f5e7fbfe690e5c4ba83e826f6b48eb74d88d41"
   },
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs\\native-suite-ec-packet.log",
     "log_sha256": "ed05deb6f1bdb6a068929cf68138786c288ef1b22d4b08d81d27362ca8f11ddf",
@@ -158,7 +158,7 @@
     "eve_console": {
       "scope": "Original Eve console key echo after instrumented init; not graphical login.",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
         "--target",

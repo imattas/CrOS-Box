@@ -47,7 +47,7 @@ operation. Preserve these distinctions in tests; clearing every register is wron
   masks, reset domains and completion/error paths with section references.
 - [ ] Pin the ATA command definitions used by Link's libata discovery and normal
   disk I/O. Include identify, reset, transfer-mode setup, reads, writes and flush.
-- [x] Audit `vmm/src/nvme.c`, `vmm/include/crosvm.h`, PCI dispatch and memory
+- [x] Audit `src/nvme.c`, `include/crosvm.h`, PCI dispatch and memory
   helpers for reusable services; avoid coupling the AHCI engine to NVMe commands.
 - [ ] Resolve PCI attachment identity separately from transport behavior. If the
   physical Link identity remains unavailable, keep attachment unimplemented and
@@ -55,20 +55,20 @@ operation. Preserve these distinctions in tests; clearing every register is wron
 
 ## Task 2: Controller lifecycle and registers
 
-- [ ] Add failing C tests in `vmm/tests/test_ahci.c` for reset-domain preservation,
+- [ ] Add failing C tests in `tests/test_ahci.c` for reset-domain preservation,
   engine transitions, address alignment, invalid widths and unsupported access.
-- [ ] Implement `vmm/include/ahci.h` and `vmm/src/ahci.c` with explicit controller
+- [ ] Implement `include/ahci.h` and `src/ahci.c` with explicit controller
   and per-port state. Separate power-on initialization from HBA/port resets.
 - [ ] Test reset while work is pending and verify that no stale operation survives.
-- [ ] Add the component test to `vmm/build-windows.ps1`; run it and the full
-  `vmm/test-windows.ps1` suite before reporting device compatibility.
+- [ ] Add the component test to `build-windows.ps1`; run it and the full
+  `test-windows.ps1` suite before reporting device compatibility.
 
 ## Task 3: ATA disk and DMA command processing
 
 - [x] Implement a reusable validated PRDT snapshot and bounded RAM slice copies.
   This does not decode ATA commands, generate FISes, update PRDBC or signal IRQs.
-- [ ] Add `vmm/include/ata_disk.h`, `vmm/src/ata_disk.c` and
-  `vmm/tests/test_ata_disk.c`. Test capacity boundaries and actual backend effects.
+- [ ] Add `include/ata_disk.h`, `src/ata_disk.c` and
+  `tests/test_ata_disk.c`. Test capacity boundaries and actual backend effects.
 - [ ] Implement bounded command-table/PRDT parsing and real FIS/status updates.
   Start with supported nonqueued commands; advertise only implemented features.
 - [ ] Test multi-descriptor transfers, a malformed final descriptor, zero/maximum
@@ -102,10 +102,10 @@ implemented or demonstrated.
 
 Task 1 memory/backend audit completed:
 
-- `guest_ptr()` in `vmm/src/boot.c` checks address against RAM size before
+- `guest_ptr()` in `src/boot.c` checks address against RAM size before
   subtracting, then checks length against the remaining space. Reuse it for
   bounded guest RAM access; it does not authorize MMIO DMA or disk access.
-- `vmm/src/nvme.c` contains private seek/read/write/flush helpers. Windows seek
+- `src/nvme.c` contains private seek/read/write/flush helpers. Windows seek
   and I/O are separate calls and explicitly assume a single vCPU thread owns
   the descriptor. Do not introduce parallel access to those descriptors.
 - NVMe's PRP routine validates destination segments before copying. Reuse this
@@ -134,7 +134,7 @@ it has a complete contract independent of unresolved chipset identity and remove
 the need to duplicate NVMe's private host-I/O functions. This is a prerequisite
 for Task 3, not completion of the AHCI transport or ATA disk model.
 
-Implemented `vmm/include/disk_backend.h` and `vmm/src/disk_backend.c` with borrowed,
+Implemented `include/disk_backend.h` and `src/disk_backend.c` with borrowed,
 serialized descriptors, capacity/offset validation, readonly enforcement, bounded
 OS transfer counts, short-transfer continuation and explicit failure propagation.
 Partial read buffers are never published to NVMe guest memory on failure. Writes
@@ -147,7 +147,7 @@ rollback. NVMe now calls this backend; AHCI remains unattached.
 rejection, truncated-file reads, multi-chunk transfer fidelity, signed-offset
 overflow and closed-descriptor failures. It is registered in native Windows and
 Makefile test builds. The focused backend and NVMe tests passed. The full
-`powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1` run
+`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1` run
 exited 0; log: `logs/native-suite-disk-backend.log`. Independent read-only review
 found no actionable issues. The Makefile path was updated but no Linux runtime
 test was run. This verifies the shared backend and preserves existing Windows
@@ -173,7 +173,7 @@ Tests cover both transfer directions, slices across descriptor boundaries,
 invalid final ranges, odd addresses/counts, reserved fields, truncated tables,
 address overflow, ignored upper addresses in 32-bit mode, 4 MiB entries,
 65535 entries, zero-entry lists, release/reuse, and descriptor-overwriting DMA.
-Focused tests pass. Full `vmm/test-windows.ps1` run exited 0; log:
+Focused tests pass. Full `test-windows.ps1` run exited 0; log:
 `logs/native-suite-ahci-prdt.log`. Independent read-only review found no
 actionable issues within this component's contract. Linux build registration
 was updated but no Linux runtime test was run. No new guest device is attached.

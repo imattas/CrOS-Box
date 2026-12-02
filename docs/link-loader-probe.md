@@ -42,7 +42,7 @@ Artifacts are preserved under `logs/link-original-*`; none were executed or
 modified. This establishes the source mapping for a future original installer
 run, while CPU initialization and runtime AHCI attachment remain prerequisites.
 
-The read-only `vmm/tools/inspect_link_root.py` audit validates both GPT copies,
+The read-only `tools/inspect_link_root.py` audit validates both GPT copies,
 extracts the actual KERN-B configuration and resolves its kernel-relative root
 reference by GPT entry index. On the preserved Link recovery image:
 
@@ -64,8 +64,8 @@ silently redirect the original verity arguments to a different partition.
 Reproduce without modifying either image or guest configuration:
 
 ```powershell
-python vmm/tools/inspect_link_root.py images/chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin
-python vmm/tests/test_link_root_binding.py
+python tools/inspect_link_root.py images/chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin
+python tests/test_link_root_binding.py
 ```
 
 The audit prints JSON to stdout; a zero process exit means the audit completed,
@@ -172,7 +172,7 @@ remain those of f4b9875; this documentation-only audit requires no device run.
 
 ### WHP clock observation
 
-`vmm/tools/whp_tsc_probe.c` queries the documented
+`tools/whp_tsc_probe.c` queries the documented
 [capability API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetcapability)
 and [partition-property API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetpartitionproperty)
 for ProcessorClockFrequency. Both return 4,192,040,625 Hz on this run. The
@@ -190,7 +190,7 @@ or power changes nor the guest P0 relationship. It does not authorize copying
 the physical HWCR register or establish all effects of its documented reset state.
 
 Reproduce by compiling with `clang -std=c17 -O2 -Wall -Wextra -Werror
-vmm/tools/whp_tsc_probe.c -lwinhvplatform -o vmm/build/whp-tsc-probe.exe`, then
+tools/whp_tsc_probe.c -lwinhvplatform -o build/whp-tsc-probe.exe`, then
 run with an external ten-second timeout. Logs are `logs/whp-tsc-probe.log`
 and `.exit` (0). Exit zero means the observation completed; an out-of-bounds
 property is reported rather than hidden or reclassified as matching. This
@@ -199,7 +199,7 @@ was rerun and no Link storage gate was crossed.
 
 ### HWCR-dependent instruction observations
 
-`vmm/tools/whp_hwcr_dependencies_probe.c` executes six independent CPL0
+`tools/whp_hwcr_dependencies_probe.c` executes six independent CPL0
 protected-mode cases in fresh WHP partitions. It enables exception exits for
 vectors 6 and 13, sets flat code/data segments, maps the MONITOR operand,
 and uses zero wait hints and extension controls. Each case is run in its own
@@ -226,8 +226,8 @@ They must not be cited as proof of cache semantics or as authorization to
 silently acknowledge changing that control.
 
 Compile with `clang -std=c17 -O2 -Wall -Wextra -Werror
-vmm/tools/whp_hwcr_dependencies_probe.c -lwinhvplatform -o
-vmm/build/whp-hwcr-dependencies-probe.exe`, then run once for each named
+tools/whp_hwcr_dependencies_probe.c -lwinhvplatform -o
+build/whp-hwcr-dependencies-probe.exe`, then run once for each named
 instruction under a process timeout. This is a standalone backend experiment;
 production CPU/device code and original images remain unchanged. No full
 device suite was rerun and Link's early HWCR exception remains unresolved.
@@ -271,8 +271,8 @@ process returned 0 because the configured 12-second deadline completed; that
 exit code does not mean the guest booted successfully.
 
 There is a separate integration prerequisite: the executable link command in
-`vmm/build-windows.ps1` does not include the AHCI components, and
-`vmm/src/windows.c` does not attach a PCI-visible AHCI controller. Therefore
+`build-windows.ps1` does not include the AHCI components, and
+`src/windows.c` does not attach a PCI-visible AHCI controller. Therefore
 this run cannot establish controller binding, disk discovery or root mounting,
 nor supply the requested first AHCI transactions. The internal command/FIS
 engine tests are not a substitute for that attachment.
@@ -373,7 +373,7 @@ Intel features that the host backend cannot implement consistently.
 
 ## Initial WHP CPU inventory and validation
 
-On 2026-11-19, `vmm/tools/whp_cpuid_probe.c` queried twelve selected leaf/subleaf
+On 2026-11-19, `tools/whp_cpuid_probe.c` queried twelve selected leaf/subleaf
 pairs on a fresh one-processor WHP partition with no overrides and no guest
 execution. It uses Microsoft's
 [WHvGetVirtualProcessorCpuidOutput API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvgetvirtualprocessorcpuidoutput),
@@ -388,8 +388,8 @@ or justify changing only the vendor string.
 Reproduce with native clang:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_cpuid_probe.c -lwinhvplatform -o vmm/build/whp-cpuid-probe.exe
-vmm/build/whp-cpuid-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_cpuid_probe.c -lwinhvplatform -o build/whp-cpuid-probe.exe
+build/whp-cpuid-probe.exe
 ```
 
 The two earlier validation runs were interrupted and have no completion result.
@@ -426,12 +426,12 @@ were available. No guest image, runtime CPU profile or device model changed.
 Reproduce this isolated experiment from the repository root:
 
 ```powershell
-$probeSource = Get-Content -Raw vmm/tests/test_whp_msr_actions.c
+$probeSource = Get-Content -Raw tests/test_whp_msr_actions.c
 $probeSource = $probeSource.Replace('0xdeadbeef,0x250','0xdeadbeef,0x1a0,0x8b,0x250')
 Set-Content -LiteralPath logs/link-intel-msr-capability.c -Value $probeSource
-clang -std=c17 -O2 -Wall -Wextra -Werror logs/link-intel-msr-capability.c -lwinhvplatform -o vmm/build/link-intel-msr-capability.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror logs/link-intel-msr-capability.c -lwinhvplatform -o build/link-intel-msr-capability.exe
 if ($LASTEXITCODE -ne 0) { throw 'Capability probe compilation failed' }
-vmm/build/link-intel-msr-capability.exe
+build/link-intel-msr-capability.exe
 ```
 
 This result rules out this particular per-MSR interception route on the tested
@@ -445,7 +445,7 @@ the latest device-model validation, not a validation of an Intel CPU profile.
 
 ## Default MSR execution and dedicated read exits
 
-`vmm/tools/whp_msr_behavior_probe.c` executes isolated 32-bit protected-mode,
+`tools/whp_msr_behavior_probe.c` executes isolated 32-bit protected-mode,
 CPL0 instruction sequences in fresh WHP partitions. It intercepts #GP/#UD for
 observation, uses a two-second execution deadline, and never services an MSR
 exit or resumes a fault. There are no disks, Google images or CPUID overrides.
@@ -474,9 +474,9 @@ was bypassed to obtain these results.
 Reproduce:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_behavior_probe.c -lwinhvplatform -o vmm/build/whp-msr-behavior-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_msr_behavior_probe.c -lwinhvplatform -o build/whp-msr-behavior-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'Behavior probe compilation failed' }
-vmm/build/whp-msr-behavior-probe.exe
+build/whp-msr-behavior-probe.exe
 ```
 
 Both compile and final execution exited 0. A supported 8Bh read interception
@@ -499,7 +499,7 @@ zero when enabled (source provenance remains in
 `amd-hwcr-source-inventory.json`). This does not resolve the manual's stepping
 applicability or any other HWCR field.
 
-`vmm/tools/whp_cpuid_privilege_probe.c` creates a fresh WHP partition for each
+`tools/whp_cpuid_privilege_probe.c` creates a fresh WHP partition for each
 case, uses flat protected-mode segments at CPL0 or CPL3, and intercepts only
 exceptions. It executes MOV EAX,1; CPUID; INT3, with no CPUID exit/result
 substitution. A second variant inserts CLI before INT3 as a privilege control.
@@ -521,8 +521,8 @@ same instruction execute. This observation is not a read of physical HWCR,
 proof of a complete virtual CPU profile, or a successful original Link boot.
 
 Reproduction: compile with `clang -std=c17 -O2 -Wall -Wextra -Werror
-vmm/tools/whp_cpuid_privilege_probe.c -lwinhvplatform -o
-vmm/build/whp-cpuid-privilege-probe.exe`. Run the executable with arguments
+tools/whp_cpuid_privilege_probe.c -lwinhvplatform -o
+build/whp-cpuid-privilege-probe.exe`. Run the executable with arguments
 `0 cpuid`, `3 cpuid`, `0 cli`, and `3 cli`, each under an external ten-second
 process timeout. All four classified cases returned 0. The preserved report
 `logs/whp-cpuid-privilege.json` includes the probe source hash, timestamp and
@@ -598,9 +598,9 @@ configuration has the same behavior or establish a virtual P-state model.
 Reproduce with:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_msr_behavior_probe.c -lwinhvplatform -o vmm/build/whp-msr-behavior-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_msr_behavior_probe.c -lwinhvplatform -o build/whp-msr-behavior-probe.exe
 if ($LASTEXITCODE -ne 0) { throw 'MSR probe compilation failed' }
-python -c "import subprocess; subprocess.run(['vmm/build/whp-msr-behavior-probe.exe','--pstate-read'],check=True,timeout=15)"
+python -c "import subprocess; subprocess.run(['build/whp-msr-behavior-probe.exe','--pstate-read'],check=True,timeout=15)"
 ```
 
 Exit zero means the exits were classified, not that the MSRs were readable.
@@ -665,7 +665,7 @@ No device code changed in this verification, and the full suite was not rerun.
 
 `link-runtime-attachment-audit.json` pins the current runtime, HBA, PCI adapter,
 PCS interface, original driver source, published board log and focused test
-executable. Running `vmm/build/test-ahci-pci.exe` passed, including its expected
+executable. Running `build/test-ahci-pci.exe` passed, including its expected
 rejections for identity and combined Command/Status reads. This confirms the
 component's current boundary; it does not establish PCI enumeration.
 
@@ -723,7 +723,7 @@ The API structures are documented in Microsoft's
 [partition property types](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/whvpartitionpropertydatatypes)
 and [MSR access exit](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/funcs/msraccess).
 
-`python vmm/tests/test_link_msr_stop.py` runs the pinned original Link kernel
+`python tests/test_link_msr_stop.py` runs the pinned original Link kernel
 with its original boot arguments plus serial diagnostics and `nokaslr`, without
 disks. It captured a read of `c0010015` at `ffffffff8154d8ab`, with RAX `150041`
 and RDX `ffffffff`. The final VP snapshot retained that RIP, and the process
@@ -750,10 +750,10 @@ or original firmware handoff.
 
 Microsoft OpenVMM was inspected at immutable commit
 `5cf28492b31b760fbbcbb6640dbe2c402bd411ee`. Its
-[WHP MSR handler](https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs)
+[WHP MSR handler](https://github.com/microsoft/openblob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs)
 includes `X86X_AMD_MSR_HW_CFG` in an AMD-compatible read arm that returns zero
 and a write arm that returns success without retaining the value. Its
-[register definition](https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs)
+[register definition](https://github.com/microsoft/openblob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs)
 maps that symbol to `c0010015`. Unhandled accesses otherwise inject a general
 protection fault.
 

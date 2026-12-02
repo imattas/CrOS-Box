@@ -2,14 +2,14 @@
   "scope": "Current Link runtime-attachment prerequisite audit; not guest storage integration",
   "timestamp_utc": "2026-11-20T07:49:20.396543+00:00",
   "artifacts": {
-    "vmm/src/windows.c": "258397f6690ae354d52340d23fc539437de47c910170f5ad696870230c531b3c",
-    "vmm/src/ahci_pci.c": "a01df008a1f5c16a90711b9d81b1a0351ce1317a3ac90f378e02ae68acf9c53e",
-    "vmm/include/ahci_pci.h": "6fa06ccea9787cf2f0ee6bb7cb4612c4bdade9dc839059dbdbdae89070ae6cae",
-    "vmm/src/ahci_hba.c": "7c9af9c7f503a4ca0ce07c07a3add79dcef3ec8b24b6b9ee4ed85ae125c5799e",
-    "vmm/include/ahci_hba.h": "04338a6f967da124640afb5a1568a23c475dd581694d97d11ba711cd03a7ce92",
-    "vmm/include/pch_sata_ports.h": "5d61aba10551a7b74bfbbc8273d70968a1ddfd7e1a0516a185a043b7e011ea65",
-    "vmm/tests/test_ahci_pci.c": "edf67673e8cf73f391edd0e03f17ae8dea8b786139d523ee107d720eb8ac1390",
-    "vmm/build/test-ahci-pci.exe": "0f2fc6e52238c734f5f97a80623a5e271706c39c52e2e4733b16c1e1f983bbc9",
+    "src/windows.c": "258397f6690ae354d52340d23fc539437de47c910170f5ad696870230c531b3c",
+    "src/ahci_pci.c": "a01df008a1f5c16a90711b9d81b1a0351ce1317a3ac90f378e02ae68acf9c53e",
+    "include/ahci_pci.h": "6fa06ccea9787cf2f0ee6bb7cb4612c4bdade9dc839059dbdbdae89070ae6cae",
+    "src/ahci_hba.c": "7c9af9c7f503a4ca0ce07c07a3add79dcef3ec8b24b6b9ee4ed85ae125c5799e",
+    "include/ahci_hba.h": "04338a6f967da124640afb5a1568a23c475dd581694d97d11ba711cd03a7ce92",
+    "include/pch_sata_ports.h": "5d61aba10551a7b74bfbbc8273d70968a1ddfd7e1a0516a185a043b7e011ea65",
+    "tests/test_ahci_pci.c": "edf67673e8cf73f391edd0e03f17ae8dea8b786139d523ee107d720eb8ac1390",
+    "build/test-ahci-pci.exe": "0f2fc6e52238c734f5f97a80623a5e271706c39c52e2e4733b16c1e1f983bbc9",
     "downloads/link-ahci.c": "bd80d4ed50f14cca43c922500a35d4d1041cdcebf9cbdce6b04ca42b7cfa1b74",
     "downloads/link-board-status-2014-kernel_log.txt": "1c5d6b6cd93141b45c700b7f1afb92b8494a50f7169066f9255b5deba766f302"
   },
@@ -40,7 +40,7 @@
     }
   ],
   "validation": {
-    "command": "vmm/build/test-ahci-pci.exe",
+    "command": "build/test-ahci-pci.exe",
     "result": "passed; includes expected rejection of non-enumeratable fields",
     "full_suite": "not rerun; no runtime device changes"
   },

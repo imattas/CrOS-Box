@@ -4,8 +4,8 @@
   "repository": "https://github.com/microsoft/openvmm",
   "revision": "5cf28492b31b760fbbcbb6640dbe2c402bd411ee",
   "sources": {
-    "msr_handler": "https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs",
-    "definition": "https://github.com/microsoft/openvmm/blob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs"
+    "msr_handler": "https://github.com/microsoft/openblob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vmm_core/virt_whp/src/vp.rs",
+    "definition": "https://github.com/microsoft/openblob/5cf28492b31b760fbbcbb6640dbe2c402bd411ee/vm/x86/x86defs/src/lib.rs"
   },
   "artifacts": {
     "downloads/openvmm-tree.json": "e8e15f1a745fb7bd53e0d4e662c953413984a2740269524650b5ef5bd12822f2",

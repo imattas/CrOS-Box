@@ -1,29 +1,29 @@
 {
   "schema_version": 1,
-  "compatibility_root": "vmm/tests",
+  "compatibility_root": "tests",
   "categories": {
     "component": [
       "tests/component/test_udl_transfer.c",
       "tests/component/test_virtio_gpu_2d.c",
       "tests/component/test_virtio_gpu_pci.c",
-      "vmm/tests/test_kbl_plane_fetch.c",
-      "vmm/tests/test_amd_sdma.c",
-      "vmm/tests/test_amd_ih_controller.c"
+      "tests/test_kbl_plane_fetch.c",
+      "tests/test_amd_sdma.c",
+      "tests/test_amd_ih_controller.c"
     ],
     "board": [
-      "vmm/tests/test_kbl_gpu_pci.c",
-      "vmm/tests/test_cml_gpu_pci.c",
-      "vmm/tests/test_gumboz_evidence_inventory.py",
-      "vmm/tests/test_link_target_cpuid.c"
+      "tests/test_kbl_gpu_pci.c",
+      "tests/test_cml_gpu_pci.c",
+      "tests/test_gumboz_evidence_inventory.py",
+      "tests/test_link_target_cpuid.c"
     ],
     "guest": [
-      "vmm/tests/test_installed_boot.py",
-      "vmm/tests/test_fresh_installed.py",
-      "vmm/tests/test_guest_output.py"
+      "tests/test_installed_boot.py",
+      "tests/test_fresh_installed.py",
+      "tests/test_guest_output.py"
     ]
   },
   "commands": {
-    "focused_gpu": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/build-windows.ps1",
-    "native_windows": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1"
+    "focused_gpu": "powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1",
+    "native_windows": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1"
   }
 }

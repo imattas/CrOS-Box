@@ -112,7 +112,7 @@ returned; the diagnostic ends at the reset/time-limit boundary.
 The process reaches the PVINFO contract and then exits at the reset/time-limit
 boundary. No DRM node, i915 rendering, or graphical login is claimed.
 
-The regression `vmm/tests/test_eve_kbl_gpu.py` verifies the pinned image/kernel
+The regression `tests/test_eve_kbl_gpu.py` verifies the pinned image/kernel
 hashes, the guest-visible identity/PVINFO reads, and the reset boundary. It writes
 the diagnostic log and metadata under `logs/` during the test; those generated
 artifacts are not committed.

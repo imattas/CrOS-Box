@@ -7,8 +7,8 @@ device directories under `devices/` describe reusable model ownership; and
 
 ## Compatibility build root
 
-The current native Windows build is intentionally kept under `vmm/`. Its
-explicit `src/` and `include/` paths remain reproducible compatibility wrappers;
+The native Windows build now runs from the repository root. Its explicit
+`src/` and `include/` paths remain reproducible compatibility wrappers;
 the implementations now live in the ownership directories and are included by
 those wrappers. This lets the whole tree move in one pass without silently
 changing the existing compiler command graph.

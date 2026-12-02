@@ -29,7 +29,7 @@ satisfies those conditions. The matching source revision is
 This source correlation accompanies the original instruction bytes, rather
 than relying on a guessed symbol name in the stripped ELF.
 
-`python vmm/tools/audit_link_cpu_identity.py` verifies the recovery-image hash,
+`python tools/audit_link_cpu_identity.py` verifies the recovery-image hash,
 validates its primary GPT, re-extracts KERN-B and compares it byte-for-byte
 with the booted file. It decompresses the pinned original ELF and maps the
 fault address through its load segments. Bytes `b9150001c00f32` encode
@@ -72,7 +72,7 @@ not a working Intel profile, Link storage integration or root mount.
 
 ## Original Intel dispatch and compiled requirements
 
-`python vmm/tools/audit_link_cpu_dispatch.py` locates both vendor descriptors
+`python tools/audit_link_cpu_dispatch.py` locates both vendor descriptors
 and their registration pointers in the original stripped kernel. It derives
 the 64-bit structure offsets from the pinned kernel `cpu.h` layout and checks
 the descriptor strings, vendor IDs and callback addresses. This supplies

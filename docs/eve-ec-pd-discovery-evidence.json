@@ -2,15 +2,15 @@
   "base_commit": "3a5e4eb94beb3d29f38b758e279fa8f0e126ff4d",
   "scope": "PD port discovery, original absent-command rejections and state-guarded empty MKBP retrieval; original kernel registration message, not proven usable char device or installation.",
   "source_byte_hashes": {
-    "vmm/include/ec_events.h": "90ae41246e2635f2a59f6f0440a21d81be19dbb079c9660330ea4e61847b5edf",
-    "vmm/src/ec_events.c": "e636695ad06afe10289dcec1f6350b9e733108445ae19cfcc4099290fdcaa74c",
-    "vmm/include/ec_read_commands.h": "2fcd49da57a67d942d4f54348afb50d5c9931dcab05ab98c5a58647d0f9be83e",
-    "vmm/src/ec_read_commands.c": "621ef19396241b1aed358316034efa461dcb192b4ec5f5801fa033c5db5c9f16",
-    "vmm/tests/test_ec_events.c": "adf1ebda2188b59065fd1d9e1cfaede0b1d3954b5fcba417fb038d04d1f35777",
-    "vmm/tests/test_ec_events_original.py": "dd9159697db4148538ed07aa13b44a668d306b8b09c0e41712e6739634123e50",
-    "vmm/tests/test_ec_read_commands.c": "e8304440bedae6bd28c894ddd776a3d51004222043e4e5623f544a93adc0d4b6",
-    "vmm/tests/test_ec_dispatch_original.py": "2a1309790e6daa17ae3f0bb43321e4318a9633ab6d76f9fbab440102aa9443c9",
-    "vmm/tests/test_ec_lpc_original.py": "f3cea21ab66f338785f625183f785e04d1f568864cbca5150bb75d715b5f4608"
+    "include/ec_events.h": "90ae41246e2635f2a59f6f0440a21d81be19dbb079c9660330ea4e61847b5edf",
+    "src/ec_events.c": "e636695ad06afe10289dcec1f6350b9e733108445ae19cfcc4099290fdcaa74c",
+    "include/ec_read_commands.h": "2fcd49da57a67d942d4f54348afb50d5c9931dcab05ab98c5a58647d0f9be83e",
+    "src/ec_read_commands.c": "621ef19396241b1aed358316034efa461dcb192b4ec5f5801fa033c5db5c9f16",
+    "tests/test_ec_events.c": "adf1ebda2188b59065fd1d9e1cfaede0b1d3954b5fcba417fb038d04d1f35777",
+    "tests/test_ec_events_original.py": "dd9159697db4148538ed07aa13b44a668d306b8b09c0e41712e6739634123e50",
+    "tests/test_ec_read_commands.c": "e8304440bedae6bd28c894ddd776a3d51004222043e4e5623f544a93adc0d4b6",
+    "tests/test_ec_dispatch_original.py": "2a1309790e6daa17ae3f0bb43321e4318a9633ab6d76f9fbab440102aa9443c9",
+    "tests/test_ec_lpc_original.py": "f3cea21ab66f338785f625183f785e04d1f568864cbca5150bb75d715b5f4608"
   },
   "authoritative_sources": [
     {
@@ -374,7 +374,7 @@
   },
   "guest_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -400,7 +400,7 @@
   },
   "validation": {
     "full_suite": {
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
       "exit_code": 0,
       "log": "logs/native-suite-ec-pd-discovery.log",
       "log_sha256": "085a5c557bea4bb40d6e65554cfd560f2bb8467be7a913fcbb3d2833741b5fd1",

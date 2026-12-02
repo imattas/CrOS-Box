@@ -1,7 +1,7 @@
 {
   "scope": "Original Eve PCI transport discovery; not virtio_gpu/DRM/desktop success.",
   "command": [
-    "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+    "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
     "--kernel",
     "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-a-vmlinuz",
     "--disk",

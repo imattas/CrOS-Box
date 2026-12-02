@@ -70,7 +70,7 @@ of every earlier TPM timing failure.
 Extract the unchanged AP ROM using the existing host inspection environment:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/extract_eve_firmware.py images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin images/eve-stock-ap.bin
+.venv-tools/Scripts/python.exe tools/extract_eve_firmware.py images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin images/eve-stock-ap.bin
 ```
 
 The tool verifies pinned recovery-image, updater and AP hashes, reads only the

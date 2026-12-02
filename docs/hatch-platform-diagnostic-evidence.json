@@ -4,7 +4,7 @@
     "hatch-postinst-target-state": {
       "scope": "Original post-install-only retry with target STATE writable, source ROOT-A read-only and updater unmodified; no installer-success assertion",
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
         "--disk",
@@ -24,7 +24,7 @@
     },
     "hatch-installed-diagnostic": {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-installed-kern-a-vmlinuz",
         "--target",
@@ -57,7 +57,7 @@
     },
     "hatch-tpm-discovery": {
       "command": [
-        "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+        "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
         "--kernel",
         "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
         "--disk",

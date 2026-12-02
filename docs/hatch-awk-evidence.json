@@ -105,7 +105,7 @@
   },
   "root_tools_probe": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
       "--disk",
@@ -123,7 +123,7 @@
   "root_tools_result": "Original ROOT-A /usr/bin/awk read /etc/lsb-release and returned 0 in the development recovery shell. No normal/verified root boot claim.",
   "reduced_command_line_control": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\hatch-kern-a-vmlinuz",
       "--disk",

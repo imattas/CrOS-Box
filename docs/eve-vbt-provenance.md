@@ -9,7 +9,7 @@ OpRegion implementation, or functioning GPU.
 Reproduce with:
 
 ```powershell
-.venv-tools/Scripts/python.exe vmm/tools/audit_eve_vbt.py
+.venv-tools/Scripts/python.exe tools/audit_eve_vbt.py
 ```
 
 The tool requires the preserved original AP image and pinned downloaded source

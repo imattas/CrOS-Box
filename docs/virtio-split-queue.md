@@ -56,13 +56,13 @@ success. The generic transport has no Gumboz-specific behavior.
 
 ## Tests and current evidence level
 
-`vmm/tests/test_virtio_split.c` tests scattered request/response memory effects,
+`tests/test_virtio_split.c` tests scattered request/response memory effects,
 head/length encoding (including a nonzero head), short responses, no-response
 commands, single-pending ownership, repeated events, notification suppression,
 ring-slot wrapping and a full 16-bit index rollover. Invalid-chain, alignment,
 size, DMA-policy, metadata-overlap, host-alias and boundary failures are checked.
 A denied completion can be retried without losing the pending request; destruction
-does not mutate RAM. Tests are wired into `vmm/build-windows.ps1`.
+does not mutate RAM. Tests are wired into `build-windows.ps1`.
 
 Focused native tests passed. Three temporary mutation controls were rejected:
 ignoring notification suppression, publishing the wrong head, and bypassing

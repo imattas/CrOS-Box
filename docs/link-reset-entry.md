@@ -1,6 +1,6 @@
 # Original Link reset-entry checkpoint
 
-The standalone `vmm/tools/whp_link_reset_probe.c` starts the original 8 MiB AP
+The standalone `tools/whp_link_reset_probe.c` starts the original 8 MiB AP
 image at CS=f000, hidden CS base=ffff0000, IP=fff0. It maps only the top 8 MiB
 as read/execute ROM, uses the native WHP CPU, captures byte POST writes, and models the two documented timestamp scratchpads.
 Other hardware accesses stop without supplying responses or advancing RIP.
@@ -28,12 +28,12 @@ was inferred from an arbitrary nearby definition or added to bypass this stop.
 Build with:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_link_reset_probe.c -lwinhvplatform -o vmm/build/whp-link-reset-probe.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_link_reset_probe.c -lwinhvplatform -o build/whp-link-reset-probe.exe
 ```
 
 Before running, require AP SHA-256
 `3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90`.
-Run `vmm/build/whp-link-reset-probe.exe images/link-stock-ap.bin` with an external
+Run `build/whp-link-reset-probe.exe images/link-stock-ap.bin` with an external
 ten-second subprocess timeout; WHP execution can otherwise retain control.
 The focused build succeeded and the probe returned the expected explicit stop.
 No production device code changed, and no full suite was rerun for this probe.
@@ -84,9 +84,9 @@ not host-bridge SKPD. No response for it is supplied. Native CPU behavior and
 the top-ROM-only mapping remain unchanged. This is progress through original
 bootblock instructions, not a stage transition or an authentic boot chain.
 
-`vmm/tests/test_link_boot_scratch.c` checks initial values, independent retained
+`tests/test_link_boot_scratch.c` checks initial values, independent retained
 data, readback, and rejection without mutation. The bounded original-image
-test `vmm/tests/test_link_reset_scratch.py` checks the exact transaction sequence,
+test `tests/test_link_reset_scratch.py` checks the exact transaction sequence,
 retained values and next stop. It pins the AP hash before and after the run and
 records source/executable/log hashes in `logs/whp-link-reset-scratch.json`.
 Failure replaces any prior passing report. Both tests are registered in the
@@ -98,7 +98,7 @@ It combines SPI read policy, BIOS write controls, lock/SMI behavior and a
 read-only Top Swap status. Its source and extraction hashes are pinned in the
 inventory. It must not be implemented as another plain scratchpad.
 
-Validation: the full `vmm/test-windows.ps1` run finished with exit 0 and the
+Validation: the full `test-windows.ps1` run finished with exit 0 and the
 final all-regressions-passed marker. Evidence is in
 `logs/native-suite-link-reset-scratch.log` and its `.exit` file. The run includes
 both new tests and the existing original-kernel, installed-system and device
@@ -127,7 +127,7 @@ define FDOC selection and FDOD data: selecting 1000h requests component DWORD
 zero. Returning this data requires a descriptor-mode controller initialized
 from the same image. A hardcoded success response is not a controller model.
 
-Run `python vmm/tools/inspect_link_spi_descriptor.py` to reproduce the pinned
+Run `python tools/inspect_link_spi_descriptor.py` to reproduce the pinned
 image decode. Empty, truncated and modified-image inputs were verified to
 fail. `docs/link-spi-descriptor-inventory.json` records source revisions,
 hashes, original instruction interval, the independent tool run and limits.
@@ -145,7 +145,7 @@ the full-suite result remains the preceding scratchpad run.
 
 ## WHP ROM-access observation boundary
 
-A focused synthetic probe, `vmm/tools/whp_rom_access_probe.c`, tests the
+A focused synthetic probe, `tools/whp_rom_access_probe.c`, tests the
 primitive needed to intercept ROM data reads while leaving instruction fetch
 native. It starts with read/execute permissions, attempts execute-only,
 restores read/execute, then unmaps the page. Each case exercises a byte load,
@@ -171,8 +171,8 @@ executed. That alternative has not been tested by this probe.
 Reproduce with:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror vmm/tools/whp_rom_access_probe.c -lwinhvplatform -o vmm/build/whp-rom-access-probe.exe
-python -c "import subprocess; subprocess.run(['vmm/build/whp-rom-access-probe.exe'],check=True,timeout=10)"
+clang -std=c17 -O2 -Wall -Wextra -Werror tools/whp_rom_access_probe.c -lwinhvplatform -o build/whp-rom-access-probe.exe
+python -c "import subprocess; subprocess.run(['build/whp-rom-access-probe.exe'],check=True,timeout=10)"
 ```
 
 The observed output and hashes are in `logs/whp-rom-access-probe.log` and
@@ -217,7 +217,7 @@ merely advancing RIP is not an acceptable fallback. The native-mapped probe
 remains independently working through the timestamp writes to fffffa94.
 
 Build the synthetic probe with `-lwinhvplatform -lwinhvemulation`. Build the
-original-image diagnostic with those libraries and `-Ivmm/include`; both use
+original-image diagnostic with those libraries and `-Iinclude`; both use
 C17 and `-Wall -Wextra -Werror`. Run each with an external ten-second timeout.
 The original-image command takes `images/link-stock-ap.bin` as its sole
 argument and requires the AP hash above before execution; exit 3 means an
@@ -229,7 +229,7 @@ changed, and no full-suite rerun or further firmware stage progress is claimed.
 
 ## Separate software-CPU Link reset fixture
 
-`vmm/tools/link_firmware_cpu.c` runs the original AP using the existing
+`tools/link_firmware_cpu.c` runs the original AP using the existing
 `x86_fw_step` interpreter with bounded read-only top-ROM access and the shared
 timestamp scratchpad subset. It neither invokes WHP nor adds an instruction
 fallback to it. The runner has a 256-step bound; the recorded invocation also
@@ -254,10 +254,10 @@ model explicitly stops for unsupported execution modes.
 Build and run:
 
 ```powershell
-clang -std=c17 -O2 -Wall -Wextra -Werror -Ivmm/include vmm/tools/link_firmware_cpu.c vmm/src/x86_firmware.c -o vmm/build/link-firmware-cpu.exe
+clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tools/link_firmware_cpu.c src/x86_firmware.c -o build/link-firmware-cpu.exe
 ```
 
-Require the pinned AP hash above, then run `vmm/build/link-firmware-cpu.exe
+Require the pinned AP hash above, then run `build/link-firmware-cpu.exe
 images/link-stock-ap.bin` with an external ten-second timeout. Exit 3 denotes
 an unsupported stop, not boot success. `logs/link-firmware-cpu.json` records
 the invocation, input/source/executable/log hashes, observed POST values and
@@ -337,7 +337,7 @@ enable distinction, initial register values, rejected widths and addresses,
 unknown MSRs, and preservation of outputs/state on rejection. Review found
 no actionable correctness issues.
 
-The full `vmm/test-windows.ps1` run completed with exit 0 and the final
+The full `test-windows.ps1` run completed with exit 0 and the final
 all-regressions-passed marker (`logs/native-suite-intel-apic-reset.log` and
 `.exit`). This includes the new Intel reset-state tests and preserves the
 existing AMD/device/guest regressions. It does not certify interrupt delivery,

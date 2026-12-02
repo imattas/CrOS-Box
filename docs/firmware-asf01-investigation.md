@@ -17,7 +17,7 @@ At firmware commit eff3b01, cold execution completes 1326 steps and test S3
 execution completes 1832. IP020351E9 contains C6 40 01 1F: a byte write of 1F
 through EAX+1. EAX=FED80900, so the target is FED80901. The original bootblock
 SHA-256 is 39ec8f63fb484c7fa8e14269670ec9d81a187cd68d01bbe869e58289235d6369.
-`python vmm/tests/test_firmware_cpu.py` freshly passed all 3 tests during this
+`python tests/test_firmware_cpu.py` freshly passed all 3 tests during this
 investigation; neither firmware path advanced beyond that access.
 
 ## Source ancestry

@@ -8,7 +8,7 @@ Spec: docs/desktop-milestone.md; pinned coreboot graphics.c and soc_util.c.
 
 - [x] Add failing cases for ordinary Picasso, native Raven2, Raven2 masquerading
   as Picasso, unresolved/malformed inputs and altered ROM bytes.
-- [x] Implement vmm/tools/resolve_gpu_rom.py without writing guest artifacts.
+- [x] Implement tools/resolve_gpu_rom.py without writing guest artifacts.
 - [x] Run focused tests, add them to the permanent Windows suite, document the
   ROM identity distinction and run the full suite before reporting results.
 

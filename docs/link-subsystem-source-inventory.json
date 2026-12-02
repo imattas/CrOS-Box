@@ -47,8 +47,8 @@
   ],
   "original_ap_sha256": "3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90",
   "expanded_ram_sha256": "eb0e40351220b2b42f9ea7c8958714dc916f55d0f14e1914f05f0a4b36553a88",
-  "inspection_tool": "vmm\\tools\\inspect_link_static_pci.py",
-  "reproduce": "python vmm/tools/inspect_link_static_pci.py",
+  "inspection_tool": "tools/inspect_link_static_pci.py",
+  "reproduce": "python tools/inspect_link_static_pci.py",
   "source_derived_subsystem": "1ae0:c000",
   "binary_sata_record": {
     "record_address": 1306604,

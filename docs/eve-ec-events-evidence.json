@@ -2,17 +2,17 @@
   "base_commit": "e639a98",
   "scope": "Mutable EC event masks with notification-required transitions explicitly unsupported; original kernel advances to GET_FEATURES, not complete EC registration or graphical login.",
   "source_byte_hashes": {
-    "vmm/include/ec_events.h": "661ef558c57a1668bf7c490a9f8a03fdcc18178df13e925d65420b53defb0ca0",
-    "vmm/src/ec_events.c": "447ed6b686ee540cdec581862428fcef3c0b2fcd0431e5f7b7601864bfd245bc",
-    "vmm/include/ec_lpc.h": "e6b914bbfcc12d0bbeab1b71c7e73f31927bbf9ce6f5db597faa80a68ef666cc",
-    "vmm/src/ec_lpc.c": "d107092007e356c1c7013b0a47e36de7af2b8f21dc10f233d13def7a49fa89f9",
-    "vmm/src/windows.c": "86f1399d6d43ac3e713d09885ab318c9c3a6ab3ee0323aae3c2ea08a589adb14",
-    "vmm/tests/test_ec_events.c": "d648d2eb392a6d5adfb939c610c78adc312fab4dcf73a43a5578d0ab9683cdee",
-    "vmm/tests/test_ec_events_original.py": "0c76c4fc92c6ef57f3f98cc8d5bd9e1c8d0f414f3694aea33b42c9aac85602cd",
-    "vmm/tests/test_ec_lpc.c": "85b11309f54814c28b9d46ac3459da84c769fb07a5b47d96d07e82677c2418d6",
-    "vmm/tests/test_ec_lpc_original.py": "1f06bd619de5a6ad412a55bf604f55e0930a2bdbc5d603976ad3521a17ce9f93",
-    "vmm/build-windows.ps1": "1f093a7b33068b268ecc5845d495390f3d3c82c1080067c7cf9731a62c946790",
-    "vmm/test-windows.ps1": "2ac91168c01a963ae0e8df3a0e6feb2deb2172513e4e812042554de3e0f8f14d"
+    "include/ec_events.h": "661ef558c57a1668bf7c490a9f8a03fdcc18178df13e925d65420b53defb0ca0",
+    "src/ec_events.c": "447ed6b686ee540cdec581862428fcef3c0b2fcd0431e5f7b7601864bfd245bc",
+    "include/ec_lpc.h": "e6b914bbfcc12d0bbeab1b71c7e73f31927bbf9ce6f5db597faa80a68ef666cc",
+    "src/ec_lpc.c": "d107092007e356c1c7013b0a47e36de7af2b8f21dc10f233d13def7a49fa89f9",
+    "src/windows.c": "86f1399d6d43ac3e713d09885ab318c9c3a6ab3ee0323aae3c2ea08a589adb14",
+    "tests/test_ec_events.c": "d648d2eb392a6d5adfb939c610c78adc312fab4dcf73a43a5578d0ab9683cdee",
+    "tests/test_ec_events_original.py": "0c76c4fc92c6ef57f3f98cc8d5bd9e1c8d0f414f3694aea33b42c9aac85602cd",
+    "tests/test_ec_lpc.c": "85b11309f54814c28b9d46ac3459da84c769fb07a5b47d96d07e82677c2418d6",
+    "tests/test_ec_lpc_original.py": "1f06bd619de5a6ad412a55bf604f55e0930a2bdbc5d603976ad3521a17ce9f93",
+    "build-windows.ps1": "1f093a7b33068b268ecc5845d495390f3d3c82c1080067c7cf9731a62c946790",
+    "test-windows.ps1": "2ac91168c01a963ae0e8df3a0e6feb2deb2172513e4e812042554de3e0f8f14d"
   },
   "original_comparison": {
     "scope": "Compare mutable mask readback with original Eve RO/RW Thumb handlers.",
@@ -313,7 +313,7 @@
     },
     "ignored_notification": {
       "exit_code": 3221226505,
-      "stderr": "Assertion failed: !ec_event_commands(&e,sets[i],0,ready,4,&r)&&!memcmp(&e,&saved,sizeof e)&&!memcmp(&r,&old,sizeof r), file vmm/tests/test_ec_events.c, line 22\r\n"
+      "stderr": "Assertion failed: !ec_event_commands(&e,sets[i],0,ready,4,&r)&&!memcmp(&e,&saved,sizeof e)&&!memcmp(&r,&old,sizeof r), file tests/test_ec_events.c, line 22\r\n"
     }
   },
   "next_dependency_intake": {
@@ -379,14 +379,14 @@
   "validation_status": "Passed: complete native Windows suite exited 0 with final success marker",
   "date_utc": "2026-11-21T08:40:05.484944+00:00",
   "native_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "log": "logs/native-suite-ec-events.log",
     "log_sha256": "795c4b77179738e2c0fb85ac0f49308976e331186e9ea31c00a7c6cbf402b5ab"
   },
   "original_guest": {
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--disk",
@@ -434,7 +434,7 @@
   "console_regression": {
     "scope": "Original Eve console key echo after instrumented init; not graphical login.",
     "command": [
-      "C:\\Users\\imattas\\CrOS-vm\\vmm\\build\\cros-box.exe",
+      "C:\\Users\\imattas\\CrOS-vm\\\build\\cros-box.exe",
       "--kernel",
       "C:\\Users\\imattas\\CrOS-vm\\images\\eve-kern-b-vmlinuz",
       "--target",

@@ -2,7 +2,7 @@
   "base_commit": "93e75ce",
   "scope": "KBL active-source-row fetch component, no MMIO plane controller or original guest GPU integration",
   "full_suite": {
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File vmm/test-windows.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1",
     "exit_code": 0,
     "terminal_marker": "All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot."
   },
@@ -50,23 +50,23 @@
   ],
   "artifacts": [
     {
-      "path": "vmm/src/kbl_plane_fetch.c",
+      "path": "src/kbl_plane_fetch.c",
       "sha256": "8502a8fea383e7d72c4bea2ae2bf9f64fb3745eee61e3bd0ae31a51eb9b8770e"
     },
     {
-      "path": "vmm/include/kbl_plane_fetch.h",
+      "path": "include/kbl_plane_fetch.h",
       "sha256": "fa3cad419e03a3da280d765036fcc8a851ef8ce5630e51afa880fe91a8b264a5"
     },
     {
-      "path": "vmm/tests/test_kbl_plane_fetch.c",
+      "path": "tests/test_kbl_plane_fetch.c",
       "sha256": "07fb67585eaa0d0e009ea015e1835607b0ddd9e0c236f592378d874d5fefd952"
     },
     {
-      "path": "vmm/tools/trace_kbl_plane_stride.py",
+      "path": "tools/trace_kbl_plane_stride.py",
       "sha256": "6e4e5797c26c49ce5c513beb3244b3d3ba351ef9fc70c64bd700286eb0781af9"
     },
     {
-      "path": "vmm/build-windows.ps1",
+      "path": "build-windows.ps1",
       "sha256": "73650f5ea7b585ead5700742b22d355bd12c1ae2441a10c662fa6c3cbfc3ac72"
     },
     {

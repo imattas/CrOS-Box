@@ -48,10 +48,10 @@ every Intel MSR or executes a guest-requested microcode update.
 Copy these four files together to an Intel Windows machine with Python 3,
 clang, Windows SDK headers/import library and working Windows Hypervisor Platform:
 
-- `vmm/tools/collect_link_host.py`
-- `vmm/tools/whp_cpuid_probe.c`
-- `vmm/tools/whp_msr_behavior_probe.c`
-- `vmm/tools/whp_intel_msr_actions_probe.c`
+- `tools/collect_link_host.py`
+- `tools/whp_cpuid_probe.c`
+- `tools/whp_msr_behavior_probe.c`
+- `tools/whp_intel_msr_actions_probe.c`
 
 Run `python collect_link_host.py host-results` from that directory. The output
 directory must be new. No Google images, installation disks or production VM
