@@ -3,7 +3,7 @@
 The scanner never mounts or modifies an image. It records image/KERN-A hashes,
 kernel GPU configuration hints, ROOT-A GPU modules and renderer libraries.
 """
-import argparse, hashlib, json, re, stat
+import argparse, hashlib, json, re, stat, subprocess, tempfile
 from pathlib import Path
 from dissect.extfs import ExtFS
 from dissect.util.stream import RangeStream
@@ -45,7 +45,14 @@ def main():
                     continue
                 pth=parent or '/'; low=pth.lower(); link=node.link if kind==stat.S_IFLNK else ''
                 if GPU_RE.search(low) and (low.endswith(('.ko','.ko.xz','.ko.zst','.builtin','.dep','.alias')) or '/lib/modules/' in low): row['root_gpu_paths'].append({'path':pth,'target':link or None})
-                if RENDER_RE.search(low): row['renderer_paths'].append({'path':pth,'target':link or None,'bytes':node.size})
+                if RENDER_RE.search(low):
+                    item={'path':pth,'target':link or None,'bytes':node.size}
+                    if kind==stat.S_IFREG and node.size < 64*1024*1024 and low.endswith('.so'):
+                        with tempfile.NamedTemporaryFile(suffix='.so') as tmp:
+                            tmp.write(node.open().read()); tmp.flush()
+                            r=subprocess.run(['llvm-readelf','-d',tmp.name],capture_output=True,text=True)
+                        item['dt_needed']=[m.group(1) for line in r.stdout.splitlines() if (m:=re.search(r'\(NEEDED\).*\[(.+?)\]',line))]
+                    row['renderer_paths'].append(item)
             row['root_gpu_paths'].sort(key=lambda x:x['path']); row['renderer_paths'].sort(key=lambda x:x['path'])
         row['early_frecon_drm']='not proven (embedded initramfs extraction is intentionally separate)' 
         out['images'].append(row); print(path.name, len(row['root_gpu_paths']), 'GPU paths', len(row['renderer_paths']), 'renderer paths', flush=True)
