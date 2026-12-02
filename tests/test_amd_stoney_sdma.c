@@ -1,4 +1,5 @@
 #include "amd_stoney_sdma.h"
+#include "amd_stoney_sdma_ih_bridge.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,12 +11,13 @@ static bool mem_write(void *ctx, uint64_t a, const void *in, size_t n)
 { (void)ctx; (void)a; (void)in; (void)n; return true; }
 static bool trap(void *ctx, uint32_t value)
 { struct fixture *f = ctx; f->traps++; return value == 0x42; }
-struct memory { uint8_t b[16384]; };
+struct memory { uint8_t b[32768]; };
 static bool mem_read_real(void *ctx,uint64_t a,void *out,size_t n)
 { struct memory *m=ctx; if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(out,m->b+a,n);return true; }
 static bool mem_write_real(void *ctx,uint64_t a,const void *in,size_t n)
 { struct memory *m=ctx; if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(m->b+a,in,n);return true; }
 static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
+static bool ih_deliver(void *ctx){struct memory *m=ctx; m->b[0x3fff]++; return true;}
 
 int main(void)
 {
@@ -70,6 +72,29 @@ int main(void)
     assert(amd_stoney_sdma_register_write(&s,0x85*4,4,8<<2));
     assert(amd_stoney_sdma_service(&s)==AMD_SDMA_UNSUPPORTED);
     assert(f.traps==0 && !s.executor.stopped && s.rb_rptr==0);
+    /* The complete Stoney ring path can attach the separately modeled cz_ih
+     * route.  This checks real SDMA packet execution, IH DMA publication and
+     * delivery without borrowing the SDMA-v4.1 metadata. */
+    memset(&m,0,sizeof m); put32(m.b+0x1000,6); put32(m.b+0x1004,0x77);
+    struct amd_ih_transport it={0}; struct amd_ih_controller ic={0};
+    assert(amd_ih_transport_init(&it,0x4000,256,0x5000,0,0,&m,mem_write_real,ih_deliver));
+    assert(amd_ih_controller_init(&ic,&it));
+    assert(amd_ih_controller_configure(&ic,true,true,true,true)==AMD_IH_CONTROL_OK);
+    struct amd_ih_event ie={0}; struct amd_stoney_sdma_ih_bridge bridge={0};
+    assert(amd_stoney_sdma_ih_bridge_init(&bridge,&ic,&ie,0));
+    struct amd_sdma ring_exec={.context=&m,.read=mem_read_real,.write=mem_write_real};
+    assert(amd_stoney_sdma_init(&s,&ring_exec));
+    assert(amd_stoney_sdma_attach_ih(&s,&bridge));
+    assert(amd_stoney_sdma_control_write(&s,1));
+    assert(amd_stoney_sdma_register_write(&s,0x81*4,4,0x10));
+    assert(amd_stoney_sdma_register_write(&s,0x80*4,4,1|(6<<1)));
+    assert(amd_stoney_sdma_register_write(&s,0x85*4,4,8<<2));
+    assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
+    assert(m.b[0x3fff]==1 && ic.pending);
+    uint32_t ih0=(uint32_t)m.b[0x4000]|((uint32_t)m.b[0x4001]<<8)|
+        ((uint32_t)m.b[0x4002]<<16)|((uint32_t)m.b[0x4003]<<24);
+    assert((ih0&0xff)==0 && ((ih0>>8)&0xff)==0xe0);
+    assert(amd_ih_controller_ack(&ic,ic.transport.wptr)==AMD_IH_CONTROL_OK);
     puts("Stoney SDMA-v3 TRAP_ENABLE gate and explicit packet semantics passed");
     return 0;
 }

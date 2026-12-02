@@ -1,4 +1,5 @@
 #include "amd_stoney_sdma.h"
+#include "amd_stoney_sdma_ih_bridge.h"
 #include <string.h>
 
 /* sdma_v3_0_sh_mask.h: TRAP_ENABLE bit 0, UTC_L1_ENABLE bit 1. */
@@ -95,6 +96,17 @@ bool amd_stoney_sdma_init(struct amd_stoney_sdma *s, const struct amd_sdma *base
         return false;
     memset(s, 0, sizeof *s);
     s->executor = *base;
+    return true;
+}
+
+bool amd_stoney_sdma_attach_ih(struct amd_stoney_sdma *s,
+                               struct amd_stoney_sdma_ih_bridge *bridge)
+{
+    if (!s || !bridge || !bridge->controller || !s->executor.read ||
+        !s->executor.write)
+        return false;
+    s->executor.trap_context = bridge;
+    s->executor.trap = amd_stoney_sdma_ih_bridge_trap;
     return true;
 }
 

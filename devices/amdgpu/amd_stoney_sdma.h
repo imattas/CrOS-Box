@@ -20,6 +20,7 @@ struct amd_stoney_sdma {
     uint32_t ib_control;
     struct amd_sdma_ring ring;
 };
+struct amd_stoney_sdma_ih_bridge;
 
 /* BAR0 register-only state used before a packet executor is attached. */
 bool amd_stoney_sdma_register_init(struct amd_stoney_sdma *);
@@ -30,6 +31,9 @@ bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *, uint32_t,
 enum amd_sdma_status amd_stoney_sdma_service(struct amd_stoney_sdma *);
 
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *, const struct amd_sdma *);
+/* Attach the separately modeled cz_ih legacy route to ring TRAP delivery. */
+bool amd_stoney_sdma_attach_ih(struct amd_stoney_sdma *,
+                               struct amd_stoney_sdma_ih_bridge *);
 /* Only the documented SDMA0_CNTL TRAP_ENABLE and UTC_L1_ENABLE fields are
  * modeled here.  Other control bits are rejected without state changes. */
 bool amd_stoney_sdma_control_read(const struct amd_stoney_sdma *, uint32_t *);

@@ -102,3 +102,10 @@ it does not claim guest Stoney AMDGPU initialization or DRM availability.
 Sources: [Stoney IH decoder](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/cz_ih.c),
 [Stoney SDMA IRQ registration](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/sdma_v3_0.c),
 [VI Islands 3.0 source IDs](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/include/ivsrcid/ivsrcid_vislands30.h)
+
+`amd_stoney_sdma_attach_ih` now connects that bridge to the configured SDMA
+ring executor. A TRAP packet therefore has an end-to-end component path:
+packet fetch/execution, legacy Stoney IH vector DMA, interrupt delivery, and
+consumer acknowledgement. The integration test uses real backing memory and
+checks the published client/source fields; it remains host-side evidence and
+does not imply that an unchanged Grunt guest has initialized AMDGPU.
