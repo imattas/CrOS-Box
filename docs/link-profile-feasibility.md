@@ -122,6 +122,24 @@ Updater targets: AP `Google_Link.2695.1.169`; EC `link_v1.2.145-352afa8`.
 Artifacts are preserved as `images/link-stock-ap.bin`, `images/link-stock-ec.bin`,
 `images/link-pci8086-0106.rom` and `logs/link-cbfs-config.raw`.
 
+The cros.download recovery catalog also lists the Link recovery image
+`10895.78.0`. Static extraction from its legacy GNU shar firmware updater
+reproduces the AP and EC artifacts byte-for-byte: AP SHA-256
+`3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90`, EC
+SHA-256 `0fea2ea546fefcb00ff5ee016ece09da8861a16086c3da7371dc50928d4c435a`.
+The AP contains two checksum-valid `8086:0106` PCI option ROM copies at offsets
+`0x40aeb8` and `0x70fd78`; both have SHA-256
+`285ec9c68ab9e419cbe62762e89e963ceea9c956466937b77b1c770357a2f7d6` and
+match `images/link-pci8086-0106.rom` byte-for-byte. This independently confirms
+the provenance of the already-pinned Link firmware and ROM artifacts; it does
+not change the Link guest's CPU-emulation or ioremap blockers.
+
+`tools/extract_recovery_firmware.py` now parses this older shell-archive format
+statically. It decodes only the named BIOS/EC uuencoded gzip members and never
+executes the updater. The format regression is covered by
+`tests/test_extract_recovery_shar.py` and the native Windows suite.
+Recovery catalog: [cros.download](https://cros.download/recovery).
+
 The embedded config records coreboot revision
 `277622db171f0cec82dc7beec437111896730d41`, Ivy Bridge northbridge, Intel C216
 southbridge, `CONFIG_TPM=y`, and VGA ROM execution. The exact revision's

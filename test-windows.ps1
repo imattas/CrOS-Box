@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    & .venv-tools/Scripts/python.exe tests/test_extract_recovery_shar.py
+    if ($LASTEXITCODE -ne 0) { throw 'Static legacy recovery firmware extraction test failed' }
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'stock-vmlinuz', 'stock-recovery-vmlinuz', 'gumboz-stock-ap.bin',
