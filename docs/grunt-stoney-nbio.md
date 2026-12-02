@@ -46,6 +46,12 @@ execution, VRAM scanout, and DRM remain explicit boundaries. A guest run must
 record the first unsupported operation rather than treating PCI enumeration as
 driver success.
 
+When this profile is active, the runtime binds the SDMA-v3 ring executor to
+the guest's actual RAM. A documented ring-pointer write can therefore fetch
+supported packets, update guest memory, and publish RPTR writeback. TRAP
+packets still fail unless a separately configured IH route exists; the runtime
+does not synthesize an interrupt or report completion for an unsupported trap.
+
 Sources:
 
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)

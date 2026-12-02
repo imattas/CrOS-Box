@@ -163,6 +163,18 @@ struct machine {
     struct spi_nor nor;
     uint8_t fch_pm_index;
 };
+static bool stoney_dma_read(void *context,uint64_t address,void *out,size_t length)
+{
+    struct machine *m=context; void *p;
+    if(!m||!out||(p=guest_ptr(&m->memory,address,length))==NULL)return false;
+    memcpy(out,p,length);return true;
+}
+static bool stoney_dma_write(void *context,uint64_t address,const void *in,size_t length)
+{
+    struct machine *m=context; void *p;
+    if(!m||!in||(p=guest_ptr(&m->memory,address,length))==NULL)return false;
+    memcpy(p,in,length);return true;
+}
 static bool ec_flash_read(void *ctx,uint32_t offset,uint8_t *out,size_t size) {
     struct machine *m=ctx;
     if(!m->ec_flash||offset>EVE_EC_FLASH_SIZE||size>EVE_EC_FLASH_SIZE-offset)return false;
@@ -911,8 +923,9 @@ int main(int argc,char **argv) {
         fprintf(stderr,"Experimental GPU probe 00:03.0 1002:15d8 model revision 0; not a Gumboz hardware profile; NBIO strap unknown\n");
     }
     if(m.stoney_gpu_probe) {
-        if(!amd_stoney_pci_init(&m.stoney_gpu))goto cleanup;
-        fprintf(stderr,"Experimental Stoney GPU 00:01.0 1002:98e4; BAR0=0x%llx/0x%llx BAR2=0x%llx/0x%llx BAR5=0x%llx/0x%llx; strap and engine state remain explicit\n",
+        if(!amd_stoney_pci_init(&m.stoney_gpu) ||
+           !amd_stoney_pci_bind_dma(&m.stoney_gpu,&m,stoney_dma_read,stoney_dma_write))goto cleanup;
+        fprintf(stderr,"Experimental Stoney GPU 00:01.0 1002:98e4; BAR0=0x%llx/0x%llx BAR2=0x%llx/0x%llx BAR5=0x%llx/0x%llx; guest SDMA DMA bound, IH/TRAP and strap remain explicit\n",
             (unsigned long long)m.stoney_gpu.bars[0].base,(unsigned long long)m.stoney_gpu.bars[0].size,
             (unsigned long long)m.stoney_gpu.bars[2].base,(unsigned long long)m.stoney_gpu.bars[2].size,
             (unsigned long long)m.stoney_gpu.bars[5].base,(unsigned long long)m.stoney_gpu.bars[5].size);

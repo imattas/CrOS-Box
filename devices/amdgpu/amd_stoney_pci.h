@@ -23,7 +23,15 @@ struct amd_stoney_pci {
     uint16_t command;
     uint16_t io_base;
 };
+typedef bool (*amd_stoney_pci_dma_read)(void *, uint64_t, void *, size_t);
+typedef bool (*amd_stoney_pci_dma_write)(void *, uint64_t, const void *, size_t);
 bool amd_stoney_pci_init(struct amd_stoney_pci *);
+/* Bind the documented SDMA-v3 ring executor to an owner-supplied address
+ * space.  No implicit RAM or interrupt backend is created. */
+bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *, void *,
+                             amd_stoney_pci_dma_read,
+                             amd_stoney_pci_dma_write);
+enum amd_sdma_status amd_stoney_pci_service_sdma(struct amd_stoney_pci *);
 bool amd_stoney_pci_config_read(struct amd_stoney_pci *,unsigned,unsigned,uint32_t *);
 bool amd_stoney_pci_config_write(struct amd_stoney_pci *,unsigned,unsigned,uint32_t);
 bool amd_stoney_pci_mmio_contains(const struct amd_stoney_pci *,uint64_t,size_t);
