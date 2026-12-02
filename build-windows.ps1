@@ -206,7 +206,13 @@ try {
     & .venv-tools/Scripts/cmake.exe --build downloads/tpm-native-build --target Tpm_CoreLib Tpm_PlatformLib -j 8
     if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
     $t = 'downloads/ms-tpm-20-ref/TPMCmd'
-    $gpuSources = @('src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c','src/pci_memory_bar.c')
+    $gpuSources = @(
+        'src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c',
+        'src/amd_stoney_pci.c','src/amd_stoney_nbio.c','src/amd_stoney_dce.c',
+        'src/amd_stoney_sdma.c','src/amd_stoney_sdma_ih_bridge.c','src/amd_stoney_smu.c',
+        'src/amd_stoney_ih.c','src/amd_ih_controller.c','src/amd_ih_transport.c',
+        'src/amd_sdma.c','src/amd_sdma_ring.c','src/pci_memory_bar.c'
+    )
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/amdgpu tests/test_amd_stoney_pci.c src/amd_stoney_pci.c src/amd_stoney_nbio.c src/amd_stoney_dce.c src/amd_stoney_sdma.c src/amd_stoney_sdma_ih_bridge.c src/amd_stoney_smu.c src/amd_stoney_ih.c src/amd_ih_controller.c src/amd_ih_transport.c src/amd_sdma.c src/amd_sdma_ring.c src/pci_memory_bar.c -o build/test-amd-stoney-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'AMD Stoney PCI test build failed' }
     & ./build/test-amd-stoney-pci.exe

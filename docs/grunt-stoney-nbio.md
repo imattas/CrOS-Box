@@ -30,6 +30,22 @@ the documented DCP0 subset in BAR0.
 BAR0 and BAR5 remain range-valid PCI resources but return an explicit failure
 until their engine/display contracts are separately established.
 
+## Opt-in Windows guest profile
+
+The Windows WHP runtime exposes this documented PCI geometry through the
+`--stoney-gpu-probe` diagnostic profile. It publishes Stoney at PCI `00:01.0`
+(`1002:98e4`) with BAR0 at `0xe0000000` (256 MiB), BAR2 at `0xf0000000`
+(8 MiB), and BAR5 at `0xf0d00000` (256 KiB). PCI configuration accesses and
+MMIO are routed through the same Stoney device model used by the host-side
+tests, so command/memory-enable state and unsupported accesses are not
+bypassed.
+
+This is an integration and tracing path, not a claim that an unchanged Grunt
+guest initializes AMDGPU. `RCC_DEV0_EPF0_STRAP0`, engine readiness, firmware
+execution, VRAM scanout, and DRM remain explicit boundaries. A guest run must
+record the first unsupported operation rather than treating PCI enumeration as
+driver success.
+
 Sources:
 
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)

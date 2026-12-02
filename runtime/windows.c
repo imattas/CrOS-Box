@@ -20,6 +20,7 @@
 #include "tpm_engine.h"
 #include "tpm_boot.h"
 #include "amd_gpu_probe.h"
+#include "amd_stoney_pci.h"
 #include "amd_cpu_policy.h"
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
@@ -87,6 +88,7 @@ struct machine {
     uint8_t pointer_buttons;
     bool debug_stack;
     bool gpu_probe;
+    bool stoney_gpu_probe;
     bool virtio_probe;
     bool virtio_2d;
     bool kbl_gpu_probe;
@@ -112,6 +114,7 @@ struct machine {
     struct cml_host_bridge cml_host;
     void *gpu_memory;
     struct amd_gpu_probe gpu;
+    struct amd_stoney_pci stoney_gpu;
     struct e1000_eecd e1000_eecd;
     struct e1000_interrupt e1000_interrupt;
     struct e1000_mdic e1000_mdic;
@@ -549,6 +552,15 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                     io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
+        if(m->stoney_gpu_probe && (m->pci_address&0x80ffff00)==0x80000800) {
+            bool ok=io->Direction?
+                amd_stoney_pci_config_write(&m->stoney_gpu,offset,io->AccessSize,io->Data):
+                amd_stoney_pci_config_read(&m->stoney_gpu,offset,io->AccessSize,&io->Data);
+            if(m->gpu_config_logs++<128 || !ok)
+                fprintf(stderr,"Stoney GPU PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         uint8_t *config=flash_pci(m);
         if(config) {
             if(offset+io->AccessSize>256)return E_INVALIDARG;
@@ -618,6 +630,21 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
         else {ok=e1000_bus_mmio_read(&m->e1000,memory->GpaAddress,memory->AccessSize,&value)==E1000_BUS_OK;memcpy(memory->Data,&value,memory->AccessSize);}
         if(m->gpu_mmio_logs++<128 || !ok)fprintf(stderr,"e1000 probe MMIO %s GPA=0x%llx size=%u value=0x%x %s\n",
             memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,memory->AccessSize,value,ok?"":"unsupported");
+        return ok?S_OK:E_INVALIDARG;
+    }
+    if(m->stoney_gpu_probe &&
+       ((memory->GpaAddress>=UINT64_C(0xe0000000) && memory->GpaAddress<UINT64_C(0xf0000000)) ||
+        (memory->GpaAddress>=UINT64_C(0xf0000000) && memory->GpaAddress<UINT64_C(0xf0800000)) ||
+        (memory->GpaAddress>=UINT64_C(0xf0d00000) && memory->GpaAddress<UINT64_C(0xf0d40000)))) {
+        uint32_t value=0; if(memory->AccessSize>4)return E_INVALIDARG;
+        memcpy(&value,memory->Data,memory->AccessSize);
+        bool ok=memory->Direction?
+            amd_stoney_pci_mmio_write(&m->stoney_gpu,memory->GpaAddress,memory->AccessSize,value):
+            amd_stoney_pci_mmio_read(&m->stoney_gpu,memory->GpaAddress,memory->AccessSize,&value);
+        if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
+        if(m->gpu_mmio_logs++<128||!ok)fprintf(stderr,"Stoney GPU MMIO %s GPA=0x%llx size=%u value=0x%x %s\n",
+            memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,
+            memory->AccessSize,value,ok?"":"unsupported");
         return ok?S_OK:E_INVALIDARG;
     }
     if(m->kbl_gpu_probe && memory->GpaAddress>=0xd0000000 && memory->GpaAddress<0xd1000000) {
@@ -769,6 +796,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--probe"))probe=true;
         else if(!strcmp(argv[i],"--serial-stdin"))m.serial_stdin=true;
         else if(!strcmp(argv[i],"--gpu-probe"))m.gpu_probe=true;
+        else if(!strcmp(argv[i],"--stoney-gpu-probe"))m.stoney_gpu_probe=true;
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
@@ -816,7 +844,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -825,10 +853,10 @@ int main(int argc,char **argv) {
     bool bare_on=bare&&(bare==command||bare[-1]==' ')&&(!bare[bare_len]||bare[bare_len]==' ');
     if(m.mouse_enabled&&(!m.ps2_enabled||!bare_on||noaux_on)){fprintf(stderr,"PS/2 mouse requires --ps2-keyboard, psmouse.proto=bare and enabled AUX discovery\n");return 2;}
     if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
-    if((m.kbl_gpu_probe||m.cml_gpu_probe)&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
-        fprintf(stderr,"Kaby Lake GPU probe is an opt-in kernel-only path and cannot be combined with another GPU or boot mode\n");return 2;
+    if((m.kbl_gpu_probe||m.cml_gpu_probe||m.stoney_gpu_probe)&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
+        fprintf(stderr,"GPU probe profiles are opt-in kernel-only paths and cannot be combined with another GPU or boot mode\n");return 2;
     }
-    if(m.kbl_gpu_probe&&m.cml_gpu_probe){fprintf(stderr,"Choose one Intel GPU profile\n");return 2;}
+    if((m.kbl_gpu_probe&&m.cml_gpu_probe)||(m.stoney_gpu_probe&&(m.kbl_gpu_probe||m.cml_gpu_probe))){fprintf(stderr,"Choose one GPU profile\n");return 2;}
     if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
@@ -852,6 +880,7 @@ int main(int argc,char **argv) {
     }
     if(flash_path && flash_state){fprintf(stderr,"Choose one flash attachment mode\n");return 2;}
     if(m.gpu_probe && !kernel){fprintf(stderr,"GPU probe requires diagnostic kernel boot\n");return 2;}
+    if(m.stoney_gpu_probe && !kernel){fprintf(stderr,"Stoney GPU probe requires diagnostic kernel boot\n");return 2;}
     if(m.virtio_probe && (!kernel || bootblock || smoke || probe || m.gpu_probe || (m.virtio_2d && virtio_stop))) {
         fprintf(stderr,"VirtIO GPU probe requires a kernel boot and excludes the AMD GPU probe\n");return 2;
     }
@@ -880,6 +909,13 @@ int main(int argc,char **argv) {
         m.gpu_memory=VirtualAlloc(NULL,AMD_GPU_PROBE_BYTES,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
         if(!m.gpu_memory || !amd_gpu_probe_init(&m.gpu,m.gpu_memory))goto cleanup;
         fprintf(stderr,"Experimental GPU probe 00:03.0 1002:15d8 model revision 0; not a Gumboz hardware profile; NBIO strap unknown\n");
+    }
+    if(m.stoney_gpu_probe) {
+        if(!amd_stoney_pci_init(&m.stoney_gpu))goto cleanup;
+        fprintf(stderr,"Experimental Stoney GPU 00:01.0 1002:98e4; BAR0=0x%llx/0x%llx BAR2=0x%llx/0x%llx BAR5=0x%llx/0x%llx; strap and engine state remain explicit\n",
+            (unsigned long long)m.stoney_gpu.bars[0].base,(unsigned long long)m.stoney_gpu.bars[0].size,
+            (unsigned long long)m.stoney_gpu.bars[2].base,(unsigned long long)m.stoney_gpu.bars[2].size,
+            (unsigned long long)m.stoney_gpu.bars[5].base,(unsigned long long)m.stoney_gpu.bars[5].size);
     }
     if(tpm_path) {
         wchar_t path[32768];
