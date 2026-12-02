@@ -23,5 +23,8 @@ typedef bool (*amd_stoney_firmware_write)(void *, uint64_t, const void *, size_t
 /* Bounded payload staging only; this does not execute microcode. */
 bool amd_stoney_firmware_stage(const char *, const uint8_t *, size_t, uint64_t,
     void *, amd_stoney_firmware_write);
+/* Stage only the validated ucode_array payload selected by the common header. */
+bool amd_stoney_firmware_stage_ucode(const char *, const uint8_t *, size_t,
+    uint64_t, void *, amd_stoney_firmware_write);
 
 #endif

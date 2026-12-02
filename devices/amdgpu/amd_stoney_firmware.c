@@ -87,3 +87,16 @@ bool amd_stoney_firmware_stage(const char *name,const uint8_t *payload,size_t si
         return false;
     return write(context,destination,payload,size);
 }
+
+bool amd_stoney_firmware_stage_ucode(const char *name,const uint8_t *payload,size_t size,
+    uint64_t destination,void *context,amd_stoney_firmware_write write)
+{
+    const struct amd_stoney_firmware_record *r=amd_stoney_firmware_find(name);
+    uint32_t offset,ucode_size;
+    if(!r || !payload || !write || size!=r->size ||
+       !amd_stoney_firmware_payload_allowed(name,payload,size)) return false;
+    offset=le32(payload+24); ucode_size=le32(payload+20);
+    if(offset>size || ucode_size>size-offset || destination>UINT64_MAX-ucode_size)
+        return false;
+    return write(context,destination,payload+offset,ucode_size);
+}
