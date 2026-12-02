@@ -23,9 +23,13 @@ int main(void)
            amd_stoney_dce_read(&d,hpd_control,4,&v) && v==0x01010100);
     assert(!amd_stoney_dce_write(&d,hpd_status,4,1));
     assert(!amd_stoney_dce_read(&d,hpd_control,2,&v));
+    assert(amd_stoney_dce_write(&d,0x18a9*4,4,0x01010100) &&
+           amd_stoney_dce_read(&d,0x18a9*4,4,&v) && v==0x01010100);
+    assert(amd_stoney_dce_read(&d,0x18a8*4,4,&v) && v==0);
+    assert(!amd_stoney_dce_read(&d,0x18c2*4,4,&v));
     assert(!amd_stoney_dce_read(&d,en+1,4,&v));
     assert(!amd_stoney_dce_read(&d,en,2,&v));
     assert(!amd_stoney_dce_read(&d,0x1a01*4,4,&v));
-    puts("Stoney DCE-v11 DCP0 surface and HPD0 control state passed");
+    puts("Stoney DCE-v11 DCP0 surface and six-connector HPD state passed");
     return 0;
 }

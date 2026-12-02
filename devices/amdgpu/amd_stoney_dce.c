@@ -8,8 +8,8 @@ enum {
     REG_PITCH        = 0x1a06 * 4,
     REG_SURFACE_HIGH = 0x1a07 * 4,
     REG_INTERRUPT    = 0x1a17 * 4,
-    REG_HPD_STATUS   = 0x1898 * 4,
-    REG_HPD_CONTROL  = 0x1899 * 4,
+    REG_HPD_STATUS0  = 0x1898 * 4,
+    REG_HPD_CONTROL0 = 0x1899 * 4,
 };
 
 /* dce_11_0_sh_mask.h masks. */
@@ -32,6 +32,18 @@ bool amd_stoney_dce_init(struct amd_stoney_dce *d)
 static bool valid(unsigned size, uint32_t offset)
 { return size == 4 && !(offset & 3U); }
 
+static bool hpd_register(uint32_t offset, unsigned *index, bool *control)
+{
+    if (offset < REG_HPD_STATUS0 || offset > (0x18c1U * 4U)) return false;
+    uint32_t dword = offset / 4U;
+    unsigned n = (unsigned)((dword - 0x1898U) / 8U);
+    unsigned within = (unsigned)((dword - 0x1898U) % 8U);
+    if (n >= 6 || (within != 0 && within != 1)) return false;
+    *index = n;
+    *control = within == 1;
+    return true;
+}
+
 bool amd_stoney_dce_read(const struct amd_stoney_dce *d, uint32_t offset,
                          unsigned size, uint32_t *value)
 {
@@ -42,10 +54,14 @@ bool amd_stoney_dce_read(const struct amd_stoney_dce *d, uint32_t offset,
     case REG_PITCH: *value=d->pitch; return true;
     case REG_SURFACE_HIGH: *value=d->surface_address_high; return true;
     case REG_INTERRUPT: *value=d->interrupt_control; return true;
-    case REG_HPD_STATUS: *value=d->hpd_status; return true;
-    case REG_HPD_CONTROL: *value=d->hpd_control; return true;
-    default: return false;
+    default: break;
     }
+    unsigned index; bool control;
+    if (hpd_register(offset, &index, &control)) {
+        *value = control ? d->hpd_control[index] : d->hpd_status[index];
+        return true;
+    }
+    return false;
 }
 
 bool amd_stoney_dce_write(struct amd_stoney_dce *d, uint32_t offset,
@@ -59,12 +75,15 @@ bool amd_stoney_dce_write(struct amd_stoney_dce *d, uint32_t offset,
     case REG_PITCH: d->pitch=value & PITCH_MASK; return true;
     case REG_SURFACE_HIGH: d->surface_address_high=value & SURFACE_HIGH_MASK; return true;
     case REG_INTERRUPT: d->interrupt_control=value & INTERRUPT_MASK; return true;
-    case REG_HPD_STATUS: return false;
-    case REG_HPD_CONTROL:
-        d->hpd_control = value & HPD_CONTROL_STATE_MASK;
-        if (value & 0x00000001U) d->hpd_status &= ~0x00000001U;
-        if (value & 0x00100000U) d->hpd_status &= ~0x00000100U;
-        return true;
-    default: return false;
+    default: break;
     }
+    unsigned index; bool control;
+    if (hpd_register(offset, &index, &control)) {
+        if (!control) return false;
+        d->hpd_control[index] = value & HPD_CONTROL_STATE_MASK;
+        if (value & 0x00000001U) d->hpd_status[index] &= ~0x00000001U;
+        if (value & 0x00100000U) d->hpd_status[index] &= ~0x00000100U;
+        return true;
+    }
+    return false;
 }

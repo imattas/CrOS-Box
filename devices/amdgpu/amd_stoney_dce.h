@@ -13,8 +13,8 @@ struct amd_stoney_dce {
     uint32_t pitch;
     uint32_t surface_address_high;
     uint32_t interrupt_control;
-    uint32_t hpd_status;
-    uint32_t hpd_control;
+    uint32_t hpd_status[6];
+    uint32_t hpd_control[6];
 };
 
 bool amd_stoney_dce_init(struct amd_stoney_dce *);
