@@ -16,7 +16,7 @@ class EveKblGpu(unittest.TestCase):
             with p.open('rb') as stream:
                 return hashlib.file_digest(stream, 'sha256').hexdigest()
         self.assertEqual(sha(image),meta['image_sha256']);self.assertEqual(sha(kernel),meta['kernel_sha256'])
-        append=meta['command'][5]
+        append=meta['command'][meta['command'].index('--append') + 1]
         command=[str(ROOT/'build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
                  '--append',append,'--amd-conservative-cpu','--kbl-gpu-probe','--run-seconds','20']
         p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
@@ -44,7 +44,7 @@ class EveKblGpu(unittest.TestCase):
         meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
         image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
-        append=meta['command'][5]
+        append=meta['command'][meta['command'].index('--append') + 1]
         command=[str(ROOT/'build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
                  '--append',append,'--amd-conservative-cpu','--kbl-gpu-native','--run-seconds','3']
         p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
@@ -73,7 +73,7 @@ class EveKblGpu(unittest.TestCase):
         meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
         image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
-        append=meta['command'][5]
+        append=meta['command'][meta['command'].index('--append') + 1]
         command=[str(ROOT/'build/cros-box.exe'),'--kernel',str(kernel),'--disk',str(image),
                  '--append',append,'--amd-conservative-cpu','--kbl-gpu-eve-inferred',
                  '--run-seconds','3']
