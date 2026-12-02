@@ -7,7 +7,8 @@ renderer-tree audit and i915 packaging audit were rerun on 2026-12-01. On
 AP/EC firmware was extracted separately; their recovery hashes and firmware
 extraction results are recorded in
 [the firmware extraction inventory](recovery-firmware-extraction.md). The new
-images have not yet been added to this kernel/ROOT-A graphics table.
+images were scanned on 2026-12-02 and are summarized below. The raw JSON
+inventories record ROOT-A library paths and `DT_NEEDED` entries.
 
 ## Locally available images
 
@@ -23,20 +24,53 @@ family. The ROOT-A audit found no `swiftshader`, `swrast`, `llvmpipe`, or
 `lavapipe` payloads. Eve, Hatch, and Zork contain `libvirglrenderer`, but that
 host-side renderer library is not the guest Mesa DRI stack required by Chrome.
 
-## Additional images awaiting full graphics inventory
+## Six additional recovery images scanned on 2026-12-02
 
-Recovery images for `dedede`, `octopus`, `grunt`, `volteer`, `brya`, and
-`nissa` are now present locally. AP/EC extraction alone does not establish
-their kernel hash, initramfs module inventory, ROOT-A module inventory,
-renderer dependency set, PCI identity, or early-frecon result. Those graphics
-properties remain unverified here rather than inferred from board names or
-public profile defaults.
+The recovery ZIPs were unpacked into a temporary directory and scanned without
+changing guest images. The KERN-A `modules.builtin` data establishes that the
+listed GPU driver is built into each kernel. The extracted initramfs archives
+contain no separate GPU `.ko` modules for these images. A built-in driver can
+probe before `frecon`; this static scan does not prove successful device probe
+or display ownership.
+
+| Board | Recovery image SHA-256 | KERN-A SHA-256 | Built-in GPU driver | ROOT-A DRI renderer |
+| --- | --- | --- | --- | --- |
+| Brya | `45268d820dfdb023ef8c68665c80ecdc4e09a200ed6e376f7344a6f74143f143` | `aaaf9b6c54678976017088bc386529529bd536a359c9ce9189558d8ff62d002d` | i915 | No `*/dri/*.so` found |
+| Volteer | `ae829853114d74aea10ba1c2b4d3ba986de9d86ae6f1642ff9298cb40b559116` | `089df8b6e5d20a24ebf0a1c4da670eb8ea89ee7113c6b3fb8fbe81d82b32e17f` | i915 | No `*/dri/*.so` found |
+| Dedede | `5ed1264b209a658cdb262a752a4955fa307f50e3a9ee668084b3b9b6a2837332` | `8f7038059b174faae9b966476da970d8970511b327e041167e548ccd7c38018b` | i915 | No `*/dri/*.so` found |
+| Nissa | `ed53ab3af8ab30aff10a124df43eb101f8712e6fc54cd540de3619f8d151e468` | `8c28f0d7e2ef53e8d84cf254103251bd51d0ab119ce1e569c1fe576d598b82be` | i915 | No `*/dri/*.so` found |
+| Octopus | `0b52a88604751f21af3940218a7ffe3aec150698b017e284d91e5456fa986d59` | `bc8d2529a6a4379e8264818890c03bb3b51f0f2b397cc9939b666bab6f4ec2f6` | i915 | No `*/dri/*.so` found |
+| Grunt | `c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af` | `c1bc41e6c3ded10bf62b470dfa31d15192d25a76ffe570f60a5cbf9a2ee3a0f6` | AMDGPU | `/usr/lib64/dri/radeonsi_dri.so` |
+
+Grunt is the only one of these six with a Mesa DRI driver file. The scanner
+recorded its direct `DT_NEEDED` entries, but this pass did not resolve the full
+shared-library closure or `RPATH`/`RUNPATH`. Its built-in AMDGPU metadata
+advertises Stoney firmware names, but ROOT-A has no
+`/lib/firmware/amdgpu/` files and the initramfs scan found no GPU firmware.
+The static scan did not establish that firmware payloads are embedded in
+KERN-A. The original Grunt guest also remains stopped at the documented Stoney
+fuse access; the recovered `1002:98e0` ROM does not establish the guest's
+`1002:98e4` identity, fuse value, or firmware-loading behavior.
+
+The five i915 images have common EGL/GBM and `libvirglrenderer` files, but no
+Mesa DRI driver was found in ROOT-A. Thus their built-in kernel driver does not
+establish that Chrome can render with the image's existing userspace. No
+SwiftShader, llvmpipe, or lavapipe fallback was found in these six ROOT-A
+trees.
+
+Reproduce the scans from temporary unpacked `.bin` files with
+`tools/inventory_online_graphics.py` and
+`tools/inventory_online_initramfs.py`. The detailed, ignored results are
+`logs/online-graphics-inventory-20261202.json`,
+`logs/online-initramfs-inventory-20261202.json`, and the per-board
+`logs/*-kernel-gpu-config-20261202.json` files. Firmware and ROM hashes are in
+[the recovery firmware inventory](recovery-firmware-extraction.md).
 
 ## Evidence boundary
 
-Among the four tabled profiles, none proves an early DRM-capable initramfs and
-a complete, matching VirtIO Mesa renderer stack. Eve remains the only profile
-with demonstrated original VirtIO scanout and input integration, but its
-Chrome renderer dependency is still missing. The additional images must be
-audited as internally consistent board profiles before ranking them; no files
-from one board may be copied into another.
+None of the six additional images supplies both a built-in/early GPU driver
+and a matching ROOT-A DRI renderer with its full image-specific graphics path
+verified. Grunt is the closest package match, but firmware and hardware
+identity remain unresolved. Eve remains the only profile with demonstrated
+original VirtIO scanout and input integration, but its Chrome renderer
+dependency is still missing. No guest files were copied between boards.
