@@ -19,6 +19,8 @@ bool amd_vfct_find_image(const uint8_t *table, size_t size,
                          struct amd_vfct_image *out)
 {
     uint32_t length, offset;
+    struct amd_vfct_image fallback = {0}, exact = {0};
+    bool have_fallback = false, have_exact = false;
     if (!table || !out || size < VFCT_HEADER_SIZE ||
         memcmp(table, "VFCT", 4) != 0)
         return false;
@@ -38,21 +40,27 @@ bool amd_vfct_find_image(const uint8_t *table, size_t size,
          * accepting an empty VBIOS. */
         if (!image_length || image_length > length - offset - VFCT_IMAGE_HEADER_SIZE)
             return false;
-        if (le32(table + offset) == bus &&
-            le32(table + offset + 4) == device &&
+        if (le32(table + offset + 4) == device &&
             le32(table + offset + 8) == function &&
             le16(table + offset + VFCT_VENDOR_ID_FIELD) == vendor_id &&
             le16(table + offset + VFCT_DEVICE_ID_FIELD) == device_id) {
             const uint8_t *image = table + offset + VFCT_IMAGE_HEADER_SIZE;
             if (image_length < 2 || image[0] != 0x55 || image[1] != 0xaa)
                 return false;
-            out->offset = (size_t)offset + VFCT_IMAGE_HEADER_SIZE;
-            out->length = image_length;
-            out->bus = bus; out->device = device; out->function = function;
-            out->vendor_id = vendor_id; out->device_id = device_id;
-            return true;
+            struct amd_vfct_image candidate = {
+                (size_t)offset + VFCT_IMAGE_HEADER_SIZE, image_length,
+                le32(table + offset), le32(table + offset + 4),
+                le32(table + offset + 8), vendor_id, device_id
+            };
+            if (!have_fallback) { fallback = candidate; have_fallback = true; }
+            if (candidate.bus == bus && !have_exact) {
+                exact = candidate; have_exact = true;
+            }
         }
         offset += VFCT_IMAGE_HEADER_SIZE + image_length;
     }
-    return false;
+    if (have_exact) *out = exact;
+    else if (have_fallback) *out = fallback;
+    else return false;
+    return true;
 }

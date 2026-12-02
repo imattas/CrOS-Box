@@ -265,8 +265,9 @@ Sources: [Stoney firmware load policy](https://chromium.googlesource.com/chromiu
 `amd_vfct_find_image` implements the documented Linux AMDGPU ACPI VFCT
 selection contract as a validation helper. It checks the `VFCT` signature and
 declared table length, walks the image records from `VBIOSImageOffset`, matches
-the complete PCI bus/device/function and vendor/device identity, bounds-checks
-each image, and requires the selected payload to begin with the ATOM `55 aa`
+the device/function and vendor/device identity, prefers an exact bus match while
+accepting a POST-time bus-number mismatch, bounds-checks each image, and
+requires the selected payload to begin with the ATOM `55 aa`
 signature. The image header is the published packed `0x1c`-byte
 `VFCT_IMAGE_HEADER`, with `imageLength` at byte `0x18`; zero-length records are
 rejected so malformed tables cannot stall traversal. The helper returns only a slice of caller-supplied bytes; it never
