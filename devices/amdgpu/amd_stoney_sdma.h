@@ -2,6 +2,7 @@
 #define CROS_BOX_AMD_STONEY_SDMA_H
 
 #include "amd_sdma.h"
+#include "amd_sdma_ring.h"
 
 /* Stoney selects sdma_v3_0.  The register offsets are intentionally kept out
  * of this host-side packet gate until the matching generated headers are
@@ -17,6 +18,7 @@ struct amd_stoney_sdma {
     uint32_t rptr_addr_hi;
     uint32_t rptr_addr_lo;
     uint32_t ib_control;
+    struct amd_sdma_ring ring;
 };
 
 /* BAR0 register-only state used before a packet executor is attached. */
@@ -25,6 +27,7 @@ bool amd_stoney_sdma_register_read(const struct amd_stoney_sdma *, uint32_t,
                                    unsigned, uint32_t *);
 bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *, uint32_t,
                                     unsigned, uint32_t);
+enum amd_sdma_status amd_stoney_sdma_service(struct amd_stoney_sdma *);
 
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *, const struct amd_sdma *);
 /* Only the documented SDMA0_CNTL TRAP_ENABLE and UTC_L1_ENABLE fields are

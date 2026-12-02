@@ -10,6 +10,12 @@ static bool mem_write(void *ctx, uint64_t a, const void *in, size_t n)
 { (void)ctx; (void)a; (void)in; (void)n; return true; }
 static bool trap(void *ctx, uint32_t value)
 { struct fixture *f = ctx; f->traps++; return value == 0x42; }
+struct memory { uint8_t b[16384]; };
+static bool mem_read_real(void *ctx,uint64_t a,void *out,size_t n)
+{ struct memory *m=ctx; if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(out,m->b+a,n);return true; }
+static bool mem_write_real(void *ctx,uint64_t a,const void *in,size_t n)
+{ struct memory *m=ctx; if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(m->b+a,in,n);return true; }
+static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
 
 int main(void)
 {
@@ -32,6 +38,16 @@ int main(void)
     done = 0;
     assert(amd_stoney_sdma_execute(&s, packet, sizeof packet, &done) == AMD_SDMA_UNSUPPORTED);
     assert(f.traps == 1 && done == 0);
+    struct memory m={0}; const uint32_t copy[]={2,0x2000,0,0,0xdeadbeef};
+    for(unsigned i=0;i<5;i++)put32(m.b+0x1000+4*i,copy[i]);
+    struct amd_sdma ring_base={.context=&m,.read=mem_read_real,.write=mem_write_real};
+    assert(amd_stoney_sdma_init(&s,&ring_base));
+    assert(amd_stoney_sdma_register_write(&s,0x81*4,4,0x10));
+    assert(amd_stoney_sdma_register_write(&s,0x80*4,4,1|(6<<1)));
+    assert(amd_stoney_sdma_register_write(&s,0x85*4,4,20<<2));
+    assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
+    assert(s.rb_rptr==(20<<2) && m.b[0x2000]==0xef && m.b[0x2003]==0xde);
+    assert(amd_stoney_sdma_service(&s)==AMD_SDMA_OK);
     puts("Stoney SDMA-v3 TRAP_ENABLE gate and explicit packet semantics passed");
     return 0;
 }

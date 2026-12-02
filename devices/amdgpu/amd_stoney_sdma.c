@@ -66,6 +66,22 @@ bool amd_stoney_sdma_register_write(struct amd_stoney_sdma *s,
     }
 }
 
+enum amd_sdma_status amd_stoney_sdma_service(struct amd_stoney_sdma *s)
+{
+    if (!s || !s->executor.read || !s->executor.write) return AMD_SDMA_CONFIG;
+    if (!(s->rb_control & 1U)) return AMD_SDMA_OK;
+    unsigned size=(s->rb_control>>1)&0x3fU;
+    if (size<6 || size>=62) return AMD_SDMA_CONFIG;
+    s->ring.base=((uint64_t)s->rb_base<<8)|((uint64_t)s->rb_base_hi<<40);
+    s->ring.bytes=UINT64_C(4)<<size;
+    s->ring.rptr=s->rb_rptr>>2; s->ring.wptr=s->rb_wptr>>2;
+    s->ring.writeback=((uint64_t)s->rptr_addr_hi<<32)|(s->rptr_addr_lo&UINT32_C(0xfffffffc));
+    s->ring.writeback_enabled=(s->rb_control&0x1000U)!=0;
+    enum amd_sdma_status result=amd_sdma_ring_run_policy(&s->executor,&s->ring,(s->ib_control&1U)!=0);
+    s->rb_rptr=(uint32_t)(s->ring.rptr<<2);
+    return result;
+}
+
 bool amd_stoney_sdma_init(struct amd_stoney_sdma *s, const struct amd_sdma *base)
 {
     if (!s || !base || !base->read || !base->write || base->stopped)
