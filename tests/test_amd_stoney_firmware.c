@@ -6,6 +6,8 @@
 struct memory { uint8_t *p; size_t n, writes; };
 static bool write_fw(void *ctx,uint64_t a,const void *p,size_t n)
 { struct memory *m=ctx; if(a>m->n || n>m->n-a)return false; memcpy(m->p+a,p,n);m->writes++;return true; }
+static bool reject_fw(void *ctx,uint64_t a,const void *p,size_t n)
+{ (void)ctx; (void)a; (void)p; (void)n; return false; }
 int main(void)
 {
     size_t n=0; const struct amd_stoney_firmware_record *r=amd_stoney_firmware_records(&n);
@@ -28,6 +30,9 @@ int main(void)
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size-1,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage("amdgpu/missing.bin",payload,r[0].size,16,&m,write_fw));
     assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,33,&m,write_fw));
+    assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,UINT64_MAX,&m,write_fw));
+    assert(!amd_stoney_firmware_stage(r[0].name,payload,r[0].size,16,&m,reject_fw));
+    assert(m.writes==1);
     free(payload); free(backing);
     puts("Stoney embedded firmware manifest identity and rejection tests passed");
     return 0;
