@@ -1,0 +1,12 @@
+#include "amd_stoney_pci.h"
+#include <assert.h>
+#include <stdio.h>
+int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t v=0;
+ assert(amd_stoney_pci_config_read(&d,0,4,&v)&&v==0x98e41002);
+ assert(amd_stoney_pci_config_read(&d,0x10,4,&v)&&v==0xe000000c);
+ assert(amd_stoney_pci_config_read(&d,0x18,4,&v)&&v==0xf000000c);
+ assert(amd_stoney_pci_config_read(&d,0x20,4,&v)&&v==0x3001);
+ assert(amd_stoney_pci_config_read(&d,0x24,4,&v)&&v==0xf0d00000);
+ assert(amd_stoney_pci_config_write(&d,4,2,6));assert(amd_stoney_pci_mmio_contains(&d,0xe0000000,4096));
+ assert(!amd_stoney_pci_mmio_contains(&d,0xe0000000,0x10000001));
+ puts("Stoney PCI identity, BAR geometry, command gating and bounds passed");return 0;}
