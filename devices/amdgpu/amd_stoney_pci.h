@@ -5,6 +5,7 @@
 #include "amd_stoney_dce.h"
 #include "amd_stoney_sdma.h"
 #include "amd_stoney_ih.h"
+#include "amd_stoney_sdma_ih_bridge.h"
 #include "amd_stoney_smu.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -19,6 +20,9 @@ struct amd_stoney_pci {
     struct amd_stoney_dce dce;
     struct amd_stoney_sdma sdma;
     struct amd_stoney_ih ih;
+    struct amd_ih_controller ih_controller;
+    struct amd_stoney_sdma_ih_bridge ih_bridge;
+    bool ih_bound;
     struct amd_stoney_smu smu;
     uint16_t command;
     uint16_t io_base;
@@ -31,6 +35,15 @@ bool amd_stoney_pci_init(struct amd_stoney_pci *);
 bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *, void *,
                              amd_stoney_pci_dma_read,
                              amd_stoney_pci_dma_write);
+/* Bind IH only from explicit owner-supplied ring geometry, event metadata and
+ * delivery callback. No physical reset values or interrupt route are inferred. */
+bool amd_stoney_pci_bind_ih(struct amd_stoney_pci *, uint64_t, uint32_t,
+                            uint64_t, uint32_t, uint32_t,
+                            const struct amd_ih_event *, uint8_t,
+                            bool (*)(void *, uint64_t, const void *, size_t),
+                            bool (*)(void *));
+enum amd_ih_control_result amd_stoney_pci_configure_ih(struct amd_stoney_pci *,
+                                                       bool, bool, bool, bool);
 enum amd_sdma_status amd_stoney_pci_service_sdma(struct amd_stoney_pci *);
 bool amd_stoney_pci_config_read(struct amd_stoney_pci *,unsigned,unsigned,uint32_t *);
 bool amd_stoney_pci_config_write(struct amd_stoney_pci *,unsigned,unsigned,uint32_t);

@@ -2,12 +2,13 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-struct memory { uint8_t b[0x10000]; };
+struct memory { uint8_t b[0x10000]; unsigned interrupts; };
 static bool dma_read(void *ctx,uint64_t a,void *out,size_t n)
 { struct memory *m=ctx;if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(out,m->b+a,n);return true; }
 static bool dma_write(void *ctx,uint64_t a,const void *in,size_t n)
 { struct memory *m=ctx;if(a>=sizeof m->b||n>sizeof m->b-a)return false;memcpy(m->b+a,in,n);return true; }
 static void put32(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
+static bool deliver(void *ctx){struct memory *m=ctx;m->interrupts++;return true;}
 int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t v=0;
  assert(amd_stoney_pci_config_read(&d,0,4,&v)&&v==0x98e41002);
  assert(amd_stoney_pci_config_read(&d,0x10,4,&v)&&v==0xe000000c);
@@ -57,4 +58,18 @@ int main(void){struct amd_stoney_pci d;assert(amd_stoney_pci_init(&d));uint32_t 
  assert(m.b[0x2000]==0xef&&m.b[0x2003]==0xde&&m.b[0x3000]==20);
  memset(m.b,0,sizeof m.b);put32(m.b+0x1000,6);put32(m.b+0x1004,0x77);
  assert(!amd_stoney_pci_mmio_write(&d,0xe0000000+0x85*4,4,8<<2));
+ /* Explicit IH binding turns the same ring TRAP into ordered vector DMA and
+  * delivery. The event metadata and ring geometry are owner supplied. */
+ memset(m.b,0,sizeof m.b);put32(m.b+0x1000,6);put32(m.b+0x1004,0x77);
+ struct amd_ih_event event={0};
+ assert(amd_stoney_pci_bind_dma(&d,&m,dma_read,dma_write));
+ assert(amd_stoney_pci_bind_ih(&d,0x4000,256,0x5000,0,0,&event,0,
+                               dma_write,deliver));
+ assert(amd_stoney_pci_configure_ih(&d,true,true,true,true)==AMD_IH_CONTROL_OK);
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x1c*4,4,1));
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x81*4,4,0x10));
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x80*4,4,1|(6<<1)));
+ assert(amd_stoney_pci_mmio_write(&d,0xe0000000+0x85*4,4,8<<2));
+ assert(m.interrupts==1&&m.b[0x4001]==0xe0&&m.b[0x5000]==32);
+ assert(amd_ih_controller_ack(&d.ih_controller,d.ih_controller.transport.wptr)==AMD_IH_CONTROL_OK);
  puts("Stoney PCI/NBIO identity, BAR geometry, documented MMIO and bounds passed");return 0;}

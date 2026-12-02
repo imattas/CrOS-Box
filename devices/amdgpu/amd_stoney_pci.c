@@ -14,6 +14,35 @@ bool amd_stoney_pci_bind_dma(struct amd_stoney_pci *d, void *context,
     base=(struct amd_sdma){.context=context,.read=read,.write=write};
     return amd_stoney_sdma_init(&d->sdma,&base);
 }
+bool amd_stoney_pci_bind_ih(struct amd_stoney_pci *d, uint64_t base,
+                            uint32_t bytes, uint64_t writeback,
+                            uint32_t rptr, uint32_t wptr,
+                            const struct amd_ih_event *event, uint8_t ring_id,
+                            bool (*write)(void *,uint64_t,const void *,size_t),
+                            bool (*deliver)(void *))
+{
+    struct amd_ih_transport transport;
+    if (!d || !event || !write || !deliver || !d->sdma.executor.read ||
+        !d->sdma.executor.write ||
+        !amd_ih_transport_init(&transport,base,bytes,writeback,rptr,wptr,
+                               d->sdma.executor.context,write,deliver) ||
+        !amd_ih_controller_init(&d->ih_controller,&transport) ||
+        !amd_stoney_sdma_ih_bridge_init(&d->ih_bridge,&d->ih_controller,
+                                        event,ring_id) ||
+        !amd_stoney_sdma_attach_ih(&d->sdma,&d->ih_bridge))
+        return false;
+    d->ih_bound=true;
+    return true;
+}
+enum amd_ih_control_result amd_stoney_pci_configure_ih(struct amd_stoney_pci *d,
+                                                       bool source, bool ring,
+                                                       bool interrupt, bool rearm)
+{
+    if (!d || !d->ih_bound)
+        return AMD_IH_CONTROL_INVALID;
+    return amd_ih_controller_configure(&d->ih_controller,source,ring,
+                                       interrupt,rearm);
+}
 enum amd_sdma_status amd_stoney_pci_service_sdma(struct amd_stoney_pci *d)
 {
     if (!d)

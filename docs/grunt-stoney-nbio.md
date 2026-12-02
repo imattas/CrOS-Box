@@ -52,6 +52,14 @@ supported packets, update guest memory, and publish RPTR writeback. TRAP
 packets still fail unless a separately configured IH route exists; the runtime
 does not synthesize an interrupt or report completion for an unsupported trap.
 
+The reusable PCI model now also exposes an explicit `amd_stoney_pci_bind_ih`
+boundary. An owner may provide IH ring geometry, event metadata, DMA callbacks,
+and an interrupt-delivery callback; the model then connects SDMA-v3 TRAP to the
+existing cz_ih encoder/controller and requires an acknowledgement before
+rearming. The PCI integration test exercises vector DMA, WPTR writeback,
+delivery, and acknowledgement. No physical IH ring size, interrupt line, or
+reset value is inferred for the Grunt guest.
+
 Sources:
 
 * [ChromiumOS `nbio_6_1.c`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/673c07c063fb4fc7d50078ba337e5acd7efca18c/drivers/gpu/drm/amd/amdgpu/nbio_v6_1.c)
