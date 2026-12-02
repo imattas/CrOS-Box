@@ -8,7 +8,7 @@ checksum, then extracts unmodified AMD option ROMs under the ignored
 `images/recovery-firmware/<board>/` directory. The JSON inventory is written to
 the ignored `logs/recovery-amd-rom-inventory.json` file.
 
-The current scan checked 543 AP firmware dumps and extracted 45 board/hash
+The current scan checked 544 AP firmware dumps and extracted 45 board/hash
 groups. It found AMD PCIR IDs `1002:15d8` (17 board dumps), `1002:15dd` (17),
 and `1002:98e0` (11). It found no `1002:98e4` PCIR option ROM. In particular,
 the official Grunt AP dump contains three byte-identical 65,024-byte copies of

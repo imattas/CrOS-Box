@@ -1,9 +1,13 @@
 # Original-board graphics inventory
 
-This is a read-only inventory of every original recovery image currently
-present in `images/`. It does not copy libraries, modify ROOT-A, or promote a
-board profile. The renderer-tree audit and i915 packaging audit were rerun on
-2026-12-01.
+This read-only graphics inventory covers the four profiles in the table. It
+does not copy libraries, modify ROOT-A, or promote a board profile. The
+renderer-tree audit and i915 packaging audit were rerun on 2026-12-01. On
+2026-12-02, six additional recovery images became available locally and their
+AP/EC firmware was extracted separately; their recovery hashes and firmware
+extraction results are recorded in
+[the firmware extraction inventory](recovery-firmware-extraction.md). The new
+images have not yet been added to this kernel/ROOT-A graphics table.
 
 ## Locally available images
 
@@ -19,20 +23,20 @@ family. The ROOT-A audit found no `swiftshader`, `swrast`, `llvmpipe`, or
 `lavapipe` payloads. Eve, Hatch, and Zork contain `libvirglrenderer`, but that
 host-side renderer library is not the guest Mesa DRI stack required by Chrome.
 
-## Requested families not present locally
+## Additional images awaiting full graphics inventory
 
-No recovery image for `dedede`, `octopus`, `grunt`, `volteer`, `brya`, `nissa`,
-or additional Hatch/Zork variants is present in the workspace. Consequently
-there is no locally verifiable kernel hash, initramfs module inventory,
-ROOT-A module inventory, renderer dependency set, PCI identity, or early-frecon
-result for those boards. They are recorded as unavailable rather than inferred
-from board names or public profile defaults.
+Recovery images for `dedede`, `octopus`, `grunt`, `volteer`, `brya`, and
+`nissa` are now present locally. AP/EC extraction alone does not establish
+their kernel hash, initramfs module inventory, ROOT-A module inventory,
+renderer dependency set, PCI identity, or early-frecon result. Those graphics
+properties remain unverified here rather than inferred from board names or
+public profile defaults.
 
 ## Evidence boundary
 
-The inventory identifies no locally available image that simultaneously proves
-an early DRM-capable initramfs and a complete, matching VirtIO Mesa renderer
-stack. Eve remains the only image with original VirtIO scanout and input
-integration, but its Chrome renderer dependency is still missing. A new board
-must be downloaded and hash-pinned before repeating this inventory; no files
+Among the four tabled profiles, none proves an early DRM-capable initramfs and
+a complete, matching VirtIO Mesa renderer stack. Eve remains the only profile
+with demonstrated original VirtIO scanout and input integration, but its
+Chrome renderer dependency is still missing. The additional images must be
+audited as internally consistent board profiles before ranking them; no files
 from one board may be copied into another.
