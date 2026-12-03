@@ -111,7 +111,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration build failed' }
     & ./build/test-virtio-common.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration tests failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu -Idevices/virtio_net tests/test_virtio_net.c devices/virtio_net/virtio_net.c devices/virtio_gpu/virtio_split.c -o build/test-virtio-net.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu -Idevices/virtio_net tests/test_virtio_net.c devices/virtio_net/virtio_net.c devices/virtio_net/virtio_net_pci.c devices/virtio_gpu/virtio_common.c devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c -o build/test-virtio-net.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO-net device model build failed' }
     & ./build/test-virtio-net.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO-net device model tests failed' }

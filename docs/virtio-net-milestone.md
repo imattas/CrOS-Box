@@ -1,8 +1,8 @@
 # VirtIO-net component milestone
 
-This is a standalone, transport-independent modern VirtIO-net device subset.
-It is not wired into the Windows runtime or a board profile, and it does not
-establish ChromeOS networking or sign-in.
+This is a host-side modern VirtIO-net PCI function and transport-independent
+packet core. It is not wired into the Windows runtime or a board profile, and
+it does not establish ChromeOS networking or sign-in.
 
 ## Evidence and supported behavior
 
@@ -23,11 +23,13 @@ the config-change interrupt callback; the device never fabricates carrier.
 The six-byte MAC configuration field always exists; its value is meaningful
 to the driver only when `MAC` was negotiated.
 
-There is one RX/TX queue pair, using queue indices 0 and 1, and direct split
-rings through the existing `virtio_split` implementation. Queue size is a
-power of two up to 256. Ring/DMA validation, used-ring publication and
-notification suppression come from that shared implementation. Cross-queue
-ring overlap is rejected.
+There is one RX/TX queue pair, using queue indices 0 and 1. The modern PCI
+transport is device `1af4:1041`, Ethernet class, with common, notify, ISR, and
+device-config capabilities. `virtio_common` exclusively owns the split queues;
+net packet processing does not create a second ring or maintain duplicate
+indices. Queue size is a power of two up to 256. Ring/DMA validation,
+used-ring publication, cross-queue metadata exclusion, and notification
+suppression come from the shared `virtio_split` / `virtio_common` path.
 
 TX accepts a readable descriptor chain with the modern 12-byte
 `virtio_net_hdr` set to zeroes, followed by an Ethernet packet of at least 14
@@ -55,11 +57,35 @@ not suppressed. The component does not transform frame bytes or synthesize
 checksum/FCS results; a future backend must supply complete packet bytes under
 its own documented packet contract.
 
-The owner must serialize device calls against guest execution and keep guest
-RAM/DMA policy stable until each operation completes. The owner supplies PCI
-transport, BAR/config-space publication, interrupt routing, packet backend,
-and any platform-specific lifecycle. PCI integration and original guest boot
-have not been implemented or tested.
+The host owner must serialize device calls against guest execution and keep
+guest RAM/DMA policy stable until each operation completes. The wrapper takes
+guest TX work through `virtio_common`, asks the packet core to submit it, and
+publishes the used entry only after the backend accepts it. RX writes the
+header/frame into guest buffers before publishing completion. A backend is
+optional at construction and none is supplied by the Windows runtime. No
+default carrier or successful TX is invented. PCI component behavior has
+synthetic host-side coverage; there has been no original guest boot using this
+PCI function.
+
+## Original guest driver availability
+
+The latest Zork Beta 16883.23 ROOT-A audit found no `CONFIG_VIRTIO_NET`, no
+`virtio_net.ko`, and no `virtio_net` entry in `modules.builtin`, `modules.dep`,
+or `modules.alias`. Its extracted embedded config enables generic networking
+(`CONFIG_NET=y`, `CONFIG_NETDEVICES=y`) but does not enable the VirtIO driver.
+The ROOT-A image SHA-256 is
+`cd09c5d9c642bf1692f643c8ef2b7801f82e5718f77a35cbadf2090889724b49`; extracted
+config SHA-256 is
+`29b364fdc118f273a4c8e304ec52b148872855b3d168b31bb07077762530f109`.
+Therefore this original Zork guest cannot bind this virtual network function
+without guest changes. This is package-content evidence, not a claim that the
+PCI wrapper has been exercised by an original driver.
+
+A separate inventory reports Eve 15886.44.0 with `CONFIG_VIRTIO=y`,
+`CONFIG_VIRTIO_PCI=y`, and `CONFIG_VIRTIO_NET=m`, with the module and alias in
+ROOT-A but not in initramfs. Eve is a more practical future unchanged-guest
+probe after root startup, but no VirtIO-net guest integration result is claimed
+here. Do not mix that image with the Zork/Gumboz profile.
 
 ## Focused regression
 
@@ -67,14 +93,18 @@ From the repository root:
 
 ```powershell
 clang -std=c17 -O2 -Wall -Wextra -Werror `
-  -Iruntime -Idevices/virtio_gpu -Idevices/virtio_net `
+  -Iinclude -Idevices/virtio_gpu -Idevices/virtio_net `
   tests/test_virtio_net.c devices/virtio_net/virtio_net.c `
-  devices/virtio_gpu/virtio_split.c -o build/test-virtio-net.exe
+  devices/virtio_net/virtio_net_pci.c devices/virtio_gpu/virtio_common.c `
+  devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c `
+  -o build/test-virtio-net.exe
 ./build/test-virtio-net.exe
 ```
 
-The test covers feature negotiation, config/link state, TX/RX packet effects,
-actual used-ring writes, interrupt suppression, ring wrap, reset, invalid queue
-geometry, unsupported TX headers, no backend/link down, failed backend send,
-DMA failure, and host-pointer rejection. It is component evidence only; the
-native Windows full suite and any ChromeOS guest integration are separate gates.
+The test covers PCI identity/class, modern feature/status setup, queue creation,
+rejection of an invalid backend at construction, TX and RX DMA/used-ring effects,
+ring wrap, failed DMA without used completion, PCI command-access boundaries,
+INTx mask/read-ack/rearm, invalid queue sizes, and backend failure without
+successful completion. It is component evidence
+only; the native Windows full suite and original ChromeOS guest integration are
+separate gates.

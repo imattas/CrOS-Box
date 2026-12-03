@@ -174,3 +174,9 @@ uint8_t virtio_common_config_generation(const struct virtio_common *d) {
 bool virtio_common_feature_enabled(const struct virtio_common *d,unsigned bit) {
     return d && bit<64 && (d->features&(UINT64_C(1)<<bit))!=0;
 }
+uint64_t virtio_common_driver_features(const struct virtio_common *d) {
+    return d ? d->features : 0;
+}
+uint8_t virtio_common_status(const struct virtio_common *d) {
+    return d ? d->status : 0;
+}
