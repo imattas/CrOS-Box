@@ -38,9 +38,9 @@
   "alternative_virtual_display_probe": {
     "profile": "nautilus-identity-plus-virtio-gpu-2d",
     "device": "VirtIO GPU 1af4:1050 at 00:03.0 (synthetic alternative; not Nautilus hardware)",
-    "status": "guest-enumerated-headless",
-    "guest_observation": "Original /sbin/init boots under dm-verity and virtio-pci attaches to the device, but frecon reports no monitor and runs headless.",
-    "limits": "No VirtIO GPU DRM/KMS binding or graphical login was demonstrated. Startup entered developer mode because the isolated STATE image lacked .developer_mode."
+    "status": "guest-integrated-diagnostic-scanout",
+    "guest_observation": "Original /sbin/init enumerates the PCI function but frecon runs headless. In a separate diagnostic shell, the original ROOT-B virtio_gpu module loads, initializes DRM, and original frecon text is presented by the Windows scanout.",
+    "limits": "Normal boot still does not load the modular driver before frecon; no matching VirtIO Mesa renderer, Chrome graphical login, or account sign-in was demonstrated. Startup entered developer mode because the isolated STATE image lacked .developer_mode."
   },
   "firmware": {
     "profile": "nautilus-ap-evidence; not executed",

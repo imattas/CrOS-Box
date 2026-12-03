@@ -178,6 +178,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve ROM identity and configuration regression failed' }
     & python tests/test_nautilus_identity.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus ROM identity and configuration regression failed' }
+    & python tests/test_nautilus_virtio_display.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus VirtIO module and frecon scanout regression failed' }
     & python tests/test_eve_normal_startup.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python tests/test_eve_display.py

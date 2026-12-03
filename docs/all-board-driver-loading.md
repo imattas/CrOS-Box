@@ -81,15 +81,16 @@ systemd-udevd 249 in the [upstream manual](https://www.freedesktop.org/software/
   `virtio:d00000010v* virtio_gpu`; its early initramfs has no separate GPU
   module. Its ROOT-A renderer list has `iris_dri.so`, but not
   `virtio_gpu_dri.so`. This makes Nautilus useful for testing the original
-  modular-driver timing path, but the inventory does not establish a matching
-  VirtIO Mesa renderer. In the existing same-board KERN-B/ROOT-B direct-loader
-  diagnostic, the original kernel enumerated `1af4:1050`, class `0x038000`,
-  and started `udevd`; no `virtio_gpu` probe, DRM device, or frecon output was
-  recorded. The ignored local log is
-  `logs/nautilus-rootb-virtio-init.log` (SHA-256
-  `b9281fe425eca73b24a66fd7c077fbacfb525f2fb5afb2a79f077d9b3f61859f`). This
-  is guest integration evidence for enumeration and missing driver binding,
-  not a successful VirtIO display result.
+  VirtIO Mesa renderer. An unchanged `/sbin/init` run enumerated the synthetic
+  `1af4:1050` class-`0x038000` device, attached `virtio-pci`, then had `frecon`
+  report no monitor and run headless. A separate init-shell diagnostic
+  manually loaded the original ROOT-B `virtio_gpu.ko`: `modprobe` returned 0,
+  DRM initialized one scanout, original `frecon` accepted a VT text write, and
+  the Windows presenter captured the text frame. This establishes the guest
+  driver and scanout path after manual loading, but not the normal startup
+  ordering, a matching Mesa renderer, or graphical login. The persistent test
+  is `tests/test_nautilus_virtio_display.py`; its evidence is documented in
+  [the Nautilus guest record](nautilus-guest-integration.md).
 * **Reven** has the only paired image with both built-in VirtIO GPU metadata
   and `virtio_gpu_dri.so`. Original guest boots have already initialized
   VirtIO DRM and produced scanout, but Reven is ChromeOS Flex and those direct
@@ -111,13 +112,11 @@ and all normal-mode/security boundaries remain documented separately.
 
 ## Next engineering step
 
-For Nautilus, the next useful integration check is whether the early trigger's
-PCI class filter is the reason no module binds before `frecon`; the source
-ordering already shows the general replay is too late to provide that early
-module. Capture an earlier userspace/kmsg trace or test a known built-in
-profile. Do not change the guest's PCI class to make it match the filter.
-Keep Reven as the known VirtIO scanout diagnostic, not a Chromebook normal-mode
-result.
-
-A next trace should capture the guest's syslog/kmsg output or recover
-persisted logs from STATE without modifying the guest image.
+For Nautilus, the early `0x030000` PCI replay does not match the standards-based
+VirtIO GPU's `0x038000` class, and the general replay is too late for initial
+`frecon`. Manual module load proves the stock driver and host scanout work once
+ROOT-B is available. Do not alter the guest PCI class or guest files to force
+the normal path. The remaining normal-startup route needs an original image
+whose driver is built in or available early and whose renderer matches the
+device. Reven remains the known VirtIO scanout diagnostic, not a Chromebook
+normal-mode result.

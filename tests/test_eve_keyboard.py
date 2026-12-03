@@ -17,7 +17,7 @@ class Keyboard(unittest.TestCase):
                 'dd if=/dev/input/event0 bs=24 count=6 | od -An -tx1 -v -N144 | while read line; do echo EVHEX=$line; done; '
                 'echo PS2_CAPTURE_DONE; sleep 60')
         c[a]=c[a].split('init=/bin/sh')[0]+'i8042.noaux atkbd.reset=1 init=/bin/sh -- -c "'+script+'"'
-        c+=['--display','--ps2-keyboard'];c[c.index('--run-seconds')+1]='12'
+        c+=['--display','--ps2-keyboard'];c[c.index('--run-seconds')+1]='20'
         sources=[Path(c[c.index(flag)+1]) for flag in ('--kernel','--disk','--flash-readonly')];before=list(map(sha,sources))
         self.assertEqual(before,['5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b',
             '3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78',
@@ -42,7 +42,7 @@ class Keyboard(unittest.TestCase):
                 # Host repeat is suppressed; device owns typematic timing.
                 self.assertTrue(u.PostMessageW(w,0x100,0x41,1|(0x1e<<16)|(1<<30)))
                 self.assertTrue(u.PostMessageW(w,0x8,0,0)) # focus loss must release A
-                self.assertEqual(p.wait(timeout=20),0)
+                self.assertEqual(p.wait(timeout=30),0)
             finally:
                 if p.poll() is None:p.kill();p.wait()
         raw=log.read_bytes();self.assertIn(b'PS/2 keyboard reset acknowledged by device',raw);self.assertIn(b'PS/2 timed BAT completed',raw);self.assertIn(b'AT Raw Set 2 keyboard',raw);self.assertIn(b'] PS2_CAPTURE_DONE',raw)

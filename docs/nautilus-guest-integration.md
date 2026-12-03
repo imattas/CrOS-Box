@@ -243,7 +243,33 @@ a claim about physical Nautilus hardware.
 
 The captured serial/VMM log SHA-256 is
 `53d692445250d7e001fe07b297177e3eea425ee782f2dbb2af838f5eeb6cff3d` (local
-artifact `logs/nautilus-normal-init-identity.log`). The actionable next step
-is to establish whether this original ROOT-B contains a compatible
-`virtio_gpu` module and, if so, why the unchanged startup does not bind it
-before `frecon` starts. The Poppy `GEN8_FUSE2` stop remains unchanged.
+artifact `logs/nautilus-normal-init-identity.log`).
+
+The paired official recovery ROOT-A provides a stronger component boundary:
+`CONFIG_DRM_VIRTIO_GPU=m`, the `virtio_gpu` modalias, `virtio-gpu.ko`, and its
+`ttm.ko` and `virtio_dma_buf.ko` dependencies are all present. The module is
+not in the embedded initramfs. The early ChromeOS PCI replay selects class
+`0x030000`, while this standards-based VirtIO GPU uses class `0x038000`; the
+general udev replay is ordered at `starting failsafe`, after the login screen
+by the paired ROOT-A job comments. These facts explain why the driver is not
+available to early `frecon` without changing guest files or misreporting the
+PCI class.
+
+Using an init-shell diagnostic only, `/sbin/modprobe -v virtio_gpu` returned
+0 against the original ROOT-B module. The unmodified driver initialized DRM
+with one scanout, and original `frecon` selected `virtio_gpu`, created VT1,
+and accepted a text write. CrOS-Box presented the resulting 1024x768 frame;
+the captured frame contains the diagnostic text on the frecon console. This
+proves guest-driver and frecon scanout integration after an explicit manual
+load. It does not prove normal startup loads the driver, Chrome uses a
+compatible Mesa renderer, or the login UI works.
+
+The focused Windows regression repeats that diagnostic against an isolated
+copy of the prepared stateful target, verifies the original guest hashes and
+ROOT-B partition remain unchanged, checks the frecon pixels, and keeps the
+result separate from normal-boot and graphical-login claims. The captured log
+SHA-256 is
+`b10e1c1d8d8724f49beb85121990458048f67583e434c60d4a98149d612c2f1d`; the
+captured 1024x768 pixels SHA-256 is
+`f703349ef531e62346b67187c1e0d902ada81e158c98f35f2ea75ed7b56f5de6`.
+The Poppy `GEN8_FUSE2` stop remains unchanged.
