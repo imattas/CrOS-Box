@@ -32,11 +32,11 @@ that this CPIO scan cannot see. ROOT-A's `modules.builtin` and `modules.dep`
 are a separate later-stage inventory; a ROOT-A module is not thereby available
 before ROOT-A mounts.
 
-Reven's VirtIO GPU is built into its matching kernel and the existing 16868.24.0
-guest run reached real VirtIO DRM/frecon scanout. The newer Reven 16868.29.0
-archive was found and also contains no module or firmware files, but that newer
-image has not been guest-booted. Reven is ChromeOS Flex, so this remains a
-research result, not a non-Flex board promotion or account-sign-in result.
+Reven's VirtIO GPU is built into its matching kernel. Both 16868.24.0 and
+16868.29.0 now have guest evidence for original VirtIO DRM, frecon display
+ownership, and host scanout. The newer 16868.29.0 run presented 795 frames at
+1024x768. Reven is ChromeOS Flex, so this remains a research result, not a
+non-Flex Chromebook promotion or account-sign-in result.
 
 This inventory does not prove when `frecon` starts, whether ChromeOS loads a
 module from ROOT-A before display ownership, or whether Chrome initializes its

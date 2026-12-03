@@ -120,7 +120,67 @@ path with the Kaby Lake explicit-stop result.
 Sources: [Nautilus ChromiumOS board overlay](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nautilus/profiles/base/make.defaults)
 and [official ChromeOS device list](https://www.chromium.org/chromium-os/developer-information-for-chrome-os-devices/).
 
-Next, obtain or create a properly installed Nautilus disk with a complete
-selected slot and writable STATE, then test its packaged VirtIO-GPU path from
-that unchanged guest. Preserve the Poppy fuse stop until evidence supports a
-state transition.
+## Expanded same-board ROOT-B diagnostic
+
+To test beyond the recovery image's 2 MiB ROOT-B placeholder without changing
+guest software, a separate 64 GiB sparse diagnostic disk was created. Its
+KERN-A, KERN-B, and ROOT-A partitions were copied from the preserved Nautilus
+recovery image. ROOT-B was filled with a byte-for-byte copy of that same-board
+ROOT-A. KERN-B and both root partitions hash-verified against their source
+partitions. The disk has a newly formatted writable ext4 STATE partition.
+The recovery image was attached read-only as the source device; the diagnostic
+disk was the separate writable target. The ChromeOS installer was not run,
+firmware was not executed, and there was no firmware slot selection.
+
+The direct loader used the original extracted KERN-B and its original signed
+command line, with `%U` substituted by the target disk's KERN-B GUID. It kept
+`init=/sbin/init`, added serial logging and the VMM's required PS/2 setting,
+and enabled the experimental VirtIO GPU 2D device. Observed results:
+
+* Original dm-verity initialized and mounted the copied ROOT-B successfully.
+* The original `/sbin/init` started.
+* ChromeOS mounted target STATE as `nvme1n1p1`; the VMM recorded 7,334 target
+  writes during the 90-second run, confirming the writable state path was
+  exercised.
+* The guest enumerated VirtIO PCI `1af4:1050` and enabled `virtio-pci`.
+* No `virtio_gpu` initialization, DRM device, frecon connector/scanout, or
+  graphical login appeared. ChromeOS logged that `.developer_mode` was absent
+  on the fresh STATE volume and emitted `chromeos-boot-alert: enter_dev`.
+* The run stopped at its configured time limit without a kernel panic. This
+  does not establish normal Verified Boot or production-mode login.
+
+The packaged module is not missing: ROOT-A contains
+`/lib/modules/5.4.275-22664-gca5ac6161115/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko`.
+Its ELF metadata reports matching `vermagic` `5.4.275-22664-gca5ac6161115 SMP
+preempt mod_unload`, alias `virtio:d00000010v*`, and dependencies
+`virtio_dma_buf,ttm`. The original `/lib/udev/rules.d/80-drivers.rules` includes
+a generic modalias-to-kmod rule. The separate ChromiumOS
+`/etc/init/udev-trigger-early.conf`
+explicitly replays PCI devices only with class `0x030000`; the guest identified
+CrOS-Box's VirtIO display as class `0x038000`. That makes it ineligible for
+this particular early PCI replay. It does not by itself prove why the later
+generic udev trigger did not load the module during the captured run. ROOT-A's
+renderer inventory also contains `iris_dri.so` but no `virtio_gpu_dri.so`, so
+the existence of the kernel DRM module alone would not establish Chrome's
+hardware renderer compatibility.
+
+This moves the Nautilus boundary past the undersized recovery ROOT-B: a
+same-board ROOT-B and writable STATE can bring the original kernel through
+verity into PID 1. The remaining guest boundary is startup/state initialization
+and the absence of a guest `virtio_gpu` probe after PCI enumeration. The run
+did not demonstrate that frecon starts, and there is no graphical progress to
+claim.
+
+Diagnostic log SHA-256:
+`b9281fe425eca73b24a66fd7c077fbacfb525f2fb5afb2a79f077d9b3f61859f`.
+Partition hashes: KERN-A
+`2db70a7d3ff33e68710c76bffbde07c353e0b8685b8329face18236d276404ee`, KERN-B
+`e3547ddc4e4e9170494785c956f6c24d57d93f392ff42d08be8e9a07767d4110`, ROOT-A
+and ROOT-B `9fac7b645bdcd769e0124e7ab929a5dde24aae19e288ceb391b3ed0706824d88`.
+The target KERN-B GUID was
+`e0fbb103-c8c4-438d-9b83-c6fcd6da235a`; its following ROOT-B GUID was
+`ec2a2cf0-44e3-4535-8b60-f9f7a2082433`.
+
+Next, investigate why the original Nautilus userspace does not request its
+packaged `virtio-gpu.ko` after VirtIO PCI enumeration. Keep the Poppy `GEN8_FUSE2`
+stop intact until evidence supports a state transition.

@@ -131,6 +131,44 @@ locally at `logs/reven-unchanged-boot.log`; it is ignored with the recovery
 images and is not committed. The executable hash above identifies the binary
 used for this observation.
 
+## Newer 16868.29.0 recovery-image run
+
+The later 16868.29.0 image was booted through the same direct KERN-A loader
+path with its original command line (`%U` replaced by KERN-A's GUID), a
+read-only recovery disk, the existing VirtIO GPU 2D model, and the Windows
+presenter. Only serial console output, `nokaslr`, `noapic`, `pci=conf1`, and a
+45-second limit were added. The original init ran. The guest log recorded:
+
+```text
+[drm] pci: virtio-gpu-pci detected at 0000:00:03.0
+[drm] Initialized virtio_gpu 0.1.0 for 0000:00:03.0 on minor 0
+virtio-pci 0000:00:03.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+frecon: Setting card0 as the best drm.
+frecon: Frecon using drm driver virtio_gpu, version 0.1
+Windows scanout presented 1024x768 format=2 resource=3
+```
+
+The VMM logged 795 host-presented frames at 1024x768. No kernel panic or
+headless frecon message appeared. The direct loader did not execute firmware;
+the source recovery image remained read-only, no writable STATE target was
+attached, and this run did not demonstrate the login interface, interaction,
+normal-mode Verified Boot, or account sign-in. The image is ChromeOS Flex, so
+this result does not promote it to a Chromebook board profile.
+
+| Input/result | SHA-256 |
+| --- | --- |
+| Recovery image | `0bc99ccb10a94f4ce877228d2aa7088b5770ab356ca405285284dff3470db89d` |
+| KERN-A partition | `dde121ba09e6e9316b13213aa7b8d9665b7d3c676f51a9f77f557aaf5c383f74` |
+| ROOT-A partition | `bf01d7ad8cc65f51de0b16bf706af75f4899e93f26cb876a6dfd9ff3a076c0a5` |
+| Extracted kernel | `4c27278198ad5b27cd21f086a0faf82345fba68f9fef9faf9c5f9a043c4680af` |
+| CrOS-Box executable | `E867DFFBD5176E2A4A889D8B6F6DF88C105EE696E2298063E072F6329ADBCF40` |
+| Guest log | `df4b6bccf581c59e7f9998c0c3e97de0219dc34a64d1b416b061ccb0691e9a5a` |
+
+This confirms the newer image preserves the earlier Reven VirtIO/DRM/frecon
+integration. It adds a guest-validated built-in GPU path for the later kernel
+version, but it does not advance past the previously documented userspace and
+Developer Mode boundaries.
+
 ## Next boundary
 
 Implement the guest-requested system restart as a real VM lifecycle transition,

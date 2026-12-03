@@ -75,14 +75,15 @@ contains `/usr/lib64/dri/virtio_gpu_dri.so`. The embedded initramfs has no
 separate VirtIO GPU module, which is consistent with the built-in listing. The
 same profile has already demonstrated original VirtIO DRM initialization,
 frecon display ownership, and host scanout on the 16868.24.0 image; the
-16868.29.0 image has only been statically scanned so far. The earlier guest run
-still did not reach login, and its direct-kernel path enters Developer Mode.
+16868.29.0 has also been booted; it presented 795 host scanout frames at
+1024x768. The earlier guest run still did not reach login, and its
+direct-kernel path enters Developer Mode.
 See [Reven guest integration](reven-guest-integration.md) and
 [Reven profile evidence](reven-profile.md).
 
-**Next:** run the unchanged 16868.29.0 guest against the existing VirtIO
-profile and compare its first graphics/userspace boundary with the already
-validated 16868.24.0 run. Do not call this normal-mode boot or desktop support.
+**Next:** investigate Reven userspace graphics startup and the frecon
+`drmSetMaster` lockdown failure with a writable same-image target. Do not call
+this normal-mode boot or desktop support; Reven is ChromeOS Flex.
 
 ### AMDGPU / RadeonSI profiles
 
