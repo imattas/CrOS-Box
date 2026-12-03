@@ -24,7 +24,7 @@ PROJECT_STATUS = {
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
-    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; KERN-B recovery table binding audited against ROOT-A; no guest boot",
+    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; KERN-B binding audited; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",

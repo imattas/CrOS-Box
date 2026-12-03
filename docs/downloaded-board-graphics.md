@@ -23,7 +23,7 @@ exist elsewhere in the image.
 | Brya | 16836.32.0 stable | i915, UDL | EVDI | none found | Recovery KERN-A signature verified with Brya AP recovery key; no guest boot |
 | Volteer | 16836.33.0 stable | EVDI, i915, UDL | none found | none found | No guest boot |
 | Dedede | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
-| Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
+| Coral / Santa | 15886.44.0 stable | i915, UDL | EVDI | i965 | KERN-A verifies under the `santa` AP recovery key; KERN-B/ROOT-A binding audit passes; no guest boot |
 | Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
 | Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified with Brask AP recovery key; no standalone DRI renderer or guest boot |
 | Rammus | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified under `leona` AP GBB recovery key; no firmware execution or guest boot |
@@ -149,6 +149,19 @@ The Stable image's `i965_dri.so` is a plausible family match: the pinned
 [Mesa i965 PCI ID table](https://cgit.freedesktop.org/mesa/mesa/tree/include/pci_ids/i965_pci_ids.h?id=2dce0e94a3debe8d514a67dccad2505524c7d642)
 includes Broxton IDs `0x5A84` and `0x5A85`, used by Apollo Lake graphics. This
 does not establish which PCI ID the selected Santa device exposes.
+
+The Coral Stable updater contains an AP image for the exact `santa` device
+profile. Extracting it read-only gives AP SHA-256
+`be7a21f9ad0e788726662abffb79436024f4bb9f0c5c0d1409eb0ce3ed3c6af5` and GBB
+recovery-key SHA-256
+`49862b83b83fa81291085e58d4878f95683fd20291fc5b321e70b65009aae8bf`. The
+native vboot verifier accepts Coral Stable KERN-A under this key; KERN-A
+partition SHA-256 is
+`60f4f0f9c5ca84a55391604c7ee3a980c0c7f7ccc8805f5f828f445e2d823f4d`. This
+establishes a profile-matched recovery-key check, not AP authenticity, normal
+firmware boot, or an executed Santa guest. The exact Santa PCI identity,
+firmware/VBT programming, and chipset topology still need source-backed
+extraction before a coherent guest profile can be attached.
 
 | Channel | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics evidence | Firmware profiles |
 | --- | --- | --- | --- | --- | --- | ---: |
