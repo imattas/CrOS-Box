@@ -14,6 +14,9 @@ struct virtio_common *virtio_common_create(struct guest_memory,virtio_dma_allow,
 struct virtio_common *virtio_common_create_with_features(struct guest_memory,
     virtio_dma_allow,void *,uint64_t device_features);
 void virtio_common_destroy(struct virtio_common *);
+/* Synchronous device/platform reset. Discards both queue configurations,
+ * negotiated features, status, ISR state, and config generation. */
+void virtio_common_reset_state(struct virtio_common *);
 /* Byte offsets in the original 56-byte common configuration structure.
  * Natural field widths only; queue addresses accept aligned 32-bit halves
  * or 64-bit fields. Unknown, RO writes and invalid sequences fail explicitly.

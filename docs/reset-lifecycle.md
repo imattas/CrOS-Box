@@ -15,6 +15,13 @@ creates a fresh partition and CPU and re-enters the selected diagnostic boot pat
 the direct kernel loader or the [Picasso x86 bootblock entry](picasso-firmware-entry.md).
 Failure in teardown, disk flush, or boot preparation remains an error.
 
+The opt-in VirtIO GPU profile now participates in this reset path. Once guest
+execution is quiesced, its reset callback releases 2D resources and clears the
+presented scanout; transport queues, feature negotiation, ISR/config events,
+PCI command state and guest-programmed BAR state return to their reset values.
+The device remains attached at its configured initial BAR for the restarted
+direct-kernel boot. A guest reset callback failure stops the VM before reboot.
+
 Disk files remain exclusively open, and disk contents, CMOS/NVRAM, flash bytes,
 and flash protection status are preserved. The external NOR chip is not erased
 or reinitialized by the controller reset. No TPM-clear completion is synthesized.

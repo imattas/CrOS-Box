@@ -84,6 +84,17 @@ int main(void){
     mw(0x304,4,1);assert(mr(0x300,4)==0);
     mw(0x304,4,0);assert(mr(0x300,4)==0);
     assert(mr(0x200,1)==2);
+    reset_allowed=false;
+    assert(!virtio_gpu_pci_system_reset(d));
+    assert(cr(4,2)==6 && mr(20,1)==1);
+    reset_allowed=true;
+    assert(virtio_gpu_pci_system_reset(d));
+    base=0xc0000000;
+    assert(resets==2 && cr(4,2)==0 && cr(0x10,4)==base);
+    value=123;assert(!virtio_gpu_pci_mmio(d,base+20,1,false,&value) && value==123);
+    cw(4,2,6);
+    assert(mr(20,1)==0 && mr(22,2)==0 && mr(24,2)==256 && mr(28,2)==0);
+    assert(mr(21,1)==0 && virtio_gpu_pci_hint(d)==-1);
     virtio_gpu_pci_destroy(d);
     puts("VirtIO PCI capabilities, BAR, indirect access, DMA gating and real PIC routing passed");
 }

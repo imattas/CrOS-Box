@@ -1430,7 +1430,6 @@ boot_again:
         if(m.gpu_probe){fprintf(stderr,"GPU probe hardware reset unsupported\n");goto cleanup;}
         if(m.cml_gpu_probe){fprintf(stderr,"CML GPU probe platform reset unsupported\n");goto cleanup;}
         if(m.ec_flash){fprintf(stderr,"EC LPC warm platform reset unsupported\n");goto cleanup;}
-        if(m.virtio_probe){fprintf(stderr,"VirtIO GPU probe platform reset unsupported\n");goto cleanup;}
         if(!kernel && !bootblock){fprintf(stderr,"Reset requires a configured boot path\n");goto cleanup;}
         /* Stop cancellation before deleting the partition it accesses. Keep the
          * original wall-clock deadline across resets, including setup time. */
@@ -1440,6 +1439,9 @@ boot_again:
         TRY(WHvDeleteVirtualProcessor(m.partition,0));created=false;
         TRY(WHvDeletePartition(m.partition));m.partition=NULL;
         if(m.target_fd>=0 && _commit(m.target_fd)){perror("Reset disk flush");goto cleanup;}
+        if(m.virtio_probe && !virtio_gpu_pci_system_reset(m.virtio_gpu)){
+            fprintf(stderr,"VirtIO GPU system reset failed\n");goto cleanup;
+        }
         fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and %s\n",++m.resets,
                 bootblock?"Picasso x86 bootblock entry (PSP not executed)":"direct kernel boot (no firmware execution)");
         memset(ram,0,m.memory.size);

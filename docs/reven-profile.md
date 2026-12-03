@@ -59,10 +59,14 @@ remain unproven. Current SMBIOS/ACPI identity remains the Gumboz development
 profile. See the
 [guest integration record](reven-guest-integration.md).
 
-The next guest milestone is to trace the `/var/cache/dlc` overlay and DRM-master
-lockdown requirements, then represent Reven board identity consistently. Do
-not infer login success from driver initialization, scanout transfer, or
-`frecon` selection.
+The original developer-mode wipe now reaches a genuine guest system reset, and
+the VMM resets its VirtIO GPU state and boots the original kernel again in the
+same process. The tested run then remained at “Preparing system for Developer
+Mode” through its bounded deadline. The next milestone is to carry that
+transition through its next boot, trace the `/var/cache/dlc` overlay and
+DRM-master lockdown requirements, and represent Reven board identity
+consistently. Non-developer verified boot, Google account sign-in, Chrome
+renderer selection, and a login screen remain unproven.
 
 The same read-only scanners found no GPU modules or firmware in the embedded
 initramfs CPIO archive. This does not prevent an in-kernel built-in driver from

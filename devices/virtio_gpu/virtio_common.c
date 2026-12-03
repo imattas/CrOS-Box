@@ -56,6 +56,7 @@ struct virtio_common *virtio_common_create(struct guest_memory mem,virtio_dma_al
     return virtio_common_create_with_features(mem,allow,ctx,VERSION_1);
 }
 void virtio_common_destroy(struct virtio_common *d) {if(d){reset(d);free(d);}}
+void virtio_common_reset_state(struct virtio_common *d) {if(d)reset(d);}
 static bool field(unsigned o,unsigned n) {
     if(o>=32 && o<56) return (n==8 && !(o&7)) || (n==4 && !(o&3));
     switch(o) {

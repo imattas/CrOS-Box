@@ -15,6 +15,9 @@ struct virtio_gpu_pci *virtio_gpu_pci_create(struct guest_memory,uint32_t bar,
     uint8_t irq_line,virtio_dma_allow,virtio_pci_place,virtio_pci_irq,
     virtio_gpu_config,virtio_gpu_reset,void *);
 void virtio_gpu_pci_destroy(struct virtio_gpu_pci *);
+/* Reset the PCI function and transport after owner quiesces guest execution.
+ * Calls the device reset callback before changing transport/PCI state. */
+bool virtio_gpu_pci_system_reset(struct virtio_gpu_pci *);
 bool virtio_gpu_pci_read(struct virtio_gpu_pci *,unsigned,unsigned,uint32_t *);
 bool virtio_gpu_pci_write(struct virtio_gpu_pci *,unsigned,unsigned,uint32_t);
 bool virtio_gpu_pci_mmio(struct virtio_gpu_pci *,uint64_t,unsigned,bool,uint64_t *);

@@ -16,7 +16,7 @@ exist elsewhere in the image.
 | --- | --- | --- | --- | --- | --- |
 | Atlas | 16765.38.0 beta | i915, UDL | EVDI | none found | No guest boot |
 | Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Original kernel has not discovered CrOS-Box AHCI disk |
-| Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | VirtIO scanout/input work in diagnostics; Chrome renderer is blocked |
+| Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | Diagnostic VirtIO DRM/scanout/input work; normal init reaches verified ROOT-B but enters STATE self-repair before VirtIO DRM initialization |
 | Zork | 16805.36.0 stable | AMDGPU, UDL | EVDI | RadeonSI | Original installed OS reaches serial login; GPU profile is blocked |
 | Hatch | 16836.33.0 stable | i915, UDL | EVDI | none found | Guest i915 stops at the documented DFSM boundary |
 | Brya | 16836.32.0 stable | i915, UDL | EVDI | none found | No guest boot |
@@ -25,7 +25,7 @@ exist elsewhere in the image.
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
-| Reven | 16868.24.0 stable | VirtIO GPU, EVDI, UDL | AMDGPU, i915, Nouveau, Radeon and helpers | VirtIO, Iris, Crocus, RadeonSI, Nouveau, software renderers | Original kernel initializes VirtIO DRM; frecon selects it; no graphical login |
+| Reven | 16868.24.0 stable | VirtIO GPU, EVDI, UDL | AMDGPU, i915, Nouveau, Radeon and helpers | VirtIO, Iris, Crocus, RadeonSI, Nouveau, software renderers | Original kernel initializes VirtIO DRM; frecon selects it; developer-mode wipe requests a real reboot; no graphical login |
 
 Reven was the strongest packaging match in this batch and the first new guest
 integration target. In the unchanged-image run, its own built-in VirtIO driver

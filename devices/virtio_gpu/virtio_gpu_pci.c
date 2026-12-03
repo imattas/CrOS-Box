@@ -12,8 +12,9 @@ struct virtio_gpu_pci {
     virtio_gpu_reset reset;
     void *ctx;
     uint16_t command;
-    uint8_t line,cache_line,indirect_bar,data[4];
+    uint8_t line,initial_line,cache_line,indirect_bar,data[4];
     uint32_t indirect_offset,indirect_length;
+    uint32_t initial_bar;
     uint32_t events_read;
     bool level;
     unsigned hints;
@@ -36,11 +37,23 @@ struct virtio_gpu_pci *virtio_gpu_pci_create(struct guest_memory mem,uint32_t ba
     if(!pci_memory_bar_init(&d->bar,4096,bar,false,false) ||
        !(d->common=virtio_common_create_with_features(mem,allow,ctx,
            (UINT64_C(1)<<1)|(UINT64_C(1)<<32)))){free(d);return NULL;}
-    d->mem=mem;d->place=place;d->irq=irq;d->config=config;d->reset=reset;d->ctx=ctx;d->line=line;
+    d->mem=mem;d->place=place;d->irq=irq;d->config=config;d->reset=reset;d->ctx=ctx;
+    d->line=d->initial_line=line;d->initial_bar=bar;
     return d;
 }
 void virtio_gpu_pci_destroy(struct virtio_gpu_pci *d){
     if(d){if(d->level)d->irq(d->ctx,false);virtio_common_destroy(d->common);free(d);}
+}
+bool virtio_gpu_pci_system_reset(struct virtio_gpu_pci *d){
+    if(!d || !d->reset(d->ctx))return false;
+    if(d->level)d->irq(d->ctx,false);
+    d->level=false;virtio_common_reset_state(d->common);
+    if(!pci_memory_bar_init(&d->bar,d->bar.size,d->initial_bar,false,false))return false;
+    d->command=0;d->line=d->initial_line;d->cache_line=0;
+    d->indirect_bar=0;memset(d->data,0,sizeof d->data);
+    d->indirect_offset=0;d->indirect_length=0;
+    d->events_read=0;d->hints=0;
+    return true;
 }
 static void store(uint8_t *p,uint32_t v,unsigned n){for(unsigned i=0;i<n;i++)p[i]=(uint8_t)(v>>(8*i));}
 static uint32_t load(const uint8_t *p,unsigned n){uint32_t v=0;for(unsigned i=0;i<n;i++)v|=(uint32_t)p[i]<<(8*i);return v;}

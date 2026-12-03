@@ -43,6 +43,53 @@ read-only, and `frecon` reports that `drmSetMaster` retry cannot open
 is still the Gumboz development profile, so this was a GPU integration probe
 with mismatched platform identity, not a complete Reven board profile.
 
+## Developer-mode lifecycle probe
+
+A later run attached the separate writable recovery clone as `--target` (not
+`--disk`) and allowed the original `/sbin/init` to run for 332 seconds. STATE
+mounted read/write, and the original screen advanced from the developer-mode
+warning to “Preparing system for Developer Mode.” The guest then shut down its
+services, unmounted STATE, and issued a normal restart through port `0x64`,
+value `0xfe`. The first run stopped because `--virtio-gpu-2d` had a profile
+guard that rejected platform restart. That guard has now been removed: after
+the focused VirtIO PCI reset regression and full native Windows suite passed,
+CrOS-Box reset the VirtIO GPU transport/resources and followed its existing
+platform-reset path. In the 430-second integration run, the log records
+`Diagnostic platform reset 1`, then boots the same original Reven kernel
+again. The second boot remounted STATE read/write and presented VirtIO frames.
+The overall deadline ended while the original developer-mode preparation
+screen was still shown; there was no login UI. No reset was suppressed or
+reported as a GPU completion.
+
+Starting a fresh VM with the same clone showed the original transition screen
+reporting “Local data has been cleared” and a seven-second automatic start.
+The next boot displayed ChromeOS' original self-repair screen; the serial log
+reported an ext4 filesystem error on STATE. This is consistent with the VMM
+stopping at the reset boundary while the transition was still changing
+stateful data. It does not demonstrate a login screen. These later boots
+continue to select VirtIO DRM and present scanout before the reset/repair
+screens. The first long-run screenshot before reset showed the developer-mode
+preparation progress screen, not ChromeOS UI.
+
+The same-process reset is now demonstrated once, but the developer-mode
+transition did not finish during the bounded run. The next Reven dependency is
+to continue a longer transition with persistent state, then investigate STATE
+recovery and normal ChromeOS startup. This does not justify claiming that the
+next stage will be a desktop.
+
+Additional local evidence (ignored under `logs/`):
+
+| Observation | SHA-256 |
+| --- | --- |
+| 332-second writable-target transition and guest reset | `B627501C3C6D7F85E8F265BE572E009DFB3981D2E5E73D47DC80E43B4B2AEFB4` |
+| Post-reset developer-mode screen capture | `E4FAE5BBABC2FA14C477D86E9322476954C4502BDB50DDCBBD16D6A3AD020C67` |
+| Following self-repair boot log | `69A47D727E51B0C302C676F73ECBB72A7DE837F0697AFEACF42EC7EC5F89A5B4` |
+| Reset-enabled 430-second same-process integration log | `904ED5D3F2D9B706E98CDC08FCD86AE9A70578EA788487ACD645987B4ACCE9F6` |
+| Screen captured after the reset and second kernel boot | `B8D0B7237EF2C3E7BA50C6CB68B3A70D1FA65A219E9AD59E31FBF28CA219A81E` |
+
+The writable target is a local copy, not the original recovery image. The
+recovery image SHA-256 remains unchanged.
+
 ## Reproducibility
 
 | Input | SHA-256 |
@@ -76,6 +123,10 @@ used for this observation.
 
 ## Next boundary
 
-Trace ChromeOS' `/var/cache/dlc` overlay setup and frecon's `drmSetMaster`
-lockdown path, then represent Reven's board identity consistently. Do not claim
-ChromeOS desktop support until the original login UI appears and accepts input.
+Implement the guest-requested system restart as a real VM lifecycle transition,
+without converting it into a fake successful GPU completion. Reboot the same
+platform state and writable disk, then diagnose the original STATE recovery
+path. Continue tracing ChromeOS' `/var/cache/dlc` overlay setup and frecon's
+`drmSetMaster` lockdown path, and represent Reven's board identity consistently.
+Do not claim ChromeOS desktop support until the original login UI appears and
+accepts input.
