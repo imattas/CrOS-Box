@@ -67,6 +67,30 @@ def read_root_files(image_path):
     return result
 
 
+def extract_trigger_commands(text):
+    """Return literal udevadm trigger commands, joining shell continuations."""
+    commands = []
+    pending = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if pending is None and not line.startswith("udevadm trigger"):
+            continue
+        continued = line.endswith("\\")
+        line = line[:-1].rstrip() if continued else line
+        if pending is None:
+            pending = line
+        else:
+            pending += " " + line
+        if not continued:
+            commands.append(pending)
+            pending = None
+    if pending is not None:
+        commands.append(pending)
+    return commands
+
+
 def classify(graphics, initramfs, root):
     initrd_status = initramfs.get("status", "missing inventory")
     early_modules = initramfs.get("gpu_module_paths", [])
@@ -104,32 +128,20 @@ def classify(graphics, initramfs, root):
     else:
         early = "no separate GPU module found in the embedded initramfs"
 
-    early_trigger = root.get("files", {}).get("/etc/init/udev-trigger-early.conf", "")
-    trigger_commands = []
-    pending = None
-    for line in early_trigger.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if pending is None and not line.startswith("udevadm trigger"):
-            continue
-        continued = line.endswith("\\")
-        line = line[:-1].rstrip() if continued else line
-        if pending is None:
-            pending = line
-        else:
-            pending += " " + line
-        if not continued:
-            trigger_commands.append(pending)
-            pending = None
-    if pending is not None:
-        trigger_commands.append(pending)
+    files = root.get("files", {})
+    early_trigger_commands = extract_trigger_commands(
+        files.get("/etc/init/udev-trigger-early.conf", "")
+    )
+    general_trigger_commands = extract_trigger_commands(
+        files.get("/etc/init/udev-trigger.conf", "")
+    )
     return {
         "early_driver_availability": early,
         "per_driver_availability": driver_availability,
         "root_a_module_paths": root_modules,
         "root_a_builtin_metadata": builtins,
-        "early_udev_trigger_commands": trigger_commands,
+        "early_udev_trigger_commands": early_trigger_commands,
+        "general_udev_trigger_commands": general_trigger_commands,
         "renderer_driver_files": graphics.get("root_a_renderer_driver_files", []),
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": True,
     }

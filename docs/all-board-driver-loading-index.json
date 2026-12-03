@@ -84,6 +84,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -148,6 +151,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -249,6 +255,9 @@
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -326,6 +335,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -406,6 +418,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -505,6 +520,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -607,6 +625,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -707,6 +728,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -809,6 +833,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -886,6 +913,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -967,6 +997,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -1047,6 +1080,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -1126,6 +1162,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -1225,6 +1264,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -1327,6 +1369,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -1413,6 +1458,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -1514,6 +1562,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -1617,6 +1668,9 @@
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -1719,6 +1773,9 @@
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -1819,6 +1876,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -1922,6 +1982,9 @@
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -1999,6 +2062,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -2099,6 +2165,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -2180,6 +2249,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -2263,6 +2335,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -2340,6 +2415,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -2440,6 +2518,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -2517,6 +2598,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -2592,6 +2676,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -2666,6 +2753,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -2747,6 +2837,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -2826,6 +2919,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -2926,6 +3022,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -3005,6 +3104,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "pvr_dri.so"
@@ -3106,6 +3208,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -3204,6 +3309,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -3307,6 +3415,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "iris_dri.so"
         ],
@@ -3407,6 +3518,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -3506,6 +3620,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -3593,6 +3710,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -3679,6 +3799,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -3780,6 +3903,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -3878,6 +4004,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -3942,6 +4071,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -4042,6 +4174,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -4119,6 +4254,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -4218,6 +4356,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -4320,6 +4461,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -4403,6 +4547,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "radeonsi_dri.so"
@@ -4505,6 +4652,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -4606,6 +4756,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -4690,6 +4843,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "radeonsi_dri.so"
         ],
@@ -4769,6 +4925,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "pvr_dri.so"
@@ -4851,6 +5010,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -4951,6 +5113,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -5029,6 +5194,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -5104,6 +5272,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -5202,6 +5373,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -5302,6 +5476,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "iris_dri.so"
@@ -5404,6 +5581,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -5481,6 +5661,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -5581,6 +5764,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -5658,6 +5844,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -5759,6 +5948,9 @@
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -5846,6 +6038,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -5932,6 +6127,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -6034,6 +6232,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -6120,6 +6321,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -6208,6 +6412,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -6294,6 +6501,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -6395,6 +6605,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -6494,6 +6707,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "iris_dri.so"
@@ -6596,6 +6812,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -6678,6 +6897,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -6757,6 +6979,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -6838,6 +7063,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -6917,6 +7145,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -6998,6 +7229,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -7068,6 +7302,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -7140,6 +7377,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -7210,6 +7450,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -7290,6 +7533,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -7390,6 +7636,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -7471,6 +7720,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -7556,6 +7808,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -7644,6 +7899,9 @@
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -7731,6 +7989,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -7808,6 +8069,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -7882,6 +8146,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -7968,6 +8235,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -8050,6 +8320,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -8131,6 +8404,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -8233,6 +8509,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -8315,6 +8594,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -8390,6 +8672,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -8472,6 +8757,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -8574,6 +8862,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -8674,6 +8965,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -14312,6 +14606,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "crocus_dri.so",
           "iris_dri.so",
@@ -14402,6 +14699,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -14501,6 +14801,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -14603,6 +14906,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -14704,6 +15010,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -14788,6 +15097,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -14870,6 +15182,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -14945,6 +15260,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -15045,6 +15363,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --settle --name-match=/dev/cros_fp"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -15147,6 +15468,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -15231,6 +15555,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "radeonsi_dri.so"
         ],
@@ -15308,6 +15635,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -15390,6 +15720,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -15493,6 +15826,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [
           "iris_dri.so"
         ],
@@ -15594,6 +15930,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -15671,6 +16010,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -15757,6 +16099,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -15834,6 +16179,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -15919,6 +16267,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -16021,6 +16372,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -16121,6 +16475,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -16223,6 +16580,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -16324,6 +16684,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -16411,6 +16774,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -16488,6 +16854,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -16588,6 +16957,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -16665,6 +17037,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -16739,6 +17114,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -16815,6 +17193,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -16889,6 +17270,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -16965,6 +17349,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -17039,6 +17426,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -17115,6 +17505,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -17189,6 +17582,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -17268,6 +17664,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
+        ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
       }
@@ -17332,6 +17731,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [],
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": true
@@ -17431,6 +17833,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -17533,6 +17938,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -17619,6 +18027,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --attr-nomatch=\"name=cros-ec-accel*\""
         ],
         "renderer_driver_files": [
           "i965_dri.so"
@@ -17709,6 +18120,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [
           "i915_dri.so",
@@ -17802,6 +18216,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [
           "i915_dri.so",
@@ -17898,6 +18315,9 @@
           "udevadm trigger --action=add --sysname-match=\"*cros-ec*\" --sysname-match=\"*cros_ec*\"",
           "udevadm trigger --action=add --attr-match=\"name=cros-ec-accel\""
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
+        ],
         "renderer_driver_files": [
           "i915_dri.so",
           "i965_dri.so",
@@ -17990,6 +18410,9 @@
         "early_udev_trigger_commands": [
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
         ],
         "renderer_driver_files": [
           "i915_dri.so",
@@ -18084,6 +18507,9 @@
           "udevadm trigger --action=add --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel\""
+        ],
         "renderer_driver_files": [
           "i915_dri.so",
           "i965_dri.so",
@@ -18174,6 +18600,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\"",
           "udevadm trigger --settle --subsystem-match=pci --attr-match=class=0x030000"
         ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --attr-nomatch=\"name=cros-ec-accel*\""
+        ],
         "renderer_driver_files": [
           "i965_dri.so"
         ],
@@ -18257,6 +18686,9 @@
           "udevadm trigger --action=add --settle --subsystem-match=\"input\" --subsystem-match=\"misc\" --subsystem-match=\"graphics\" --subsystem-match=\"drm\" --subsystem-match=\"drm_dp_aux_dev\" --subsystem-match=\"nvhost\" --subsystem-match=\"tegra_dc_ext\" --subsystem-match=\"tty\" --subsystem-match=\"mem\" --subsystem-match=\"i2c-dev\" --subsystem-match=\"hidraw\" --subsystem-match=\"hid\"",
           "udevadm trigger --action=add --settle --subsystem-match=pci --attr-match=class=0x030000",
           "udevadm trigger --action=add --settle --name-match=/dev/cros_fp || true"
+        ],
+        "general_udev_trigger_commands": [
+          "udevadm trigger --action=add --subsystem-nomatch=\"input\" --subsystem-nomatch=\"misc\" --subsystem-nomatch=\"graphics\" --subsystem-nomatch=\"drm\" --subsystem-nomatch=\"drm_dp_aux_dev\" --subsystem-nomatch=\"nvhost\" --subsystem-nomatch=\"tegra_dc_ext\" --subsystem-nomatch=\"mem\" --subsystem-nomatch=\"tty\" --subsystem-nomatch=\"i2c-dev\" --subsystem-nomatch=\"hidraw\" --attr-nomatch=\"name=cros-ec-accel*\" --subsystem-nomatch=\"hid\""
         ],
         "renderer_driver_files": [
           "radeonsi_dri.so"

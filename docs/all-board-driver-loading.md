@@ -34,8 +34,12 @@ In the sampled ChromeOS `udev-trigger-early.conf` files, the early PCI replay
 uses `--attr-match=class=0x030000`. CrOS-Box's VirtIO GPU presents class
 `0x038000`. That specific early replay therefore does not select this virtual
 display device. This is a source-level ordering clue, not proof that no later
-udev path can load its module, and not a complete explanation of `frecon`
-startup.
+udev path can load its module. The paired general `udev-trigger.conf` command
+excludes several early-handled subsystems but does not exclude PCI or VirtIO,
+so it can replay those device events later. The early filter alone is not a
+complete explanation of `frecon` startup; the guest trace must establish
+whether the later trigger runs too late and whether its modalias event loads
+the module.
 
 ## Board implications
 
@@ -44,7 +48,14 @@ startup.
   module. Its ROOT-A renderer list has `iris_dri.so`, but not
   `virtio_gpu_dri.so`. This makes Nautilus useful for testing the original
   modular-driver timing path, but the inventory does not establish a matching
-  VirtIO Mesa renderer.
+  VirtIO Mesa renderer. In the existing same-board KERN-B/ROOT-B direct-loader
+  diagnostic, the original kernel enumerated `1af4:1050`, class `0x038000`,
+  and started `udevd`; no `virtio_gpu` probe, DRM device, or frecon output was
+  recorded. The ignored local log is
+  `logs/nautilus-rootb-virtio-init.log` (SHA-256
+  `b9281fe425eca73b24a66fd7c077fbacfb525f2fb5afb2a79f077d9b3f61859f`). This
+  is guest integration evidence for enumeration and missing driver binding,
+  not a successful VirtIO display result.
 * **Reven** has the only paired image with both built-in VirtIO GPU metadata
   and `virtio_gpu_dri.so`. Original guest boots have already initialized
   VirtIO DRM and produced scanout, but Reven is ChromeOS Flex and those direct
@@ -67,8 +78,8 @@ and all normal-mode/security boundaries remain documented separately.
 ## Next engineering step
 
 For Nautilus, trace the unchanged boot sequence from PCI enumeration through
-udev and module loading to `frecon`, recording the exact time/order and driver
-binding. This determines whether the early PCI-class filter matters to its
-observed startup without changing the guest or guessing at an alternate
-trigger. Keep Reven as the known VirtIO scanout diagnostic, not a Chromebook
-normal-mode result.
+both early and general udev triggers, module loading, and `frecon`, recording
+the exact time/order and driver binding. This determines whether event replay
+or ordering explains its observed startup without changing the guest or
+guessing at an alternate trigger. Keep Reven as the known VirtIO scanout
+diagnostic, not a Chromebook normal-mode result.
