@@ -67,7 +67,13 @@ whether the udev triggers or kmod rule ran. The log is ignored local data at
 This is a logging-path limitation, not evidence that udev failed or that the
 VirtIO module is incompatible. A follow-up needs guest syslog/kmsg capture or
 read-only recovery of persisted STATE logs, with the original image and module
-files left unchanged.
+files left unchanged. I attached STATE through a read-only WSL loop device and
+queried it with `debugfs`: the filesystem was clean, the root contained only
+`lost+found`, `/var/log` was absent, and the ext4 journal reported no pending
+transactions. The loop device was detached afterward. This diagnostic target
+therefore has no persistent udev log to recover; another boot needs a live log
+capture path. The `udev.log_level=` option is documented for the guest's
+systemd-udevd 249 in the [upstream manual](https://www.freedesktop.org/software/systemd/man/249/systemd-udevd.html).
 
 ## Board implications
 
