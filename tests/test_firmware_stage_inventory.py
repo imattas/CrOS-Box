@@ -1,12 +1,18 @@
 import importlib.util
 from pathlib import Path
 import struct
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('inventory', ROOT/'tools/inventory_firmware_stages.py')
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
+sys.path.insert(0, str(ROOT / 'tools'))
+from extract_recovery_firmware import extract_shar_members
+from inspect_installed import gpt
+from dissect.extfs import ExtFS
+from dissect.util.stream import RangeStream
 
 
 class Inventory(unittest.TestCase):
@@ -40,6 +46,39 @@ class Inventory(unittest.TestCase):
         struct.pack_into('<I',data,60,17)
         with self.assertRaises(ValueError): m.find_fmap(data)
         with self.assertRaises(ValueError): m.fmap_at(data[:55],0)
+
+    def test_fmap_v1_0_layout_uses_same_bounded_area_table(self):
+        data = bytearray(256)
+        struct.pack_into('<8sBBQI32sH', data, 0, b'__FMAP__', 1, 0, 0, 256, b'FLASH', 1)
+        struct.pack_into('<II32sH', data, 56, 240, 16, b'AREA', 0)
+        result = m.find_fmap(data)
+        self.assertEqual(result['version'], [1, 0])
+        self.assertEqual(result['areas']['AREA']['offset'], 240)
+
+    def test_link_original_firmware_maps_stages_and_payload_without_execution(self):
+        image = ROOT / 'images/chromeos_10895.78.0_link_recovery_stable-channel_mp-v5.bin'
+        with image.open('rb') as source:
+            root = next(part for part in gpt(source, image.stat().st_size, 1)
+                        if part['name'] == 'ROOT-A')
+            updater = ExtFS(RangeStream(source, root['start'] * 512,
+                                        root['sectors'] * 512))
+            updater_bytes = updater.get('/usr/sbin/chromeos-firmwareupdate').open().read()
+        ap = extract_shar_members(updater_bytes, {'bios.bin'})['bios.bin']
+        report = m.inventory_link(ap)
+
+        self.assertEqual(report['ap_sha256'], '3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90')
+        self.assertEqual(report['fmap']['version'], [1, 0])
+        entries = {entry['name']: entry for entry in report['boot_stub']['entries']}
+        self.assertIn('fallback/payload', entries)
+        self.assertEqual(entries['fallback/romstage']['stage']['entry'], 0xfff20018)
+        self.assertEqual(entries['fallback/coreboot_ram']['stage']['compression'], 1)
+
+        corrupted = bytearray(ap)
+        stage_offset = entries['fallback/coreboot_ram']['data_offset']
+        struct.pack_into('<I', corrupted, stage_offset, 3)
+        with self.assertRaisesRegex(ValueError, 'Invalid stage header'):
+            area = report['fmap']['areas']['BOOT_STUB']
+            m.cbfs_files(corrupted, area['offset'], area['size'])
 
     def test_cbfs_bounds(self):
         data=bytearray(128)

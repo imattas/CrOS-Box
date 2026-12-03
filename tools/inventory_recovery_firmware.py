@@ -12,11 +12,13 @@ import hashlib
 import io
 import json
 import posixpath
+import re
 import zipfile
 from pathlib import Path
 
 from dissect.extfs import ExtFS
 from dissect.util.stream import RangeStream
+from extract_recovery_firmware import extract_shar_members
 from inspect_installed import gpt
 
 
@@ -98,6 +100,77 @@ def inventory_firmware_bundle(bundle_data: bytes) -> dict:
         return report
 
 
+def inventory_shar_bundle(bundle_data: bytes) -> dict:
+    """Parse the legacy GNU shar updater without invoking shell code or writing files."""
+    target = {
+        key.decode("ascii").lower(): value.decode("ascii")
+        for key, value in re.findall(
+            rb'(?m)^\s*(TARGET_(?:RO_FWID|FWID|ECID|PDID|PLATFORM))="([^"\r\n]*)"$',
+            bundle_data.split(b"##CUTHERE##", 1)[0],
+        )
+    }
+    if "target_platform" not in target:
+        raise ValueError("legacy updater has no static TARGET_PLATFORM")
+
+    members = extract_shar_members(
+        bundle_data, {"VERSION", "VERSION.md5", "bios.bin", "ec.bin"}
+    )
+    if not members:
+        raise ValueError("legacy updater has no parseable shar entries")
+    files = {
+        name: {
+            "size": len(content),
+            "sha256": sha256(content),
+            "md5": hashlib.md5(content).hexdigest(),
+        }
+        for name, content in members.items()
+    }
+    version_text = members.get("VERSION", b"").decode("utf-8", "strict")
+
+    expected_md5 = members.get("VERSION.md5", b"")
+    if expected_md5:
+        for line in expected_md5.decode("ascii", "replace").splitlines():
+            match = re.match(r"^([0-9a-fA-F]{32})\s+\*?(?:\./)?(.+)$", line)
+            if not match:
+                continue
+            name = _safe_archive_path(match.group(2))
+            if name in files:
+                files[name]["md5_expected"] = match.group(1).lower()
+                files[name]["md5_matches"] = files[name]["md5"] == match.group(1).lower()
+                if not files[name]["md5_matches"]:
+                    raise ValueError(f"legacy VERSION.md5 mismatch: {name}")
+
+    profile_name = target["target_platform"]
+    host = files.get("bios.bin")
+    ec = files.get("ec.bin")
+    profile = {}
+    if host:
+        profile["host"] = {
+            "file": "bios.bin",
+            "size": host["size"],
+            "sha256": host["sha256"],
+            "versions": {
+                "ro": target.get("target_ro_fwid", ""),
+                "rw": target.get("target_fwid", ""),
+            },
+        }
+    if ec:
+        profile["ec"] = {
+            "file": "ec.bin",
+            "size": ec["size"],
+            "sha256": ec["sha256"],
+            "versions": {"ro": target.get("target_ecid", "")},
+        }
+    return {
+        "format": "gnu-shar",
+        "manifest_sha256": None,
+        "target": target,
+        "version_text": version_text,
+        "profiles": {profile_name: profile},
+        "files": files,
+    }
+
+
 def scan_recovery_image(image_path: Path) -> dict:
     """Read ROOT-A updater from an image and report hashes without extracting it."""
     with image_path.open("rb") as image:
@@ -133,9 +206,16 @@ def scan_recovery_image(image_path: Path) -> dict:
     try:
         report.update(inventory_firmware_bundle(updater))
         report["firmware_inventory_status"] = "complete"
-    except ValueError as exc:
-        report["firmware_inventory_status"] = "unsupported or invalid updater bundle"
-        report["firmware_inventory_error"] = str(exc)
+    except ValueError as zip_error:
+        try:
+            report.update(inventory_shar_bundle(updater))
+            report["firmware_inventory_status"] = "complete legacy GNU shar"
+        except ValueError as shar_error:
+            report["firmware_inventory_status"] = "unsupported or invalid updater bundle"
+            report["firmware_inventory_error"] = {
+                "zip": str(zip_error),
+                "shar": str(shar_error),
+            }
     return report
 
 

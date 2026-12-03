@@ -16,7 +16,7 @@ exist elsewhere in the image.
 | --- | --- | --- | --- | --- | --- |
 | Atlas | 16765.38.0 beta | i915, UDL | EVDI | none found | No guest boot |
 | Ambassador | 16295.54.71 stable | i915, UDL | EVDI | none found; Intel Vulkan ICD present | KERN-A lacks `dm=` and `root_hexdigest`; no direct boot attempted |
-| Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Original kernel has not discovered CrOS-Box AHCI disk |
+| Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Original kernel has not discovered CrOS-Box AHCI disk; original AP firmware structure inventoried, not executed |
 | Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | Diagnostic VirtIO DRM/scanout/input work; normal init reaches verified ROOT-B but enters STATE self-repair before VirtIO DRM initialization |
 | Zork | 16805.36.0 stable | AMDGPU, UDL | EVDI | RadeonSI | Original installed OS reaches serial login; GPU profile is blocked |
 | Hatch | 16836.33.0 stable | i915, UDL | EVDI | none found | Guest i915 stops at the documented DFSM boundary |
@@ -61,7 +61,7 @@ firmware payload was written to disk, executed, or committed.
 
 | Board image | Inventory result | Profiles | Notes |
 | --- | --- | ---: | --- |
-| Link | Legacy updater format | 0 parsed | The older shell updater has no ZIP trailer; this scanner leaves it explicit and does not execute it. |
+| Link | Complete legacy GNU shar | 1 | Static AP/EC IDs parsed; their `VERSION.md5` checks matched. |
 | Eve | Complete | 1 | Manifest parsed. |
 | Zork | Complete | 17 | Manifest parsed. |
 | Hatch | Complete | 12 | Manifest parsed. |
@@ -76,17 +76,43 @@ firmware payload was written to disk, executed, or committed.
 | Nami | Complete | 9 | Multiple Nami-family profiles and firmware revisions. |
 | Reven | Updater absent | 0 parsed | No `/usr/sbin/chromeos-firmwareupdate` in ROOT-A. |
 
-The scan parsed 12 manifests, with 559 profile records total. Profiles are
-device/update configurations, not a one-to-one list of board codenames. The machine
-report is reproducible at ignored `logs/all-board-firmware-inventory.json` and
-contains hashes for the exact packages without storing those packages again.
-The scanner and its tests are included in this change; rerun it against any
-newly downloaded recovery images to extend coverage.
+The scan parsed 12 ZIP manifests, with 559 profile records, plus Link's one
+legacy profile. Profiles are device/update configurations, not a one-to-one
+list of board codenames. The machine report is reproducible at ignored
+`logs/all-board-firmware-inventory.json` and contains hashes for the exact
+packages without storing those packages again. The scanner and its tests are
+included in this change; rerun it against newly downloaded recovery images to
+extend coverage.
 
-| Board | Firmware updater SHA-256 | Firmware package entries | Matching entries |
+| Board | Firmware updater SHA-256 | AP/EC payload entries | Matching entries |
 | --- | --- | ---: | --- |
+| Link | `021a2f1bbb7d67fa01e04d32e55e31eb8e0e24def0a787b6701407e8c62633c7` | 2 | Google_Link AP BIOS and EC |
 | Ambassador | `33c311d7e9cc52f4abc002e817365ab00769c1b28eb7afcfc0b2b1cfbf4cc9ae` | 8 | BIOS/EC pairs for ambassador, moonbuggy, scout, and genesis |
 | Nami | `59fe2615965c35d3bf9af02619920cd70a4f2d81b0768a7655531caa4124b457` | 14 | Multiple Nami BIOS/EC revisions, including 10775-175-0, 10775-145-0, 10775-123-0, 10775-108, and 10775-19 |
+
+For Link, the shell wrapper and `VERSION` text identify platform
+`Google_Link`, AP `Google_Link.2695.1.169` for RO and RW, and EC
+`link_v1.2.145-352afa8`. The AP image is 8 MiB (SHA-256
+`3867f2efe74abf5b252885955cc8f62e877085bc07d65f7545e4872cf3c05c90`); the EC
+image is 260,096 bytes (SHA-256
+`0fea2ea546fefcb00ff5ee016ece09da8861a16086c3da7371dc50928d4c435a`). Their
+internal `VERSION.md5` entries matched the in-memory payload hashes. The
+[public firmware refs](https://chromium.googlesource.com/chromiumos/platform/firmware/+refs)
+include `firmware-link-2695.B`; the recovery bundle's version identifies the
+matching `2695.1.169` build. This establishes firmware identity and bytes, not
+that CrOS-Box can execute the firmware.
+
+The same Link AP was structurally scanned in memory using the pinned vboot
+[FMAP parser/header](../downloads/vboot-r154/host/lib/fmap.c) and coreboot
+[CBFS serialized definitions](../downloads/pinned-cbfs_serialized.h). Its FMAP is version 1.0 at `0x610000`,
+with a declared 8 MiB image and 30 areas. The `BOOT_STUB` area (`0x700000`,
+1 MiB) contains `fallback/romstage`, `fallback/coreboot_ram`, and
+`fallback/payload`. The ramstage is LZMA-compressed, has an entry/load address
+of `0x100000`, 81,842 stored code bytes, and a 368,640-byte memory image. The
+payload is CBFS type `0x20`; its contents have not been decoded or identified.
+These names and headers establish the original firmware's stage/payload layout,
+not stage selection, signature checks, execution, or a firmware-to-kernel boot.
+`FW_MAIN_A/B` and their verified-boot contents remain unexamined.
 
 For the selected `ambassador` manifest profile, AP firmware is
 `Google_Ambassador.13324.283.0` (RO) / `Google_Ambassador.13324.967.0` (RW).
