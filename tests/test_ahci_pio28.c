@@ -51,8 +51,8 @@ int main(void){
         unsigned blocks=(sectors+(o>=2?1u:0u))/(o>=2?2u:1u);
         assert(r.interrupt_status==(write_data?(blocks>1?0x23u:0x21u):0x22u));
     }
-    /* Upper legacy taskfile fields, wrong direction and 28-bit wrap must
-     * stop before receive/DMA/media mutation, even with a large size claim. */
+    /* Malformed legacy fields and 28-bit wrap stop. Valid requests outside
+     * capacity return IDNF before PIO/data/media mutation. */
     uint8_t *before=malloc(m.size);assert(before);
     for(unsigned fault=0;fault<9;fault++){
         bool read_case=fault==4 || fault==5;
@@ -65,10 +65,21 @@ int main(void){
             m.data[0x1007]=0x4f;d.disk.size=UINT64_C(1)<<40;}
         if(fault==4)m.data[0x1007]=0x41; /* Must not truncate the DEVICE LBA nibble. */
         if(fault==5)put32(m.data+0x108c,511); /* Zero count still needs 128 KiB. */
-        if(fault>=6)m.data[0x1004]=254; /* Past actual capacity; no PIO publication. */
+        if(fault>=6)m.data[0x1004]=254; /* Past actual capacity: ATA IDNF response. */
         memcpy(before,m.data,m.size);struct ahci_receive saved=r;struct ata_device saved_d=d;
-        assert(ahci_issue_step(&q,&gates,&d,&m).status==AHCI_ISSUE_STOP);
-        assert(!memcmp(before,m.data,m.size) && !memcmp(&saved,&r,sizeof r));
+        enum ahci_issue_status status=ahci_issue_step(&q,&gates,&d,&m).status;
+        if(fault==4 || fault>=6){
+            const uint8_t idnf_fis[20]={0x34,0x40,0x41,0x10};
+            assert(status==AHCI_ISSUE_DEVICE_ERROR);
+            assert(!memcmp(before,m.data,0x840));
+            assert(!memcmp(before+0x854,m.data+0x854,m.size-0x854));
+            assert(!memcmp(m.data+0x840,idnf_fis,sizeof idnf_fis));
+            assert(r.ci==saved.ci && r.fatal_taskfile && r.tfd==0x1041);
+            assert(r.interrupt_status==(UINT32_C(1)<<30));
+        }else{
+            assert(status==AHCI_ISSUE_STOP);
+            assert(!memcmp(before,m.data,m.size) && !memcmp(&saved,&r,sizeof r));
+        }
         assert(!memcmp(&saved_d,&d,sizeof d));d.disk.size=BYTES;
         assert(disk_backend_read(&disk,0,actual,BYTES) && !memcmp(actual,media,BYTES));
     }

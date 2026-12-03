@@ -20,7 +20,7 @@ RECOVERY_PREFIX = "https://dl.google.com/dl/edgedl/chromeos/recovery/"
 # These labels summarize existing CrOS-Box notes. They deliberately distinguish
 # image inventory from original-guest integration and functional completion.
 PROJECT_STATUS = {
-    "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; KERN-B recovery table binding not audited; no guest boot",
+    "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery root table is carried in KERN-B; no guest boot",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
@@ -30,12 +30,13 @@ PROJECT_STATUS = {
     "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
-    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; KERN-B recovery table binding not audited; no guest boot",
+    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; recovery root table is carried in KERN-B; no guest boot",
+    "nautilus": "Original KBL probe stops at explicit Poppy GEN8_FUSE2; a separate same-board ROOT-B + writable STATE diagnostic reached original /sbin/init but exposed no VirtIO GPU DRM/frecon. No installer or firmware boot claim; see nautilus-guest-integration.md",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "reven": "Original VirtIO DRM/frecon scanout and STATE writes demonstrated; two same-process resets then developer-mode transition, no login",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
-    "soraka": "Static scan: built-in i915, Skylake firmware and Intel Vulkan ICD; no standalone DRI renderer; KERN-B recovery table binding audited; no guest boot",
+    "soraka": "Original KERN-B reaches GVT-g and explicitly stops at MMIO 0x9120; no ROOT-B mount or login, see soraka-guest-integration.md",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
 }
@@ -132,7 +133,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "",
             "- Board names are recovery-image targets; they are not interchangeable "
             "with device codenames, baseboards, or chipsets.",
-            "- `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
+            "- `ambassador`, `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nami`, `nautilus`, `nissa`, "
             "`octopus`, `rammus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. "
             "Other rows are discovery work, not evidence that those boards were tested.",
             "- Recovery images and proprietary firmware are not downloaded by this "

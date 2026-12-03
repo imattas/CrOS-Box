@@ -8,8 +8,9 @@ enum ahci_dma_read_status { AHCI_DMA_READ_COMPLETE,AHCI_DMA_READ_REJECTED,
     AHCI_DMA_READ_DEVICE_ERROR,AHCI_DMA_READ_BACKEND_PROGRESS_ERROR };
 /* Serialized READ DMA EXT dispatch for an already selected, running port.
  * Owner establishes ST/FRE, active link and PCI bus mastering before calling.
- * No scheduling, MMIO, PHY or ATA error-to-FIS mapping is implied. Failure is an
- * explicit emulator stop, never a fabricated device success. IRQ owner must
+ * No scheduling, MMIO or PHY behavior is implied. Addressed LBA ranges outside
+ * disk capacity publish the documented IDNF taskfile error; other failures are
+ * explicit emulator stops, never fabricated device success. IRQ owner must
  * sync after completion. All buffers remain stable during this synchronous call.
  * The virtual disk zeros reserved normal-output fields and returns DRDY.
  * SATA nIEN is ignored; the ordinary nonqueued protocol is supported.

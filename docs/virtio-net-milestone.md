@@ -108,3 +108,54 @@ INTx mask/read-ack/rearm, invalid queue sizes, and backend failure without
 successful completion. It is component evidence
 only; the native Windows full suite and original ChromeOS guest integration are
 separate gates.
+
+## Windows runtime attachment feasibility (2026-12-03)
+
+Inspection of `runtime/windows.c` and `devices/e1000/e1000_host_packet.c` /
+`devices/e1000/e1000_host_link.c` found no safe complete VirtIO-net attachment yet:
+
+* `virtio_net_backend` provides TX and a carrier query, but no receive polling
+  interface. The PCI wrapper can accept an RX frame from its owner, but the
+  runtime has no VirtIO-net receive owner.
+* Npcap can send and capture, but the existing provider opens in promiscuous
+  mode. Its packet result records FCS provenance as unknown. The e1000 runtime
+  intentionally stops at the first captured packet before MAC filtering,
+  FCS/checksum handling, RX DMA, used completion, or interrupt delivery.
+  Feeding such a packet directly to VirtIO RX could expose unrelated host
+  traffic and would assume packet framing that the provider has not established.
+* The Npcap provider has no carrier-state operation. Opening an adapter does
+  not prove carrier is up, so it cannot truthfully implement
+  `virtio_net_backend.link_up`.
+* One provider instance rejects a second open capture handle. A separate
+  provider could avoid sharing a capture queue with e1000, but would not solve
+  the missing carrier or receive-frame contracts.
+
+The independent `devices/net/ethernet_rx_filter` helper accepts frames from
+14 through 1514 bytes with FCS explicitly absent. Its 1514-byte maximum covers
+an untagged Ethernet frame with a 1500-byte payload; single-tag 802.1Q frames
+and jumbo frames are intentionally outside this helper's current contract.
+This bound is not evidence about the maximum frame size Npcap returns.
+
+As independent preparation, `devices/net/ethernet_rx_filter.c` adds a bounded
+Ethernet destination filter. It accepts the configured unicast MAC, broadcast,
+and explicitly joined multicast addresses (or caller-selected all-multicast /
+promiscuous policy); it rejects invalid frame lengths and requires the caller
+to state that FCS is absent. Unknown or present FCS is rejected. Focused tests
+cover these decisions and list bounds. This helper is not wired into Npcap,
+e1000, VirtIO-net, or the guest path, and does not resolve Npcap's FCS
+provenance.
+
+Windows IP Helper provides a possible truthful carrier source: correlate the
+Npcap adapter's interface GUID with `GetIfEntry2`, and report up only when the
+matching row has `OperStatus == IfOperStatusUp` and
+`MediaConnectState == MediaConnectStateConnected`. This mapping and status
+query are not implemented yet; the documented [`GetIfEntry2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getifentry2)
+and [`MIB_IF_ROW2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2)
+interfaces expose those fields. Even after that, the receive path needs an
+established no-FCS packet boundary, a bounded destination-MAC/multicast filter,
+and one owner for RX polling and `virtio_net_pci_receive`.
+
+No runtime code or guest-visible behavior was changed for this assessment.
+No default link state, packet delivery, or internet access is claimed. Keep
+runtime attachment off until those interfaces are implemented and tested; the
+standalone VirtIO-net PCI component retains its link-down behavior meanwhile.

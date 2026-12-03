@@ -41,6 +41,22 @@ int main(void){
     assert(!memcmp(m.data+0x840,expected_fis,sizeof expected_fis));
     assert(p.interrupt_status==0x21);ahci_interrupt_sync(&irq);
     assert(ahci_interrupt_line(&irq,true,false));
+    /* A valid request beyond the virtual disk's capacity is a real ATA
+     * taskfile error (IDNF), not a successful transfer or a host-side stop.
+     * It must not expose data or modify the backing disk. */
+    prepare(&m,&p);m.data[0x1004]=2; /* Two-sector disk, LBA 2 is out of range. */
+    uint8_t range_before[512];memcpy(range_before,m.data+0x2000,sizeof range_before);
+    assert(ahci_dma_read(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_DEVICE_ERROR);
+    const uint8_t idnf_fis[20]={0x34,0x40,0x41,0x10};
+    assert(!memcmp(m.data+0x840,idnf_fis,sizeof idnf_fis));
+    assert(p.tfd==0x1041 && p.fatal_taskfile && p.ci==3 && p.slot==0);
+    assert(p.interrupt_status==(UINT32_C(1)<<30));
+    assert(!memcmp(m.data+0x2000,range_before,sizeof range_before));
+    prepare(&m,&p);m.data[0x1002]=0x24;m.data[0x1004]=2;
+    assert(ahci_pio_read(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_DEVICE_ERROR);
+    assert(!memcmp(m.data+0x840,idnf_fis,sizeof idnf_fis));
+    assert(p.tfd==0x1041 && p.fatal_taskfile && p.ci==3 && p.slot==0);
+    assert(p.interrupt_status==(UINT32_C(1)<<30));
     /* The second IOC descriptor is only partially consumed: it must not fire. */
     prepare(&m,&p);put32(m.data+0x108c,255);
     assert(ahci_dma_read(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
@@ -51,17 +67,16 @@ int main(void){
     prepare(&m,&p);put32(m.data+0x108c,255);put32(m.data+0x109c,511);
     assert(ahci_dma_read(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
     assert(p.interrupt_status==1); /* No IOC: D2H interrupt only. */
-    for(unsigned which=0;which<9;which++){
+    for(unsigned which=0;which<8;which++){
         prepare(&m,&p);
         struct ata_device previous_device=d;
         if(which==1)p.fis_base=0x400; /* aliases command list */
         if(which==2)put32(m.data+0x1080,0x840); /* data aliases received FIS */
         if(which==3)m.data[0x1002]=0x35; /* not this dispatcher */
-        if(which==4)m.data[0x1004]=2; /* beyond backend */
-        if(which==5)p.fis_base=0x4000; /* outside RAM */
-        if(which==6)p.pending=true;
-        if(which==7)d.disk.fd=-1; /* real backend read failure after valid geometry */
-        if(which==8)m.data[0x100f]=4; /* SRST is not a command-control field. */
+        if(which==4)p.fis_base=0x4000; /* outside RAM */
+        if(which==5)p.pending=true;
+        if(which==6)d.disk.fd=-1; /* real backend read failure after valid geometry */
+        if(which==7)m.data[0x100f]=4; /* SRST is not a command-control field. */
         uint8_t before[0x4000];memcpy(before,m.data,sizeof before);
         struct ahci_receive previous=p;
         enum ahci_dma_read_status status=ahci_dma_read(&p,&d,&m,which?8:7,d.generation);
@@ -81,8 +96,10 @@ int main(void){
     assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);
     assert(!memcmp(m.data+0x2000,media+512,256) && !memcmp(m.data+0x840,expected_fis,20));
     prepare(&m,&p);m.data[0x1002]=0xc8;m.data[0x1007]=0x41;
-    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_BACKEND_ERROR);
-    assert(m.data[0x2000]==0xcc && p.ci==3 && !p.interrupt_status); /* High LBA nibble must not alias sector 1. */
+    assert(ahci_dma_read28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_DEVICE_ERROR);
+    assert(m.data[0x2000]==0xcc && p.ci==3 && p.fatal_taskfile &&
+           p.interrupt_status==(UINT32_C(1)<<30)); /* DEVICE[3:0] LBA nibble is not truncated. */
+    assert(m.data[0x843]==0x10 && m.data[0x842]==0x41);
     prepare(&m,&p);m.data[0x1002]=0xca;put32(m.data+0x400,5|0x40|(2u<<16));
     d.disk.writable=true;
     assert(ahci_dma_write28(&p,&d,&m,8,d.generation)==AHCI_DMA_READ_COMPLETE);

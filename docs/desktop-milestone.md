@@ -78,7 +78,10 @@ original Link storage discovery. See the [Link AHCI contract](link-ahci-boot-con
 The host-side vboot selector can now persist trial-slot state in a private,
 source-hash-bound disk copy. This is diagnostic GPT policy behavior; it does
 not execute original firmware or establish Verified Boot. The Gumboz ASF01
-firmware stop remains unchanged.
+firmware stop remains unchanged. Its signed normal-mode selection test now also
+covers the installed KERN-A from the latest available Zork Beta image; the
+scope and remaining firmware-execution dependency are recorded in the
+[Zork latest-image vboot note](zork-vboot-latest-image.md).
 
 Earlier on 2026-11-20 the user selected **Intel i915** as the graphics development
 direction. The [i915 milestone](i915-milestone.md) records the Link/Ivy Bridge

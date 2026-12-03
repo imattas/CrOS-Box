@@ -4,6 +4,17 @@
 static bool overlap(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
     return a<b+bn && b<a+an; /* All ranges have passed guest_ptr bounds checks. */
 }
+static enum ahci_dma_read_status range_error(struct ahci_receive *p,
+    struct guest_memory *m,uint64_t generation){
+    /* ACS-3 IDNF: a well-formed LBA request outside this device's addressable
+     * range is a device error. Keep other host/backend failures explicit. */
+    uint8_t fis[20]={0x34,0x40,0x41,0x10}; /* D2H, I, DRDY|ERR, IDNF. */
+    struct ahci_receive next=*p;next.tfd|=0x80;next.transferred=0;
+    if(ahci_receive_d2h(&next,generation,true,fis,sizeof fis)!=AHCI_RECEIVE_ACCEPTED ||
+       ahci_receive_publish(&next,m,generation,true)!=AHCI_RECEIVE_PUBLISHED)
+        return AHCI_DMA_READ_REJECTED;
+    *p=next;return AHCI_DMA_READ_DEVICE_ERROR;
+}
 static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_device *d,
     struct guest_memory *m,uint64_t pg,uint64_t dg,uint8_t opcode){
     bool identify=opcode==0xec;
@@ -70,7 +81,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
         uint64_t sectors=pio_count?pio_count:65536,capacity=d->disk.size/512;
         if(!identify && (c.lba>= (UINT64_C(1)<<48) || sectors>(UINT64_C(1)<<48)-c.lba ||
            c.lba>capacity || sectors>capacity-c.lba)){
-            result=AHCI_DMA_READ_BACKEND_ERROR;goto done;
+            result=range_error(p,m,pg);goto done;
         }
         uint8_t *data=malloc(bytes);if(!data)goto done;
         if(!write_data){
@@ -121,6 +132,7 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
     struct ata_disk_request request={.command=c.command,.lba=c.lba,.sector_count=c.sector_count,
         .host_to_device=write_data};
     struct ata_disk_result transfer=ata_device_execute(d,dg,&request,&c.dma);
+    if(transfer.status==ATA_DISK_RANGE){result=range_error(p,m,pg);goto done;}
     if(transfer.status!=ATA_DISK_OK){result=AHCI_DMA_READ_BACKEND_ERROR;goto done;}
     next.transferred=transfer.bytes_completed;
     if(ioc)next.interrupt_status|=0x20;

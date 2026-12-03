@@ -574,6 +574,33 @@ nIEN. AHCI 1.3.1 sections 5.3.8, 5.3.11 and 5.4.2 supply completion and PRD
 interrupt requirements. The implementation aggregates causes during the
 serialized operation; it does not model SATA wire timing or CRC faults.
 
+### Addressed LBA outside the virtual disk
+
+For a well-formed DMA or PIO data request whose LBA/count lies outside the
+attached disk's sector range, the model now publishes a real taskfile error:
+the D2H FIS reports `DRDY|ERR`, error `IDNF`, and the port sets TFES while
+leaving the failed command active for normal AHCI recovery. The range check
+happens before data transfer, so guest buffers and backing media are unchanged.
+The ATA error choice follows T13/2161-D Revision 5 (ACS-3) sections 6.3.2–6.3.5:
+an out-of-range user address may report IDNF with ABRT clear, and the status
+ERROR bit follows the reported error field. The corresponding `ATA_DRDY`,
+`ATA_ERR`, and `ATA_IDNF` bit definitions are also present in the pinned Link
+kernel source ([`include/linux/ata.h` at
+`4e8877d9fb53d62ccb8f1be73f3d11452f6fb495`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/4e8877d9fb53d62ccb8f1be73f3d11452f6fb495/include/linux/ata.h)).
+The standard is listed in the [T13 documents index](https://www.t13.org/documents)
+and available as a [T13/2161-D Revision 5 copy](https://people.freebsd.org/~imp/asiabsdcon2015/works/d2161r5-ATAATAPI_Command_Set_-_3.pdf).
+Other storage-backend, DMA, and malformed-command failures retain their
+existing explicit stop behavior; this does not invent ATA errors for host
+failures or establish guest-driver integration.
+
+Focused coverage in `tests/test_ahci_dma_read.c` exercises out-of-capacity
+DMA and PIO reads and a high-LBA DMA request, checking the D2H error FIS, TFES,
+retained CI state, and unchanged transfer memory. These focused tests passed.
+The full native Windows suite also passed on 2026-12-03 via
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`.
+That regression result does not demonstrate original Link driver discovery or
+disk enumeration.
+
 The new integration test uses a real temporary backend and guest-memory command
 structures. It validates scattered data, untouched PRDT tail bytes, all 20 D2H
 bytes, full PRDBC overwrite, preservation of unrelated CI slots, and delivery

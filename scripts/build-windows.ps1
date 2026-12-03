@@ -481,6 +481,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'E1000 host packet/provider test build failed' }
     & ./build/test-e1000-host-packet.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 host packet/provider tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ethernet_rx_filter.c devices/net/ethernet_rx_filter.c -o build/test-ethernet-rx-filter.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Ethernet RX filter build failed' }
+    & ./build/test-ethernet-rx-filter.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Ethernet RX filter tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_mdic.c src/e1000_mdic.c src/e1000_interrupt.c -o build/test-e1000-mdic.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 MDIC build failed' }
     & ./build/test-e1000-mdic.exe

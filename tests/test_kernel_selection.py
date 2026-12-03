@@ -70,6 +70,28 @@ class KernelSelection(unittest.TestCase):
         self.assertIn('init=/sbin/init',result['config'])
         self.assertEqual(result['evidence']['attempts'][0]['signature_returncode'],0)
 
+    def test_latest_zork_beta_installed_kernel_passes_signed_normal_mode_selection(self):
+        # The latest locally available Zork recovery is 16883.23 Beta. Its
+        # installed KERN-A is checked against the unchanged Gumboz AP firmware
+        # package whose SHA-256 matches the official Zork 16868.29 Stable AP
+        # package. This is a host-side verification/selection test, not firmware
+        # execution or Verified Boot enforcement.
+        disk=ROOT/'images/cros-box-zork-16883.23-beta-install.img'
+        source=ROOT/'images/all-board-recoveries/zork/chromeos_16883.23.0_zork_recovery_beta-channel_ZorkMPKeys-v15.bin'
+        current_ap=ROOT/'images/all-board-recovery-firmware/zork/16868.29.0/gumboz/ap.bin'
+        self.assertEqual(selector._sha256(source),'711a5ab6d7aa936294b8f24a4e4d0072c2d2f654bc3510cef036e6e8b0ad9aec')
+        self.assertEqual(selector._sha256(current_ap),'84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec')
+        self.assertEqual(selector._sha256(ROOT/'images/gumboz-stock-ap.bin'),selector._sha256(current_ap))
+        result=select_kernel(disk)
+        self.assertEqual(result['partition']['name'],'KERN-A')
+        self.assertEqual(result['evidence']['firmware_sha256'],'84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec')
+        self.assertEqual(result['evidence']['kernel_partition_sha256'],'8486974cac61c3d6a4b12b097a36bc964b973a42a88e7d8caca5046d4fd0817e')
+        self.assertEqual(result['evidence']['attempts'][0]['signature_returncode'],0)
+        self.assertEqual(result['evidence']['keyblock_flags']&5,5)
+        self.assertIn('root=/dev/dm-0',result['config'])
+        self.assertIn('root_hexdigest=',result['config'])
+        self.assertIn('init=/sbin/init',result['config'])
+
     def test_corrupt_copy_rejected_and_lower_priority_fallback(self):
         disk=ROOT/'images/cros-box-fresh-20261117.img'
         with disk.open('rb') as stream:
