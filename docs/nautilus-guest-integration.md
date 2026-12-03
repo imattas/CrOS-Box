@@ -80,6 +80,31 @@ redirect the guest to ROOT-A or enlarge/change the recovery image. The recovery
 image remained read-only, with no writable target attached. Serial log
 SHA-256: `f71cfbad5fb476ecbc94823e4db7987626d81d94835323f41388846f0d752bd5`.
 
+## Recovery-bound ROOT-A diagnostic
+
+The recovery binding report confirms that recovery KERN-B's signed verity
+table can resolve from the KERN-A GUID to ROOT-A. A separate direct-loader run
+used that documented pairing, left the Google kernel and root bytes unchanged,
+and attached VirtIO-GPU 2D. The kernel mounted verified ROOT-A and ran original
+`/sbin/init`. This is a recovery-bound diagnostic invocation, not firmware
+selection or a normal installed-slot boot.
+
+ChromeOS attempted STATE writes against the read-only recovery source, logged
+filesystem I/O errors and `chromeos-boot-alert: self_repair`, then stopped
+making visible progress at the captured time limit. The 50-second trace had no
+`virtio_gpu` probe, DRM device, frecon connector, scanout, or login messages.
+It therefore confirms init and verified ROOT-A mounting only. Log SHA-256:
+`dc03722fdc5477b23dee2ab8897689881b7426dd61711fee2e2bf8c8d01694ee`.
+
+An attempt to run Google's installer against a new sparse 64 GiB target did
+not reach the installer. Nautilus KERN-A's direct shell boot did not provide a
+usable shell; a follow-up diagnostic with KERN-B and `init=/bin/sh` mounted
+ROOT-A but the shell exited as PID 1 and the kernel panicked. The installer
+script was not executed, and the target remained byte-for-byte sparse/zero
+content. The current local installer helper is Zork-specific, so this result
+does not establish a Nautilus installation. Diagnostic log SHA-256:
+`17991575d8c36c99b51ae6ef50e7d0173f972515795e6977f63d6c4d3dea1bdc`.
+
 ## Packaging opportunity and next boundary
 
 The same ROOT-A package inventory lists `i915.ko` and `virtio-gpu.ko` as
@@ -96,5 +121,6 @@ Sources: [Nautilus ChromiumOS board overlay](https://chromium.googlesource.com/c
 and [official ChromeOS device list](https://www.chromium.org/chromium-os/developer-information-for-chrome-os-devices/).
 
 Next, obtain or create a properly installed Nautilus disk with a complete
-selected slot, then test its packaged VirtIO-GPU path from that unchanged
-guest. Preserve the Poppy fuse stop until evidence supports a state transition.
+selected slot and writable STATE, then test its packaged VirtIO-GPU path from
+that unchanged guest. Preserve the Poppy fuse stop until evidence supports a
+state transition.
