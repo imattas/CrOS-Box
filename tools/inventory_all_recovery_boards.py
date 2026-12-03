@@ -86,6 +86,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
                     md(product_names),
                     str(len(builds)),
                     link,
+                    md(selected.get("linux_version")),
                     md(status),
                 )
             )
@@ -117,8 +118,8 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "recovery index](https://cros.download/recovery) for the source and "
             "attribution details.",
             "",
-            "| Board | Listed products | Recovery records | Selected recovery build | Current CrOS-Box evidence |",
-            "| --- | --- | ---: | --- | --- |",
+            "| Board | Listed products | Recovery records | Selected recovery build | Kernel version | Current CrOS-Box evidence |",
+            "| --- | --- | ---: | --- | --- | --- |",
             *rows,
             "",
             "## Scope notes",
