@@ -36,6 +36,7 @@ TPM or controller.
 | Eve 15886.44.0 | Built-in i915, AHCI, NVMe, i8042, TPM-TIS SPI and CrOS EC SPI; VirtIO GPU is modular | Existing Eve guest path is a useful i915 profile, but its independent KBL `ioremap` failure remains. This image is not an early VirtIO-GPU path based on ROOT-A packaging alone. |
 | Link 10718.88.2 | Built-in i915, AHCI and i8042; VirtIO block/SCSI are modules | Matches the independent Intel/AHCI track; original Link disk discovery remains unproven. |
 | Hatch 16868.29.0 | Built-in i915, AHCI, NVMe, i8042, TPM-TIS Cr50 I2C/SPI and CrOS EC SPI | Confirms driver packaging only; the guest still stops at board-specific DFSM. |
+| Soraka 15886.44.0 | Built-in i915, AHCI, NVMe, i8042, TPM-TIS SPI, CrOS EC SPI and ROOT-A Iris renderer | Original guest reaches GVT-g probe, then explicit `GEN8_FUSE2` stop at `0x9120`; ROOT-B mount and renderer use remain unproven. |
 | Zork 16868.29.0 | Built-in AMDGPU, NVMe, i8042, TPM-TIS Cr50 I2C/SPI and CrOS EC SPI | Keep Gumboz/Zork separate from other AMD boards; STRAP0 and firmware evidence remain unresolved. |
 | Grunt 16667.62.0 | Built-in AMDGPU, NVMe, i8042, TPM-TIS SPI and CrOS EC SPI | A separate AMD candidate with packaged AMDGPU; firmware and exact board identity still need correlation. |
 | Reven 16868.29.0 | Built-in VirtIO GPU, AHCI, NVMe, i8042, TPM-TIS SPI and CrOS EC SPI | Strongest static VirtIO match; the image is ChromeOS Flex, and only older Reven has demonstrated display scanout. No login or account sign-in is proven. |

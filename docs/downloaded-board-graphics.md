@@ -100,7 +100,7 @@ links the inspected original Google image to Google's download server. This is
 not the Google Pixel Slate (`nocturne`) profile, even though both share the
 Poppy baseboard family.
 
-The recovery image is a useful Kaby Lake userspace candidate: i915 is listed
+The 16463.45.0 beta image is a useful Kaby Lake userspace candidate: i915 is listed
 in ROOT-A `modules.builtin`, Skylake DMC and GuC firmware are present in
 ROOT-A, and the ROOT-A includes Mesa's Intel Vulkan ICD (`libvulkan_intel.so`)
 and its ICD JSON. The scan found no standalone `iris_dri.so`, `crocus_dri.so`,
@@ -110,12 +110,20 @@ initramfs has no GPU module or firmware file, so it does not establish early
 firmware availability. The kernel's built-in i915 entry and ROOT-A firmware
 make early modesetting worth investigating, not demonstrated.
 
-KERN-A's signed command line has `root=/dev/dm-0` but no inline `dm=` verity
-table. The audited recovery image supplies the dm-verity table in signed
-KERN-B, and its BLAKE2b-256 root table is bounded within ROOT-A. No Soraka
-guest run, DRM device, frecon monitor, scanout, or login has been demonstrated.
-Treat Soraka as a static candidate only; do not combine its userspace or
-firmware with Nocturne, Eve, or another Poppy device.
+The separate stable 15886.44.0 Soraka image has a different renderer result:
+the all-board scan found `/usr/lib64/dri/iris_dri.so` alongside built-in i915.
+That stable image has now been guest-probed with the original KERN-B. Its first
+unsupported i915 access is `GEN8_FUSE2` at BAR0+`0x9120`; the kernel did not
+mount ROOT-B. See [the Soraka guest integration record](soraka-guest-integration.md).
+
+For the 16463.45.0 beta image, KERN-A's signed command line has
+`root=/dev/dm-0` but no inline `dm=` verity table. That image's signed KERN-B
+contains a BLAKE2b-256 root table bounded within ROOT-A. The separate stable
+15886.44.0 image has now been guest-probed and stops at `GEN8_FUSE2` before
+mounting ROOT-B; no DRM device, frecon monitor, scanout, or login is
+demonstrated. See the [stable Soraka integration record](soraka-guest-integration.md).
+Do not combine Soraka userspace or firmware with Nocturne, Eve, or another
+Poppy device.
 
 | Image | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics and firmware evidence | Updater profiles |
 | --- | --- | --- | --- | --- | --- | ---: |
