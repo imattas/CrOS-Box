@@ -204,10 +204,20 @@ The unchanged Nautilus 5.4.275 KERN-B guest reached ROOT-B under dm-verity and
 ran Google's original `crosid -v`. The guest read `SKU=0` from SMBIOS and
 `FRID="Google_Nautilus"` from ACPI; its verbose trace printed a match for the
 Nautilus FRID and then reached the SKU-0 identity predicate. The test's 60
-second runtime ended before `crosid` returned or `cros_config_setup` produced a
-result, so final config-index selection is not yet demonstrated. This run is
-identity-interface evidence only; it does not advance the GPU, firmware, or
-graphical-login milestones.
+second shell sleep does not indicate a completed `crosid` call: the standard
+regression caps the host run at 30 seconds and `crosid` has not returned by
+that point. In an exploratory run with a 90-second host cap, the matching
+predicates were followed by the shell's `sleep 60`, so `crosid` returned. The
+diagnostic shell then exited as PID 1 and caused the expected `Attempted to
+kill init` kernel panic; the emulator honored the resulting reset-port write
+and restarted the direct-kernel path. This is a diagnostic-shell lifecycle
+artifact, not a Nautilus platform reset contract. The run still did not print
+or establish a final crosid config index, nor did it execute
+`cros_config_setup`. This remains identity-interface evidence only; it does
+not advance the GPU, firmware, or graphical-login milestones. The exploratory
+output SHA-256 is
+`ca71bbeb409a8b5ae9111d832dd6399af24341621067d88b9dab218e8e59410` (local
+artifact `logs/nautilus-identity-extended.log`).
 
 The regression copies the prepared sparse diagnostic target before boot so it
 does not write to or require an exclusive handle on the preserved image. It
