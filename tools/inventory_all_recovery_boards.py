@@ -20,16 +20,18 @@ RECOVERY_PREFIX = "https://dl.google.com/dl/edgedl/chromeos/recovery/"
 # These labels summarize existing CrOS-Box notes. They deliberately distinguish
 # image inventory from original-guest integration and functional completion.
 PROJECT_STATUS = {
+    "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery KERN-A omits dm-verity table",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brya": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "eve": "Guest scanout/input; Chrome renderer still blocks desktop",
+    "eve": "Original userspace starts; VirtIO GPU scanout/input works diagnostically; desktop blocked by guest renderer packaging and normal boot ordering",
     "grunt": "Partial Stoney model; no successful guest GPU initialization",
     "hatch": "Guest i915 path stops at explicit SKL_DFSM boundary",
-    "link": "AHCI components; original kernel stops before disk discovery",
+    "link": "AHCI components; original kernel stops before disk discovery; Link recovery AP/EC packages and FMAP/CBFS stages statically inventoried, firmware not executed",
+    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; KERN-A omits dm-verity table",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "reven": "Guest integration: built-in virtio_gpu initializes; original frecon selects DRM; no desktop",
+    "reven": "Original VirtIO DRM/frecon scanout and STATE writes demonstrated; two same-process resets then developer-mode transition, no login",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "zork": "Original installed OS reaches serial login; GPU/firmware blocked",
 }
