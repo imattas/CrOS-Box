@@ -12,7 +12,7 @@ The register mapping follows the pinned Linux v5.4 direct PCI implementation:
 CFC plus `reg & 3` for bytes, plus `reg & 2` for words, and CFC for dwords.
 The same implementation places configuration bits 11:8 in selector bits
 27:24 and accepts offsets through 4095. See
-[`arch/x86/pci/direct.c` at Linux v5.4](https://github.com/torvalds/linux/blob/v5.4/arch/x86/pci/direct.c#L815-L916).
+[`arch/x86/pci/direct.c` at Linux v5.4](https://github.com/torvalds/linux/blob/v5.4/arch/x86/pci/direct.c#L15-L75).
 
 The standalone model checks the address-port width, enabled selector, data
 port range, width alignment, dword crossing, reserved selector bits, and
