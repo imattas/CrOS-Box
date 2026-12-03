@@ -295,3 +295,30 @@ recovery image SHA-256 is
 `6a0d3913dae9f80aa560741882a12d415a9521d4d33300843167d9662b876495`. This is
 a different image/kernel path from Nautilus 15886.44.0 and the Kaby Lake
 `GEN8_FUSE2` stop above; do not combine their evidence into one profile claim.
+
+### Manually loading the packaged e1000 driver
+
+The follow-up regression
+[`test_nautilus_e1000_guest.py`](../tests/test_nautilus_e1000_guest.py) starts
+the same official image read-only with the extracted original KERN-B, substitutes
+the verified KERN-A GUID into the signed ROOT-A dm-verity table, and uses a
+diagnostic `init=/bin/sh` to run `/sbin/modprobe -v e1000`. The guest and module
+are unchanged. The test is registered in `scripts/test-windows.ps1` and makes
+the Beta image a required artifact.
+
+The original module load succeeded: LoadPin recorded the exact
+`/lib/modules/6.6.147-09792-gc3031f3e2ec6/kernel/drivers/net/ethernet/intel/e1000/e1000.ko.gz`
+path with command line `/sbin/modprobe -v e1000`; Linux attached `e1000` to
+`00:04.0`, announced `Intel(R) PRO/1000 Network Connection`, and created `eth0`
+with MAC `02:00:00:10:00:00`. CrOS-Box captured 128 e1000 MMIO accesses, all
+handled by the model; there was no unsupported e1000 MMIO stop. The separate
+`cros_ec_lpcs: unsupported system` message remains a missing Nautilus EC
+profile boundary. The run ended at its configured time limit. It does not
+prove packet TX/RX, carrier, internet access, normal-startup autoload, sign-in,
+or desktop operation. The host packet backend is still absent.
+
+Focused test result: passed in 17.7 seconds. Captured regression log
+`logs/nautilus-16883.23-e1000-modprobe-regression.log` SHA-256:
+`d08dde04cf7404cb07111a4fa9f32d137c60d6a7c637022c0d71e8d713ff8d36`. The
+source recovery image remained unchanged at SHA-256
+`6a0d3913dae9f80aa560741882a12d415a9521d4d33300843167d9662b876495`.

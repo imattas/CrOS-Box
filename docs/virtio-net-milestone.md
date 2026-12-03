@@ -218,6 +218,14 @@ or a desktop. The function remains opt-in and reports link down without a
 backend. The full Windows regression script requires the pinned image and runs
 this guest test; a missing image is a failure, not a skipped test.
 
+A separate same-board writable diagnostic clone allowed original
+`/sbin/init` to run while preserving all Google KERN/ROOT payloads. The generic
+`virtio-pci` transport enabled `00:05.0` during normal startup, but the original
+`virtio_net` module did not auto-load in that run. See
+[`nami-writable-diagnostic-target.md`](nami-writable-diagnostic-target.md) for
+the stateful-disk and normal-init boundary. No normal-start network interface
+or packet path is claimed.
+
 For version context, Google announced Stable ChromeOS 16868.37.0 on Dec 2 and
 Beta 16883.23.0 on Dec 1. This work uses the verified downloadable Nami Beta
 16883.23.0 artifact, not a newer Stable Nami image. The corresponding Nami

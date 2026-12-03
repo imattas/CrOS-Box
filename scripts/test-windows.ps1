@@ -3,6 +3,8 @@ Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     & .venv-tools/Scripts/python.exe tests/test_extract_recovery_shar.py
     if ($LASTEXITCODE -ne 0) { throw 'Static legacy recovery firmware extraction test failed' }
+    & python tests/test_prepare_writable_diagnostic_target.py
+    if ($LASTEXITCODE -ne 0) { throw 'Writable diagnostic-target GPT regression failed' }
     & .venv-tools/Scripts/python.exe tests/test_all_board_recovery_fetch.py
     if ($LASTEXITCODE -ne 0) { throw 'All-board recovery acquisition tests failed' }
     & .venv-tools/Scripts/python.exe tests/test_recovery_firmware_index.py
@@ -29,14 +31,25 @@ try {
         'nautilus-kern-b-vmlinuz', 'nautilus-installed-diagnostic.img',
         'all-board-recoveries/nautilus/chromeos_15886.44.0_nautilus_recovery_stable-channel_mp-v5.bin',
         'all-board-recovery-firmware/nautilus/15886.44.0/nautilus/ap.bin',
-        'all-board-recoveries/nami/chromeos_16883.23.0_nami_recovery_beta-channel_NamiMPKeys-v13.bin'
+        'all-board-recoveries/nami/chromeos_16883.23.0_nami_recovery_beta-channel_NamiMPKeys-v13.bin',
+        'all-board-recoveries/nautilus/chromeos_16883.23.0_nautilus_recovery_beta-channel_NautilusMPKeys-v10.bin'
     )
     foreach ($name in $requiredImages) {
         if (-not (Test-Path -LiteralPath (Join-Path 'images' $name) -PathType Leaf)) {
             throw "Required regression artifact is missing: images/$name"
         }
     }
+    foreach ($name in @(
+        'nami-16883.23-writable-diagnostic.img',
+        'nami-16883.23-writable-diagnostic.img.diagnostic-state.json'
+    )) {
+        if (-not (Test-Path -LiteralPath (Join-Path 'build' $name) -PathType Leaf)) {
+            throw "Required writable Nami diagnostic artifact is missing: build/$name (see docs/nami-writable-diagnostic-target.md)"
+        }
+    }
     New-Item -ItemType Directory -Force logs | Out-Null
+    & python tests/test_prepare_writable_diagnostic_target.py
+    if ($LASTEXITCODE -ne 0) { throw 'Writable diagnostic target GPT/STATE builder tests failed' }
     & python tests/test_dsdt_pci_routes.py
     if ($LASTEXITCODE -ne 0) { throw 'Generated DSDT PCI interrupt route regression failed' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1
@@ -192,6 +205,10 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus VirtIO module and frecon scanout regression failed' }
     & python tests/test_nami_virtio_net_guest.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Nami VirtIO-net driver integration regression failed' }
+    & python tests/test_nautilus_e1000_guest.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus e1000 driver integration regression failed' }
+    & python tests/test_nami_writable_normal_init.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Nami writable normal-init integration regression failed' }
     & python tests/test_eve_normal_startup.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python tests/test_eve_display.py
