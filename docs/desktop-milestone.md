@@ -42,6 +42,18 @@ booted original `/sbin/init` to the serial login prompt; the ChromeOS UI process
 then exited with status 2, so this is not a desktop result. [Google Stable release](https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-chromeos.html),
 [Zork recovery listing](https://cros.download/recovery/zork).
 
+These Zork runs are direct-kernel boots. They reach original `/sbin/init` with
+ChromeOS root dm-verity enabled, but bypass Depthcharge and therefore do not
+demonstrate firmware Verified Boot, kernel signature selection, rollback state,
+or a non-developer-mode transition. Supplying `cros_secure` on the kernel
+command line is not evidence that those firmware checks ran. Both logs report
+`frecon: No suitable drm driver found` and a headless startup, followed by the
+UI process exiting with status 2. The Beta boot also reports no encrypted-state
+NVRAM area; the storage format/mount path runs without that firmware-provided
+area. No Google sign-in attempt or successful login UI has been demonstrated.
+The exact logs are `logs/zork-16883.23-beta-normal-init.log` and
+`logs/zork-16868.29-stable-normal-init.log`.
+
 The strongest recent display result is on original Nautilus: normal `/sbin/init`
 attaches the synthetic VirtIO PCI function but frecon starts headless because
 the stock `virtio_gpu` module is not in the initramfs and the early udev replay

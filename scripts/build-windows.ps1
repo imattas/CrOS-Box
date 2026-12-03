@@ -111,6 +111,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration build failed' }
     & ./build/test-virtio-common.exe
     if ($LASTEXITCODE -ne 0) { throw 'VirtIO common configuration tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu -Idevices/virtio_net tests/test_virtio_net.c devices/virtio_net/virtio_net.c devices/virtio_gpu/virtio_split.c -o build/test-virtio-net.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO-net device model build failed' }
+    & ./build/test-virtio-net.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO-net device model tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror tests/test_sdhci_emmc.c devices/sdhci/sdhci_emmc.c devices/storage/disk_backend.c -o build/test-sdhci-emmc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SDHCI eMMC model build failed' }
+    & ./build/test-sdhci-emmc.exe
+    if ($LASTEXITCODE -ne 0) { throw 'SDHCI eMMC model tests failed' }
     & python tools/check_virtio_pci_source.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve VirtIO PCI source contract failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu tests/component/test_virtio_split.c devices/virtio_gpu/virtio_split.c -o build/test-virtio-split.exe
