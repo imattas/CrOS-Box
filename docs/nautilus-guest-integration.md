@@ -12,7 +12,12 @@ The probe issued zero NVMe commands and did not mount ROOT-B. This is a narrow
 guest-integration result, not a complete Nautilus profile: CrOS-Box still
 advertises Gumboz SMBIOS identity, and the experimental GVT-g device is not
 established as the physical Nautilus GPU. No DRM device, frecon scanout, or
-login was demonstrated.
+login was demonstrated. The current evidence ledger is
+[boards/nautilus/board.json](../boards/nautilus/board.json); it records the
+known AP `RO_FRID` and the model config's `Poppy` platform name, standard SKU
+0, and no-SKU fallback. The runtime DMI-name match and whether this profile
+should expose a SKU remain unresolved, so the VMM continues to use its current
+identity rather than guessing a replacement.
 
 ## Image and signature evidence
 

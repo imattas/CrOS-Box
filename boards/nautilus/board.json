@@ -1,0 +1,61 @@
+{
+  "board": "nautilus",
+  "codename": "Nautilus / Poppy",
+  "cpu": {
+    "profile": "WHP-hosted x86_64; Kaby Lake guest probe",
+    "status": "guest-integrated",
+    "limits": "The successful kernel probe does not establish native Kaby Lake CPU identity or microcode behavior."
+  },
+  "pci": {
+    "devices": ["Intel GVT-g-compatible virtual GPU 8086:591e"],
+    "status": "guest-integrated"
+  },
+  "storage": {
+    "controller": "NVMe",
+    "status": "component-tested",
+    "limits": "The documented read-only Nautilus KERN-B probe issued zero NVMe commands."
+  },
+  "gpu": {
+    "profile": "nautilus-kbl-i915-probe",
+    "status": "evidence-blocked",
+    "guest_observation": "Original Linux 5.4.275 recognizes 8086:591e as virtual GVT-g, then stops explicitly at GEN8_FUSE2 BAR0+0x9120.",
+    "limits": "This does not establish the physical Nautilus GPU or a usable DRM/KMS device."
+  },
+  "ec": {
+    "profile": "unresolved-nautilus-ec",
+    "status": "evidence-blocked"
+  },
+  "tpm": {
+    "profile": "unresolved-nautilus-tpm",
+    "status": "evidence-blocked"
+  },
+  "firmware": {
+    "profile": "nautilus-ap-evidence; not executed",
+    "status": "evidence-blocked",
+    "evidence": {
+      "ap_sha256": "ab6ca856dd2ad53cd7681c7d52f3860b0cbf0e1c9389f7e464b40c42c4cdc549",
+      "ro_frid": "Google_Nautilus.10431.107.0",
+      "chromeos_model_config": {
+        "platform_name": "Poppy",
+        "frid_prefix": "Google_Nautilus",
+        "standard_sku_id": 0,
+        "sku_fallback": "Config also matches when older RO firmware exposes no SKU ID."
+      }
+    },
+    "limits": "The firmware image is evidence only; CrOS-Box does not execute it or implement verified boot."
+  },
+  "guest_image": {
+    "version": "15886.44.0 stable",
+    "hash": "f23bbe10beda6f3de3d35adef15e7e24ae7d13fdabad8e324873091baa9facd1"
+  },
+  "evidence_status": "guest-integrated",
+  "unsupported_contracts": [
+    "GEN8_FUSE2_0x9120_value",
+    "Nautilus_DMI_name_match_and_runtime_SKU_exposure",
+    "physical_GPU_identity",
+    "NVMe_guest_discovery",
+    "Nautilus_EC_and_TPM_identity",
+    "original_firmware_execution_and_verified_boot",
+    "DRM_KMS_and_graphical_login"
+  ]
+}
