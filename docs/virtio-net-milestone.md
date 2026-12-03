@@ -145,15 +145,22 @@ cover these decisions and list bounds. This helper is not wired into Npcap,
 e1000, VirtIO-net, or the guest path, and does not resolve Npcap's FCS
 provenance.
 
-Windows IP Helper provides a possible truthful carrier source: correlate the
-Npcap adapter's interface GUID with `GetIfEntry2`, and report up only when the
-matching row has `OperStatus == IfOperStatusUp` and
-`MediaConnectState == MediaConnectStateConnected`. This mapping and status
-query are not implemented yet; the documented [`GetIfEntry2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getifentry2)
+Windows IP Helper carrier lookup is implemented as the standalone
+`devices/net/windows_nic_link` component. It parses an Npcap adapter name,
+resolves its GUID to a LUID, reads `MIB_IF_ROW2`, and reports up only when the
+matching GUID has `OperStatus == IfOperStatusUp` and
+`MediaConnectState == MediaConnectStateConnected`. Invalid names, mismatched
+GUIDs, and API failures return unknown; disconnected and down states return
+down. The behavior uses the documented
+[`ConvertInterfaceGuidToLuid`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-convertinterfaceguidtoluid),
+[`GetIfEntry2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getifentry2),
 and [`MIB_IF_ROW2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2)
-interfaces expose those fields. Even after that, the receive path needs an
-established no-FCS packet boundary, a bounded destination-MAC/multicast filter,
-and one owner for RX polling and `virtio_net_pci_receive`.
+interfaces. Focused tests cover parsing, case-insensitive hexadecimal GUIDs,
+status transitions, mismatches, and API failures; the native Windows build
+suite runs those tests. This remains a standalone query, not a VirtIO-net
+backend attachment. The receive path still needs an established no-FCS packet
+boundary, a bounded destination-MAC/multicast filter, and one owner for RX
+polling and `virtio_net_pci_receive`.
 
 No runtime code or guest-visible behavior was changed for this assessment.
 No default link state, packet delivery, or internet access is claimed. Keep

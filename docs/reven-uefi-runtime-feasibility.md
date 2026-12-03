@@ -91,3 +91,28 @@ normal mode from kernel arguments.
 This does not demonstrate firmware boot, normal-mode ChromeOS, a login screen,
 or Google account sign-in. The existing Gumboz `ASF01` stop is unaffected, and
 Reven remains a ChromeOS Flex profile rather than a Chromebook profile.
+
+## OVMF reset-vector execution on WHP
+
+An isolated Windows probe now executes the original OVMF X64 CODE image
+distributed in QEMU v9.2.0. The probe itself uses the Windows Hypervisor
+Platform API. It maps the 3,653,632 firmware bytes read/execute immediately
+below 4 GiB, maps 64 MiB of zeroed RAM at address zero, and starts a virtual
+processor at the reset vector. The selected build has SHA-256
+`33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a`.
+[Distribution artifact](https://github.com/qemu/qemu/blob/v9.2.0/pc-bios/edk2-x86_64-code.fd.bz2)
+
+Run `python tests/test_ovmf_reset_probe.py --fetch` from the repository root.
+The test checks the firmware hash, builds the WHP probe, and requires the
+following first exit within ten seconds on the tested AMD Windows host.
+
+```text
+reset=fffffff0 exit=2 csbase=0 rip=fffcf754 port=0cf8 write=0 width=4
+```
+
+The firmware reached a four-byte PCI configuration address read with CS base
+zero. The probe stops at that request. Routing this access and subsequent
+PCI configuration cycles to an OVMF-compatible machine profile is the next
+integration step. Boot Services, the variable store and EFI application
+entry are beyond this observed boundary. The ROM and generated executable
+stay under the ignored build directory.

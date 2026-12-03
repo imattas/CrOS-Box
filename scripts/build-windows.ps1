@@ -485,6 +485,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Ethernet RX filter build failed' }
     & ./build/test-ethernet-rx-filter.exe
     if ($LASTEXITCODE -ne 0) { throw 'Ethernet RX filter tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Idevices/net -Idevices/e1000 -Idevices/virtio_net tests/test_virtio_host_rx.c devices/net/virtio_host_rx.c devices/net/ethernet_rx_filter.c devices/virtio_net/virtio_net.c -o build/test-virtio-host-rx.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO host RX gate build failed' }
+    & ./build/test-virtio-host-rx.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO host RX gate tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror tests/test_windows_nic_link.c devices/net/windows_nic_link.c -liphlpapi -o build/test-windows-nic-link.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Windows NIC carrier test build failed' }
+    & ./build/test-windows-nic-link.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Windows NIC carrier tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_mdic.c src/e1000_mdic.c src/e1000_interrupt.c -o build/test-e1000-mdic.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 MDIC build failed' }
     & ./build/test-e1000-mdic.exe

@@ -56,6 +56,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping test build failed' }
     & python -c "import subprocess; subprocess.run(['build/test-whp-memory.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP memory mapping tests failed' }
+    & python tests/test_ovmf_reset_probe.py --fetch
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned OVMF WHP reset-vector execution regression failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_link_boot_scratch.c -o build/test-link-boot-scratch.exe
     if ($LASTEXITCODE -ne 0) { throw 'Link scratchpad test build failed' }
     & build/test-link-boot-scratch.exe
