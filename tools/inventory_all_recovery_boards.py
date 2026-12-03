@@ -33,6 +33,7 @@ PROJECT_STATUS = {
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "reven": "Original VirtIO DRM/frecon scanout and STATE writes demonstrated; two same-process resets then developer-mode transition, no login",
+    "soraka": "Static scan: built-in i915, Skylake firmware and Intel Vulkan ICD; no standalone DRI renderer; recovery KERN-A omits inline dm-verity table; no guest boot",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "zork": "Original installed OS reaches serial login; GPU/firmware blocked",
 }
@@ -130,7 +131,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "- Board names are recovery-image targets; they are not interchangeable "
             "with device codenames, baseboards, or chipsets.",
             "- `atlas`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
-            "`octopus`, `reven`, `volteer`, and `zork` have existing project notes. "
+            "`octopus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. "
             "Other rows are discovery work, not evidence that those boards were tested.",
             "- Recovery images and proprietary firmware are not downloaded by this "
             "script. It retrieves only the catalog JSON and records the Google URLs.",

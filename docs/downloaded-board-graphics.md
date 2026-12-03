@@ -1,6 +1,6 @@
 # Downloaded-board graphics inventory
 
-This is a read-only scan of 17 original Google recovery images across 15 board
+This is a read-only scan of 18 original Google recovery images across 16 board
 families available in the workspace. It is a first batch from the 144-board
 recovery catalog, not a scan of every catalog entry and not a compatibility
 claim. The original images were opened read-only; no guest files were changed.
@@ -24,6 +24,7 @@ exist elsewhere in the image.
 | Volteer | 16836.33.0 stable | EVDI, i915, UDL | none found | none found | No guest boot |
 | Dedede | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
+| Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
@@ -49,6 +50,42 @@ but no inline `dm=` table or `root_hexdigest`. The firmware-supplied root
 mapping is therefore unknown in this direct-loader setup. We did not invent a
 verity table to force either recovery image to boot; both remain static-only
 board profiles.
+
+## Soraka / HP Chromebook x2 profile candidate
+
+The official [ChromeOS device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)
+identifies HP Chromebook x2 as board `soraka`, baseboard `poppy`, and
+Kabylake-Y. The [Soraka recovery listing](https://cros.download/recovery/soraka)
+links the inspected original Google image to Google's download server. This is
+not the Google Pixel Slate (`nocturne`) profile, even though both share the
+Poppy baseboard family.
+
+The recovery image is a useful Kaby Lake userspace candidate: i915 is listed
+in ROOT-A `modules.builtin`, Skylake DMC and GuC firmware are present in
+ROOT-A, and the ROOT-A includes Mesa's Intel Vulkan ICD (`libvulkan_intel.so`)
+and its ICD JSON. The scan found no standalone `iris_dri.so`, `crocus_dri.so`,
+or `i965_dri.so`; Chrome EGL/GLES and minigbm libraries are present, but their
+presence alone does not prove a usable hardware renderer. The embedded
+initramfs has no GPU module or firmware file, so it does not establish early
+firmware availability. The kernel's built-in i915 entry and ROOT-A firmware
+make early modesetting worth investigating, not demonstrated.
+
+KERN-A's signed command line has `root=/dev/dm-0` but no inline `dm=` verity
+table or `root_hexdigest`. No direct boot was attempted because the recovery
+image does not provide the complete root mapping needed by this loader path.
+No Soraka guest run, DRM device, frecon monitor, scanout, or login has been
+demonstrated. Treat Soraka as a static candidate only; do not combine its
+userspace or firmware with Nocturne, Eve, or another Poppy device.
+
+| Image | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics and firmware evidence | Updater profiles |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Beta | 143.0.7499.114 / 16463.45.0 | 6.6.99-08929-g6b9c785a0720 | `eafc44e77b2dc754b8a46b3e9420e2c55fe7c89e2686c00c4caf1b5ef0ff3a9a` | `c8886076e6bad161d863fb037bdc8889217716df1ce32024999a7d1e3ef48c90` | Intel Vulkan ICD; Skylake DMC/GuC files; no standalone DRI renderer | 1 |
+
+The exact recovery ZIP SHA-256 is `ad581d1dccded83b67721aa05b89065940ae3e29a785d5998e80d40b696e9825`.
+KERN-A and ROOT-A SHA-256 values are `97e29be6526d6e7dfa6fa3bf64b5ee1bafd4b626581615bc92cda1942d5ff5db`
+and `57564eff49be8572b34affb12979a05ee2572f41e9c88106e9e8eb7a40f729d9`,
+respectively. The read-only scanners recorded 1,416 embedded initramfs
+entries, with no GPU module or firmware paths.
 
 ## Coral / Santa profile candidate
 
@@ -207,6 +244,7 @@ a beta image; the other listed images are the builds named in the table.
 | Coral Stable | `1749edc904b35140071ef0c7a86559dadc726c12caa9f7c15eaaccfb513f5fc1` |
 | Coral LTS | `392282a334f305df4f9a936b94f30c5ccea86896d3d1afff9c69fcc4a6afe8f0` |
 | Coral Beta | `08bf9e46905f30fd7066e4c34e47a923d395ac6dd043fc14b189bd69646e4da6` |
+| Soraka Beta | `c8886076e6bad161d863fb037bdc8889217716df1ce32024999a7d1e3ef48c90` |
 
 ## Reproduction
 
