@@ -15,7 +15,7 @@ exist elsewhere in the image.
 | Board | Recovery build | Built-in GPU drivers | ROOT-A GPU modules | ROOT-A DRI renderers | Guest evidence |
 | --- | --- | --- | --- | --- | --- |
 | Atlas | 16765.38.0 beta | i915, UDL | EVDI | none found | No guest boot |
-| Ambassador | 16295.54.71 stable | i915, UDL | EVDI | none found; Intel Vulkan ICD present | KERN-A lacks `dm=` and `root_hexdigest`; no direct boot attempted |
+| Ambassador | 16295.54.71 stable | i915, UDL | EVDI | none found; Intel Vulkan ICD present | KERN-A lacks inline `dm=`; official recovery obtains the table from KERN-B; no guest boot |
 | Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Recovery KERN-A signature verified with Link AP recovery key; original kernel has not discovered CrOS-Box AHCI disk; firmware not executed |
 | Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | Recovery KERN-A signature verified with Eve AP recovery key; diagnostic VirtIO DRM/scanout/input work; normal init reaches verified ROOT-B but enters STATE self-repair before VirtIO DRM initialization |
 | Zork | 16805.36.0 stable | AMDGPU, UDL | EVDI | RadeonSI | Recovery KERN-A signature verified with Gumboz AP recovery key; original installed OS reaches serial login; GPU profile is blocked |
@@ -30,7 +30,7 @@ exist elsewhere in the image.
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | Recovery KERN-A signature verified with Grunt AP recovery key; no successful guest GPU initialization |
-| Nami | 16267.66.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | none found; Intel Vulkan ICD present | KERN-A lacks `dm=` and `root_hexdigest`; no direct boot attempted |
+| Nami | 16267.66.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | none found; Intel Vulkan ICD present | KERN-A lacks inline `dm=`; official recovery obtains the table from KERN-B; no guest boot |
 | Reven | 16868.24.0 stable | VirtIO GPU, EVDI, UDL | AMDGPU, i915, Nouveau, Radeon and helpers | VirtIO, Iris, Crocus, RadeonSI, Nouveau, software renderers | Original kernel initializes VirtIO DRM; frecon selects it; developer-mode wipe requests a real reboot; no graphical login |
 
 Reven was the strongest packaging match in this batch and the first new guest
@@ -48,10 +48,13 @@ availability. These scans do not establish successful device discovery,
 `/dev/dri`, renderer selection, scanout, or a desktop.
 
 The Ambassador and Nami KERN-A signed command lines contain `root=/dev/dm-0`
-but no inline `dm=` table or `root_hexdigest`. The firmware-supplied root
-mapping is therefore unknown in this direct-loader setup. We did not invent a
-verity table to force either recovery image to boot; both remain static-only
-board profiles.
+but no inline `dm=` table. That is not evidence that the original recovery
+flow lacks a root mapping: ChromiumOS recovery reads the full KERN-B partition,
+checks its hash against KERN-A's signed `kern_b_hash`, and reads the dm-verity
+table from KERN-B. The locally preserved images have not yet been included in
+the KERN-B binding audit. Neither board has been guest-booted, and the absence
+of an inline KERN-A table still prevents treating KERN-A alone as a complete
+direct-loader boot description. See [the recovery binding audit](recovery-boot-binding.md).
 
 ## Brask / Alder Lake profile candidate
 
@@ -72,10 +75,10 @@ the absence of its firmware from initramfs means early firmware availability
 has not been established.
 
 KERN-A requests `root=/dev/dm-0` and includes `cros_part_hash`, but has no
-inline `dm=` verity table or `root_hexdigest`. No direct boot was attempted
-without the matching firmware-provided root mapping. No Brask guest run,
-DRM device, frecon monitor, scanout, or login has been demonstrated. Keep
-Brask separate from Brya, Nissa, and other Alder Lake board profiles.
+inline `dm=` verity table. The audited image's KERN-B supplies the
+recovery root table and its relative reference resolves to ROOT-A. No Brask
+guest run, DRM device, frecon monitor, scanout, or login has been demonstrated.
+Keep Brask separate from Brya, Nissa, and other Alder Lake board profiles.
 
 | Image | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics and firmware evidence | Updater profiles |
 | --- | --- | --- | --- | --- | --- | ---: |
@@ -108,11 +111,11 @@ firmware availability. The kernel's built-in i915 entry and ROOT-A firmware
 make early modesetting worth investigating, not demonstrated.
 
 KERN-A's signed command line has `root=/dev/dm-0` but no inline `dm=` verity
-table or `root_hexdigest`. No direct boot was attempted because the recovery
-image does not provide the complete root mapping needed by this loader path.
-No Soraka guest run, DRM device, frecon monitor, scanout, or login has been
-demonstrated. Treat Soraka as a static candidate only; do not combine its
-userspace or firmware with Nocturne, Eve, or another Poppy device.
+table. The audited recovery image supplies the dm-verity table in signed
+KERN-B, and its BLAKE2b-256 root table is bounded within ROOT-A. No Soraka
+guest run, DRM device, frecon monitor, scanout, or login has been demonstrated.
+Treat Soraka as a static candidate only; do not combine its userspace or
+firmware with Nocturne, Eve, or another Poppy device.
 
 | Image | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics and firmware evidence | Updater profiles |
 | --- | --- | --- | --- | --- | --- | ---: |
@@ -136,10 +139,11 @@ The [current cros.download Coral listing](https://cros.download/recovery/coral)
 provides Stable, LTS, and Beta recovery links that point to Google's download
 servers. Three original Coral recovery channels were inspected. All have i915
 built into the kernel, and none has an i915 module or i915 firmware in its
-embedded initramfs. All KERN-A command lines name `root=/dev/dm-0` but omit both
-an inline `dm=` table and `root_hexdigest`, so none has been booted through the
-direct kernel loader. These are recovery images, not proof of normal firmware
-boot.
+embedded initramfs. All KERN-A command lines name `root=/dev/dm-0` but omit an
+inline `dm=` table. Each preserved image's KERN-B supplies its
+recovery-specific table, and the three Coral tables pass the KERN-A/KERN-B/
+ROOT-A binding audit. These are recovery images, not proof of normal firmware
+boot or successful guest execution.
 
 The Stable image's `i965_dri.so` is a plausible family match: the pinned
 [Mesa i965 PCI ID table](https://cgit.freedesktop.org/mesa/mesa/tree/include/pci_ids/i965_pci_ids.h?id=2dce0e94a3debe8d514a67dccad2505524c7d642)

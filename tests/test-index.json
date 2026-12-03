@@ -22,7 +22,8 @@
       "tests/test_guest_output.py"
     ],
     "tooling": [
-      "tests/test_recovery_firmware_inventory.py"
+      "tests/test_recovery_firmware_inventory.py",
+      "tests/test_recovery_boot_binding.py"
     ]
   },
   "commands": {

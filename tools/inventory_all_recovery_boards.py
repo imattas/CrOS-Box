@@ -20,22 +20,22 @@ RECOVERY_PREFIX = "https://dl.google.com/dl/edgedl/chromeos/recovery/"
 # These labels summarize existing CrOS-Box notes. They deliberately distinguish
 # image inventory from original-guest integration and functional completion.
 PROJECT_STATUS = {
-    "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery KERN-A omits dm-verity table",
+    "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; KERN-B recovery table binding not audited; no guest boot",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
-    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; recovery KERN-A lacks inline dm-verity table; no guest boot",
+    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; KERN-B recovery table binding audited against ROOT-A; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
-    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; KERN-A omits dm-verity table",
+    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; KERN-B recovery table binding not audited; no guest boot",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "reven": "Original VirtIO DRM/frecon scanout and STATE writes demonstrated; two same-process resets then developer-mode transition, no login",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
-    "soraka": "Static scan: built-in i915, Skylake firmware and Intel Vulkan ICD; no standalone DRI renderer; recovery KERN-A omits inline dm-verity table; no guest boot",
+    "soraka": "Static scan: built-in i915, Skylake firmware and Intel Vulkan ICD; no standalone DRI renderer; KERN-B recovery table binding audited; no guest boot",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
 }
