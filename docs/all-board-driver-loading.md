@@ -51,6 +51,24 @@ The same trigger/failsafe ordering is present in all 144 ROOT-A images in this
 catalog scan. That is a shared ChromeOS userspace startup policy, while the
 driver and initramfs packaging remain board-specific.
 
+## Nautilus guest trace result
+
+The same-board direct KERN-B/ROOT-B run confirmed PCI enumeration and `udevd`
+startup but contained no `virtio_gpu`, DRM, frecon, or modalias/kmod event
+lines. A follow-up 90-second diagnostic run placed `udev.log_level=debug` at
+the front of the command line; the captured kernel command line confirms the
+option was present. Its serial trace still showed only udevd startup, not
+debug event output. ROOT-A's `/etc/init/udev.conf` sets
+`SYSTEMD_LOG_TARGET=syslog-or-kmsg`, so the serial trace cannot establish
+whether the udev triggers or kmod rule ran. The log is ignored local data at
+`logs/nautilus-rootb-udev-debug-prefix.log`, SHA-256
+`ac865462cc81f2aaa7fc33071033fb7e591217376d0d3001a54ee3712da6fa2f`.
+
+This is a logging-path limitation, not evidence that udev failed or that the
+VirtIO module is incompatible. A follow-up needs guest syslog/kmsg capture or
+read-only recovery of persisted STATE logs, with the original image and module
+files left unchanged.
+
 ## Board implications
 
 * **Nautilus** has `virtio-gpu.ko` in ROOT-A and the alias
@@ -95,12 +113,5 @@ profile. Do not change the guest's PCI class to make it match the filter.
 Keep Reven as the known VirtIO scanout diagnostic, not a Chromebook normal-mode
 result.
 
-A diagnostic boot with `udev.log_level=debug` at the start of the command line
-verified that the parameter reached the kernel, but the serial output contained
-only `udevd[118]: Starting version 249` and no event or kmod detail. Nautilus
-ROOT-A's `udev.conf` selects `SYSTEMD_LOG_TARGET=syslog-or-kmsg`, so serial alone
-is not enough to establish whether a trigger ran. The captured diagnostic log
-is ignored local data at `logs/nautilus-rootb-udev-debug-prefix.log`, SHA-256
-`ac865462cc81f2aaa7fc33071033fb7e591217376d0d3001a54ee3712da6fa2f`. The next
-trace should capture the guest's syslog/kmsg output or recover persisted logs
-from STATE without modifying the guest image.
+A next trace should capture the guest's syslog/kmsg output or recover
+persisted logs from STATE without modifying the guest image.
