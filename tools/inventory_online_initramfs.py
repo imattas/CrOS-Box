@@ -102,15 +102,27 @@ def inspect_kernel(kernel):
     gpu=[p for p in mods if any(x in p.lower() for x in ('i915','amdgpu','drm','virtio','evdi'))]
     firmware=[p for p in entries if '/firmware/' in p or p.startswith('lib/firmware/') or p.startswith('usr/lib/firmware/')]
     return {'elf_sha256':hashlib.sha256(elf).hexdigest(),'archive_sha256':hashlib.sha256(raw).hexdigest(),'entry_count':len(entries),'module_paths':mods,'gpu_module_paths':gpu,'firmware_paths':firmware,'kernel_payload_compression':payload_compression,'initramfs_compression':archive_compression,'kernel_compressed_bytes':consumed}
+
+def inspect_image(name):
+    p=Path(name)
+    row={'image':p.name,'kernel_sha256':None}
+    try:
+        with p.open('rb') as f:
+            parts=gpt(f,p.stat().st_size,1)
+            kp=next(x for x in parts if x['name']=='KERN-A')
+            f.seek(kp['start']*512)
+            kernel,_=extract_kernel(f.read(kp['sectors']*512))
+        row['kernel_sha256']=hashlib.sha256(kernel).hexdigest()
+        row.update(inspect_kernel(kernel))
+        row['status']='archive found'
+    except Exception as e:
+        row.update(status='not proven',error=str(e))
+    return row
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('images',nargs='+'); ap.add_argument('--output',default='logs/online-initramfs-inventory.json'); a=ap.parse_args(); out=[]
     for name in a.images:
-        p=Path(name)
-        with p.open('rb') as f:
-            parts=gpt(f,p.stat().st_size,1); kp=next(x for x in parts if x['name']=='KERN-A'); f.seek(kp['start']*512); kernel,_=extract_kernel(f.read(kp['sectors']*512))
-        row={'image':p.name,'kernel_sha256':hashlib.sha256(kernel).hexdigest()}
-        try: row.update(inspect_kernel(kernel)); row['status']='archive found'
-        except Exception as e: row.update(status='not proven',error=str(e))
-        out.append(row); print(p.name,row['status'],row.get('gpu_module_paths',[]),flush=True)
+        row=inspect_image(name)
+        out.append(row); print(row['image'],row['status'],row.get('gpu_module_paths',[]),flush=True)
     Path(a.output).parent.mkdir(exist_ok=True); Path(a.output).write_text(json.dumps(out,indent=2)+'\n')
 if __name__=='__main__': main()

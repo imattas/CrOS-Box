@@ -9,6 +9,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Recovery firmware metadata index tests failed' }
     & .venv-tools/Scripts/python.exe tests/test_platform_module_inventory.py
     if ($LASTEXITCODE -ne 0) { throw 'Platform module inventory tests failed' }
+    & .venv-tools/Scripts/python.exe tests/test_initramfs_inventory.py
+    if ($LASTEXITCODE -ne 0) { throw 'Initramfs inventory failure handling tests failed' }
     & .venv-tools/Scripts/python.exe tests/test_kernel_config_fallback.py
     if ($LASTEXITCODE -ne 0) { throw 'Read-only recovery kernel config fallback tests failed' }
     $requiredImages = @(
