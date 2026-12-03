@@ -51,23 +51,61 @@ board profiles.
 
 ## Firmware package metadata
 
-The updater bundles embedded in Ambassador ROOT-A and Nami ROOT-A were also
-listed read-only in memory. This confirms that each original image contains
-board firmware package candidates that can support future, board-matched
-firmware-chain research. The updater itself was hashed, and package names and
-sizes were recorded; no firmware payload was written to disk, executed, or
-committed. Package contents are not proof that CrOS-Box can boot that firmware.
+The updater bundles in all 14 downloaded ROOT-A images were scanned read-only.
+The public [ChromiumOS firmware updater documentation](https://chromium.googlesource.com/chromiumos/platform/firmware/+/refs/heads/main/README.md)
+describes the updater's embedded manifest and firmware package format. This
+inventory reads `manifest.json` directly from the archive in memory; it does
+not run the updater. It hashes the updater and each manifest-referenced AP/EC
+payload, and records profile names, versions, sizes, and keyset paths. No
+firmware payload was written to disk, executed, or committed.
+
+| Board image | Inventory result | Profiles | Notes |
+| --- | --- | ---: | --- |
+| Link | Legacy updater format | 0 parsed | The older shell updater has no ZIP trailer; this scanner leaves it explicit and does not execute it. |
+| Eve | Complete | 1 | Manifest parsed. |
+| Zork | Complete | 17 | Manifest parsed. |
+| Hatch | Complete | 12 | Manifest parsed. |
+| Ambassador | Complete | 6 | Includes Ambassador, ASUS, CTL, Genesis, Moonbuggy, and Scout profiles. |
+| Atlas | Complete | 1 | Manifest parsed. |
+| Brya | Complete | 32 | Manifest parsed. |
+| Volteer | Complete | 15 | Manifest parsed. |
+| Dedede | Complete | 107 | Manifest parsed. |
+| Nissa | Complete | 255 | Manifest parsed. |
+| Octopus | Complete | 93 | Manifest parsed. |
+| Grunt | Complete | 11 | Manifest parsed. |
+| Nami | Complete | 9 | Multiple Nami-family profiles and firmware revisions. |
+| Reven | Updater absent | 0 parsed | No `/usr/sbin/chromeos-firmwareupdate` in ROOT-A. |
+
+The scan parsed 12 manifests, with 559 profile records total. Profiles are
+device/update configurations, not a one-to-one list of board codenames. The machine
+report is reproducible at ignored `logs/all-board-firmware-inventory.json` and
+contains hashes for the exact packages without storing those packages again.
+The scanner and its tests are included in this change; rerun it against any
+newly downloaded recovery images to extend coverage.
 
 | Board | Firmware updater SHA-256 | Firmware package entries | Matching entries |
 | --- | --- | ---: | --- |
 | Ambassador | `33c311d7e9cc52f4abc002e817365ab00769c1b28eb7afcfc0b2b1cfbf4cc9ae` | 8 | BIOS/EC pairs for ambassador, moonbuggy, scout, and genesis |
 | Nami | `59fe2615965c35d3bf9af02619920cd70a4f2d81b0768a7655531caa4124b457` | 14 | Multiple Nami BIOS/EC revisions, including 10775-175-0, 10775-145-0, 10775-123-0, 10775-108, and 10775-19 |
 
+For the selected `ambassador` manifest profile, AP firmware is
+`Google_Ambassador.13324.283.0` (RO) / `Google_Ambassador.13324.967.0` (RW).
+The public firmware build helper says Ambassador uses the Puff package set;
+the [public firmware refs](https://chromium.googlesource.com/chromiumos/platform/firmware/+refs)
+include `firmware-puff-13324.B`. For the profile named `nami`, AP firmware is
+`Google_Nami.10775.19.0` for both RO and RW; the bundle also includes distinct
+Nami-family profiles such as Akali, Bard, Ekko, Pantheon, and Sona. Public
+firmware refs include [Nami 10775 branches](https://chromium.googlesource.com/chromiumos/platform/firmware/+refs).
+Do not choose a subprofile without matching the recovery/device identity.
+
 These are recovery-image-provided update candidates, not extracted boot ROMs
-validated for virtual execution. The next firmware step is to map each selected
-image's firmware version and board identity to the public ChromiumOS firmware
-build/source metadata, then identify documented boot stages and interfaces.
-Keep each board's firmware package separate from the GPU and CPU profile.
+validated for virtual execution. The next firmware step is mapping each selected
+device identity to the firmware branch/build configuration and documenting its
+boot-stage interfaces. The updater packaging source says the board firmware
+package can depend on `chromeos-bootimage` and `chromeos-ec`; the public
+[firmware build helper](https://chromium.googlesource.com/chromiumos/platform/dev-util/+/HEAD/contrib/update_program_fw)
+also records Ambassador's shared Puff package set. Keep each board's firmware
+package separate from the GPU and CPU profile.
 
 ## Image hashes
 
@@ -104,6 +142,8 @@ $images = Get-ChildItem images -Recurse -File |
   --output logs/all-downloaded-graphics-inventory.json
 .venv-tools/Scripts/python.exe tools/inventory_online_initramfs.py @images `
   --output logs/all-downloaded-initramfs-inventory.json
+.venv-tools/Scripts/python.exe tools/inventory_recovery_firmware.py @images `
+  --output logs/all-board-firmware-inventory.json
 ```
 
 The reports stay in ignored `logs/`; the images stay in ignored `images/`.

@@ -20,6 +20,9 @@
       "tests/test_installed_boot.py",
       "tests/test_fresh_installed.py",
       "tests/test_guest_output.py"
+    ],
+    "tooling": [
+      "tests/test_recovery_firmware_inventory.py"
     ]
   },
   "commands": {
