@@ -3,7 +3,7 @@
 The scanner never mounts or modifies an image. It records image/KERN-A hashes,
 kernel GPU configuration hints, ROOT-A GPU modules and renderer libraries.
 """
-import argparse, hashlib, json, re, stat, subprocess, tempfile
+import argparse, hashlib, json, re, stat, struct, subprocess, tempfile
 from pathlib import Path
 from dissect.extfs import ExtFS
 from dissect.util.stream import RangeStream
@@ -14,6 +14,31 @@ BUILTIN_GPU_RE = re.compile(
     r"(i915|amdgpu|radeon|virtio[_-]?gpu|simpledrm|udl|evdi)", re.I
 )
 RENDER_RE = re.compile(r"(dri/.*\.so$|lib(egl|gles|gbm|vulkan|virglrenderer)|swiftshader|llvmpipe|lavapipe|swrast)", re.I)
+
+def extract_kernel_config_only(data):
+    """Read the vboot-addressed config without requiring a valid Linux header."""
+    if len(data) < 112 or data[:8] != b"CHROMEOS":
+        raise ValueError("Missing kernel keyblock")
+    key_size = struct.unpack_from("<I", data, 16)[0]
+    if not 112 <= key_size <= len(data) - 112:
+        raise ValueError("Invalid keyblock size")
+    preamble = data[key_size:]
+    pre_size = struct.unpack_from("<I", preamble)[0]
+    major, minor = struct.unpack_from("<II", preamble, 32)
+    if major != 2 or minor < 1 or pre_size < 112:
+        raise ValueError("Unsupported kernel preamble")
+    load_address, boot_address = struct.unpack_from("<QQ", preamble, 48)
+    body_size = struct.unpack_from("<I", preamble, 88)[0]
+    body_start = key_size + pre_size
+    if not 0 < body_size <= len(data) - body_start:
+        raise ValueError("Kernel body outside partition")
+    config_offset = boot_address - load_address - 8192
+    if config_offset < 0 or config_offset + 4096 > body_size:
+        raise ValueError("Kernel configuration outside kernel body")
+    config = data[body_start + config_offset:body_start + config_offset + 4096]
+    if b"\0" not in config:
+        raise ValueError("Unterminated kernel configuration")
+    return config.split(b"\0", 1)[0].decode("ascii")
 
 def sha256_stream(f, start=0, count=None):
     f.seek(start); h=hashlib.sha256(); left=count
@@ -36,8 +61,18 @@ def main():
             for p in parts:
                 if p['name'] in ('KERN-A','ROOT-A'): row['partitions'][p['name']]={'start':p['start'],'sectors':p['sectors'],'sha256':sha256_stream(f,p['start']*512,p['sectors']*512)}
             kp=next(p for p in parts if p['name']=='KERN-A'); rp=next(p for p in parts if p['name']=='ROOT-A')
-            f.seek(kp['start']*512); kd=f.read(kp['sectors']*512); kernel,config=extract_kernel(kd)
-            row['kernel']={'sha256':hashlib.sha256(kernel).hexdigest(),'commandline_gpu_tokens':[x for x in config.split() if GPU_RE.search(x)],'boot_args':config.split('CONFIG_CMDLINE=',1)[-1] if 'CONFIG_CMDLINE=' in config else ''}
+            f.seek(kp['start']*512); kd=f.read(kp['sectors']*512)
+            kernel_parse_error = None
+            try:
+                kernel, config = extract_kernel(kd)
+            except ValueError as exc:
+                kernel_parse_error = str(exc)
+                config = extract_kernel_config_only(kd)
+                kernel = None
+            row['kernel']={'sha256':hashlib.sha256(kernel).hexdigest() if kernel is not None else None,'commandline_gpu_tokens':[x for x in config.split() if GPU_RE.search(x)],'boot_args':config.split('CONFIG_CMDLINE=',1)[-1] if 'CONFIG_CMDLINE=' in config else ''}
+            if kernel_parse_error is not None:
+                row['kernel']['binary_header_parse_error'] = kernel_parse_error
+                row['kernel']['config_source'] = 'vboot preamble address; Linux binary header not validated'
             fs=ExtFS(RangeStream(f,rp['start']*512,rp['sectors']*512)); stack=[('',fs.root)]; seen=set()
             while stack:
                 parent,node=stack.pop(); kind=node.filetype

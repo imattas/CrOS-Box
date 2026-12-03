@@ -7,9 +7,13 @@ cross-image build is not evidence about either original image's behavior.
 
 ## Image and kernel identity
 
-The scanned image is the latest stable Reven recovery image listed by
-[cros.download](https://cros.download/recovery/reven):
+The guest-tested image is the stable Reven recovery image:
 `chromeos_16868.24.0_reven_recovery_stable-channel_RevenMPKeys-v11.bin.zip`.
+The recovery catalog now lists the newer stable release 16868.29.0. Its image
+and partitions have been scanned read-only, but the guest integration results
+below remain specific to 16868.24.0. See the
+[all-board graphics scan](all-board-graphics-scan.md#reven--virtio-gpu) for the
+newer image hashes and scan results.
 The image is labeled ChromeOS Flex and reports Linux
 `6.12.100-01499-gc4171a445c06`.
 

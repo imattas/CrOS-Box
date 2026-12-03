@@ -5,6 +5,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Static legacy recovery firmware extraction test failed' }
     & .venv-tools/Scripts/python.exe tests/test_all_board_recovery_fetch.py
     if ($LASTEXITCODE -ne 0) { throw 'All-board recovery acquisition tests failed' }
+    & .venv-tools/Scripts/python.exe tests/test_kernel_config_fallback.py
+    if ($LASTEXITCODE -ne 0) { throw 'Read-only recovery kernel config fallback tests failed' }
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'stock-vmlinuz', 'stock-recovery-vmlinuz', 'gumboz-stock-ap.bin',
