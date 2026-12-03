@@ -135,6 +135,14 @@ baseboard and Apollo Lake. Coral recovery images contain multiple firmware
 profiles, so the emulator target must identify one device profile such as
 `santa`; `coral` alone is not a complete hardware identity.
 
+The selected Santa AP's compressed `vbt-santa.bin` was decoded and validated
+against the exact Coral kernel's i915 VBT parser. The identical VBT is present
+in all three firmware regions; it is also shared by the AP's `astronaut` and
+`epaulette` names, so it is not unique evidence for Santa's physical panel.
+This supplies a real board-family configuration artifact, not a full Santa GPU
+identity or working i915 device. Details and hashes are in the
+[Santa VBT audit](santa-vbt-evidence.md).
+
 The [current cros.download Coral listing](https://cros.download/recovery/coral)
 provides Stable, LTS, and Beta recovery links that point to Google's download
 servers. Three original Coral recovery channels were inspected. All have i915
