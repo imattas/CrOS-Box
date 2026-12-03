@@ -38,6 +38,8 @@
 #include "e1000_rx_control.h"
 #include "e1000_loopback.h"
 #include "e1000_loopback_peer.h"
+#include "../devices/e1000/e1000_host_packet.h"
+#include "../devices/e1000/e1000_host_link.h"
 #include "ahci_pci.h"
 #include "link_ahci_profile.h"
 #include "ata_device.h"
@@ -47,6 +49,8 @@
 #include "../devices/e1000/e1000_phy_status.c"
 #include "../devices/e1000/e1000_loopback.c"
 #include "../devices/e1000/e1000_loopback_peer.c"
+#include "../devices/e1000/e1000_host_packet.c"
+#include "../devices/e1000/e1000_host_link.c"
 #include "../devices/i915/kbl_host_bridge.c"
 #include "../devices/i915/cml_gpu_pci.c"
 #include "../devices/i915/cml_graphics_mmio.c"
@@ -106,6 +110,10 @@ struct machine {
     bool e1000_probe;
     bool e1000_loopback;
     bool e1000_loopback_peer;
+    bool e1000_npcap;
+    struct e1000_npcap_provider e1000_npcap_provider;
+    struct e1000_host_packet e1000_host_packet;
+    struct e1000_host_link e1000_host_link;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
@@ -939,7 +947,7 @@ int main(int argc,char **argv) {
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false,nautilus_profile=false;
-    const char *ec_path=NULL,*stoney_vbios_path=NULL;
+    const char *ec_path=NULL,*stoney_vbios_path=NULL,*e1000_npcap_adapter=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -963,6 +971,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
+        else if(!strcmp(argv[i],"--e1000-npcap")&&i+1<argc){m.e1000_probe=true;m.e1000_npcap=true;e1000_npcap_adapter=argv[++i];}
         else if(!strcmp(argv[i],"--ps2-keyboard"))m.ps2_enabled=true;
         else if(!strcmp(argv[i],"--ps2-mouse"))m.mouse_enabled=true;
         else if(!strcmp(argv[i],"--display"))m.display_requested=true;
@@ -1001,7 +1010,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
@@ -1022,6 +1031,10 @@ int main(int argc,char **argv) {
     if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
+    }
+    if(m.e1000_npcap && (!e1000_npcap_adapter || !e1000_npcap_adapter[0] ||
+                         m.e1000_loopback)) {
+        fprintf(stderr,"--e1000-npcap requires an exact non-loopback adapter name and cannot be combined with loopback\n");return 2;
     }
     if(eve_profile&&(!kernel||(!m.virtio_2d&&!m.kbl_gpu_probe)||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
         fprintf(stderr,"Eve userspace profile requires an AMD-conservative kernel boot, read-only Eve AP ROM, and either VirtIO 2D or the Kaby Lake GPU probe\n");return 2;
@@ -1071,6 +1084,24 @@ int main(int argc,char **argv) {
     void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
+    if(m.e1000_npcap) {
+        e1000_npcap_provider_init(&m.e1000_npcap_provider);
+        e1000_host_packet_init(&m.e1000_host_packet);
+        if(e1000_npcap_provider_load(&m.e1000_npcap_provider,NULL)!=E1000_HOST_PACKET_OK) {
+            fprintf(stderr,"Npcap provider unavailable: %s; install Npcap separately and retry\n",
+                    e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
+        }
+        enum e1000_host_packet_result opened=e1000_host_packet_open(
+            &m.e1000_host_packet,e1000_npcap_host_packet_ops(),
+            &m.e1000_npcap_provider,e1000_npcap_adapter);
+        if(opened!=E1000_HOST_PACKET_OK) {
+            fprintf(stderr,"Cannot open exact Npcap adapter '%s': %s\n",
+                    e1000_npcap_adapter,e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
+        }
+        e1000_host_link_init(&m.e1000_host_link,&m.e1000_host_packet);
+        fprintf(stderr,"Npcap adapter '%s' opened; TX uses guest e1000 descriptors. RX will stop explicitly until MAC filtering/FCS/checksum semantics are implemented.\n",
+                e1000_npcap_adapter);
+    }
     HANDLE timer=NULL;bool created=false;
     if(m.gpu_probe) {
         m.gpu_memory=VirtualAlloc(NULL,AMD_GPU_PROBE_BYTES,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
@@ -1127,7 +1158,8 @@ int main(int argc,char **argv) {
         m.e1000.interrupt_line=10;
         fprintf(stderr,"Experimental e1000 00:04.0 8086:100e MMIO=0xd2100000; %s\n",
                 m.e1000_loopback_peer?"explicit loopback peer profile":
-                m.e1000_loopback?"explicit loopback link profile":"host packet backend absent");
+                m.e1000_loopback?"explicit loopback link profile":
+                m.e1000_npcap?"optional Npcap host packet TX profile":"host packet backend absent");
     }
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
     if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}
@@ -1444,20 +1476,35 @@ boot_again:
         if(m.e1000_probe && !e1000_bus_service(&m.e1000)) {
             fprintf(stderr,"e1000 MDIC service failed; no completion published\n");goto cleanup;
         }
-        if(m.e1000_loopback) {
+        if(m.e1000_loopback || m.e1000_npcap) {
             /* The opt-in profile is a real descriptor path: TX DMA must
              * accept the complete guest frame before it enters the bounded
              * loopback queue, and RX DMA is attempted only after the guest has
              * published a valid receive ring.  The normal profile never runs
              * this path and therefore remains link-down/backend-absent. */
+            e1000_tx_sink host_sink=m.e1000_npcap?e1000_host_link_tx_sink:
+                m.e1000_loopback_peer?e1000_loopback_peer_sink:e1000_loopback_sink;
+            void *host_context=m.e1000_npcap?(void *)&m.e1000_host_link:
+                m.e1000_loopback_peer?(void *)&m.e1000_peer:(void *)&m.e1000_loopback_queue;
             if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000) &&
-               !e1000_bus_transmit(&m.e1000,&m.memory,
-                    m.e1000_loopback_peer?e1000_loopback_peer_sink:e1000_loopback_sink,
-                    m.e1000_loopback_peer?(void *)&m.e1000_peer:(void *)&m.e1000_loopback_queue)) {
-                fprintf(stderr,"e1000 loopback TX descriptor processing failed; no completion published\n");goto cleanup;
+               !e1000_bus_transmit(&m.e1000,&m.memory,host_sink,host_context)) {
+                fprintf(stderr,m.e1000_npcap?
+                    "e1000 Npcap TX failed; no descriptor completion published\n":
+                    "e1000 loopback TX descriptor processing failed; no completion published\n");goto cleanup;
             }
             if(m.e1000_tx_kick && e1000_bus_tx_ready(&m.e1000))m.e1000_tx_kick=false;
-            if(m.e1000_loopback_queue.count && e1000_bus_rx_ready(&m.e1000) &&
+            if(m.e1000_npcap && e1000_bus_rx_ready(&m.e1000)) {
+                enum e1000_host_link_rx_result rx=e1000_host_link_poll_rx(&m.e1000_host_link);
+                if(rx==E1000_HOST_LINK_RX_UNSUPPORTED_MAC_CONTRACT) {
+                    fprintf(stderr,"Npcap received %zu bytes with FCS provenance %u; stopping before e1000 MAC filtering, FCS/checksum processing, RX DMA, DD, or IRQ (unsupported contract)\n",
+                        m.e1000_host_link.rx_frame.length,(unsigned)m.e1000_host_link.rx_frame.fcs_state);goto cleanup;
+                }
+                if(rx==E1000_HOST_LINK_RX_PROVIDER_ERROR) {
+                    fprintf(stderr,"Npcap receive failed (provider result %u); no RX completion published\n",
+                        (unsigned)m.e1000_host_link.rx_provider_result);goto cleanup;
+                }
+            }
+            if(m.e1000_loopback && m.e1000_loopback_queue.count && e1000_bus_rx_ready(&m.e1000) &&
                !e1000_loopback_receive(&m.e1000_loopback_queue,&m.memory,
                                        &m.e1000_rx_ring,true,
                                        e1000_bus_master(&m.e1000),
@@ -1625,6 +1672,12 @@ boot_again:
     }
     if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
 cleanup:
+    e1000_host_packet_close(&m.e1000_host_packet);
+    if(m.e1000_npcap_provider.ready) {
+        enum e1000_host_packet_result unloaded=e1000_npcap_provider_unload(&m.e1000_npcap_provider);
+        if(unloaded!=E1000_HOST_PACKET_OK)
+            fprintf(stderr,"Npcap provider unload failed (%u)\n",(unsigned)unloaded);
+    }
     if(m.debug_stack && created) {
         WHV_REGISTER_NAME regs[]={WHvX64RegisterRsp,WHvX64RegisterCr2,WHvX64RegisterCr3};
         WHV_REGISTER_VALUE values[3];

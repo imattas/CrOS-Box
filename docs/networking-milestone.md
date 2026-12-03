@@ -1439,3 +1439,71 @@ This leaves the real-link milestone dependent on an explicitly installed and
 authorized Windows packet provider (or a Hyper-V switch/extension with the same
 frame-level contract). The deterministic loopback peer remains the complete
 no-driver test path; no external connectivity is claimed from this inventory.
+
+## Optional dynamically loaded Npcap frame provider
+
+`devices/e1000/e1000_host_packet.{h,c}` adds an opt-in provider interface for a
+separately installed WinPcap-compatible Npcap `wpcap.dll`. CrOS-Box does not
+bundle Npcap binaries or install its driver. The caller must select one exact
+Npcap adapter name; there is no automatic/default adapter. The provider checks
+that the requested name appears in `pcap_findalldevs`, opens that device with a
+65,535-byte snapshot length, promiscuous capture and a 1 ms timeout, enables
+nonblocking reads, and accepts only `DLT_EN10MB` Ethernet. The API and return
+codes are documented by Npcap's [`pcap_open_live`](https://npcap.com/guide/wpcap/pcap_open_live.html),
+[`pcap_setnonblock`](https://npcap.com/guide/wpcap/pcap_setnonblock.html),
+[`pcap_datalink`](https://npcap.com/guide/wpcap/pcap_datalink.html), and
+[`pcap_next_ex`](https://npcap.com/guide/wpcap/pcap_next_ex.html) references.
+With no explicit DLL path, the loader tries Npcap's documented
+`System32\Npcap` location before the normal `wpcap.dll` search, preferring
+Npcap when it coexists with WinPcap.
+
+Transmit bytes are passed unchanged to `pcap_sendpacket`; Npcap documents that
+the physical adapter normally appends the Ethernet FCS during injection
+([Npcap internals](https://npcap.com/guide/npcap-internals.html)). Receive data
+is copied only when `caplen == len`, so a truncated packet is reported without
+delivering a prefix. The pcap header does not identify whether a captured
+Ethernet frame includes FCS, therefore this provider marks FCS provenance
+`UNKNOWN` and never inserts or removes CRC bytes. The existing e1000 CRC stage
+requires the actual FCS; runtime integration must stop before that stage unless
+FCS provenance is established for the chosen adapter.
+
+The injectable provider API lets host tests cover exact adapter selection,
+send/receive bytes, nonblocking no-data, timeouts, bounds, unsupported link
+types, missing DLL, and error cleanup without Npcap installed. Run the focused
+test with:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/e1000 `
+  tests/test_e1000_host_packet.c devices/e1000/e1000_host_packet.c `
+  devices/e1000/e1000_host_link.c -o build/test-e1000-host-packet.exe
+./build/test-e1000-host-packet.exe
+```
+
+### WHP owner integration and explicit RX stop
+
+The native runtime accepts `--e1000-npcap ADAPTER` for an exact adapter name
+reported by `pcap_findalldevs`. It loads the separately installed provider and
+opens the adapter before guest execution; missing DLLs, missing adapters, and
+open failures stop startup. Adapters flagged by pcap as loopback are rejected.
+The flag cannot be combined with the deterministic loopback profile. The host
+link owner uses the existing `e1000_bus_transmit` descriptor path as its TX
+sink, so descriptor DD/head and TX interrupts still depend on actual provider
+send acceptance. No guest link-up state is fabricated.
+
+RX is deliberately not connected to `e1000_bus_receive_packet`. That API
+expects a packet already accepted by the MAC and caller-supplied checksum
+metadata; it calls `e1000_rx_complete` directly and does not run the address
+filter, FCS, receive-size/error, or checksum pipeline. Npcap's pcap header
+cannot establish FCS presence, and this implementation does not synthesize FCS
+or checksum results. Once the guest has an enabled receive ring, the first
+captured frame ends the run with an explicit unsupported MAC-contract message,
+before RX DMA, descriptor DD, or RX interrupt publication. Provider errors also
+stop without completing a descriptor. This is a safe TX/provider boundary, not
+a usable network interface: it establishes no DHCP, IP connectivity, ChromeOS
+sign-in, or external connectivity until evidence-backed RX processing exists.
+
+The focused fake-provider test also validates this runtime boundary: no-data
+polling continues, accepted TX bytes pass unchanged, send errors propagate,
+and an inbound frame with unknown FCS stops before any guest-RX API is exposed.
+The development host does not have Npcap installed, so no native adapter or
+original-guest network/sign-in integration has been run.
