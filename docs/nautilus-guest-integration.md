@@ -52,6 +52,34 @@ The `0x0` in the diagnostic is the host logger's placeholder in an
 unsupported-access message; it is not a value returned to the guest. No
 Eve-inferred fuse override was used for this Nautilus result.
 
+## Separate VirtIO-GPU boot attempt
+
+A second read-only run detached the KBL profile and attached CrOS-Box's
+VirtIO-GPU 2D device at `00:03.0` (`1af4:1050`). The guest enumerated it and
+initialized `virtio-pci`, but the run did not reach a usable root filesystem.
+The recovery image's KERN-B command line selects ROOT-B, while the recovery
+image contains only a 4096-sector (2 MiB) ROOT-B placeholder. The kernel
+reported:
+
+```text
+virtio-pci 0000:00:03.0: enabling device (0000 -> 0002)
+device-mapper: table: 254:0: verity: Hash device is too small
+Waiting for root device /dev/dm-0...
+NVMe: 74 commands, 66 reads
+```
+
+No `virtio_gpu` driver initialization, DRM device, frecon monitor detection,
+scanout, or login was observed. The unchanged ROOT-A package inventory lists
+`virtio-gpu.ko`, `i915.ko`, and an Iris DRI renderer, but those files cannot be
+used by a boot that never mounts its selected root. This run therefore
+identifies a guest-image/install-state prerequisite; it does not validate the
+VirtIO 2D path with the Nautilus driver.
+
+The original KERN-B parameters and ROOT-B selection were preserved. We did not
+redirect the guest to ROOT-A or enlarge/change the recovery image. The recovery
+image remained read-only, with no writable target attached. Serial log
+SHA-256: `f71cfbad5fb476ecbc94823e4db7987626d81d94835323f41388846f0d752bd5`.
+
 ## Packaging opportunity and next boundary
 
 The same ROOT-A package inventory lists `i915.ko` and `virtio-gpu.ko` as
@@ -60,12 +88,13 @@ ChromiumOS board-overlay metadata also enables `crosvm-gpu` and `virtio_gpu`
 for Nautilus. This makes a separate VirtIO-GPU boot experiment worth
 investigating, but it does not prove that the module loads before `frecon`,
 that the renderer stack is complete for this kernel, or that the VMM's VirtIO
-profile is compatible. Do not mix that path with the Kaby Lake explicit-stop
-result.
+profile is compatible. The first prerequisite is an installed Nautilus disk
+with a complete, signature/root-hash-consistent selected slot. Do not mix that
+path with the Kaby Lake explicit-stop result.
 
 Sources: [Nautilus ChromiumOS board overlay](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/a4c5fef0c0d98f02ce343f2b43cdbaac9684b2c3/overlay-nautilus/profiles/base/make.defaults)
 and [official ChromeOS device list](https://www.chromium.org/chromium-os/developer-information-for-chrome-os-devices/).
 
-Next, either establish matching Poppy `GEN8_FUSE2` evidence or test Nautilus'
-packaged VirtIO-GPU path from a clean, unchanged guest. Preserve the current
-stop until evidence supports a state transition.
+Next, obtain or create a properly installed Nautilus disk with a complete
+selected slot, then test its packaged VirtIO-GPU path from that unchanged
+guest. Preserve the Poppy fuse stop until evidence supports a state transition.
