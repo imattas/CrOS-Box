@@ -52,7 +52,7 @@ the work; hardware-crypto hooks report unsupported, never synthetic success.
 No OpenSSL, Linux runtime, guest execution, or external verifier is needed by this
 Windows executable.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File test-vboot-native.ps1`.
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-vboot-native.ps1`.
 The script requires a clean `firmware` tree from the pinned vboot checkout at
 `downloads/vboot-r154`, then builds with LLVM-MinGW clang. The test reads FMAP areas
 from the preserved AP image and reads KERN-A from the installed disk. It verifies
@@ -61,7 +61,7 @@ firmware body/preamble/keyblock, modified kernel body/preamble/keyblock, truncat
 and firmware blocks, and three short root-key inputs. Case results are recorded
 in `logs/native-signature-cases.json`.
 
-Both native and original-guest checks are part of `test-windows.ps1`.
+Both native and original-guest checks are part of `scripts/test-windows.ps1`.
 
 ## Optional host-side GPT/signature selection
 
@@ -71,27 +71,58 @@ partition usable ranges, overlaps, and unique partition GUIDs. ChromeOS-kernel
 type GUID entries are eligible only with positive priority and either successful
 status or remaining tries. Ordering follows the ChromeOS-kernel subset of pinned
 vboot `GptNextKernelEntry`: descending priority, then ascending partition index.
-This reader rejects disagreement; it does not repair GPT or support Android slots.
+This reader rejects disagreement; it does not repair mismatched GPT copies or
+support Android slots.
 
 Each candidate is read into private host buffers. The native verifier checks the
 firmware-to-kernel signature chain before kernel extraction or VM launch. The
 AP image must match the preserved Gumboz SHA-256, and its firmware-A slot supplies
-the authenticated kernel signing key. A failed signature check advances to the
-next candidate without modifying disk metadata. Verified keyblock flags must
+the authenticated kernel signing key. Without a state copy, a failed signature
+check advances to the next candidate without modifying disk metadata; with a
+state copy, the R154 BAD update below is persisted only there. Verified keyblock flags must
 permit developer-off and recovery-off modes. This is a limited permission check,
 not a complete firmware boot-mode or miniOS policy implementation.
 
-Only successful slots are currently accepted. A valid trial slot stops with an
-explicit retry-update error, because persistent decrement and recovery lifecycle
-handling are not implemented. Bad-slot state is not persisted. No rollback
-counter, TPM measurement, firmware-slot selection, or protected root key is added.
-The wrapper launches a private temporary file containing exactly the selected,
-verified kernel bytes. It keeps that file alive through the synchronous VM run
-and removes it afterward, including on launch failure. `--kernel-file` is optional
-in this mode and acts only as an equality assertion; it is not the launch input.
-A selected slot no longer depends on a previously extracted KERN-A file. This
-does not protect against a malicious host; it removes the external launch-file
-dependency from the diagnostic data flow.
+Successful slots remain read-only by default. To model R154 trial attempts, pass
+`--verified-gpt-state-copy PATH`. The selector creates a separate disk copy and a
+small JSON sidecar binding that copy to the source image's resolved path and
+SHA-256. It refuses to use the source itself, overwrite an untracked existing
+copy, or reuse a copy after the source image changes. The VM receives the private
+copy as its disk target; the preserved source image remains read-only.
+
+When a non-successful, signed slot passes the supported kernel checks, the
+selector applies pinned vboot R154 `GPT_UPDATE_ENTRY_TRY` behavior before the
+diagnostic VM handoff: tries greater than one are decremented; a last try clears
+tries and priority while the selected kernel is still allowed to boot. R154's
+`GptUpdateKernelWithEntry` makes TRY a no-op for a slot already marked successful,
+and does not mark a successful slot as such during loading. The selector does not
+invent a later successful-boot transition. A signature, mode-policy, or supported
+kernel-format rejection applies R154 BAD behavior to an unsuccessful slot
+(clearing tries and priority), then tries the next candidate. Existing successful
+slots are left unchanged by BAD, as in the pinned source.
+
+The source basis is checkout `downloads/vboot-r154` at
+`1c0548d4dbd7dd00c01d38e01dee7dd8840554b6`: `firmware/lib/cgptlib/cgptlib.c`
+(`GptNextKernelEntry`, `GptUpdateKernelWithEntry`),
+`firmware/2lib/2load_kernel.c` (candidate failure and TRY update timing),
+`firmware/lib/cgptlib/cgptlib_internal.c` (`GptModified` CRC mirroring), and
+`firmware/lib/gpt_misc.c` (`WriteAndFreeGptData` write order).
+
+Mirrored entry attributes and both GPT CRCs are updated in the private copy. Write
+order matches R154 `WriteAndFreeGptData`: primary header, primary entries,
+secondary header, secondary entries. A write or verification failure aborts boot
+and is reported; already completed writes are not rolled back, matching the
+upstream sequence's non-atomic behavior. Re-running with the same private copy
+continues its attempt state. Without `--verified-gpt-state-copy`, trial slots are
+still refused and invalid-slot fallback does not persist state.
+
+This remains a diagnostic host-side state model. It does not execute original
+firmware, establish firmware key trust, add rollback counters, TPM measurements,
+firmware-slot selection, recovery policy, or hardware-backed protection. The
+wrapper still launches a private temporary file containing exactly the selected,
+verified kernel bytes and removes it after the synchronous VM run. `--kernel-file`
+is an optional equality assertion only, never the launch input. The mechanism
+does not protect against a malicious host.
 
 Example using the independently installed fresh target:
 
@@ -99,11 +130,20 @@ Example using the independently installed fresh target:
 python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
 ```
 
+Trial-slot diagnostic example (attempt state is written only to this copy):
+
+```powershell
+python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --verified-gpt-state-copy images/fresh-verified-gpt-state.img --seconds 20 --log-prefix logs/fresh-verified-gpt-trial
+```
+
 This selected KERN-A after real chain verification and reached original userspace,
 TPM readiness, and serial login. The adjacent `-selection.json` records the
 candidate, partition/kernel hashes, flags, and verifier output. Regression tests
-cover ordering, malformed GPT relationships, a corrupted private kernel copy,
-fallback under synthetic metadata, trial refusal, and supplied-kernel mismatch.
+cover ordering, malformed GPT relationships, mirrored CRC/write behavior,
+private-copy source binding and immutability, persistent try decrement, last-try
+invalidation, bad-signature fallback, successful-slot no-op behavior, fallback
+under synthetic metadata, trial refusal without a private copy, and supplied-
+kernel mismatch.
 The permanent fresh-image boot test exercises the optional gate without an
 external kernel file and checks temporary-file cleanup. Logged native arguments
 contain a temporary path that no longer exists after exit; reproduce the run

@@ -177,7 +177,7 @@ serialized CPU/GPU activity and appropriate engine/flush ordering.
 both GSM sizes, last-entry and bitmap boundaries, unknown versus invalid PTEs,
 real cross-page RAM transfers, replacement mappings, policy denial and RAM
 bounds. Failed cross-page operations preserve RAM and read buffers. The test
-is mandatory in `build-windows.ps1`. It first failed at the missing PTE write,
+is mandatory in `scripts/build-windows.ps1`. It first failed at the missing PTE write,
 then passed after implementation.
 
 Evidence category: host-side component correctness. The window is not yet

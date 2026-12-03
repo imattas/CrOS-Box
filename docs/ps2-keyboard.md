@@ -107,7 +107,7 @@ failed to start its device monitor with `EPERM`; the input device had no
 This records a separate diagnostic-userspace limitation, not a successful
 frecon keyboard test or an established root cause for all normal-boot input.
 
-The final native `test-windows.ps1` run exited 0 with its complete-suite
+The final native `scripts/test-windows.ps1` run exited 0 with its complete-suite
 success marker. Both original Gumboz serial-login integrations passed, including
 dm-verity and persistent TPM initialization. Existing STRAP0 and ASF01 stop
 regressions remain passing. The original Eve keyboard test passed with all six

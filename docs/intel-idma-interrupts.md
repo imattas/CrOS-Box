@@ -66,7 +66,7 @@ passed after implementation. It covers all five classes, all 16 combinations
 of two-channel raw and mask bitmaps, write-enable behavior, retention while masked,
 acknowledgement, repeated events, shared level aggregation, reassertion, reset,
 unsupported registers/widths/values and failure atomicity. It is included in
-`build-windows.ps1`, which the full Windows suite invokes.
+`scripts/build-windows.ps1`, which the full Windows suite invokes.
 
 No original ChromeOS driver has exercised this bank. It is not wired into PCI
 or the WHP interrupt controller. DMA data movement, descriptor traversal,

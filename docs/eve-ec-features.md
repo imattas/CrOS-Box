@@ -54,7 +54,7 @@ existing framing, flash-read and event-state tests remain enabled. Reproduce:
 python tests/test_ec_eve_profile.py
 python tests/test_ec_dispatch_original.py
 python tests/test_ec_lpc_original.py
-powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1
 ```
 
 ## Guest boundary and next dependency

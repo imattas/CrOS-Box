@@ -51,7 +51,7 @@ crossing noncontiguous physical pages, readback, late-page policy rejection,
 invalid-PTE failure atomicity, bounds and aliases. Scatter tests exercise
 2/4/8 MiB GGTT configurations and unknown entries.
 
-The oracle is part of `test-windows.ps1`. The complete native Windows suite
+The oracle is part of `scripts/test-windows.ps1`. The complete native Windows suite
 passed on 2026-11-20 with process exit 0 (`logs/native-suite-gen9-tiling.log`).
 Both Gumboz installed-system paths and the reserved-memory boot reached login
 with TPM ready; STRAP0/ASF01 stops remain passing. Log hashes are recorded in

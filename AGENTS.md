@@ -3,7 +3,7 @@
 For changes to TPM, firmware, graphics, or other virtual devices, run the full
 native Windows suite from the repository root before reporting compatibility:
 
-`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
 
 The suite requires the preserved Google images and the separate installation
 target. Missing artifacts are a failure, not a passing skipped integration test.

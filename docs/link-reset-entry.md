@@ -98,7 +98,7 @@ It combines SPI read policy, BIOS write controls, lock/SMI behavior and a
 read-only Top Swap status. Its source and extraction hashes are pinned in the
 inventory. It must not be implemented as another plain scratchpad.
 
-Validation: the full `test-windows.ps1` run finished with exit 0 and the
+Validation: the full `scripts/test-windows.ps1` run finished with exit 0 and the
 final all-regressions-passed marker. Evidence is in
 `logs/native-suite-link-reset-scratch.log` and its `.exit` file. The run includes
 both new tests and the existing original-kernel, installed-system and device
@@ -337,7 +337,7 @@ enable distinction, initial register values, rejected widths and addresses,
 unknown MSRs, and preservation of outputs/state on rejection. Review found
 no actionable correctness issues.
 
-The full `test-windows.ps1` run completed with exit 0 and the final
+The full `scripts/test-windows.ps1` run completed with exit 0 and the final
 all-regressions-passed marker (`logs/native-suite-intel-apic-reset.log` and
 `.exit`). This includes the new Intel reset-state tests and preserves the
 existing AMD/device/guest regressions. It does not certify interrupt delivery,

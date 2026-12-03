@@ -118,9 +118,9 @@ From PowerShell in the repository root, with LLVM-MinGW `clang`, Python, and the
 workspace CMake/Ninja tools installed:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1
 .\build\cros-box.exe --probe
-.\Start-CrOS-Box.ps1 -RunSeconds 30
+.\scripts\Start-CrOS-Box.ps1 -RunSeconds 30
 ```
 
 Windows Hypervisor Platform and hardware virtualization must be available.

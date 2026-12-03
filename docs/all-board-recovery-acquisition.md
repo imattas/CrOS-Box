@@ -21,7 +21,7 @@ Run from the repository root:
 
 The default output is `images/all-board-recoveries/<board>/`. Recovery images,
 firmware, and generated manifests are ignored by Git. The tool's offline
-selection and archive tests run as part of `test-windows.ps1`.
+selection and archive tests run as part of `scripts/test-windows.ps1`.
 
 ## Scope of the inventory
 

@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     New-Item -ItemType Directory -Force build, logs | Out-Null
     $vbootSource = 'downloads/vboot-r154'

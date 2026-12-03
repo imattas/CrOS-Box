@@ -329,7 +329,7 @@ the full memory layout nor authorizes access to reserved memory. IVD/DEVEN
 constraints, VGA routing, Device 2 class-code behavior and reservation
 placement still belong to the platform and remain unwired.
 
-The new regression is built and run by `build-windows.ps1`. It covers every
+The new regression is built and run by `scripts/build-windows.ps1`. It covers every
 GMS/GGMS encoding, reset, reserved fields, partial writes, lock-setting writes,
 TXT locking and invalid requests. The initial test build failed because the
 new owner was absent; the implementation then passed with warnings as errors.

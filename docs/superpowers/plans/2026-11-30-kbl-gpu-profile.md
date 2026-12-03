@@ -27,7 +27,7 @@
 
 ### Task 1: PCI identity and BAR model
 
-**Files:** Create `include/kbl_gpu_pci.h`, `src/kbl_gpu_pci.c`, `tests/test_kbl_gpu_pci.c`; modify `build-windows.ps1`.
+**Files:** Create `include/kbl_gpu_pci.h`, `src/kbl_gpu_pci.c`, `tests/test_kbl_gpu_pci.c`; modify `scripts/build-windows.ps1`.
 
 - [ ] Write failing tests for identity, revision, class, BAR sizing/relocation, command gating, GGTT access, flush, and unsupported MMIO.
 - [ ] Run the focused test and observe the expected failure.

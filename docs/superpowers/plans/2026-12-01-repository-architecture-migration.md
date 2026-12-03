@@ -17,7 +17,7 @@
 - Preserve explicit stops for NBIO STRAP0, VRAM mode, ASF01, Intel topology/DFSM/reset, and missing UDL transport.
 - Do not commit generated images, downloaded/proprietary firmware, temporary logs, or secrets.
 - Do not claim graphical login without original unmodified guest evidence.
-- Every structural change must leave `build-windows.ps1` and `test-windows.ps1` usable.
+- Every structural change must leave `scripts/build-windows.ps1` and `scripts/test-windows.ps1` usable.
 
 ## Review Focus
 
@@ -81,7 +81,7 @@
 
 ### Task 5: Validate and commit migration
 
-- [ ] Run `git diff --check`, focused UDL/VirtIO/i915/AMDGPU tests, `build-windows.ps1`, and `test-windows.ps1`.
+- [ ] Run `git diff --check`, focused UDL/VirtIO/i915/AMDGPU tests, `scripts/build-windows.ps1`, and `scripts/test-windows.ps1`.
 - [ ] Commit only structural files in a migration commit.
 - [ ] Push the migration commit to `origin/windows-native`.
 - [ ] Continue GPU implementation in a later commit, preserving the migration boundary.

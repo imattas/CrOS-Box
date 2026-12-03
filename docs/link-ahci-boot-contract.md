@@ -4,6 +4,28 @@ Status: partial device-model implementation and source-derived requirements;
 no successful Link storage discovery or boot. Original guest files remain
 unchanged. Sections below record implementation milestones and their limits.
 
+## Opt-in native WHP attachment (2026-12-03)
+
+The native WHP owner now has an experimental `--link-ahci-disk READONLY_IMAGE`
+attachment. It exposes the published Link SATA function at `00:1f.2` as
+`8086:1e03`, maps the model's BAR5 at `0xd3000000`, and binds one ATA disk to a
+read-only file backend. AHCI command DMA uses the existing guest-memory bounds
+checks. The selected disk image must be a regular, sector-aligned file; this
+option does not replace or modify the ChromeOS source image.
+
+`tests/test_link_ahci_profile.c` checks the board-specific PCI ID/BDF wrapper
+and verifies that revision/class access remains unsupported. The synthetic
+WHP AHCI guest test additionally exercises PCI ID discovery, IDENTIFY, a sector
+read, and invalid-PRD rejection. These are component and synthetic-guest
+results; the original Link kernel has not discovered this runtime attachment.
+
+The owner intentionally stops if initialization requires the unresolved
+response-FIS interrupt bit or if an AHCI interrupt becomes pending. Link's
+board-specific PCI revision/class, PCH interrupt route, and reset-response
+policy remain unsupported. The Link kernel's earlier CPU/MSR boundary also
+remains, so this does not establish L1 controller discovery, L2 disk discovery,
+L3 root-filesystem mounting, or normal ChromeOS boot.
+
 ## Quiescent SControl offline integration (2026-11-20 UTC)
 
 The HBA now accepts DET=4 through the existing PCI/MMIO adapter for a stopped,
@@ -899,7 +921,7 @@ The third case below adds synthetic CPU delivery. The production Windows executa
 does not attach this controller. Link L1/L2/L3 remain unachieved.
 
 The test is compiled and run with a 15-second process deadline by
-`test-windows.ps1`. This is a synthetic guest integration check of the
+`scripts/test-windows.ps1`. This is a synthetic guest integration check of the
 existing model, not a new ATA implementation or an original Link boot claim.
 
 Validation: both focused cases passed, followed by the full native Windows

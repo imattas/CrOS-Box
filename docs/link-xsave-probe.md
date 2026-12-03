@@ -25,7 +25,7 @@ outcomes, continues independent configurations, and exits nonzero on any error.
 No guest instructions execute; CR4 and XCR0 changes are host register API calls.
 Run with `--isolate` to reproduce the individual feature-removal experiment;
 its aggregate exit is also 1. Run the permanent instruction test through
-`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`.
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`.
 
 ## Initial observed results on this host
 

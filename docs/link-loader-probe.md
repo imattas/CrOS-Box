@@ -96,7 +96,7 @@ exit trace. It supplies no AHCI transactions or evidence for L1, L2 or L3.
 
 The runtime executable still has no AHCI attachment: `windows.c` does not
 instantiate the controller and the executable link line in
-`build-windows.ps1` does not include its device models. This diagnostic attaches
+`scripts/build-windows.ps1` does not include its device models. This diagnostic attaches
 no disk and retains the unresolved original `%U` GUID placeholder. It must not
 be described as a storage integration test, even though the component suite
 now covers transfer modes and multiple-sector PIO.
@@ -271,7 +271,7 @@ process returned 0 because the configured 12-second deadline completed; that
 exit code does not mean the guest booted successfully.
 
 There is a separate integration prerequisite: the executable link command in
-`build-windows.ps1` does not include the AHCI components, and
+`scripts/build-windows.ps1` does not include the AHCI components, and
 `src/windows.c` does not attach a PCI-visible AHCI controller. Therefore
 this run cannot establish controller binding, disk discovery or root mounting,
 nor supply the requested first AHCI transactions. The internal command/FIS

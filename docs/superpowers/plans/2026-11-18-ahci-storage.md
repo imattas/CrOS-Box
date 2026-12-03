@@ -60,8 +60,8 @@ operation. Preserve these distinctions in tests; clearing every register is wron
 - [ ] Implement `include/ahci.h` and `src/ahci.c` with explicit controller
   and per-port state. Separate power-on initialization from HBA/port resets.
 - [ ] Test reset while work is pending and verify that no stale operation survives.
-- [ ] Add the component test to `build-windows.ps1`; run it and the full
-  `test-windows.ps1` suite before reporting device compatibility.
+- [ ] Add the component test to `scripts/build-windows.ps1`; run it and the full
+  `scripts/test-windows.ps1` suite before reporting device compatibility.
 
 ## Task 3: ATA disk and DMA command processing
 
@@ -147,7 +147,7 @@ rollback. NVMe now calls this backend; AHCI remains unattached.
 rejection, truncated-file reads, multi-chunk transfer fidelity, signed-offset
 overflow and closed-descriptor failures. It is registered in native Windows and
 Makefile test builds. The focused backend and NVMe tests passed. The full
-`powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1` run
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1` run
 exited 0; log: `logs/native-suite-disk-backend.log`. Independent read-only review
 found no actionable issues. The Makefile path was updated but no Linux runtime
 test was run. This verifies the shared backend and preserves existing Windows
@@ -173,7 +173,7 @@ Tests cover both transfer directions, slices across descriptor boundaries,
 invalid final ranges, odd addresses/counts, reserved fields, truncated tables,
 address overflow, ignored upper addresses in 32-bit mode, 4 MiB entries,
 65535 entries, zero-entry lists, release/reuse, and descriptor-overwriting DMA.
-Focused tests pass. Full `test-windows.ps1` run exited 0; log:
+Focused tests pass. Full `scripts/test-windows.ps1` run exited 0; log:
 `logs/native-suite-ahci-prdt.log`. Independent read-only review found no
 actionable issues within this component's contract. Linux build registration
 was updated but no Linux runtime test was run. No new guest device is attached.

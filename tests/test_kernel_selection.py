@@ -7,6 +7,7 @@ import uuid
 import zlib
 import subprocess
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'))
 import select_boot_kernel as selector
@@ -16,12 +17,13 @@ from boot_installed_tpm import selected_kernel_image
 def part(index,priority,tries=0,successful=False,kind=KERNEL_TYPE):
     return {'index':index,'type_guid':kind,'attributes':priority<<48|tries<<52|int(successful)<<56}
 
-def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=False):
+def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=False,
+                 attrs=(1<<48|1<<56,1<<48|1<<56)):
     data=bytearray(128*512);entries=bytearray(512)
     for i,(start,end) in enumerate(((4,5),(5 if overlap else 6,7))):
         offset=i*128;entries[offset:offset+16]=uuid.UUID(KERNEL_TYPE).bytes_le
         entries[offset+16:offset+32]=uuid.UUID(int=1 if duplicate else i+1).bytes_le
-        struct.pack_into('<QQQ',entries,offset+32,start,end,1<<48|1<<56)
+        struct.pack_into('<QQQ',entries,offset+32,start,end,attrs[i])
     for current,other,table in ((1,127,2),(127,1,126)):
         header=bytearray(512);header[:8]=b'EFI PART'
         struct.pack_into('<IIII',header,8,0x10000,92,0,0)
@@ -31,6 +33,7 @@ def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=Fal
         struct.pack_into('<I',header,16,zlib.crc32(header[:92]))
         data[current*512:(current+1)*512]=header
         data[table*512:(table+1)*512]=entries
+    for sector in (4,6): struct.pack_into('<I',data,sector*512+72,5)
     return io.BytesIO(data)
 
 class KernelSelection(unittest.TestCase):
@@ -94,7 +97,136 @@ class KernelSelection(unittest.TestCase):
             a=next(p for p in selector.gpt(stream,disk.stat().st_size,1) if p['name']=='KERN-A')
         a['attributes']=1<<48|1<<52
         with patch.object(selector,'candidates',return_value=[a]):
-            with self.assertRaisesRegex(RuntimeError,'persistent retry'): select_kernel(disk)
+            with self.assertRaisesRegex(RuntimeError,'persistent private GPT'): select_kernel(disk)
+
+    def test_gpt_trial_updates_are_mirrored_and_persistent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            image=pathlib.Path(temporary)/'state.img'
+            image.write_bytes(disk_fixture(attrs=(1<<48|2<<52,1<<48|1<<56)).getvalue())
+            with image.open('rb') as stream:
+                before=selector.validated_partitions(stream,image.stat().st_size)
+            selector.update_entry_state(image,1,'try')
+            with image.open('rb') as stream:
+                after=selector.validated_partitions(stream,image.stat().st_size)
+                primary=selector.read_at(stream,2*512,512)
+                backup=selector.read_at(stream,126*512,512)
+            self.assertEqual([p['attributes'] for p in before],[1<<48|2<<52,1<<48|1<<56])
+            self.assertEqual(after[0]['attributes'],1<<48|1<<52)
+            self.assertEqual(after[1]['attributes'],1<<48|1<<56)
+            self.assertEqual(primary,backup)
+
+    def test_trial_selection_persists_decrement_before_handoff(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';state=pathlib.Path(temporary)/'state.img'
+            source.write_bytes(disk_fixture(attrs=(1<<48|2<<52,1<<48|1<<56)).getvalue())
+            original=source.read_bytes()
+            with patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
+                 patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                first=select_kernel(source,state)
+                self.assertEqual(first['partition']['index'],1)
+                self.assertEqual(first['evidence']['attempts'][0]['gpt_update']['attributes'],1<<48|1<<52)
+                with state.open('rb') as stream: first_parts=selector.validated_partitions(stream,state.stat().st_size)
+                self.assertEqual(first_parts[0]['attributes'],1<<48|1<<52)
+                second=select_kernel(source,state)
+                self.assertEqual(second['evidence']['attempts'][0]['gpt_update']['attributes'],0)
+                with state.open('rb') as stream: second_parts=selector.validated_partitions(stream,state.stat().st_size)
+                self.assertEqual(second_parts[0]['attributes'],0)
+                third=select_kernel(source,state)
+                self.assertEqual(third['partition']['index'],2)
+            self.assertEqual(source.read_bytes(),original)
+
+    def test_bad_signed_trial_is_persistently_invalidated_before_fallback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';state=pathlib.Path(temporary)/'state.img'
+            source.write_bytes(disk_fixture(attrs=(2<<48|2<<52,1<<48|1<<56)).getvalue())
+            original=source.read_bytes()
+            with patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector.subprocess,'run',side_effect=[SimpleNamespace(returncode=1,stdout=b'',stderr=b''),SimpleNamespace(returncode=0,stdout=b'',stderr=b'')]), \
+                 patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                result=select_kernel(source,state)
+            self.assertEqual(result['partition']['index'],2)
+            self.assertEqual(result['evidence']['attempts'][0]['gpt_update']['attributes'],0)
+            with state.open('rb') as stream: parts=selector.validated_partitions(stream,state.stat().st_size)
+            self.assertEqual(parts[0]['attributes'],0)
+            self.assertEqual(source.read_bytes(),original)
+
+    def test_invalid_kernel_format_is_persistently_invalidated_before_fallback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';state=pathlib.Path(temporary)/'state.img'
+            source.write_bytes(disk_fixture(attrs=(2<<48|2<<52,1<<48|1<<56)).getvalue())
+            with patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
+                 patch.object(selector,'extract_kernel',side_effect=[ValueError('invalid test keyblock'),(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')]):
+                result=select_kernel(source,state)
+            self.assertEqual(result['partition']['index'],2)
+            self.assertEqual(result['evidence']['attempts'][0]['gpt_update']['attributes'],0)
+            with state.open('rb') as stream: parts=selector.validated_partitions(stream,state.stat().st_size)
+            self.assertEqual(parts[0]['attributes'],0)
+
+    def test_successful_slot_try_is_noop_before_handoff(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';state=pathlib.Path(temporary)/'state.img'
+            source.write_bytes(disk_fixture().getvalue())
+            with patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
+                 patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                result=select_kernel(source,state)
+            self.assertNotIn('gpt_update',result['evidence']['attempts'][0])
+            self.assertEqual(state.read_bytes(),source.read_bytes())
+
+    def test_gpt_try_at_one_marks_bad_but_successful_slot_try_is_noop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            image=pathlib.Path(temporary)/'state.img'
+            image.write_bytes(disk_fixture(attrs=(1<<48|1<<52,1<<48|1<<56)).getvalue())
+            selector.update_entry_state(image,1,'try')
+            selector.update_entry_state(image,1,'try')
+            with image.open('rb') as stream:
+                parts=selector.validated_partitions(stream,image.stat().st_size)
+            self.assertEqual(parts[0]['attributes'],0)
+            selector.update_entry_state(image,2,'try')
+            with image.open('rb') as stream:
+                parts=selector.validated_partitions(stream,image.stat().st_size)
+            self.assertEqual(parts[1]['attributes'],1<<48|1<<56)
+
+    def test_gpt_update_write_failure_is_explicit_and_source_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img'
+            source.write_bytes(disk_fixture(attrs=(1<<48|2<<52,1<<48|1<<56)).getvalue())
+            private=pathlib.Path(temporary)/'private.img'
+            selector.initialize_private_copy(source,private)
+            source_before=source.read_bytes()
+            original=selector._write_exact
+            calls=[]
+            def fail_second(stream,offset,data):
+                calls.append(offset)
+                if len(calls)==2: raise OSError('injected GPT write failure')
+                return original(stream,offset,data)
+            with patch.object(selector,'_write_exact',side_effect=fail_second):
+                with self.assertRaisesRegex(OSError,'injected GPT write failure'):
+                    selector.update_entry_state(private,1,'try')
+            self.assertEqual(source.read_bytes(),source_before)
+
+    def test_private_copy_is_source_identified_and_refuses_unmanaged_existing_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';source.write_bytes(disk_fixture().getvalue())
+            private=pathlib.Path(temporary)/'private.img'
+            selector.initialize_private_copy(source,private)
+            source_hash=__import__('hashlib').sha256(source.read_bytes()).digest()
+            self.assertEqual(source.read_bytes(),disk_fixture().getvalue())
+            self.assertEqual(private.read_bytes(),source.read_bytes())
+            selector.initialize_private_copy(source,private)
+            source.write_bytes(b'changed source')
+            with self.assertRaisesRegex(ValueError,'source image changed'):
+                selector.initialize_private_copy(source,private)
+            self.assertNotEqual(source_hash,__import__('hashlib').sha256(source.read_bytes()).digest())
+
+    def test_private_copy_refuses_unmanaged_existing_image(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';source.write_bytes(disk_fixture().getvalue())
+            private=pathlib.Path(temporary)/'private.img';private.write_bytes(source.read_bytes())
+            with self.assertRaisesRegex(ValueError,'no source manifest'):
+                selector.initialize_private_copy(source,private)
 
     def test_wrapper_rejects_mismatched_kernel_before_launch(self):
         with tempfile.TemporaryDirectory() as temporary:

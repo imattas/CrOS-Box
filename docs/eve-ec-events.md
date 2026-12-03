@@ -89,7 +89,7 @@ runtime and pinned original artifacts):
 ```powershell
 python tests/test_ec_events_original.py
 python tests/test_ec_lpc_original.py
-powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1
 ```
 
 Missing original artifacts are failures, not skipped tests. No generated image,

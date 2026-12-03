@@ -27,7 +27,7 @@
     ]
   },
   "commands": {
-    "focused_gpu": "powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1",
-    "native_windows": "powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1"
+    "focused_gpu": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1",
+    "native_windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1"
   }
 }

@@ -72,7 +72,7 @@ the controller to the original driver's MMIO path.
 
 ## Validation on 2026-11-20
 
-The complete native Windows suite (`test-windows.ps1`) exited 0 and printed
+The complete native Windows suite (`scripts/test-windows.ps1`) exited 0 and printed
 its final compatibility-success message. Local logs are
 `logs/native-suite-ih-controller.log` and `.exit`. The controller tests, both
 synthetic WHP negative controls, original-source decoder/dispatch oracles,

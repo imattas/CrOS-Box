@@ -151,7 +151,7 @@ Paths are relative to `drivers/gpu/drm/amd/` at
 `https://chromium.googlesource.com/chromiumos/third_party/kernel/+/f1167629f209/`.
 
 Both focused and WHP checks are included in the complete native Windows suite.
-On 2026-11-20 the complete `test-windows.ps1` run completed with exit 0
+On 2026-11-20 the complete `scripts/test-windows.ps1` run completed with exit 0
 and its final compatibility-success message. Local evidence is
 `logs/native-suite-ih-transport.log` and `.exit`. The new host test, connected
 WHP test and missing-EOI negative control passed. Both original ChromeOS

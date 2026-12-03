@@ -86,7 +86,7 @@ GGTT-backed pixel patterns remain old before the boundary and become new at it.
 Four temporary mutations are rejected: moving the event to line pixel zero,
 delaying it one tick, dropping the plane latch call, and accepting an oversized
 advance. Static analysis reported no diagnostics. The new test is included in
-`build-windows.ps1` and the full native Windows suite. That suite exited 0 with
+`scripts/build-windows.ps1` and the full native Windows suite. That suite exited 0 with
 its final success marker. Both original Gumboz installed-system paths reached
 serial login with original init, dm-verity and TPM readiness. The Eve console
 and STRAP0/ASF01 stop tests passed. Source and log hashes are recorded in the

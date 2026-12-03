@@ -41,7 +41,7 @@ unknown reads, real table-to-RAM effects, relocation above 4 GiB, old-address
 rejection, reserved/MMIO/unbacked offsets, alignment and width errors, all-ones
 sizing, upper-bit preservation with rejected decoding, partial configuration
 writes, invalid-write atomicity and reinitialization without invented GSM reset.
-The regression is wired into `build-windows.ps1`, and therefore the full native
+The regression is wired into `scripts/build-windows.ps1`, and therefore the full native
 Windows suite.
 
 The full native Windows suite completed with exit 0 and its final success

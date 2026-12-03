@@ -84,7 +84,7 @@ expect #GP rather than successful reads for all four unsupported MSRs.
 The original command, source hashes, executable/log hashes, and results are
 recorded by the regression in `logs/eve-policy-regression.json` and retained
 in [the validation evidence](eve-conservative-evidence.json). The test is
-included in `test-windows.ps1`. The complete suite passed with process
+included in `scripts/test-windows.ps1`. The complete suite passed with process
 status 0, exit-file value 0, and the final success marker in
 `logs/native-suite-eve-cpu-policy.log`. Both preserved original Gumboz installed
 boots reached TPM readiness and serial login. STRAP0 and ASF01 checks passed.

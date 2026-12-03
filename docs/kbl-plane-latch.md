@@ -86,7 +86,7 @@ must still fail fetching without publishing pixels.
 Four temporary mutations are rejected: making offset depend on arming,
 prematurely changing the live surface, self-arming all writes, and allowing
 fetches on a stopped pipe. Static analysis reported no diagnostics. The test is
-part of `build-windows.ps1` and therefore the complete native Windows suite.
+part of `scripts/build-windows.ps1` and therefore the complete native Windows suite.
 The complete suite exited 0 with its final success marker. Both original Gumboz
 installed-system paths reached serial login with original init, dm-verity and
 TPM readiness. The Eve visible-console and STRAP0/ASF01 stop regressions passed.

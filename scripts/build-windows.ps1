@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     New-Item -ItemType Directory -Force build | Out-Null
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ec_flash_protect.c src/ec_flash_protect.c -o build/test-ec-flash-protect.exe
@@ -256,10 +256,27 @@ try {
     $gpuSources += 'src/gen9_forcewake.c'
     $gpuSources += 'src/kbl_dpll_route.c'
     $gpuSources += 'src/eve_opregion.c'
+    $ahciSources = @(
+        'devices/ahci/link_ahci_profile.c','devices/ahci/ahci_hba.c','devices/ahci/ahci_pci.c',
+        'devices/ahci/pch_sata_ports.c','devices/ahci/sata_phy.c',
+        'devices/ahci/sata_handshake.c','devices/ahci/sata_oob.c','devices/ahci/ahci_port.c',
+        'devices/ahci/ahci_engine.c','devices/ahci/ahci_issue.c','devices/ahci/ahci_nondata.c',
+        'devices/ahci/ahci_control.c','devices/ahci/ahci_dma_read.c','devices/ahci/ahci_pio.c',
+        'devices/ahci/ahci_command.c','devices/ahci/ahci_prdt.c','devices/ahci/ahci_receive.c',
+        'devices/ahci/ahci_interrupt.c','devices/ahci/ata_device.c','devices/ahci/ata_disk.c'
+    )
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_reset_chain.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-reset-chain.exe
     if ($LASTEXITCODE -ne 0) { throw "AHCI reset chain build failed" }
     & ./build/test-ahci-reset-chain.exe
     if ($LASTEXITCODE -ne 0) { throw "AHCI reset chain test failed" }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/ahci -Idevices/pci tests/test_link_ahci_profile.c devices/ahci/link_ahci_profile.c devices/ahci/ahci_hba.c devices/ahci/ahci_pci.c devices/ahci/pch_sata_ports.c src/pci_memory_bar.c devices/ahci/sata_phy.c devices/ahci/sata_handshake.c devices/ahci/sata_oob.c devices/ahci/ahci_port.c devices/ahci/ahci_engine.c devices/ahci/ahci_issue.c devices/ahci/ahci_nondata.c devices/ahci/ahci_control.c devices/ahci/ahci_dma_read.c devices/ahci/ahci_pio.c devices/ahci/ahci_command.c devices/ahci/ahci_prdt.c devices/ahci/ahci_receive.c devices/ahci/ahci_interrupt.c devices/ahci/ata_device.c devices/ahci/ata_disk.c devices/storage/disk_backend.c src/boot.c -o build/test-link-ahci-profile.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link AHCI PCI profile build failed' }
+    & ./build/test-link-ahci-profile.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Link AHCI PCI profile test failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/ahci -Idevices/pci tests/test_whp_ahci.c @ahciSources src/pci_memory_bar.c devices/storage/disk_backend.c src/boot.c src/legacy.c devices/pci/msi_message.c -lwinhvplatform -lwinhvemulation -o build/test-whp-ahci-link.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP Link AHCI synthetic guest build failed' }
+    & ./build/test-whp-ahci-link.exe
+    if ($LASTEXITCODE -ne 0) { throw 'WHP Link AHCI synthetic guest failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_ahci_retry.c src/ahci_hba.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -o build/test-ahci-retry.exe
     if ($LASTEXITCODE -ne 0) { throw 'AHCI retry build failed' }
     & ./build/test-ahci-retry.exe
@@ -300,7 +317,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "ata_identify build failed" }
     & ./build/test-ata-identify.exe
     if ($LASTEXITCODE -ne 0) { throw "ata_identify tests failed" }
-    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu src/windows.c src/kbl_gpu_pci.c src/gen9_gtt_window.c src/gen9_gtt.c src/ec_flash_protect.c src/ec_version.c src/ec_pd_hash.c src/ec_pd_discovery.c src/ec_pd_power.c src/ec_console.c src/ec_panic.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/ps2_mouse.c src/win_display.c devices/virtio_gpu/virtio_gpu_control.c devices/virtio_gpu/virtio_gpu_2d.c devices/virtio_gpu/virtio_gpu_pci.c devices/virtio_gpu/virtio_common.c devices/virtio_gpu/virtio_split.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_tx_completion.c src/e1000_tx_dma.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c @gpuSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' downloads/tpm-native-build/Platform/libTpm_PlatformLib.a downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a downloads/tpm-native-build/tpm/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
+    & clang -std=c17 -O2 -g -Wall -Wextra -Werror -Iinclude -Idevices/virtio_gpu -Idevices/ahci src/windows.c src/kbl_gpu_pci.c src/gen9_gtt_window.c src/gen9_gtt.c src/ec_flash_protect.c src/ec_version.c src/ec_pd_hash.c src/ec_pd_discovery.c src/ec_pd_power.c src/ec_console.c src/ec_panic.c src/ec_pd_identity.c src/ec_motion.c src/ec_eve_profile.c src/ec_events.c src/ec_lpc.c src/ec_host_packet.c src/ec_read_commands.c src/ps2_keyboard.c src/ps2_mouse.c src/win_display.c devices/virtio_gpu/virtio_gpu_control.c devices/virtio_gpu/virtio_gpu_2d.c devices/virtio_gpu/virtio_gpu_pci.c devices/virtio_gpu/virtio_common.c devices/virtio_gpu/virtio_split.c src/e1000_bus.c src/e1000_rx_control.c src/e1000_rx_completion.c src/e1000_rx_dma.c src/e1000_tx_completion.c src/e1000_tx_dma.c src/e1000_mdic.c src/e1000_filter.c src/e1000_identity.c src/e1000_eecd.c src/microwire93.c src/e1000_interrupt.c @gpuSources @ahciSources src/uart.c src/boot.c src/legacy.c src/nvme.c src/disk_backend.c src/firmware.c src/amd_spi.c src/spi_nor.c src/dw_i2c.c src/amd_gpio.c src/cr50.c src/cr50_i2c.c src/tpm_engine.c src/tpm_store.c src/tpm_boot.c "-I$t/Platform/include" "-I$t/tpm/include" "-I$t/tpm/include/public" "-I$t/TpmConfiguration" '-Wl,--start-group' downloads/tpm-native-build/Platform/libTpm_PlatformLib.a downloads/tpm-native-build/tpm/src/libTpm_CoreLib.a downloads/tpm-native-build/tpm/cryptolibs/TpmBigNum/libTpm_CryptoLib_TpmBigNum.a downloads/tpm-native-build/tpm/cryptolib_Ossl/libTpm_CryptoLib_Math_Ossl.a downloads/openssl-3.5.9/libcrypto.a '-Wl,--end-group' -lws2_32 -lcrypt32 -ladvapi32 -lbcrypt -lwinpthread -static -lwinhvplatform -lwinhvemulation -luser32 -lgdi32 -o build/cros-box.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_disk_backend.c src/disk_backend.c -o build/test-disk-backend.exe
     if ($LASTEXITCODE -ne 0) { throw 'Disk backend test build failed' }

@@ -38,6 +38,10 @@
 #include "e1000_rx_control.h"
 #include "e1000_loopback.h"
 #include "e1000_loopback_peer.h"
+#include "ahci_pci.h"
+#include "link_ahci_profile.h"
+#include "ata_device.h"
+#include "sata_phy.h"
 /* The native Windows target is built from one translation-unit source list;
  * retain the tested PHY slice in that owner without a second build target. */
 #include "../devices/e1000/e1000_phy_status.c"
@@ -156,6 +160,18 @@ struct machine {
     int disk_fd;
     struct nvme_device target;
     int target_fd;
+    bool link_ahci;
+    bool link_ahci_reset_blocked;
+    struct ahci_pci link_ahci_pci;
+    struct ahci_hba link_ahci_hba;
+    struct ahci_interrupt link_ahci_irq;
+    struct ahci_engine link_ahci_engine;
+    struct ahci_port link_ahci_port;
+    struct ahci_receive link_ahci_receive;
+    struct ata_device link_ahci_disk;
+    struct sata_phy link_ahci_phy;
+    int link_ahci_fd;
+    uint64_t link_ahci_size;
     uint64_t iterations,interrupts,cancellations;
     bool serial_stdin;
     uint8_t *flash;
@@ -345,6 +361,72 @@ static struct nvme_device *nvme_selected(struct machine *m) {
     if(device==0x1000 && m->target_fd>=0)return &m->target;
     return NULL;
 }
+static bool link_ahci_init(struct machine *m) {
+    if(!m || !m->link_ahci || m->link_ahci_fd<0 || !m->memory.data)return false;
+    memset(&m->link_ahci_pci,0,sizeof m->link_ahci_pci);
+    memset(&m->link_ahci_hba,0,sizeof m->link_ahci_hba);
+    memset(&m->link_ahci_irq,0,sizeof m->link_ahci_irq);
+    memset(&m->link_ahci_engine,0,sizeof m->link_ahci_engine);
+    memset(&m->link_ahci_port,0,sizeof m->link_ahci_port);
+    memset(&m->link_ahci_receive,0,sizeof m->link_ahci_receive);
+    memset(&m->link_ahci_disk,0,sizeof m->link_ahci_disk);
+    memset(&m->link_ahci_phy,0,sizeof m->link_ahci_phy);
+    struct disk_backend backend={m->link_ahci_fd,m->link_ahci_size,false};
+    m->link_ahci_receive.slot=32;m->link_ahci_receive.tfd=0x7f;
+    uint32_t *sources[32]={&m->link_ahci_receive.interrupt_status};
+    uint32_t masks[32]={0x7dc0007f};struct ahci_port *ports[32]={&m->link_ahci_port};
+    struct sata_phy *phys[32]={&m->link_ahci_phy};
+    if(!ata_device_init(&m->link_ahci_disk,&backend) ||
+       !ata_device_set_serial(&m->link_ahci_disk,"CROSBOX-LINK-0001") ||
+       !ahci_engine_init(&m->link_ahci_engine,&m->link_ahci_receive,&m->memory,&m->link_ahci_disk,1) ||
+       !ahci_interrupt_init(&m->link_ahci_irq,1,sources,masks))return false;
+    m->link_ahci_port=(struct ahci_port){&m->link_ahci_engine,&m->link_ahci_irq,0};
+    if(!ahci_hba_init(&m->link_ahci_hba,&m->link_ahci_irq,ports) ||
+       !sata_phy_init(&m->link_ahci_phy,0) ||
+       !ahci_hba_bind_phys(&m->link_ahci_hba,phys) ||
+       !ahci_pci_init(&m->link_ahci_pci,&m->link_ahci_hba,0x1000,UINT64_C(0xd3000000)))return false;
+    return true;
+}
+/* Deliberately stop where the current AHCI model requires a device-reset FIS
+ * interrupt policy. The Link owner's observed reset-response I-bit is not
+ * available, so this runtime never picks one on behalf of the guest. */
+static bool link_ahci_service(struct machine *m) {
+    if(!m || !m->link_ahci)return true;
+    struct ahci_engine *engine=&m->link_ahci_engine;
+    if(m->link_ahci_hba.reset_requested && !ahci_hba_reset_step(&m->link_ahci_hba)) {
+        fprintf(stderr,"Link AHCI HBA reset transition unsupported; no reset completion fabricated\n");
+        m->link_ahci_reset_blocked=true;return false;
+    }
+    if(engine->reset_pending && engine->reset_hardware) {
+        enum sata_phy_result phy=ahci_pci_phy_step(&m->link_ahci_pci,0,3);
+        if(phy==SATA_PHY_REJECTED || phy==SATA_PHY_UNSUPPORTED) {
+            fprintf(stderr,"Link AHCI PHY reset transition unsupported (%u)\n",(unsigned)phy);
+            m->link_ahci_reset_blocked=true;return false;
+        }
+        if(phy==SATA_PHY_READY) {
+            enum ahci_reset_progress progress=ahci_pci_reset_progress(&m->link_ahci_pci,1,0,AHCI_RESET_INTERRUPT_UNKNOWN);
+            if(progress==AHCI_RESET_NEEDS_INTERRUPT) {
+                fprintf(stderr,"Link AHCI reset response requires an evidence-backed I-bit policy; stopping before completion\n");
+                m->link_ahci_reset_blocked=true;return false;
+            }
+            if(progress==AHCI_RESET_STOP || progress==AHCI_RESET_STALE) {
+                fprintf(stderr,"Link AHCI reset progress stopped (%u)\n",(unsigned)progress);
+                m->link_ahci_reset_blocked=true;return false;
+            }
+        }
+    }
+    struct ahci_issue_result issue=ahci_pci_step(&m->link_ahci_pci,1,0);
+    if(issue.status==AHCI_ISSUE_STOP || issue.status==AHCI_ISSUE_INVALID) {
+        fprintf(stderr,"Link AHCI command processing stopped status=%u dispatch=%u\n",
+            (unsigned)issue.status,(unsigned)issue.dispatch);
+        m->link_ahci_reset_blocked=true;return false;
+    }
+    if(ahci_pci_interrupt(&m->link_ahci_pci)) {
+        fprintf(stderr,"Link AHCI INTx is pending but Link PCH/IOAPIC routing is not established; refusing guessed delivery\n");
+        m->link_ahci_reset_blocked=true;return false;
+    }
+    return true;
+}
 static void storage_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,6,level);}
 static void target_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,13,level);}
 static void e1000_irq(void *context,bool level) {legacy_irq(&((struct machine*)context)->legacy,10,level);}
@@ -510,6 +592,17 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(io->Direction)m->pci_address=io->Data;else io->Data=m->pci_address;
     } else if(io->Port>=0xcfc && io->Port<=0xcff) {
         unsigned offset=(m->pci_address&0xfc)+io->Port-0xcfc;
+        if(m->link_ahci && link_ahci_bdf_selected(m->pci_address)) {
+            struct ahci_pci_read read={AHCI_PCI_INVALID,0};enum ahci_pci_status status=AHCI_PCI_INVALID;
+            if(io->Direction)status=link_ahci_config_write(&m->link_ahci_pci,offset,io->AccessSize,io->Data);
+            else {read=link_ahci_config_read(&m->link_ahci_pci,offset,io->AccessSize);status=read.status;io->Data=read.value;}
+            if(status!=AHCI_PCI_OK) {
+                fprintf(stderr,"Link AHCI PCI %s offset=0x%x size=%u status=%u; preserving unsupported access\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,(unsigned)status);
+                return E_INVALIDARG;
+            }
+            return S_OK;
+        }
         if(m->e1000_probe && (m->pci_address&0x80ffff00)==0x80002000) {
             bool ok=io->Direction?e1000_bus_config_write(&m->e1000,offset,io->AccessSize,io->Data):
                 e1000_bus_config_read(&m->e1000,offset,io->AccessSize,&io->Data);
@@ -634,6 +727,25 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
 static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_INFO *memory) {
     struct machine *m=context;
     if(memory->AccessSize>8)return E_INVALIDARG;
+    if(m->link_ahci && memory->GpaAddress>=m->link_ahci_pci.abar.base &&
+       memory->GpaAddress-m->link_ahci_pci.abar.base<m->link_ahci_pci.abar.size) {
+        uint32_t value=0;enum ahci_pci_status status;
+        if(memory->AccessSize!=4)return E_INVALIDARG;
+        if(memory->Direction) {
+            memcpy(&value,memory->Data,4);
+            status=ahci_pci_mmio_write(&m->link_ahci_pci,1,memory->GpaAddress,4,value);
+        } else {
+            struct ahci_pci_read read=ahci_pci_mmio_read(&m->link_ahci_pci,memory->GpaAddress,4);
+            status=read.status;value=read.value;
+            if(status==AHCI_PCI_OK)memcpy(memory->Data,&value,4);
+        }
+        if(status!=AHCI_PCI_OK) {
+            fprintf(stderr,"Link AHCI MMIO %s GPA=0x%llx status=%u; preserving unsupported access\n",
+                memory->Direction?"write":"read",(unsigned long long)memory->GpaAddress,(unsigned)status);
+            return E_INVALIDARG;
+        }
+        return S_OK;
+    }
     if(m->e1000_probe && memory->GpaAddress>=0xd2100000 && memory->GpaAddress<0xd2120000) {
         uint32_t value=0;bool ok;
         if(memory->Direction){
@@ -823,7 +935,7 @@ int main(int argc,char **argv) {
     const char *bootblock=NULL;
     uint64_t reserve_top=0;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
-    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
+    struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1,.link_ahci_fd=-1};const char *disk_path=NULL,*target_path=NULL,*link_ahci_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false,nautilus_profile=false;
@@ -866,6 +978,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--kernel") && i+1<argc)kernel=argv[++i];
         else if(!strcmp(argv[i],"--picasso-bootblock") && i+1<argc)bootblock=argv[++i];
         else if(!strcmp(argv[i],"--disk") && i+1<argc)disk_path=argv[++i];
+        else if(!strcmp(argv[i],"--link-ahci-disk") && i+1<argc){link_ahci_path=argv[++i];m.link_ahci=true;}
         else if(!strcmp(argv[i],"--target") && i+1<argc)target_path=argv[++i];
         else if(!strcmp(argv[i],"--nvram") && i+1<argc)nvram_path=argv[++i];
         else if(!strcmp(argv[i],"--flash-readonly") && i+1<argc)flash_path=argv[++i];
@@ -888,10 +1001,14 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
+    if(m.link_ahci && (!kernel || bootblock || smoke || probe || m.virtio_probe || m.gpu_probe ||
+       m.stoney_gpu_probe || m.kbl_gpu_probe || m.cml_gpu_probe || m.e1000_probe || flash_path || flash_state)) {
+        fprintf(stderr,"Link AHCI requires a kernel-only run and cannot be combined with another experimental board device\n");return 2;
+    }
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
     bool noaux_on=noaux&&(noaux==command||noaux[-1]==' ')&&(!noaux[noaux_len]||noaux[noaux_len]==' ');
     const char *bare=strstr(command,"psmouse.proto=bare");size_t bare_len=strlen("psmouse.proto=bare");
@@ -1126,6 +1243,16 @@ int main(int argc,char **argv) {
         }
         nvme_init(&m.nvme,&m.memory,m.disk_fd,(uint64_t)st.st_size,storage_irq,&m);m.nvme.config[0x3c]=6;
     }
+    if(link_ahci_path) {
+        m.link_ahci_fd=_open(link_ahci_path,_O_RDONLY|_O_BINARY);
+        if(m.link_ahci_fd<0){perror(link_ahci_path);goto cleanup;}
+        struct _stat64 st;BY_HANDLE_FILE_INFORMATION info;
+        if(_fstat64(m.link_ahci_fd,&st) || (st.st_mode&_S_IFMT)!=_S_IFREG || st.st_size<512 || st.st_size%512 ||
+           !GetFileInformationByHandle((HANDLE)_get_osfhandle(m.link_ahci_fd),&info)) {
+            fprintf(stderr,"Link AHCI disk must be a regular sector-aligned image file\n");goto cleanup;
+        }
+        m.link_ahci_size=(uint64_t)st.st_size;
+    }
     if(target_path) {
         /* Exclusive sharing prevents simultaneous use, including hard-link aliases
            of the already-open read-only recovery disk. Never create/truncate here. */
@@ -1140,6 +1267,11 @@ int main(int argc,char **argv) {
         nvme_init(&m.target,&m.memory,m.target_fd,(uint64_t)st.st_size,target_irq,&m);
         m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=13;
     }
+    if(m.link_ahci && !link_ahci_init(&m)) {
+        fprintf(stderr,"Link AHCI profile initialization failed; no controller attached\n");goto cleanup;
+    }
+    if(m.link_ahci)fprintf(stderr,"Experimental Link SATA attachment: 00:1f.2 8086:1e03; BAR5=%016llx/0x%llx; one virtual port, DMA bounded to guest RAM; config revision/class and board IRQ wiring remain unsupported\n",
+        (unsigned long long)m.link_ahci_pci.abar.base,(unsigned long long)m.link_ahci_pci.abar.size);
     if(ec_path) {
         FILE *ec_file=fopen(ec_path,"rb");
         if(!ec_file){fprintf(stderr,"EC image open failed\n");goto cleanup;}
@@ -1307,6 +1439,7 @@ boot_again:
         }
         input(&m);
         legacy_tick(&m.legacy,now_ns());
+        if(!link_ahci_service(&m))goto cleanup;
         if(m.ec_flash&&!ec_lpc_step(&m.ec)){fprintf(stderr,"EC LPC pending command unsupported; no completion published\n");goto cleanup;}
         if(m.e1000_probe && !e1000_bus_service(&m.e1000)) {
             fprintf(stderr,"e1000 MDIC service failed; no completion published\n");goto cleanup;
@@ -1476,6 +1609,9 @@ boot_again:
             nvme_init(&m.target,&m.memory,m.target_fd,m.target.disk_size,target_irq,&m);
             m.target.writable=true;nvme_config_write(&m.target,0x10,4,0xe0010000);m.target.config[0x3c]=13;
         }
+        if(m.link_ahci && !link_ahci_init(&m)) {
+            fprintf(stderr,"Link AHCI lifecycle reset failed; preserving stopped state\n");goto cleanup;
+        }
         if(m.flash) {
             amd_spi_init(&m.spi,flash_transfer,&m);
             memset(m.lpc_config,0,sizeof m.lpc_config);memset(m.smbus_config,0,sizeof m.smbus_config);
@@ -1538,6 +1674,7 @@ cleanup:
     if(tpm_active)tpm_engine_close();
     if(m.disk_fd>=0){fprintf(stderr,"NVMe: %llu commands, %llu reads\n",(unsigned long long)m.nvme.commands,(unsigned long long)m.nvme.reads);_close(m.disk_fd);}
     if(m.target_fd>=0){fprintf(stderr,"Target NVMe: %llu reads, %llu writes\n",(unsigned long long)m.target.reads,(unsigned long long)m.target.writes);_close(m.target_fd);}
+    if(m.link_ahci_fd>=0)_close(m.link_ahci_fd);
     win_display_destroy(m.display);
     virtio_gpu_2d_destroy(m.virtio_core);
     VirtualFree(ram,0,MEM_RELEASE);

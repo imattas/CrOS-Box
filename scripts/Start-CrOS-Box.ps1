@@ -1,8 +1,9 @@
 param([ValidateRange(1,86400)][int]$RunSeconds = 30)
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $PSScriptRoot 'build/cros-box.exe'
-$kernel = Join-Path $PSScriptRoot 'images/stock-vmlinuz'
-$disk = Join-Path $PSScriptRoot 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$exe = Join-Path $repoRoot 'build/cros-box.exe'
+$kernel = Join-Path $repoRoot 'images/stock-vmlinuz'
+$disk = Join-Path $repoRoot 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
 foreach ($path in @($exe, $kernel, $disk)) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required file is missing: $path. See README.md." }
 }

@@ -102,7 +102,7 @@ filled destination/vector fields, not its original recorded run.
 Permanent unit coverage checks 121,890 destination/vector/Level combinations
 and unsupported forms. The missing-header test failed before implementation;
 the decoder and integrated delivery probe then passed. Both the positive
-delivery and bounded missing-EOI control are now in `test-windows.ps1`.
+delivery and bounded missing-EOI control are now in `scripts/test-windows.ps1`.
 This does not implement MSI capability registers, enable/disable transitions,
 AHCI event/rearm semantics or original-driver integration. The PCI capability
 must not be advertised on this evidence alone.
@@ -190,7 +190,7 @@ clear/reassert is produced inside the shared global-ack operation.
 
 `--no-eoi` is the negative control: checkpoint 2 must be reached, but checkpoint
 3 must not appear before the external three-second timeout. Both paths are
-registered in `test-windows.ps1`; the positive run is bounded to ten seconds.
+registered in `scripts/test-windows.ps1`; the positive run is bounded to ten seconds.
 The focused build/run exited 0 and reached count 5, recorded in
 `logs/whp-ahci-msi-probe.log`. The evidence collector now hashes the source,
 executable and full-suite log/exit artifacts.

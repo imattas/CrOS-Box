@@ -81,7 +81,7 @@ unsupported. No complete firmware updater success is claimed.
 
 ## Validation and next work
 
-`powershell -File build-windows.ps1` runs `test_amd_spi.c` and `test_spi_nor.c`
+`powershell -File scripts/build-windows.ps1` runs `test_amd_spi.c` and `test_spi_nor.c`
 alongside existing C tests. Coverage includes transfer-buffer boundaries,
 missing/failed backends, write-enable consumption, page wrapping, bit programming,
 sector erasure, read wrapping, and an end-to-end MMIO program/read transaction
@@ -112,6 +112,6 @@ Google AP source remains unchanged. Logs: `logs/nvram-flash-write.log` and
 `logs/nvram-flash-persisted.log`. Flashrom can legitimately clear software
 protection while the physical WP pin is deasserted.
 
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1`
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
 for all native regressions. The current next priority is the missing Cr50
 transport and TPM engine, documented in [TPM discovery](tpm-discovery.md).

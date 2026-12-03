@@ -9,7 +9,7 @@ WHP, QEMU, a Linux runtime, patched guest instructions, or a replacement bootblo
 ## Current verified checkpoint
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 python tools/extract_picasso_bootblock.py
 build/firmware-cpu.exe images/gumboz-stock-bootblock.bin images/gumboz-stock-ap.bin
 ```

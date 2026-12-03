@@ -110,7 +110,7 @@ functionality must remain distinct from physical-chip host-resistance claims.
 
 ## Reproduction
 
-Build with `powershell -File build-windows.ps1`, run
+Build with `powershell -File scripts/build-windows.ps1`, run
 `python tests/test_nvram_guest.py`, and inspect `logs/nvram-write.log` and
 `logs/nvram-read.log`. Extract board artifacts with
 `.venv-tools/Scripts/python.exe tools/extract_board_firmware.py`.

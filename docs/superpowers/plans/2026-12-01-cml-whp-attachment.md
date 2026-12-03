@@ -30,7 +30,7 @@
 
 **Files:**
 - Modify: `src/windows.c`
-- Modify: `build-windows.ps1`
+- Modify: `scripts/build-windows.ps1`
 - Test: `tests/test_cml_gpu_pci.c` (extend owner-facing routing only if a standalone helper is extracted)
 
 - [x] Add an opt-in `cml_gpu_probe` machine flag and initialize/destroy the existing CML window/device.

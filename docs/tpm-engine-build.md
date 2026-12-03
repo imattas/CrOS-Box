@@ -61,8 +61,8 @@ Cr50 transport. See the profile rationale and source in [state evidence](tpm-sta
 python tools/prepare_tpm_profile.py
 .venv-tools/Scripts/cmake.exe -S downloads/ms-tpm-20-ref/TPMCmd -B downloads/tpm-native-build -G Ninja -DCMAKE_MAKE_PROGRAM=C:/Users/imattas/CrOS-vm/.venv-tools/Scripts/ninja.exe -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DTpm_BuildOption_LibOnly=OFF
 .venv-tools/Scripts/cmake.exe --build downloads/tpm-native-build --target Tpm_CoreLib Tpm_PlatformLib -j 8
-powershell -NoProfile -ExecutionPolicy Bypass -File test-tpm-reference.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File test-tpm-engine.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-tpm-reference.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-tpm-engine.ps1
 ```
 
 Build the named libraries, not the upstream TCP simulator target, which expects

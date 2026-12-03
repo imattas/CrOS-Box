@@ -167,7 +167,7 @@ The separate stop-only probe is retained as a control.
    verify sustained rendering and input. Preserve logs, boot arguments, device
    configuration and image hashes. Report remaining services separately.
 
-Every device-model change must run the full `test-windows.ps1` suite, retaining
+Every device-model change must run the full `scripts/test-windows.ps1` suite, retaining
 the firmware, installed-root, TPM and persistence tests. Extend regression
 coverage as each guest-visible graphics behavior is verified. A login screenshot
 does not establish authentication, networking, updates, hardware-backed security,

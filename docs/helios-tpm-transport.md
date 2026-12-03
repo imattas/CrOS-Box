@@ -104,7 +104,7 @@ The implemented tests exercise every supported payload length, deferred write
 effects, read snapshots, aborts, framing reset, locality/address rejection,
 unsupported callbacks and explicit failure recovery. A stateful byte-array
 endpoint verifies transport effects; it is not a TPM engine or guest test.
-The test is part of `build-windows.ps1` and thus the native regression suite.
+The test is part of `scripts/build-windows.ps1` and thus the native regression suite.
 
 The pinned `tpm_tis_core.c` also reads and writes TPM_INT_ENABLE during probe,
 reads status with both one-byte and four-byte operations, and uses a one-byte
@@ -326,7 +326,7 @@ These runs do not constitute original-guest use of the new SPI backend.
 controls, command FIFO writes, status polling and response FIFO reads through
 the byte-clocked SPI transport and register adapter. SPI command chunks use
 the advertised 63-byte burst; controls use one-byte status writes. The existing
-direct-register mode remains a separate control. `test-tpm-engine.ps1` runs
+direct-register mode remains a separate control. `scripts/test-tpm-engine.ps1` runs
 create/clear/verify as three separate processes for each mode, with unique
 state directories so neither mode can satisfy the other's persistence checks.
 

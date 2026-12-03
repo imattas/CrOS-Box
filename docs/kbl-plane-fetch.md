@@ -70,7 +70,7 @@ with actual GGTT-backed reads. It tests panning, padded stride, noncontiguous
 pages, one-pixel and 8192-pixel rows, byte-order preservation, changed RAM,
 invalid/unknown PTEs, physical bounds, late-page policy rejection, malformed
 fields, overflowing surface geometry, output capacity, aliases and null inputs.
-The regression is included in `build-windows.ps1` and the complete Windows suite.
+The regression is included in `scripts/build-windows.ps1` and the complete Windows suite.
 An added wide-row case specifically rejects failure in a later transfer chunk.
 It catches a temporary mutation that publishes each chunk prematurely; the
 earlier short-row case alone did not. A wrong-stride mutation and an incorrect

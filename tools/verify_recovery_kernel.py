@@ -117,7 +117,7 @@ def verify(ap_path: Path, image_path: Path, output: Path | None = None) -> dict:
     recovery_key, gbb = extract_recovery_key(ap)
     verifier = ROOT / "build/vboot-chain-verify.exe"
     if not verifier.is_file():
-        raise FileNotFoundError("build/vboot-chain-verify.exe missing; run test-vboot-native.ps1 first")
+        raise FileNotFoundError("build/vboot-chain-verify.exe missing; run scripts/test-vboot-native.ps1 first")
 
     with image_path.open("rb") as stream:
         size = image_path.stat().st_size

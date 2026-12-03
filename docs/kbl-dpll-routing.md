@@ -84,7 +84,7 @@ selection/gate readback and other-port preservation. Lock helpers assert serial
 ownership in the harness. Power and quiescence are explicit fixture inputs.
 This is original-source host integration, not execution by Google's guest binary.
 
-The focused test is included in `build-windows.ps1`. The complete native Windows
+The focused test is included in `scripts/build-windows.ps1`. The complete native Windows
 suite exited 0 with its terminal success marker; its log is
 `logs/native-suite-kbl-dpll-route.log`. During that run, the automatic gate-write
 restriction and focused quiescence test were tightened after the initial build.

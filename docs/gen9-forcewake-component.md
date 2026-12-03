@@ -45,7 +45,7 @@ fuse values, ROM data, guest software, or Gumboz stop behavior changed.
 
 ## Validation
 
-`tests/test_gen9_forcewake.c` is built and run by `build-windows.ps1`, which
+`tests/test_gen9_forcewake.c` is built and run by `scripts/build-windows.ps1`, which
 is part of the full native Windows suite. It covers all three domains, delayed
 readiness, request cancellation before readiness, fallback-bit independence,
 all 16 mask bits, domain isolation, withdrawal versus power-down, quiescence,
@@ -66,7 +66,7 @@ as value, disable supplies zero. This is source comparison, not execution of
 the complete original driver.
 
 The full `powershell -NoProfile -ExecutionPolicy Bypass -File
-test-windows.ps1` run passed with process status 0, exit-file value 0,
+scripts/test-windows.ps1` run passed with process status 0, exit-file value 0,
 and the final compatibility-success marker in
 `logs/native-suite-gen9-forcewake.log`. Both original Gumboz installed-system
 paths produced `TPM ready` and `localhost login:` in

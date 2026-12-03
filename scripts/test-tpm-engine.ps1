@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = $PSScriptRoot
+$root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
     $t = 'downloads/ms-tpm-20-ref/TPMCmd'

@@ -41,7 +41,7 @@ impossibility. Link software-CPU research remains a separate unimplemented
 OS-execution path; switching to it does not resolve the Gumboz desktop gate.
 
 Gumboz on WHP is the primary platform; Link software CPU work is independent.
-Keep the installed serial-login regressions in `test-windows.ps1` mandatory
+Keep the installed serial-login regressions in `scripts/test-windows.ps1` mandatory
 while graphics changes are developed. `test_installed_boot.py` checks original
 init, dm-verity and persistent TPM-backed state; `test_fresh_installed.py` also
 checks preserved original partitions and the separate verified-GPT loader path.
@@ -630,7 +630,7 @@ packet bytes separate from DMA memory and enforce the memory backend contract.
 byte-buffer page tables/data. It covers cross-page copies and writes, little-endian
 fence data, permission faults before and during a copy, preserved prior writes,
 blocked later fences, truncated input, invalid options, overlapping copies and
-address overflow. It is part of `build-windows.ps1` and the full Windows suite.
+address overflow. It is part of `scripts/build-windows.ps1` and the full Windows suite.
 The test backend only accepts local, unsnooped memory type zero and does not
 claim to execute cache attributes or model a physical board's memory topology.
 

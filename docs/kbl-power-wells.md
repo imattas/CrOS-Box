@@ -96,7 +96,7 @@ DMC workaround; for other wells it requires the driver's own request as well
 as actual state. This confirms why aggregate power state and driver ownership
 must remain distinct. The probe does not emulate DMC or run the original guest.
 
-The new test is wired into `build-windows.ps1`. The full native Windows suite
+The new test is wired into `scripts/build-windows.ps1`. The full native Windows suite
 exited 0 with its final success marker in `logs/native-suite-kbl-power-well.log`.
 The powered-epoch readiness guard was finalized during the run; the final focused
 test and original-source probe were also rerun directly and passed. Clang's

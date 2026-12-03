@@ -110,7 +110,7 @@ Alias tests cover MMIO buffers, pixel outputs, RAM and the memory descriptor.
 The original power-domain tests reject four mutations: retaining the old binding,
 binding automatically on power completion, exposing old SURFLIVE data while off, and treating unknown
 plane state as quiescent. Static analysis reported no diagnostics. The test is
-included in `build-windows.ps1`. The complete native Windows suite exited 0 with
+included in `scripts/build-windows.ps1`. The complete native Windows suite exited 0 with
 its final success marker in `logs/native-suite-kbl-display-domain.log`. Focused
 output is in `logs/kbl-display-domain-focused.log`; static-analysis output is in
 `logs/kbl-display-domain-analysis.plist`.

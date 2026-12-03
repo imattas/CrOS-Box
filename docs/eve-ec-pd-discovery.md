@@ -63,7 +63,7 @@ retains original artifact hashes and modified-image rejection. Reproduce:
 python tests/test_ec_dispatch_original.py
 python tests/test_ec_events_original.py
 python tests/test_ec_lpc_original.py
-powershell -NoProfile -ExecutionPolicy Bypass -File test-windows.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1
 ```
 
 The complete native Windows suite exited 0 with its terminal success marker.

@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Push-Location $PSScriptRoot
+Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     & .venv-tools/Scripts/python.exe tests/test_extract_recovery_shar.py
     if ($LASTEXITCODE -ne 0) { throw 'Static legacy recovery firmware extraction test failed' }
@@ -31,7 +31,7 @@ try {
         }
     }
     New-Item -ItemType Directory -Force logs | Out-Null
-    & powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1
+    & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native build or C tests failed' }
     & python tests/test_gen9_original_pte.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Hatch GGTT encoder regression failed' }
@@ -135,7 +135,7 @@ else:
 print('WHP AHCI IS-driven MSI and bounded missing-EOI control passed')
 '@
     if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI MSI probe failed' }
-    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_whp_ahci.c src/msi_message.c src/legacy.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/ahci_hba.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -lwinhvplatform -lwinhvemulation -o build/test-whp-ahci.exe
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/ahci tests/test_whp_ahci.c devices/ahci/link_ahci_profile.c src/msi_message.c src/legacy.c src/ahci_pci.c src/pch_sata_ports.c src/pci_memory_bar.c src/ahci_hba.c src/sata_phy.c src/sata_handshake.c src/sata_oob.c src/ahci_port.c src/ahci_engine.c src/ahci_issue.c src/ahci_nondata.c src/ahci_control.c src/ahci_dma_read.c src/ahci_pio.c src/ahci_command.c src/ahci_prdt.c src/ahci_receive.c src/ahci_interrupt.c src/ata_device.c src/ata_disk.c src/disk_backend.c src/boot.c -lwinhvplatform -lwinhvemulation -o build/test-whp-ahci.exe
     if ($LASTEXITCODE -ne 0) { throw 'WHP AHCI integration test build failed' }
     & python -c "import subprocess; subprocess.run(['build/test-whp-ahci.exe'], check=True, timeout=15)"
     if ($LASTEXITCODE -ne 0) { throw 'Synthetic WHP AHCI integration tests failed' }
@@ -246,16 +246,16 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'WHP Intel misc integration test build failed' }
     & python -c "import subprocess; subprocess.run(['build/test-whp-intel-misc.exe'], check=True, timeout=10)"
     if ($LASTEXITCODE -ne 0) { throw 'WHP Intel misc integration tests failed' }
-    & powershell -NoProfile -ExecutionPolicy Bypass -File test-tpm-engine.ps1
+    & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-tpm-engine.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native TPM engine lifecycle tests failed' }
-    & powershell -NoProfile -ExecutionPolicy Bypass -File test-vboot-native.ps1
+    & powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-vboot-native.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Native vboot signature verification tests failed' }
     & python tools/inspect_installed.py
     if ($LASTEXITCODE -ne 0) { throw 'Installed partition inspection failed' }
-    foreach ($test in @('test_guest_output.py', 'test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_atom_inventory.py', 'test_atom_control_flow.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'test_gpu_probe_guest.py', 'windows_integration.py', 'test_nvram_guest.py',
+    foreach ($test in @('test_guest_output.py', 'test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_i915_candidate_audit.py', 'test_atom_inventory.py', 'test_atom_control_flow.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'test_gpu_probe_guest.py', 'windows_integration.py', 'test_nvram_guest.py',
                        'test_flash_guest.py', 'test_tpm_discovery.py', 'test_signature_guest.py', 'test_installed_boot.py', 'test_fresh_installed.py', 'test_reserved_boot.py', 'test_link_loader.py', 'test_link_msr_stop.py', 'test_link_root_binding.py', 'test_recovery_boot_binding.py', 'test_santa_vbt.py')) {
         $testPath = Join-Path 'tests' $test
-        if ($test -eq 'test_firmware_stage_inventory.py') {
+        if ($test -in @('test_firmware_stage_inventory.py', 'test_i915_candidate_audit.py')) {
             & .venv-tools/Scripts/python.exe $testPath
         } else {
             & python $testPath

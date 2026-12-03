@@ -9,6 +9,7 @@
 #include <winhvplatform.h>
 #include <winhvemulation.h>
 #include "ahci_pci.h"
+#include "link_ahci_profile.h"
 #include "legacy.h"
 #include "msi_message.h"
 #include <assert.h>
@@ -59,13 +60,13 @@ static HRESULT CALLBACK io(void *context,WHV_EMULATOR_IO_ACCESS_INFO *a) {
         return S_OK;
     }
     if(a->Port==0xcf8 && a->AccessSize==4 && a->Direction){f->address=a->Data;return S_OK;}
-    if(a->Port<0xcfc || a->Port>0xcff || (f->address&0xffffff00)!=0x8000fa00)return E_NOTIMPL;
+    if(a->Port<0xcfc || a->Port>0xcff || !link_ahci_bdf_selected(f->address))return E_NOTIMPL;
     unsigned offset=(f->address&0xfc)+a->Port-0xcfc;
     if(a->Direction) {
-        if(ahci_pci_config_write(&f->pci,offset,a->AccessSize,a->Data)!=AHCI_PCI_OK)return E_NOTIMPL;
+        if(link_ahci_config_write(&f->pci,offset,a->AccessSize,a->Data)!=AHCI_PCI_OK)return E_NOTIMPL;
         return step(f);
     }
-    struct ahci_pci_read r=ahci_pci_config_read(&f->pci,offset,a->AccessSize);
+    struct ahci_pci_read r=link_ahci_config_read(&f->pci,offset,a->AccessSize);
     if(r.status!=AHCI_PCI_OK)return E_NOTIMPL;
     a->Data=r.value;return S_OK;
 }
@@ -106,6 +107,11 @@ static void out(struct code *c,uint16_t port,uint32_t value,bool narrow){
 }
 static void config(struct code *c,uint32_t offset,uint32_t value,bool narrow){
     out(c,0xcf8,0x8000fa00|(offset&~3u),false);out(c,(uint16_t)(0xcfc+(offset&3)),value,narrow);
+}
+static void observe_config(struct code *c,uint32_t offset,uint32_t output){
+    out(c,0xcf8,LINK_AHCI_PCI_BDF|(offset&~3u),false);
+    byte(c,0xba);word32(c,(uint16_t)(0xcfc+(offset&3)));byte(c,0xed);
+    byte(c,0xa3);word32(c,output);
 }
 static void out8(struct code *c,uint16_t port,uint8_t value){
     byte(c,0xba);word32(c,port);byte(c,0xb0);byte(c,value);byte(c,0xee);
@@ -159,6 +165,8 @@ static int run(bool invalid_prd,bool route_irq,bool route_msi,bool no_eoi) {
     assert(ahci_hba_init(&hba,&irq,bindings));assert(ahci_pci_init(&f.pci,&hba,0x1000,0));
     if(route_msi)assert(ahci_pci_bind_msi(&f.pci,msi,&f));
     struct code c={ram.data+0x1000,0};
+    /* Guest discovers the board-observed SATA function at 00:1f.2. */
+    observe_config(&c,0,0x7038);
     if(route_irq) {
         /* Guest programs cascaded PICs and level-triggered IRQ6; IF is clear. */
         out8(&c,0x20,0x11);out8(&c,0xa0,0x11);out8(&c,0x21,0x20);out8(&c,0xa1,0x28);
@@ -271,6 +279,7 @@ static int run(bool invalid_prd,bool route_irq,bool route_msi,bool no_eoi) {
         if(f.stopped){assert(invalid_prd && !status.EmulationSuccessful);break;}
         if(FAILED(hr) || !status.EmulationSuccessful){fprintf(stderr,"Emulation failed %08lx/%x\n",(unsigned long)hr,status.AsUINT32);goto done;}
     }
+    assert(read32(ram.data+0x7038)==((uint32_t)LINK_AHCI_VENDOR_ID|((uint32_t)LINK_AHCI_DEVICE_ID<<16)));
     assert(read32(ram.data+0x7000)==1 && read32(ram.data+0x701c)==0x91919191);
     assert(read32(ram.data+0x7020)==0xdeadbeef); /* No DMA/retirement before BME. */
     if(invalid_prd) {
