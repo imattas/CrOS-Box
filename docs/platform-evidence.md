@@ -44,7 +44,10 @@ Sources:
 - https://chromium.googlesource.com/chromiumos/platform2/+/HEAD/chromeos-config/crosid/crosid.h
 
 Inspection environment: `.venv-tools` uses the existing Python 3.11 installation.
-Dependencies are dissect.extfs 3.15, dissect.cstruct 4.7, dissect.util 3.24.
+Dependencies are pinned in `requirements-tools.txt` (dissect.extfs 3.15,
+dissect.cstruct 4.7, dissect.util 3.24, zstandard 0.25.0). Recreate it from
+PowerShell with `py -3.11 -m venv .venv-tools` followed by
+`.venv-tools/Scripts/python.exe -m pip install -r requirements-tools.txt`.
 The first `.venv` attempt with Python 3.15 cannot import dissect.cstruct because
 its scanner uses capture groups no longer accepted there. Neither environment
 is needed to run CrOS-Box itself.

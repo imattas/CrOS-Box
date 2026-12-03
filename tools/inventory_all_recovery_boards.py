@@ -29,7 +29,7 @@ PROJECT_STATUS = {
     "link": "AHCI components; original kernel stops before disk discovery",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "reven": "External dinnerVM source image; no CrOS-Box guest integration",
+    "reven": "Guest integration: built-in virtio_gpu initializes; original frecon selects DRM; no desktop",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "zork": "Original installed OS reaches serial login; GPU/firmware blocked",
 }
