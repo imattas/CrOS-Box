@@ -3,6 +3,8 @@ Push-Location $PSScriptRoot
 try {
     & .venv-tools/Scripts/python.exe tests/test_extract_recovery_shar.py
     if ($LASTEXITCODE -ne 0) { throw 'Static legacy recovery firmware extraction test failed' }
+    & .venv-tools/Scripts/python.exe tests/test_all_board_recovery_fetch.py
+    if ($LASTEXITCODE -ne 0) { throw 'All-board recovery acquisition tests failed' }
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'stock-vmlinuz', 'stock-recovery-vmlinuz', 'gumboz-stock-ap.bin',
@@ -235,7 +237,12 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Installed partition inspection failed' }
     foreach ($test in @('test_guest_output.py', 'test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_atom_inventory.py', 'test_atom_control_flow.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'test_gpu_probe_guest.py', 'windows_integration.py', 'test_nvram_guest.py',
                        'test_flash_guest.py', 'test_tpm_discovery.py', 'test_signature_guest.py', 'test_installed_boot.py', 'test_fresh_installed.py', 'test_reserved_boot.py', 'test_link_loader.py', 'test_link_msr_stop.py', 'test_link_root_binding.py', 'test_recovery_boot_binding.py', 'test_santa_vbt.py')) {
-        & python (Join-Path 'tests' $test)
+        $testPath = Join-Path 'tests' $test
+        if ($test -eq 'test_firmware_stage_inventory.py') {
+            & .venv-tools/Scripts/python.exe $testPath
+        } else {
+            & python $testPath
+        }
         if ($LASTEXITCODE -ne 0) { throw "Regression failed: $test" }
     }
     Write-Output 'All native Windows compatibility regressions passed. This does not certify a working desktop or Verified Boot.'
