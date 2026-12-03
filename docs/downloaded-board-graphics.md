@@ -1,9 +1,9 @@
 # Downloaded-board graphics inventory
 
-This is a read-only scan of 14 original Google recovery images available in the
-workspace. It is a first batch from the 144-board recovery catalog, not a scan of
-every catalog entry and not a compatibility claim. The original images were
-opened read-only; no guest files were changed.
+This is a read-only scan of 17 original Google recovery images across 15 board
+families available in the workspace. It is a first batch from the 144-board
+recovery catalog, not a scan of every catalog entry and not a compatibility
+claim. The original images were opened read-only; no guest files were changed.
 
 `modules.builtin` is Linux's generated list of drivers built into that image's
 kernel. A `.ko` file outside that list is a module available from ROOT-A after
@@ -23,6 +23,7 @@ exist elsewhere in the image.
 | Brya | 16836.32.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Volteer | 16836.33.0 stable | EVDI, i915, UDL | none found | none found | No guest boot |
 | Dedede | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
+| Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
@@ -37,7 +38,7 @@ driver and frecon integration, but not a graphical-login result. Reven is
 ChromeOS Flex and remains a separate profile; do not combine its userspace with
 another board. See [the run record](reven-guest-integration.md).
 
-All 14 embedded initramfs CPIO scans completed and found no GPU module or GPU
+All 17 embedded initramfs CPIO scans completed and found no GPU module or GPU
 firmware entries. This makes the in-kernel built-in entries especially useful
 for early DRM investigation, while loadable modules require later ROOT-A
 availability. These scans do not establish successful device discovery,
@@ -49,9 +50,52 @@ mapping is therefore unknown in this direct-loader setup. We did not invent a
 verity table to force either recovery image to boot; both remain static-only
 board profiles.
 
+## Coral / Santa profile candidate
+
+The [official ChromeOS device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)
+maps the Acer Chromebook 11 (CB311-8H/8HT), codename `santa`, to the `coral`
+baseboard and Apollo Lake. Coral recovery images contain multiple firmware
+profiles, so the emulator target must identify one device profile such as
+`santa`; `coral` alone is not a complete hardware identity.
+
+The [current cros.download Coral listing](https://cros.download/recovery/coral)
+provides Stable, LTS, and Beta recovery links that point to Google's download
+servers. Three original Coral recovery channels were inspected. All have i915
+built into the kernel, and none has an i915 module or i915 firmware in its
+embedded initramfs. All KERN-A command lines name `root=/dev/dm-0` but omit both
+an inline `dm=` table and `root_hexdigest`, so none has been booted through the
+direct kernel loader. These are recovery images, not proof of normal firmware
+boot.
+
+The Stable image's `i965_dri.so` is a plausible family match: the pinned
+[Mesa i965 PCI ID table](https://cgit.freedesktop.org/mesa/mesa/tree/include/pci_ids/i965_pci_ids.h?id=2dce0e94a3debe8d514a67dccad2505524c7d642)
+includes Broxton IDs `0x5A84` and `0x5A85`, used by Apollo Lake graphics. This
+does not establish which PCI ID the selected Santa device exposes.
+
+| Channel | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics evidence | Firmware profiles |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Stable | 126.0.6478.178 / 15886.44.0 | 5.10.216-24917-gf16c23f03eb6 | `0e3980995f715556c3d0f3a977a1f09446a404c96b55f8328168b174965b0b1c` | `1749edc904b35140071ef0c7a86559dadc726c12caa9f7c15eaaccfb513f5fc1` | `i965_dri.so` (12,228,040 bytes), Chrome `libEGL.so` and `libGLESv2.so`; BXT DMC 1.07 and GuC 62 files present | 18 |
+| LTS | 150.0.7871.289 / 16700.70.0 | 5.10.237-26375-g3268c1d2e20a | `2583c1b9adf5a170fb1b9b3418d121d9a03e9d7260ca01ba88a0d309b62dbb75` | `392282a334f305df4f9a936b94f30c5ccea86896d3d1afff9c69fcc4a6afe8f0` | Chrome `libEGL.so` and `libGLESv2.so`; no standalone DRI renderer or `/lib/firmware/i915` files found | 46 |
+| Beta | 159.0.8154.11 / 16883.10.0 | 5.10.262-26501-g1588f1800042 | `0833f6c29959470f0832463befc5d31b3ac43189bb7e815e621fb5870213711b` | `08bf9e46905f30fd7066e4c34e47a923d395ac6dd043fc14b189bd69646e4da6` | Chrome `libEGL.so` and `libGLESv2.so`; no standalone DRI renderer or `/lib/firmware/i915` files found | 46 |
+
+For each channel, `modules.builtin.modinfo` lists BXT DMC 1.07, GuC 62.0.0, and
+HuC 2.0.0 firmware names. The Stable ROOT-A has DMC and GuC files but no HuC
+2.0.0 file; the LTS and Beta ROOT-A images have none of the BXT i915 files at
+the expected path. This is inventory evidence only: the kernel metadata lists
+firmware supported by the driver, not proof each file is required for modeset.
+The modern LTS/Beta images retain Chrome's EGL/GLES libraries, but without a
+guest run it is unknown whether those libraries can render through the virtual
+device without the missing DRI path.
+
+The recovery firmware updater contains 18 profiles in Stable and 46 in each
+newer channel. The `santa` profile is present in all three. No particular AP/EC
+profile has been selected for execution, and no Coral/Santa guest boot, `/dev/dri`,
+scanout, or graphical login has been demonstrated. The next useful step is to
+establish Santa's firmware-managed dm-verity arguments before a guest attempt.
+
 ## Firmware package metadata
 
-The updater bundles in all 14 downloaded ROOT-A images were scanned read-only.
+The updater bundles in all 17 downloaded ROOT-A images were scanned read-only.
 The public [ChromiumOS firmware updater documentation](https://chromium.googlesource.com/chromiumos/platform/firmware/+/refs/heads/main/README.md)
 describes the updater's embedded manifest and firmware package format. This
 inventory reads `manifest.json` directly from the archive in memory; it does
@@ -75,8 +119,11 @@ firmware payload was written to disk, executed, or committed.
 | Grunt | Complete | 11 | Manifest parsed. |
 | Nami | Complete | 9 | Multiple Nami-family profiles and firmware revisions. |
 | Reven | Updater absent | 0 parsed | No `/usr/sbin/chromeos-firmwareupdate` in ROOT-A. |
+| Coral Stable | Complete | 18 | Includes `santa` and other Coral-family profiles. |
+| Coral LTS | Complete | 46 | Includes `santa` and vendor/model-specific variants. |
+| Coral Beta | Complete | 46 | Includes `santa` and vendor/model-specific variants. |
 
-The scan parsed 12 ZIP manifests, with 559 profile records, plus Link's one
+The scan parsed 15 ZIP manifests, with 669 profile records, plus Link's one
 legacy profile. Profiles are device/update configurations, not a one-to-one
 list of board codenames. The machine report is reproducible at ignored
 `logs/all-board-firmware-inventory.json` and contains hashes for the exact
@@ -89,6 +136,9 @@ extend coverage.
 | Link | `021a2f1bbb7d67fa01e04d32e55e31eb8e0e24def0a787b6701407e8c62633c7` | 2 | Google_Link AP BIOS and EC |
 | Ambassador | `33c311d7e9cc52f4abc002e817365ab00769c1b28eb7afcfc0b2b1cfbf4cc9ae` | 8 | BIOS/EC pairs for ambassador, moonbuggy, scout, and genesis |
 | Nami | `59fe2615965c35d3bf9af02619920cd70a4f2d81b0768a7655531caa4124b457` | 14 | Multiple Nami BIOS/EC revisions, including 10775-175-0, 10775-145-0, 10775-123-0, 10775-108, and 10775-19 |
+| Coral Stable | `de551a44cca628cbc50dceba2402ab74c18de0414cb4543e009d926a038364a7` | 36 | 18 profiles, including `santa` |
+| Coral LTS | `9147836ac0fe89d6645be612c07676196747768ae772eaabf2e954323796a095` | 92 | 46 vendor/model-specific profiles |
+| Coral Beta | `420e85cb23f9a8b6e5ac4404471b80682b243b45d53cb566ab497c15051c0336` | 92 | 46 vendor/model-specific profiles |
 
 For Link, the shell wrapper and `VERSION` text identify platform
 `Google_Link`, AP `Google_Link.2695.1.169` for RO and RW, and EC
@@ -154,6 +204,9 @@ a beta image; the other listed images are the builds named in the table.
 | Grunt | `c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af` |
 | Nami | `2cf322255c21e4dbb746c93a375ec7f1af9c2407d00eefae13a09e68f9993d72` |
 | Reven | `b31810e98679bb2b3e08bad2fa79477d6e29167f12e9a29823189f7734110673` |
+| Coral Stable | `1749edc904b35140071ef0c7a86559dadc726c12caa9f7c15eaaccfb513f5fc1` |
+| Coral LTS | `392282a334f305df4f9a936b94f30c5ccea86896d3d1afff9c69fcc4a6afe8f0` |
+| Coral Beta | `08bf9e46905f30fd7066e4c34e47a923d395ac6dd043fc14b189bd69646e4da6` |
 
 ## Reproduction
 

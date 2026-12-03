@@ -23,6 +23,7 @@ PROJECT_STATUS = {
     "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery KERN-A omits dm-verity table",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brya": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; recovery KERN-A lacks inline dm-verity table; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Original userspace starts; VirtIO GPU scanout/input works diagnostically; desktop blocked by guest renderer packaging and normal boot ordering",
     "grunt": "Partial Stoney model; no successful guest GPU initialization",
@@ -128,7 +129,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "",
             "- Board names are recovery-image targets; they are not interchangeable "
             "with device codenames, baseboards, or chipsets.",
-            "- `atlas`, `brya`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
+            "- `atlas`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
             "`octopus`, `reven`, `volteer`, and `zork` have existing project notes. "
             "Other rows are discovery work, not evidence that those boards were tested.",
             "- Recovery images and proprietary firmware are not downloaded by this "
