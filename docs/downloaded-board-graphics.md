@@ -16,20 +16,20 @@ exist elsewhere in the image.
 | --- | --- | --- | --- | --- | --- |
 | Atlas | 16765.38.0 beta | i915, UDL | EVDI | none found | No guest boot |
 | Ambassador | 16295.54.71 stable | i915, UDL | EVDI | none found; Intel Vulkan ICD present | KERN-A lacks `dm=` and `root_hexdigest`; no direct boot attempted |
-| Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Original kernel has not discovered CrOS-Box AHCI disk; original AP firmware structure inventoried, not executed |
-| Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | Diagnostic VirtIO DRM/scanout/input work; normal init reaches verified ROOT-B but enters STATE self-repair before VirtIO DRM initialization |
-| Zork | 16805.36.0 stable | AMDGPU, UDL | EVDI | RadeonSI | Original installed OS reaches serial login; GPU profile is blocked |
-| Hatch | 16836.33.0 stable | i915, UDL | EVDI | none found | Guest i915 stops at the documented DFSM boundary |
-| Brya | 16836.32.0 stable | i915, UDL | EVDI | none found | No guest boot |
+| Link | 10895.78.0 stable | i915, UDL | Cirrus, EVDI, TTM | i965 | Recovery KERN-A signature verified with Link AP recovery key; original kernel has not discovered CrOS-Box AHCI disk; firmware not executed |
+| Eve | 15886.44.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | Iris | Recovery KERN-A signature verified with Eve AP recovery key; diagnostic VirtIO DRM/scanout/input work; normal init reaches verified ROOT-B but enters STATE self-repair before VirtIO DRM initialization |
+| Zork | 16805.36.0 stable | AMDGPU, UDL | EVDI | RadeonSI | Recovery KERN-A signature verified with Gumboz AP recovery key; original installed OS reaches serial login; GPU profile is blocked |
+| Hatch | 16836.33.0 stable | i915, UDL | EVDI | none found | Recovery KERN-A signature verified with Hatch AP recovery key; guest i915 stops at the documented DFSM boundary |
+| Brya | 16836.32.0 stable | i915, UDL | EVDI | none found | Recovery KERN-A signature verified with Brya AP recovery key; no guest boot |
 | Volteer | 16836.33.0 stable | EVDI, i915, UDL | none found | none found | No guest boot |
 | Dedede | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
 | Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
-| Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Alder Lake profile, no guest boot |
+| Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified with Brask AP recovery key; no standalone DRI renderer or guest boot |
 | Rammus | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified under `leona` AP GBB recovery key; no firmware execution or guest boot |
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
-| Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
+| Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | Recovery KERN-A signature verified with Grunt AP recovery key; no successful guest GPU initialization |
 | Nami | 16267.66.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | none found; Intel Vulkan ICD present | KERN-A lacks `dm=` and `root_hexdigest`; no direct boot attempted |
 | Reven | 16868.24.0 stable | VirtIO GPU, EVDI, UDL | AMDGPU, i915, Nouveau, Radeon and helpers | VirtIO, Iris, Crocus, RadeonSI, Nouveau, software renderers | Original kernel initializes VirtIO DRM; frecon selects it; developer-mode wipe requests a real reboot; no graphical login |
 

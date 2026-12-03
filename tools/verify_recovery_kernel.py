@@ -35,8 +35,16 @@ def extract_recovery_key(ap: bytes) -> tuple[bytes, dict]:
             major, minor = ap[start + 8:start + 10]
             base, size = struct.unpack_from("<QI", ap, start + 10)
             name = ap[start + 22:start + 54].split(b"\0", 1)[0]
-            if (major == 1 and minor == 1 and size == len(ap)
-                    and base + size == 0x100000000 and name == b"FLASH"):
+            modern_flash_map = (
+                major == 1 and minor == 1 and size == len(ap)
+                and (base == 0 or base + size == 0x100000000)
+                and name == b"FLASH"
+            )
+            legacy_flash_map = (
+                major == 1 and minor == 0 and size == len(ap)
+                and base == 0 and name == b"FMAP"
+            )
+            if modern_flash_map or legacy_flash_map:
                 candidates.append(start)
         start += 8
     if len(candidates) != 1:
@@ -74,6 +82,7 @@ def extract_recovery_key(ap: bytes) -> tuple[bytes, dict]:
     key = gbb[key_offset:key_offset + key_size]
     metadata = {
         "fmap_offset": fmap,
+        "fmap_version": f"{ap[fmap + 8]}.{ap[fmap + 9]}",
         "fmap_area_count": count,
         "gbb_offset": gbb_offset,
         "gbb_size": gbb_size,

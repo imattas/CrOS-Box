@@ -39,6 +39,25 @@ class RecoveryKernelVerifier(unittest.TestCase):
         self.assertEqual(metadata["fmap_offset"], 0x200)
         self.assertEqual(metadata["gbb_offset"], 0x400)
 
+    def test_extracts_recovery_key_from_legacy_link_fmap_v10(self):
+        image = bytearray(ap_fixture())
+        fmap = 0x200
+        image[fmap + 8:fmap + 10] = b"\x01\x00"
+        struct.pack_into("<QI", image, fmap + 10, 0, len(image))
+        image[fmap + 22:fmap + 54] = b"FMAP" + bytes(28)
+        key, metadata = verifier.extract_recovery_key(bytes(image))
+        self.assertEqual(key, b"recovery-public-key")
+        self.assertEqual(metadata["fmap_version"], "1.0")
+
+    def test_extracts_key_from_full_flash_fmap_with_zero_base(self):
+        image = bytearray(ap_fixture())
+        fmap = 0x200
+        struct.pack_into("<QI", image, fmap + 10, 0, len(image))
+        image[fmap + 22:fmap + 54] = b"FLASH" + bytes(27)
+        key, metadata = verifier.extract_recovery_key(bytes(image))
+        self.assertEqual(key, b"recovery-public-key")
+        self.assertEqual(metadata["fmap_version"], "1.1")
+
     def test_rejects_missing_or_ambiguous_flash_map(self):
         with self.assertRaisesRegex(ValueError, "FMAP"):
             verifier.extract_recovery_key(bytes(4096))

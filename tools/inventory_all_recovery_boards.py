@@ -22,14 +22,14 @@ RECOVERY_PREFIX = "https://dl.google.com/dl/edgedl/chromeos/recovery/"
 PROJECT_STATUS = {
     "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery KERN-A omits dm-verity table",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "brask": "Static scan: built-in i915, Alder Lake firmware and Intel Vulkan ICD; no standalone DRI renderer; recovery KERN-A omits inline dm-verity table; no guest boot",
-    "brya": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
+    "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
     "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; recovery KERN-A lacks inline dm-verity table; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "eve": "Original userspace starts; VirtIO GPU scanout/input works diagnostically; desktop blocked by guest renderer packaging and normal boot ordering",
-    "grunt": "Partial Stoney model; no successful guest GPU initialization",
-    "hatch": "Guest i915 path stops at explicit SKL_DFSM boundary",
-    "link": "AHCI components; original kernel stops before disk discovery; Link recovery AP/EC packages and FMAP/CBFS stages statically inventoried, firmware not executed",
+    "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
+    "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
+    "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
+    "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
     "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; KERN-A omits dm-verity table",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
@@ -37,7 +37,7 @@ PROJECT_STATUS = {
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
     "soraka": "Static scan: built-in i915, Skylake firmware and Intel Vulkan ICD; no standalone DRI renderer; recovery KERN-A omits inline dm-verity table; no guest boot",
     "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "zork": "Original installed OS reaches serial login; GPU/firmware blocked",
+    "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
 }
 
 
