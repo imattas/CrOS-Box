@@ -169,12 +169,11 @@ renderer inventory also contains `iris_dri.so` but no `virtio_gpu_dri.so`, so
 the existence of the kernel DRM module alone would not establish Chrome's
 hardware renderer compatibility.
 
-This moves the Nautilus boundary past the undersized recovery ROOT-B: a
-same-board ROOT-B and writable STATE can bring the original kernel through
-verity into PID 1. The remaining guest boundary is startup/state initialization
-and the absence of a guest `virtio_gpu` probe after PCI enumeration. The run
-did not demonstrate that frecon starts, and there is no graphical progress to
-claim.
+This moved the earlier Nautilus boundary past the undersized recovery ROOT-B:
+a same-board ROOT-B and writable STATE brought the original kernel through
+verity into PID 1. That earlier run did not demonstrate that frecon starts.
+The later unchanged `/sbin/init` run below reached frecon, but remained
+headless; there is still no graphical progress to claim.
 
 Diagnostic log SHA-256:
 `b9281fe425eca73b24a66fd7c077fbacfb525f2fb5afb2a79f077d9b3f61859f`.
@@ -224,3 +223,27 @@ does not write to or require an exclusive handle on the preserved image. It
 also checks that a non-Nautilus AP ROM is rejected before guest execution.
 Evidence is recorded in `logs/nautilus-identity.json` and
 `logs/nautilus-identity.log`.
+
+## Original PID 1 with a synthetic VirtIO display
+
+I also booted the unchanged Nautilus KERN-B with its matching dm-verity ROOT-B
+and original `/sbin/init`, using an isolated copy of the prepared STATE target.
+The run used the identity-only Nautilus DSDT and the separate experimental
+`--virtio-gpu-2d` device at PCI `00:03.0` (`1af4:1050`). ChromeOS enumerated
+the PCI device and attached `virtio-pci`, but `frecon` reported that no monitor
+was available and continued headless. This does not establish that the
+`virtio_gpu` DRM driver bound, that `/dev/dri` exists, or that a renderer works.
+
+The unchanged startup also reported that the isolated stateful partition had
+no `.developer_mode` marker and entered developer mode. The target copy
+received stateful writes; the preserved source image was not used as the
+write target. The 90-second run did not reach graphical login or normal-mode
+account sign-in. The GPU remains a synthetic alternative display device, not
+a claim about physical Nautilus hardware.
+
+The captured serial/VMM log SHA-256 is
+`53d692445250d7e001fe07b297177e3eea425ee782f2dbb2af838f5eeb6cff3d` (local
+artifact `logs/nautilus-normal-init-identity.log`). The actionable next step
+is to establish whether this original ROOT-B contains a compatible
+`virtio_gpu` module and, if so, why the unchanged startup does not bind it
+before `frecon` starts. The Poppy `GEN8_FUSE2` stop remains unchanged.
