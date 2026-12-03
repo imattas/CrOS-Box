@@ -1,6 +1,6 @@
 # Downloaded-board graphics inventory
 
-This is a read-only scan of 18 original Google recovery images across 16 board
+This is a read-only scan of 19 original Google recovery images across 17 board
 families available in the workspace. It is a first batch from the 144-board
 recovery catalog, not a scan of every catalog entry and not a compatibility
 claim. The original images were opened read-only; no guest files were changed.
@@ -25,6 +25,7 @@ exist elsewhere in the image.
 | Dedede | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
 | Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
+| Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Alder Lake profile, no guest boot |
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
@@ -50,6 +51,41 @@ but no inline `dm=` table or `root_hexdigest`. The firmware-supplied root
 mapping is therefore unknown in this direct-loader setup. We did not invent a
 verity table to force either recovery image to boot; both remain static-only
 board profiles.
+
+## Brask / Alder Lake profile candidate
+
+The official [ChromeOS device list](https://new.chromium.org/chromium-os/developer-library/reference/development/developer-information-for-chrome-os-devices/)
+identifies Lenovo ThinkCentre M60q Chromebox (`kinox`) as board and baseboard
+`brask`, using Alder Lake. The [Brask recovery listing](https://cros.download/recovery/brask)
+links the inspected original Google image to Google's download server. Brask
+recovery packages cover multiple device profiles; no particular firmware or
+PCI/GPU variant has been selected for execution.
+
+The static image scan found i915 in ROOT-A `modules.builtin`, Alder Lake
+`adlp_dmc` and `adlp_guc` firmware in ROOT-A, and Mesa's Intel Vulkan ICD
+(`libvulkan_intel.so`) with its ICD JSON. It found no standalone `iris_dri.so`,
+`crocus_dri.so`, or `i965_dri.so`. Chrome EGL/GLES and minigbm are present,
+but the scan does not prove Chrome can render through this profile. The
+embedded initramfs has no GPU module or firmware path. i915 is built in, but
+the absence of its firmware from initramfs means early firmware availability
+has not been established.
+
+KERN-A requests `root=/dev/dm-0` and includes `cros_part_hash`, but has no
+inline `dm=` verity table or `root_hexdigest`. No direct boot was attempted
+without the matching firmware-provided root mapping. No Brask guest run,
+DRM device, frecon monitor, scanout, or login has been demonstrated. Keep
+Brask separate from Brya, Nissa, and other Alder Lake board profiles.
+
+| Image | Chrome / platform build | Kernel | Kernel SHA-256 | Raw image SHA-256 | ROOT-A graphics and firmware evidence | Updater profiles |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Beta | 159.0.8154.11 / 16883.10.0 | 6.6.147-09792-gc3031f3e2ec6 | `0e3275d77b20c7cc59022468e82e07784a228e27874f9d1eb58d84620653fe35` | `0646e7126bb27e615f449783b21f0dd01ccc1194c9911aaeab470fd9e0d8958d` | Intel Vulkan ICD; Alder Lake DMC/GuC firmware; no standalone DRI renderer | 35 |
+
+The recovery ZIP SHA-256 is `214c85023384e5245f5e0884573b74ee4dbe8d38b8549826e886ab2fa25fa248`.
+KERN-A and ROOT-A SHA-256 values are `c6d7f4c42112dfa01c955ad4606678c9db01bc21eb97bbda99e41d7dda01f77e`
+and `47af9495796121f583804e7ca37dbe608e7b12054f219e6393fffb684a896fbd`,
+respectively. Its embedded initramfs has 4,835 entries and no GPU module or
+firmware paths. The firmware updater metadata lists 35 profiles; none was
+extracted or executed.
 
 ## Soraka / HP Chromebook x2 profile candidate
 
@@ -245,6 +281,7 @@ a beta image; the other listed images are the builds named in the table.
 | Coral LTS | `392282a334f305df4f9a936b94f30c5ccea86896d3d1afff9c69fcc4a6afe8f0` |
 | Coral Beta | `08bf9e46905f30fd7066e4c34e47a923d395ac6dd043fc14b189bd69646e4da6` |
 | Soraka Beta | `c8886076e6bad161d863fb037bdc8889217716df1ce32024999a7d1e3ef48c90` |
+| Brask Beta | `0646e7126bb27e615f449783b21f0dd01ccc1194c9911aaeab470fd9e0d8958d` |
 
 ## Reproduction
 

@@ -22,6 +22,7 @@ RECOVERY_PREFIX = "https://dl.google.com/dl/edgedl/chromeos/recovery/"
 PROJECT_STATUS = {
     "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery KERN-A omits dm-verity table",
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "brask": "Static scan: built-in i915, Alder Lake firmware and Intel Vulkan ICD; no standalone DRI renderer; recovery KERN-A omits inline dm-verity table; no guest boot",
     "brya": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton DMC/GuC firmware; recovery KERN-A lacks inline dm-verity table; no guest boot",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
@@ -130,7 +131,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "",
             "- Board names are recovery-image targets; they are not interchangeable "
             "with device codenames, baseboards, or chipsets.",
-            "- `atlas`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
+            "- `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, "
             "`octopus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. "
             "Other rows are discovery work, not evidence that those boards were tested.",
             "- Recovery images and proprietary firmware are not downloaded by this "
