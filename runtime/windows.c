@@ -24,6 +24,8 @@
 #include "amd_cpu_policy.h"
 #include "virtio_gpu_pci.h"
 #include "virtio_gpu_control.h"
+#include "virtio_net_pci.h"
+#include "virtio_net_runtime.h"
 #include "kbl_gpu_pci.h"
 #include "cml_gpu_pci.h"
 #include "kbl_host_bridge.h"
@@ -101,6 +103,7 @@ struct machine {
     uint32_t stoney_fuse_value;
     bool virtio_probe;
     bool virtio_2d;
+    bool virtio_net_probe;
     bool kbl_gpu_probe;
     bool kbl_eve_inferred;
     bool cml_gpu_probe;
@@ -120,6 +123,8 @@ struct machine {
     uint64_t virtio_commands;
     bool tpm_polling;
     struct virtio_gpu_pci *virtio_gpu;
+    struct virtio_net_pci *virtio_net;
+    unsigned virtio_net_config_logs,virtio_net_mmio_logs;
     struct gen9_gtt_window *kbl_window;
     struct kbl_gpu_pci kbl_gpu;
     struct kbl_host_bridge kbl_host;
@@ -245,6 +250,16 @@ static bool virtio_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
 }
 static bool virtio_probe_place(void *ctx,uint64_t a,size_t n) {
     (void)ctx;return a>=0xd2000000 && a<0xd2010000 && n<=0xd2010000-a;
+}
+static bool virtio_net_probe_dma(void *ctx,uint64_t a,size_t n,bool write) {
+    struct machine *m=ctx;(void)write;
+    return m&&m->memory.data&&a<=m->memory.size&&n<=m->memory.size-a;
+}
+static bool virtio_net_probe_place(void *ctx,uint64_t a,size_t n) {
+    (void)ctx;return virtio_net_runtime_place_valid(a,n);
+}
+static void virtio_net_probe_irq(void *ctx,bool level) {
+    legacy_irq(&((struct machine *)ctx)->legacy,VIRTIO_NET_RUNTIME_IRQ,level);
 }
 static bool cml_gpu_dma_allow(void *ctx,uint64_t a,size_t n,bool write) {
     struct machine *m=ctx;(void)write;
@@ -665,6 +680,18 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                     io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
+        if(m->virtio_net&&virtio_net_runtime_bdf_matches(m->pci_address)) {
+            uint32_t value=io->Data;
+            bool ok=io->Direction?
+                virtio_net_pci_write(m->virtio_net,offset,io->AccessSize,value):
+                virtio_net_pci_read(m->virtio_net,offset,io->AccessSize,&value);
+            if(!io->Direction&&ok)io->Data=value;
+            if(m->virtio_net_config_logs++<128||!ok)
+                fprintf(stderr,"VirtIO-net guest-bind PCI %s BDF=00:05.0 offset=0x%x size=%u value=0x%x %s\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,io->Data,
+                    ok?"":"unsupported");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->virtio_gpu && (m->pci_address&0x80ffff00)==0x80001800) {
             bool ok=io->Direction?virtio_gpu_pci_write(m->virtio_gpu,offset,io->AccessSize,io->Data):
                 virtio_gpu_pci_read(m->virtio_gpu,offset,io->AccessSize,&io->Data);
@@ -700,6 +727,14 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
             return S_OK;
         }
         struct nvme_device *device=nvme_selected(m);
+        if(m->virtio_net_probe&&device&&io->Direction&&offset==0x10&&
+           io->AccessSize==4&&io->Data!=UINT32_MAX) {
+            uint64_t base=io->Data&0xffffc000u;
+            if(virtio_net_runtime_overlaps(base,NVME_BAR_SIZE)) {
+                fprintf(stderr,"NVMe BAR relocation conflicts with reserved VirtIO-net BAR window\n");
+                return E_INVALIDARG;
+            }
+        }
         if(m->virtio_gpu && device && io->Direction && offset==0x10 && io->AccessSize==4 && io->Data!=UINT32_MAX) {
             uint64_t base=io->Data&0xffffc000u;
             if(base<0xd2010000 && base+NVME_BAR_SIZE>0xd2000000)return E_INVALIDARG;
@@ -843,6 +878,33 @@ static HRESULT CALLBACK memory_access(void *context,WHV_EMULATOR_MEMORY_ACCESS_I
             memory->AccessSize,ok?"":"unsupported");
         return ok?S_OK:E_INVALIDARG;
     }
+    if(m->virtio_net && memory->GpaAddress>=VIRTIO_NET_RUNTIME_BAR &&
+       memory->GpaAddress<VIRTIO_NET_RUNTIME_BAR+VIRTIO_NET_RUNTIME_BAR_SIZE) {
+        if(memory->AccessSize>sizeof(uint64_t))return E_INVALIDARG;
+        uint64_t offset=memory->GpaAddress-VIRTIO_NET_RUNTIME_BAR;
+        uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
+        bool ok=virtio_net_pci_mmio(m->virtio_net,memory->GpaAddress,
+            memory->AccessSize,memory->Direction!=0,&value);
+        if(ok&&!memory->Direction)memcpy(memory->Data,&value,memory->AccessSize);
+        if(m->virtio_net_mmio_logs++<128||!ok)
+            fprintf(stderr,"VirtIO-net guest-bind MMIO %s GPA=0x%llx size=%u value=0x%llx %s\n",
+                memory->Direction?"write":"read",
+                (unsigned long long)memory->GpaAddress,memory->AccessSize,
+                (unsigned long long)value,ok?"":"unsupported");
+        if(!ok)return E_INVALIDARG;
+        /* The split queue is serviceable only after its live queue-1 notify.
+         * Polling before the guest has negotiated/enabled queues looks like a
+         * DMA failure and is not a real guest transaction. With no backend,
+         * an actual TX request remains uncompleted and stops at this boundary. */
+        if(memory->Direction&&offset==0x102&&memory->AccessSize==2&&value==1) {
+            enum virtio_net_result tx=virtio_net_pci_poll_tx(m->virtio_net);
+            if(tx!=VIRTIO_NET_EMPTY) {
+                fprintf(stderr,"VirtIO-net guest-bind probe observed TX queue work (result=%d); backend absent, carrier down, no used completion or packet transmission\n",
+                    (int)tx);return E_INVALIDARG;
+            }
+        }
+        return S_OK;
+    }
     if(m->virtio_gpu && memory->GpaAddress>=0xd2000000 && memory->GpaAddress<0xd2010000) {
         uint64_t value=0;memcpy(&value,memory->Data,memory->AccessSize);
         bool ok=virtio_gpu_pci_mmio(m->virtio_gpu,memory->GpaAddress,memory->AccessSize,memory->Direction!=0,&value);
@@ -961,6 +1023,7 @@ int main(int argc,char **argv) {
         }
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
+        else if(!strcmp(argv[i],"--virtio-net-probe"))m.virtio_net_probe=true;
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-eve-inferred")){m.kbl_gpu_probe=true;m.kbl_eve_inferred=true;}
@@ -1010,11 +1073,11 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --virtio-net-probe | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
-    if(m.link_ahci && (!kernel || bootblock || smoke || probe || m.virtio_probe || m.gpu_probe ||
+    if(m.link_ahci && (!kernel || bootblock || smoke || probe || m.virtio_probe || m.virtio_net_probe || m.gpu_probe ||
        m.stoney_gpu_probe || m.kbl_gpu_probe || m.cml_gpu_probe || m.e1000_probe || flash_path || flash_state)) {
         fprintf(stderr,"Link AHCI requires a kernel-only run and cannot be combined with another experimental board device\n");return 2;
     }
@@ -1031,6 +1094,10 @@ int main(int argc,char **argv) {
     if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
+    }
+    if(m.virtio_net_probe&&(!kernel||bootblock||smoke||probe||m.link_ahci||m.e1000_probe||
+       m.gpu_probe||m.stoney_gpu_probe||m.kbl_gpu_probe||m.cml_gpu_probe)) {
+        fprintf(stderr,"VirtIO-net guest-bind probe requires a kernel boot and cannot be combined with Link AHCI, e1000, or board-specific GPU profiles\n");return 2;
     }
     if(m.e1000_npcap && (!e1000_npcap_adapter || !e1000_npcap_adapter[0] ||
                          m.e1000_loopback)) {
@@ -1172,6 +1239,18 @@ int main(int argc,char **argv) {
             if(m.display_requested){m.display=win_display_new(true);if(!m.display)goto cleanup;if(m.ps2_enabled)win_display_keyboard(m.display,keyboard_key,&m);if(m.mouse_enabled)win_display_pointer(m.display,mouse_motion,&m);}
             fprintf(stderr,"Experimental VirtIO GPU 2D 00:03.0 1af4:1050; software output preferred 1024x768, presenter=%s\n",m.display?"Windows":"off");
         } else fprintf(stderr,"Experimental VirtIO GPU discovery probe 00:03.0 1af4:1050; GPU commands stop without completion\n");
+    }
+    if(m.virtio_net_probe) {
+        static const uint8_t mac[6]={0x02,0x43,0x52,0x4f,0x53,0x01};
+        m.virtio_net=virtio_net_pci_create(m.memory,(uint32_t)VIRTIO_NET_RUNTIME_BAR,
+            VIRTIO_NET_RUNTIME_IRQ,virtio_net_probe_dma,virtio_net_probe_place,
+            virtio_net_probe_irq,mac,NULL,&m);
+        if(!m.virtio_net) {
+            fprintf(stderr,"VirtIO-net PCI guest-bind probe setup failed; no device published\n");goto cleanup;
+        }
+        fprintf(stderr,"Experimental VirtIO-net PCI guest-bind probe 00:05.0 1af4:1041 BAR0=0x%llx/0x%llx IRQ=%u; no backend attached, carrier down, no packet TX/RX\n",
+            (unsigned long long)VIRTIO_NET_RUNTIME_BAR,
+            (unsigned long long)VIRTIO_NET_RUNTIME_BAR_SIZE,VIRTIO_NET_RUNTIME_IRQ);
     }
     if(m.kbl_gpu_probe) {
         kbl_host_bridge_init(&m.kbl_host);
@@ -1634,6 +1713,9 @@ boot_again:
         if(m.virtio_probe && !virtio_gpu_pci_system_reset(m.virtio_gpu)){
             fprintf(stderr,"VirtIO GPU system reset failed\n");goto cleanup;
         }
+        if(m.virtio_net_probe&&!virtio_net_pci_system_reset(m.virtio_net)){
+            fprintf(stderr,"VirtIO-net guest-bind probe system reset failed\n");goto cleanup;
+        }
         fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and %s\n",++m.resets,
                 bootblock?"Picasso x86 bootblock entry (PSP not executed)":"direct kernel boot (no firmware execution)");
         memset(ram,0,m.memory.size);
@@ -1733,6 +1815,7 @@ cleanup:
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     virtio_gpu_pci_destroy(m.virtio_gpu);
+    virtio_net_pci_destroy(m.virtio_net);
     kbl_gpu_pci_destroy(&m.kbl_gpu);
     gen9_gtt_window_destroy(m.kbl_window);
     cml_gpu_pci_destroy(&m.cml_gpu);

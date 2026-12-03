@@ -108,6 +108,8 @@ bool firmware_platform_init(struct firmware_platform *p,uint8_t *ram,size_t size
     amd_lapic_init(&p->lapic,0,true);
     amd_fch_lpc_init(&p->lpc);
     amd_smbus_init(&p->smbus);
+    pci_config_mech1_init(&p->pci_config,&p->lpc,
+        amd_fch_lpc_config_read,amd_fch_lpc_config_write);
     p->lpc.pm_context=p;p->lpc.configure_pm_decode=configure_pm_decode;
     p->mmconf.context=&p->lpc;p->mmconf.read=amd_fch_lpc_config_read;p->mmconf.write=amd_fch_lpc_config_write;
     p->pm.context=p;p->pm.sleep_request=sleep_request;
@@ -146,11 +148,15 @@ static bool load_fence(void *context) {
 }
 static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
     struct firmware_platform *p=context;
+    if(!p->paused && (port==0xcf8 || (port>=0xcfc && port<=0xcff)))
+        return pci_config_mech1_io(&p->pci_config,port,width,false,value);
     if(!p->paused && smbus_io(p,port))return amd_smbus_read(&p->smbus,(port&0x20)!=0,port&0x1f,width,value);
     return !p->paused && amd_fch_lpc_in(&p->lpc,port,width,value);
 }
 static bool out(void *context,uint16_t port,unsigned width,uint32_t value) {
     struct firmware_platform *p=context;
+    if(!p->paused && (port==0xcf8 || (port>=0xcfc && port<=0xcff)))
+        return pci_config_mech1_io(&p->pci_config,port,width,true,&value);
     if(!p->paused && smbus_io(p,port))return amd_smbus_write(&p->smbus,(port&0x20)!=0,port&0x1f,width,value);
     return !p->paused && amd_fch_lpc_out(&p->lpc,port,width,value);
 }

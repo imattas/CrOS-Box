@@ -78,7 +78,12 @@ pci += name('_PRT', package(package(integer(0x1ffff), integer(0), integer(0), in
                             # The virtual e1000 occupies 00:04.0 and is wired to
                             # the same synthetic PIC input published by its PCI
                             # interrupt-line register.
-                            package(integer(0x4ffff), integer(0), integer(0), integer(10))))
+                            package(integer(0x4ffff), integer(0), integer(0), integer(10)),
+                            # Optional VirtIO-net probe at 00:05.0 uses the
+                            # free synthetic PIC input 5 (IRQ11 is I2C edge/high).
+                            package(integer(0x5ffff), integer(0), integer(0), integer(5))))
+# Keep direct-GSI _PRT entries aligned with the active virtual PCI wiring.
+assert package(integer(0x5ffff), integer(0), integer(0), integer(5)) in pci
 # Virtual 00:03.x INTA is hardwired to PIC input 10 (Windows VirtIO probe).
 # This describes CrOS-Box wiring, not a physical Chromebook's routing table.
 # Gumboz/Dalboz: Picasso I2C3, AMDI0010 UID3, fedc5000/4KiB, IRQ11 edge/high.

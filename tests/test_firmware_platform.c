@@ -20,6 +20,20 @@ int main(void) {
     struct firmware_platform *p=calloc(1,sizeof *p);assert(p);
     assert(firmware_platform_init(p,ram,0x1000000,0));
     struct x86_fw_bus bus=firmware_platform_bus(p);
+    /* PCI mechanism #1 shares the existing FCH LPC register model. */
+    uint32_t pci_address=UINT32_C(0x8000a348),pci_value=0xdeadbeef;
+    assert(bus.out(p,0xcf8,4,pci_address));
+    assert(bus.in(p,0xcfc,4,&pci_value) && pci_value==0);
+    pci_value=UINT32_C(0x00200000);
+    assert(bus.out(p,0xcfc,4,pci_value) && p->lpc.decode==pci_value);
+    pci_value=0;
+    assert(bus.in(p,0xcfc,4,&pci_value) && pci_value==UINT32_C(0x00200000));
+    pci_value=0xdeadbeef;
+    assert(bus.out(p,0xcf8,4,UINT32_C(0x8000b348)));
+    assert(!bus.in(p,0xcfc,4,&pci_value) && pci_value==0xdeadbeef);
+    assert(bus.out(p,0xcf8,4,pci_address));
+    pci_value=0;
+    assert(bus.out(p,0xcfc,4,pci_value) && !p->lpc.decode);
     uint32_t features[4]={99,99,99,99};
     assert(bus.cpuid && bus.cpuid(p,0x80000008,0,features));
     assert(features[0]==0x3030 && features[1]==0 && features[2]==0 && features[3]==0);

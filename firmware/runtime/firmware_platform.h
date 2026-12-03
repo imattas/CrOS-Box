@@ -9,6 +9,7 @@
 #include "amd_smbus.h"
 #include "spi_nor.h"
 #include "firmware_rom.h"
+#include "../../devices/pci/pci_config_mech1.h"
 /* Single CPU diagnostic platform. Internal S3 save storage models the state
  * represented by this interpreter, not AMD's physical CC6 save-area layout.
  * Objects must not move after initialization (callbacks/bindings point here).
@@ -23,6 +24,7 @@ struct firmware_platform {
     struct amd_fch_lpc lpc;
     struct amd_spi spi;
     struct amd_smbus smbus;
+    struct pci_config_mech1 pci_config;
     struct spi_nor nor;
     struct firmware_rom rom;
     bool spi_touched;

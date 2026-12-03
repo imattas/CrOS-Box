@@ -273,3 +273,25 @@ SHA-256 is
 captured 1024x768 pixels SHA-256 is
 `f703349ef531e62346b67187c1e0d902ada81e158c98f35f2ea75ed7b56f5de6`.
 The Poppy `GEN8_FUSE2` stop remains unchanged.
+
+## Beta 16883.23 e1000 discovery probe
+
+As a separate current-image NIC check, the official Nautilus Beta 16883.23.0
+recovery image was booted read-only with its extracted KERN-B, original signed
+dm-verity table bound to ROOT-A, normal `/sbin/init`, and the opt-in CrOS-Box
+e1000 function at PCI `00:04.0` (`8086:100e`). ROOT-A mounted successfully
+through dm-verity. The kernel enumerated the device, read PCI-X capability
+space, enabled and disabled PCI memory decoding during BAR sizing, and reported
+BAR0 at `0xd2100000-0xd211ffff`. It made no e1000 MMIO access and no e1000
+driver bind/netdev messages appeared during the 30-second run. Startup later
+reported `Failed to setup LoadPin verity digests`; it also attempted writes to
+the read-only recovery STATE partition. The input image hash was unchanged.
+
+This establishes PCI enumeration and resource discovery only. It does not
+establish that this image packages a loadable e1000 module, that the driver
+binds, or that the device transmits packets. The exact captured log SHA-256 is
+`9b11266e399a034bde3bcc75fa0fe5cfa93393e9bac29182c93de31858ea83c9`; the
+recovery image SHA-256 is
+`6a0d3913dae9f80aa560741882a12d415a9521d4d33300843167d9662b876495`. This is
+a different image/kernel path from Nautilus 15886.44.0 and the Kaby Lake
+`GEN8_FUSE2` stop above; do not combine their evidence into one profile claim.
