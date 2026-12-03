@@ -51,14 +51,17 @@ The unchanged KERN-A and recovery ROOT-A have now booted under WHP with
 `fb0`, mounted dm-verity ROOT-A, and original `frecon` selected the VirtIO DRM
 card. With the Windows presenter enabled, it sent repeated 1024x768 scanout
 frames to the host. A separate writable copy allowed STATE to mount read/write,
-but the next boot reported filesystem cleanup errors. Chrome's renderer
-selection and a login screen remain unproven. Current SMBIOS/ACPI identity
-remains the Gumboz development profile. See the
+the guest's `e2fsck -p` reported the clone's filesystem clean, and a subsequent
+normal boot mounted STATE read/write. Startup still cannot create
+`/var/cache/dlc` on the read-only ROOT-A, and frecon's drm-master relaxation is
+blocked by kernel lockdown. Chrome's renderer selection and a login screen
+remain unproven. Current SMBIOS/ACPI identity remains the Gumboz development
+profile. See the
 [guest integration record](reven-guest-integration.md).
 
-The next guest milestone is a clean persistent-state boot that proceeds past
-ChromeOS storage setup, with Reven board identity represented consistently.
-Do not infer login success from driver initialization, scanout transfer, or
+The next guest milestone is to trace the `/var/cache/dlc` overlay and DRM-master
+lockdown requirements, then represent Reven board identity consistently. Do
+not infer login success from driver initialization, scanout transfer, or
 `frecon` selection.
 
 The same read-only scanners found no GPU modules or firmware in the embedded

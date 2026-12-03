@@ -26,17 +26,22 @@ guest frames; no screenshot or interactive login was captured.
 A second run used a separate full copy of the recovery image, attached only as
 the writable `--target` NVMe device. The copy's initial SHA-256 matched the
 original image. The guest mounted its STATE partition (`nvme0n1p1`) read/write,
-and again produced Windows-presented scanout. On the following boot, ChromeOS'
-own storage service reported that STATE needed more filesystem cleanup and
-`fsck` found uncorrected errors. The VM uses a hard runtime limit, so this does
-not establish a clean guest shutdown or repaired persistent-state lifecycle.
+and again produced Windows-presented scanout. The following boot reported
+uncorrected filesystem errors, so the original guest's `e2fsck -p` was run from
+a temporary diagnostic shell against that clone. It reported STATE clean with
+exit code 0. A subsequent normal `/sbin/init` boot mounted STATE read/write and
+kept producing VirtIO scanout without repeating the `fsck` error. The VM uses a
+hard runtime limit, so this does not establish a clean guest shutdown.
 
 It does **not** establish Chrome renderer selection, an interactive login screen,
 or a complete board-matched Reven platform. The read-only-source run logged
-failed STATE writes. The writable-copy run allowed STATE writes but later
-reported filesystem cleanup errors. The VMM's current SMBIOS/ACPI identity is
-still the Gumboz development profile, so this was a GPU integration probe with
-mismatched platform identity, not a complete Reven board profile.
+failed STATE writes. The writable-copy run allowed STATE writes; the original
+guest `e2fsck` repaired the clone's filesystem state. Normal startup still logs
+`/var/cache/dlc` creation failures because the verified ROOT-A mount is
+read-only, and `frecon` reports that `drmSetMaster` retry cannot open
+`drm_master_relax` under kernel lockdown. The VMM's current SMBIOS/ACPI identity
+is still the Gumboz development profile, so this was a GPU integration probe
+with mismatched platform identity, not a complete Reven board profile.
 
 ## Reproducibility
 
@@ -49,7 +54,9 @@ mismatched platform identity, not a complete Reven board profile.
 | Windows presenter boot log | `ADDEFC0CC0676D6EEE1053421964468768E4904C91566C6919907D3DB8BF9465` |
 | Writable clone first boot log | `86548F5541EF857710F543B95972FBE5D4B5AAAA03CEE4C8104785935E7EFDC4` |
 | Writable clone second boot log | `D6042D21E9501F4A3F07301B9A0A6EC191C0639B109014B7CCFEABE31819DEF5` |
-| Writable clone after both boots | `0A0FFD71502B91E1B8E08DA2F717C6265FD588A7917AD5384AAEFD4EB116D8B6` |
+| Guest `e2fsck -p` repair log | `65A0FCEFEAD0C85FF031E37EC33A1AFB985DD6334BF7025C620D28E0F3ACDCF1` |
+| Clean STATE normal-startup log | `FE05BB2BB1D39063129E67625A09D99C5462CD43F31ACF77E1374DF23EAD8CAA` |
+| Writable clone after normal startup | `42B62EB6A36EEFFEFDB57131283198D3939BEA141D22FE80D94628004C582444` |
 
 The original kernel command line was extracted from KERN-A; `%U` was replaced
 with the KERN-A GPT GUID. The only added options were serial-console output,
@@ -69,8 +76,6 @@ used for this observation.
 
 ## Next boundary
 
-Repair or recreate the clone's STATE filesystem using original guest tools,
-then trace why ChromeOS' normal storage setup calls `fsck` on this recovery
-image. Resolve the Gumboz-versus-Reven identity mismatch separately. Do not
-claim ChromeOS desktop support until the original login UI appears and accepts
-input.
+Trace ChromeOS' `/var/cache/dlc` overlay setup and frecon's `drmSetMaster`
+lockdown path, then represent Reven's board identity consistently. Do not claim
+ChromeOS desktop support until the original login UI appears and accepts input.
