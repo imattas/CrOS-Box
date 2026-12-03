@@ -69,10 +69,53 @@ static bool verify(struct blob root, struct blob fw, struct blob body, struct bl
                                                   &kp->body_signature, &data_key, &wb));
 }
 
+static bool verify_recovery_kernel(struct blob recovery_key_blob, struct blob kernel)
+{
+    uint8_t scratch[65536] __attribute__((aligned(VB2_WORKBUF_ALIGN)));
+    struct vb2_workbuf wb;
+    struct vb2_public_key recovery_key, data_key;
+    vb2_workbuf_init(&wb, scratch, sizeof(scratch));
+    if (recovery_key_blob.size < sizeof(struct vb2_packed_key) ||
+        kernel.size < sizeof(struct vb2_keyblock)) return false;
+    if (!checked("recovery key", vb2_unpack_key_buffer(&recovery_key,
+                                                        recovery_key_blob.data,
+                                                        recovery_key_blob.size))) return false;
+    struct vb2_keyblock *kblock = (void *)kernel.data;
+    if (!checked("recovery kernel keyblock",
+                 vb2_verify_keyblock(kblock, kernel.size, &recovery_key, &wb))) return false;
+    if (!checked("recovery kernel data key", vb2_unpack_key(&data_key, &kblock->data_key))) return false;
+    uint32_t offset = kblock->keyblock_size;
+    if (offset > kernel.size || kernel.size - offset < sizeof(struct vb2_kernel_preamble)) return false;
+    struct vb2_kernel_preamble *kp = (void *)(kernel.data + offset);
+    if (!checked("recovery kernel preamble",
+                 vb2_verify_kernel_preamble(kp, kernel.size - offset, &data_key, &wb))) return false;
+    if (kp->preamble_size > kernel.size - offset) return false;
+    offset += kp->preamble_size;
+    return checked("recovery kernel body",
+                   vb2_verify_data(kernel.data + offset, kernel.size - offset,
+                                   &kp->body_signature, &data_key, &wb));
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 4 && !strcmp(argv[1], "--recovery")) {
+        struct blob inputs[2] = {{0}};
+        int result = 1;
+        if (!load(argv[2], &inputs[0]) || !load(argv[3], &inputs[1])) {
+            fprintf(stderr, "Cannot read bounded recovery-key/kernel inputs\n");
+            goto recovery_cleanup;
+        }
+        if (verify_recovery_kernel(inputs[0], inputs[1])) {
+            puts("Recovery kernel signature verified against supplied recovery key.");
+            result = 0;
+        }
+recovery_cleanup:
+        for (int i = 0; i < 2; i++) free(inputs[i].data);
+        return result;
+    }
     if (argc != 5) {
-        fprintf(stderr, "Usage: %s ROOT_KEY VBLOCK FW_BODY KERNEL_PARTITION\n", argv[0]);
+        fprintf(stderr, "Usage: %s ROOT_KEY VBLOCK FW_BODY KERNEL_PARTITION\n"
+                        "       %s --recovery GBB_RECOVERY_KEY KERNEL_PARTITION\n", argv[0], argv[0]);
         return 2;
     }
     struct blob inputs[4] = {{0}};

@@ -15,6 +15,7 @@ class BoardCoverageTests(unittest.TestCase):
     def test_project_evidence_labels_survive_report_generation(self):
         self.assertIn("soraka", board_coverage.PROJECT_STATUS)
         self.assertIn("brask", board_coverage.PROJECT_STATUS)
+        self.assertIn("rammus", board_coverage.PROJECT_STATUS)
         catalog = {
             name: {
                 "brand_names": [],

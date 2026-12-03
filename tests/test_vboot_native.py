@@ -13,6 +13,48 @@ from inspect_installed import gpt, read_at
 
 
 class NativeVboot(unittest.TestCase):
+    def test_original_recovery_kernel_uses_gbb_recovery_key(self):
+        exe = ROOT / 'build/vboot-chain-verify.exe'
+        ap = (ROOT / 'images/gumboz-stock-ap.bin').read_bytes()
+        matches = []
+        start = 0
+        while (start := ap.find(b'__FMAP__', start)) >= 0:
+            if (start + 56 <= len(ap) and ap[start + 8:start + 10] == b'\x01\x01'
+                    and struct.unpack_from('<QI', ap, start + 10) == (0xff000000, len(ap))
+                    and ap[start + 22:start + 54].split(b'\0')[0] == b'FLASH'):
+                matches.append(start)
+            start += 8
+        self.assertEqual(len(matches), 1)
+        fmap = matches[0]
+        count = struct.unpack_from('<H', ap, fmap + 54)[0]
+        areas = {}
+        for i in range(count):
+            offset, size, name, _ = struct.unpack_from('<II32sH', ap, fmap + 56 + i * 42)
+            areas[name.split(b'\0')[0].decode()] = ap[offset:offset + size]
+        gbb = areas['GBB']
+        recovery_offset, recovery_size = struct.unpack_from('<II', gbb, 40)
+        recovery_key = gbb[recovery_offset:recovery_offset + recovery_size]
+        source = ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
+        with source.open('rb') as f:
+            kern = next(p for p in gpt(f, source.stat().st_size, 1) if p['name'] == 'KERN-A')
+            kernel_size = min(kern['sectors'] * 512, 64 * 1024 * 1024)
+            kernel = read_at(f, kern['start'] * 512, kernel_size)
+
+        with tempfile.TemporaryDirectory() as directory:
+            key_path = Path(directory) / 'recovery-key'
+            kernel_path = Path(directory) / 'kernel'
+            key_path.write_bytes(recovery_key)
+            kernel_path.write_bytes(kernel)
+            valid = subprocess.run([str(exe), '--recovery', str(key_path), str(kernel_path)],
+                                   capture_output=True, timeout=10)
+            self.assertEqual(valid.returncode, 0, (valid.stdout + valid.stderr).decode(errors='replace'))
+            damaged = bytearray(kernel)
+            damaged[112] ^= 1
+            kernel_path.write_bytes(damaged)
+            rejected = subprocess.run([str(exe), '--recovery', str(key_path), str(kernel_path)],
+                                      capture_output=True, timeout=10)
+            self.assertEqual(rejected.returncode, 1, (rejected.stdout + rejected.stderr).decode(errors='replace'))
+
     def test_real_chain_and_rejection_cases(self):
         exe = ROOT / 'build/vboot-chain-verify.exe'
         self.assertTrue(exe.is_file(), 'Build the native upstream verification harness first')

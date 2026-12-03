@@ -1,6 +1,6 @@
 # All-board recovery coverage register
 
-Generated 2026-12-03 from the public recovery catalog. It lists 144 board identifiers with Google recovery images; 17 have existing CrOS-Box evidence summarized here, while the rest remain queued for board-specific inspection.
+Generated 2026-12-03 from the public recovery catalog. It lists 144 board identifiers with Google recovery images; 18 have existing CrOS-Box evidence summarized here, while the rest remain queued for board-specific inspection.
 
 This is a coverage index, not a compatibility claim. A catalog entry does not prove that CrOS-Box boots that board. ‘Stable’ means the catalog's most recently modified stable-channel recovery record; if a board has no stable record, the newest catalog record is shown instead.
 
@@ -101,7 +101,7 @@ The catalog and board metadata are maintained by [MercuryWorkshop/chromeos-relea
 | puff | ASUS Chromebox 4, ASUS Fanless Chromebox, Acer Chromebox CXI4, CTL Chromebox CBx2/Enterprise CBx2, HP Chromebase 21.5 inch All-in-One Desktop, HP Chromebox G3, Promethean Chromebox 2, ViewSonic NMP760 Chromebox, Wyvern MobLab | 242 | [16868.29.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16868.29.0_puff_recovery_stable-channel_PuffMPKeys-v19.bin.zip) | 5.15.213-24756-g130a31b8cb07 | Catalogued; CrOS-Box image/profile not inspected |
 | pyro | Lenovo ThinkPad 11e 4th Gen Chromebook | 194 | [15886.44.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_15886.44.0_pyro_recovery_stable-channel_mp-v4.bin.zip) | 5.10.216-24917-gf16c23f03eb6 | Catalogued; CrOS-Box image/profile not inspected |
 | quawks | ASUS Chromebook C300 | 42 | [10718.88.2](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_10718.88.2_quawks_recovery_stable-channel_mp-v3.bin.zip) | 4.4.132-14168-gf0bafd65338d | Catalogued; CrOS-Box image/profile not inspected |
-| rammus | ASUS Chromebook C425, ASUS Chromebook Flip C433, ASUS Chromebook Flip C434 | 250 | [16667.62.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16667.62.0_rammus_recovery_stable-channel_RammusMPKeys-v9.bin.zip) | 5.10.237-26374-g2a1a492d40b4 | Catalogued; CrOS-Box image/profile not inspected |
+| rammus | ASUS Chromebook C425, ASUS Chromebook Flip C433, ASUS Chromebook Flip C434 | 250 | [16667.62.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16667.62.0_rammus_recovery_stable-channel_RammusMPKeys-v9.bin.zip) | 5.10.237-26374-g2a1a492d40b4 | Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot |
 | rauru | Acer Chromebook Spin 514(CP514-5HN, CPE594-2N, CPE584-1N), Acer Chromebook Plus Enterprise Spin 514(CPE594-2N, CPE584-1N), Lenovo Chromebook Plus (14", 10) | 120 | [16868.29.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16868.29.0_rauru_recovery_stable-channel_RauruMPKeys-v8.bin.zip) | 6.6.147-09727-ga904fa39a73f | Catalogued; CrOS-Box image/profile not inspected |
 | reef | ASUS Chromebook Flip C213, Acer Chromebook Spin 11 (R751T / CP511) | 203 | [15886.44.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_15886.44.0_reef_recovery_stable-channel_mp-v6.bin.zip) | 5.10.216-24917-gf16c23f03eb6 | Catalogued; CrOS-Box image/profile not inspected |
 | reks | Lenovo N22 Chromebook, Lenovo N23 Chromebook, Lenovo N23 Chromebook (Touch), Lenovo N42 Chromebook | 77 | [14695.85.0](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_14695.85.0_reks_recovery_stable-channel_mp-v4.bin.zip) | 4.19.237-13190-g5e1548ebbe56 | Catalogued; CrOS-Box image/profile not inspected |
@@ -156,6 +156,6 @@ The catalog and board metadata are maintained by [MercuryWorkshop/chromeos-relea
 ## Scope notes
 
 - Board names are recovery-image targets; they are not interchangeable with device codenames, baseboards, or chipsets.
-- `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, `octopus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. Other rows are discovery work, not evidence that those boards were tested.
+- `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nissa`, `octopus`, `rammus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. Other rows are discovery work, not evidence that those boards were tested.
 - Recovery images and proprietary firmware are not downloaded by this script. It retrieves only the catalog JSON and records the Google URLs.
 - Regenerate with `python tools/inventory_all_recovery_boards.py`.

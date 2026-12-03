@@ -1,0 +1,59 @@
+import importlib.util
+from pathlib import Path
+import struct
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location(
+    "recovery_kernel_verifier", ROOT / "tools" / "verify_recovery_kernel.py"
+)
+verifier = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verifier)
+
+
+def ap_fixture(recovery_key=b"recovery-public-key"):
+    image = bytearray(4096)
+    fmap_offset = 0x200
+    gbb_offset = 0x400
+    key_offset = 128
+    key_location = gbb_offset + key_offset
+    image[gbb_offset:gbb_offset + 4] = b"$GBB"
+    struct.pack_into("<HHI", image, gbb_offset + 4, 1, 2, 128)
+    struct.pack_into("<II", image, gbb_offset + 40, key_offset, len(recovery_key))
+    image[key_location:key_location + len(recovery_key)] = recovery_key
+
+    image[fmap_offset:fmap_offset + 8] = b"__FMAP__"
+    image[fmap_offset + 8:fmap_offset + 10] = b"\x01\x01"
+    struct.pack_into("<QI", image, fmap_offset + 10, 0x100000000 - len(image), len(image))
+    image[fmap_offset + 22:fmap_offset + 27] = b"FLASH"
+    struct.pack_into("<H", image, fmap_offset + 54, 1)
+    struct.pack_into("<II32sH", image, fmap_offset + 56, gbb_offset, 512, b"GBB", 0)
+    return bytes(image)
+
+
+class RecoveryKernelVerifier(unittest.TestCase):
+    def test_extracts_gbb_recovery_key_from_matching_flash_map(self):
+        image = ap_fixture()
+        key, metadata = verifier.extract_recovery_key(image)
+        self.assertEqual(key, b"recovery-public-key")
+        self.assertEqual(metadata["fmap_offset"], 0x200)
+        self.assertEqual(metadata["gbb_offset"], 0x400)
+
+    def test_rejects_missing_or_ambiguous_flash_map(self):
+        with self.assertRaisesRegex(ValueError, "FMAP"):
+            verifier.extract_recovery_key(bytes(4096))
+        duplicate = bytearray(ap_fixture())
+        duplicate[0x300:0x300 + 64] = duplicate[0x200:0x200 + 64]
+        duplicate[0x300 + 54:0x300 + 56] = b"\x01\x00"
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            verifier.extract_recovery_key(bytes(duplicate))
+
+    def test_rejects_recovery_key_outside_gbb_area(self):
+        image = bytearray(ap_fixture())
+        struct.pack_into("<II", image, 0x400 + 40, 500, 32)
+        with self.assertRaisesRegex(ValueError, "recovery key"):
+            verifier.extract_recovery_key(bytes(image))
+
+
+if __name__ == "__main__":
+    unittest.main()

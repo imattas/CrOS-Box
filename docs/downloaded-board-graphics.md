@@ -1,6 +1,6 @@
 # Downloaded-board graphics inventory
 
-This is a read-only scan of 19 original Google recovery images across 17 board
+This is a read-only scan of 20 original Google recovery images across 18 board
 families available in the workspace. It is a first batch from the 144-board
 recovery catalog, not a scan of every catalog entry and not a compatibility
 claim. The original images were opened read-only; no guest files were changed.
@@ -26,6 +26,7 @@ exist elsewhere in the image.
 | Coral | 15886.44.0 stable | i915, UDL | EVDI | i965 | Static candidate only; see Coral channel comparison below |
 | Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
 | Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Alder Lake profile, no guest boot |
+| Rammus | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified under `leona` AP GBB recovery key; no firmware execution or guest boot |
 | Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | No successful guest GPU initialization |
@@ -282,6 +283,44 @@ a beta image; the other listed images are the builds named in the table.
 | Coral Beta | `08bf9e46905f30fd7066e4c34e47a923d395ac6dd043fc14b189bd69646e4da6` |
 | Soraka Beta | `c8886076e6bad161d863fb037bdc8889217716df1ce32024999a7d1e3ef48c90` |
 | Brask Beta | `0646e7126bb27e615f449783b21f0dd01ccc1194c9911aaeab470fd9e0d8958d` |
+| Rammus Beta ZIP | `b2017b2ab989cfdf4f36bf21edd3f06123b59a606eefce670291aa95b9b6a9d8` |
+| Rammus Beta raw recovery | `8fce4ca402aa5e1732526fcc83ce5d67c169777f00eac23c38678c87dce8ab28` |
+
+## Rammus / Leona recovery-key verification
+
+The Rammus recovery image is ChromeOS 16883.10.0 beta (`Linux
+5.10.262-26501-g1588f1800042`). Its built-in i915 driver, ROOT-A EVDI module,
+and Intel Vulkan ICD are present, but no standalone DRI renderer was found.
+Skylake DMC/GuC firmware is in ROOT-A, while the embedded initramfs has no GPU
+modules or firmware. Firmware updater metadata in the selected AP image
+contains `leona` and `shyvana` profiles; the AP bytes inspected here are the
+`leona` stock AP image (SHA-256
+`6e8d551811667a15eddddcf5a5eacb4b8e8f983e015ea42e944e224462eb152f`). The
+Rammus family includes distinct device profiles, so this does not establish
+that the selected AP image is the matching AP for every Rammus recovery device.
+
+The AP image's FMAP GBB recovery key (SHA-256
+`a6f137aea280c26fdbcc3156bb3d8091b4028bf912c71a7cf2c32252d729d15a`) verifies
+the original recovery KERN-A with the pinned native vboot verifier. KERN-A's
+partition SHA-256 is
+`db912d76ae9d477ff62cff7e2d0972759cad994dd3bbad856370503e9bd2d9ff`; the
+recovery image SHA-256 is
+`8fce4ca402aa5e1732526fcc83ce5d67c169777f00eac23c38678c87dce8ab28`. The
+reusable read-only command is:
+
+```powershell
+.venv-tools/Scripts/python.exe tools/verify_recovery_kernel.py `
+  --ap images/rammus-leona-stock-ap.bin `
+  --image images/chromeos_16883.10.0_rammus_recovery_beta-channel_RammusMPKeys-v10.bin `
+  --output logs/rammus-leona-recovery-kern-a-verification.json
+```
+
+This is a narrowly scoped recovery signature check using the supplied GBB
+recovery key. It does not authenticate the AP image, execute firmware, establish
+normal-mode Verified Boot, validate rollback state, construct the firmware's
+dm-verity mapping, mount ROOT-A, or demonstrate a guest boot, DRM device, or
+login. No direct boot was attempted because KERN-A does not provide the
+required root mapping inputs for this loader.
 
 ## Reproduction
 
