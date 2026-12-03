@@ -118,6 +118,9 @@ Reven is also a ChromeOS Flex image and is not being promoted as a non-Flex
 Chromebook target. Details and exact hashes are in
 [the Reven UEFI chain audit](reven-uefi-chain-audit.md).
 
+For the per-board embedded-initramfs, module-alias, udev-trigger, and ROOT-A
+module-loading comparison, see [the all-board driver-loading audit](all-board-driver-loading.md).
+
 For other boards, this pass records recovery-image firmware packages and
 graphics packaging but has not executed each board's firmware or kernel. A
 board cannot be called normal-mode capable based on image acquisition or
