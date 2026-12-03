@@ -49,13 +49,54 @@ existing [Santa VBT audit](santa-vbt-evidence.md) validates its VBT against the
 pinned i915 parser. That AP/VBT is separate evidence; it was not executed or
 attached to this recovery-image inspection.
 
+## Public PCI identity and topology evidence
+
+The authoritative ChromiumOS device table maps Acer CB311-8H/CB311-8HT
+(`Santa`) to the `coral` board and Apollo Lake. The pinned Coral coreboot
+family device tree at commit
+[`950fc8169b25167d713580db5ab503174067f733`](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/950fc8169b25167d713580db5ab503174067f733/src/mainboard/google/reef/variants/coral/devicetree.cb)
+identifies Apollo Lake and enables PCI function `00:02.0`. These sources
+establish family-level topology, not Santa-specific subsystem IDs or a
+readout from the inspected recovery image's physical target.
+
+Intel's public specifications identify graphics device ID `8086:5A85` for
+the Celeron N3350 and N3450, and Intel's Apollo Lake specification update
+distinguishes Celeron `0x5A85` from Pentium `0x5A84`. Those are conditional
+CPU-to-GPU mappings only. The ChromiumOS device table does not state which
+CPU SKU the named Santa model or this recovery-image variant uses, so neither
+ID is assigned to Santa here. No authoritative Santa PCI subsystem vendor or
+device ID was found.
+
+The provenance and promotion gate are recorded in
+[`coral-santa-gpu-identity-evidence.json`](coral-santa-gpu-identity-evidence.json).
+Run the deterministic read-only validator and its focused tests with:
+
+```powershell
+.venv-tools/Scripts/python.exe tools/validate_coral_gpu_identity_evidence.py
+.venv-tools/Scripts/python.exe -m unittest tests.test_coral_gpu_identity_evidence -v
+```
+
+The validator preserves the distinction between known Coral-family topology
+and unresolved product identity. It rejects assigning a conditional ID to
+Santa without product-specific evidence and keeps profile eligibility and
+guest boot disabled. It records public source URLs but does not fetch them at
+test time.
+
+Sources:
+
+* [ChromiumOS Developer Information for ChromeOS Devices](https://www.chromium.org/chromium-os/developer-information-for-chrome-os-devices/) — named Santa model, board, and SoC family.
+* [Pinned Coral coreboot device tree](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/950fc8169b25167d713580db5ab503174067f733/src/mainboard/google/reef/variants/coral/devicetree.cb) — Coral-family SoC and enabled PCI function.
+* [Intel Celeron N3350 specifications](https://www.intel.com/content/www/us/en/products/sku/95598/intel-celeron-processor-n3350-2m-cache-up-to-2-40-ghz/specifications.html) and [N3450 specifications](https://www.intel.com/content/www/us/en/products/sku/95596/intel-celeron-processor-n3450-2m-cache-up-to-2-20-ghz/specifications.html) — conditional device ID `0x5A85` for those CPU SKUs.
+* [Intel Apollo Lake specification update](https://cdrdv2-public.intel.com/615560/615560-002.pdf) — processor graphics device ID table (`0x5A85` Celeron, `0x5A84` Pentium).
+
 ## Why no unchanged-guest run was attempted
 
-The Coral image index covers many products. It does not identify which
-physical GPU PCI device belongs to the Santa product. The Santa AP/VBT also
-does not establish a unique PCI ID. Therefore the audit records vendor and
-device IDs as unresolved rather than borrowing an identity from Eve, Hatch, or
-another Intel board.
+The Coral image index covers many products. The public sources establish
+Santa's board family and a PCI function location, but not which exact CPU and
+GPU identity belongs to the inspected Santa product/image variant. The Santa
+AP/VBT also does not establish a unique PCI ID. Therefore the audit records
+vendor, device, and subsystem IDs as unresolved rather than borrowing an
+identity from Eve, Hatch, or another Intel board.
 
 There is no Coral/Santa board profile in `boards/` that establishes the
 matching PCI identity and chipset/topology contract. Starting an unchanged
@@ -65,9 +106,10 @@ by this work.
 
 ## Next evidence gate
 
-Obtain a board-specific, source-backed mapping from a named Coral product and
-matching firmware revision to its i915 PCI vendor/device/subsystem IDs and
-relevant platform topology. Then compare that exact identity against the
-existing i915 implementation before creating a separate profile or attempting
-guest integration. The `i965_dri.so` package entry alone is not enough to
-select a GPU identity.
+Obtain authoritative product-specific evidence mapping the inspected Santa
+variant to its exact CPU SKU and PCI vendor/device/subsystem IDs, plus matching
+topology details for the selected firmware revision. Then compare that exact
+identity against the existing i915 implementation before creating a separate
+profile or attempting guest integration. The board-family device tree, a
+conditional Intel CPU spec, and the `i965_dri.so` package entry are not enough
+to select a GPU identity.

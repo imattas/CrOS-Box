@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "product": {
+    "manufacturer": "Acer",
+    "models": ["CB311-8H", "CB311-8HT"],
+    "chromeos_codename": "Santa",
+    "board": "coral",
+    "scope_note": "The recovery image is board-family scoped; this record does not prove that its hardware variant is Santa."
+  },
+  "sources": [
+    {
+      "id": "chromium_device_table",
+      "title": "Developer Information for ChromeOS Devices",
+      "url": "https://www.chromium.org/chromium-os/developer-information-for-chrome-os-devices/",
+      "scope": "Maps Acer CB311-8H/CB311-8HT to Santa, board coral, and Apollo Lake; does not publish CPU SKU or PCI IDs."
+    },
+    {
+      "id": "coral_coreboot_devicetree",
+      "title": "Coral variant coreboot device tree at pinned commit",
+      "url": "https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/950fc8169b25167d713580db5ab503174067f733/src/mainboard/google/reef/variants/coral/devicetree.cb",
+      "scope": "Shows Apollo Lake and enables PCI function 00:02.0 for the family device tree; not a Santa-specific PCI identity or subsystem ID."
+    },
+    {
+      "id": "intel_n3350_spec",
+      "title": "Intel Celeron Processor N3350 specifications",
+      "url": "https://www.intel.com/content/www/us/en/products/sku/95598/intel-celeron-processor-n3350-2m-cache-up-to-2-40-ghz/specifications.html",
+      "scope": "Intel identifies the N3350 integrated graphics as HD Graphics 500 and gives graphics Device ID 0x5A85; no source here maps Santa to N3350."
+    },
+    {
+      "id": "intel_n3450_spec",
+      "title": "Intel Celeron Processor N3450 specifications",
+      "url": "https://www.intel.com/content/www/us/en/products/sku/95596/intel-celeron-processor-n3450-2m-cache-up-to-2-20-ghz/specifications.html",
+      "scope": "Intel identifies the N3450 integrated graphics as HD Graphics 500 and gives graphics Device ID 0x5A85; no source here maps Santa to N3450."
+    },
+    {
+      "id": "intel_apollo_lake_pci_id_table",
+      "title": "Intel Atom Processor E3900 Series Specification Update Addendum",
+      "url": "https://cdrdv2-public.intel.com/615560/615560-002.pdf",
+      "scope": "Documents Apollo Lake processor graphics device ID mapping: Celeron 0x5A85 and Pentium 0x5A84; does not identify the CPU in Santa."
+    }
+  ],
+  "platform_topology": {
+    "soc_family": "Apollo Lake",
+    "gpu_function": "00:02.0",
+    "source_ids": ["chromium_device_table", "coral_coreboot_devicetree"],
+    "limitations": [
+      "Coreboot topology is for the Coral family tree, not a Santa product-specific PCI configuration capture.",
+      "No authoritative Santa-specific PCI subsystem vendor/device IDs were found."
+    ]
+  },
+  "conditional_cpu_gpu_ids": [
+    {
+      "cpu_model": "Intel Celeron N3350",
+      "vendor_device_id": "8086:5A85",
+      "source_ids": ["intel_n3350_spec", "intel_apollo_lake_pci_id_table"],
+      "condition": "Applicable only if authoritative product-specific evidence establishes that the inspected Santa unit uses this exact CPU."
+    },
+    {
+      "cpu_model": "Intel Celeron N3450",
+      "vendor_device_id": "8086:5A85",
+      "source_ids": ["intel_n3450_spec", "intel_apollo_lake_pci_id_table"],
+      "condition": "Applicable only if authoritative product-specific evidence establishes that the inspected Santa unit uses this exact CPU."
+    }
+  ],
+  "gpu_pci_identity": {
+    "status": "unresolved",
+    "vendor_device_id": null,
+    "subsystem_vendor_device_id": null,
+    "product_specific_source_id": null,
+    "matching_board_readout_source_id": null
+  },
+  "blockers": [
+    "Authoritative mapping from the named Santa product and inspected recovery image variant to its exact CPU SKU.",
+    "Product-specific PCI vendor/device identity evidence, rather than an Apollo Lake family inference.",
+    "Santa-specific PCI subsystem vendor/device IDs or a documented reason they are not needed for the proposed profile.",
+    "Matching platform topology evidence sufficient to establish that the PCI function and power/display configuration match the selected Santa variant."
+  ],
+  "profile_eligible": false,
+  "guest_boot_authorized": false
+}

@@ -110,6 +110,34 @@ No new board is promoted by this inventory. It does not modify ChromeOS,
 implement a device, or demonstrate login. The original VirtIO scanout evidence
 and all normal-mode/security boundaries remain documented separately.
 
+## Paired-image VirtIO candidate ranking (2026-12-03)
+
+Run `python tools/rank_virtio_gpu_candidates.py` to combine the 144-board
+driver-loading and graphics indexes. The tool checks that board, platform
+version, and recovery-image SHA-256 agree before pairing records. It ranks
+VirtIO driver evidence as built-in metadata, embedded-initramfs module,
+ROOT-A-only module, or unknown when the archive was not proven. It separately
+records whether ROOT-A lists `virtio_gpu_dri.so`. This is a shortlist: the
+indexes do not prove renderer dependency closure, exact GPU-generation support,
+or guest initialization.
+
+The current paired indexes report one built-in VirtIO GPU entry, zero embedded
+initramfs VirtIO GPU modules, 55 ROOT-A-only VirtIO GPU modules, and one
+`virtio_gpu_dri.so` package entry. Both positive built-in/renderer entries are
+Reven, which is ChromeOS Flex and is excluded from Chromebook candidates. The
+non-Flex count with both early-driver and renderer-file evidence is zero; the
+tool reports zero complete renderer closures and zero graphical logins proven.
+The 41 older boards whose initramfs archive was not proven remain unknown and
+are not counted as negative results.
+
+Among the already-tested non-Flex images, Eve and Nautilus can load their
+original ROOT-A VirtIO module and produce diagnostic scanout after the module
+is loaded. Neither has an early VirtIO driver or `virtio_gpu_dri.so` in ROOT-A.
+They remain diagnostic paths, not candidates for unmodified normal-startup
+Chrome rendering. The next useful image must independently establish an early
+VirtIO driver, a matching ROOT-A Mesa stack (including dependency closure),
+and a board-specific GPU identity before an unchanged guest run.
+
 ## Next engineering step
 
 For Nautilus, the early `0x030000` PCI replay does not match the standards-based
