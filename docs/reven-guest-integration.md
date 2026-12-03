@@ -71,11 +71,18 @@ continue to select VirtIO DRM and present scanout before the reset/repair
 screens. The first long-run screenshot before reset showed the developer-mode
 preparation progress screen, not ChromeOS UI.
 
-The same-process reset is now demonstrated once, but the developer-mode
-transition did not finish during the bounded run. The next Reven dependency is
-to continue a longer transition with persistent state, then investigate STATE
-recovery and normal ChromeOS startup. This does not justify claiming that the
-next stage will be a desktop.
+The same-process reset is now demonstrated twice in one bounded run, producing
+three original KERN-A boots. STATE mounted read/write on each boot. On the
+third boot, the original display said “Local data has been cleared” and
+“Starting in 8 second(s).” The run ended before the next visible startup
+stage; no login UI appeared. The recovery source remains unchanged.
+
+This direct-kernel path explicitly enters Developer Mode. It therefore does
+not meet the user's separate goal of normal, non-developer boot or Google
+account sign-in. That requires a board-matched firmware and Verified Boot path;
+continuing this developer-mode transition is not a substitute. The next
+Reven work should separate the firmware/vboot boundary from the demonstrated
+VirtIO display and reset path.
 
 Additional local evidence (ignored under `logs/`):
 
@@ -86,6 +93,9 @@ Additional local evidence (ignored under `logs/`):
 | Following self-repair boot log | `69A47D727E51B0C302C676F73ECBB72A7DE837F0697AFEACF42EC7EC5F89A5B4` |
 | Reset-enabled 430-second same-process integration log | `904ED5D3F2D9B706E98CDC08FCD86AE9A70578EA788487ACD645987B4ACCE9F6` |
 | Screen captured after the reset and second kernel boot | `B8D0B7237EF2C3E7BA50C6CB68B3A70D1FA65A219E9AD59E31FBF28CA219A81E` |
+| 760-second run with two same-process resets and three kernel boots | `B18E3D864B6944F82522755D59F63B06B8842FF65FFCFD7C993D54F9691B2352` |
+| Third-boot screen capture | `973B3D2FC77744097231CE0BF121EF7614A6B65F96313F3AAEB33DD1C58186BF` |
+| Writable clone after the multi-reset run | `FA9D3EB8DE31D43A3AADC9111505821293703E89E71463C10E56EA5961B4CC17` |
 
 The writable target is a local copy, not the original recovery image. The
 recovery image SHA-256 remains unchanged.
