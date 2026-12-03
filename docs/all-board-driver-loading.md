@@ -23,6 +23,8 @@ could parse. It did not prove the archive for 41 older kernels, so those remain
 | VirtIO GPU listed in ROOT-A `modules.builtin` | 1 (Reven) |
 | VirtIO GPU module packaged in ROOT-A | 55 |
 | `virtio_gpu_dri.so` in ROOT-A | 1 (Reven) |
+| General udev trigger starts on `starting failsafe` | 144 |
+| Failsafe source says it is delayed until after Chrome login | 144 |
 
 `modules.builtin` is paired-kernel build metadata, while a `.ko` under ROOT-A
 needs a later module-loading path. The module alias and udev rules show how a
@@ -36,10 +38,18 @@ uses `--attr-match=class=0x030000`. CrOS-Box's VirtIO GPU presents class
 display device. This is a source-level ordering clue, not proof that no later
 udev path can load its module. The paired general `udev-trigger.conf` command
 excludes several early-handled subsystems but does not exclude PCI or VirtIO,
-so it can replay those device events later. The early filter alone is not a
-complete explanation of `frecon` startup; the guest trace must establish
-whether the later trigger runs too late and whether its modalias event loads
-the module.
+so it can replay those device events later. In Nautilus ROOT-A, the general
+job starts on `starting failsafe`; its paired `failsafe.conf` comments say
+that failsafe is deliberately delayed until after the Chrome login screen.
+`failsafe-delay.conf` also records a 30-second delay path. This establishes
+that the general replay is not an early pre-frecon module-loading mechanism.
+The exact run did not capture the job firing or a modalias load attempt, so it
+does not prove whether that later event loads the module or explain every
+reason Nautilus produced no display.
+
+The same trigger/failsafe ordering is present in all 144 ROOT-A images in this
+catalog scan. That is a shared ChromeOS userspace startup policy, while the
+driver and initramfs packaging remain board-specific.
 
 ## Board implications
 
@@ -77,9 +87,20 @@ and all normal-mode/security boundaries remain documented separately.
 
 ## Next engineering step
 
-For Nautilus, trace the unchanged boot sequence from PCI enumeration through
-both early and general udev triggers, module loading, and `frecon`, recording
-the exact time/order and driver binding. This determines whether event replay
-or ordering explains its observed startup without changing the guest or
-guessing at an alternate trigger. Keep Reven as the known VirtIO scanout
-diagnostic, not a Chromebook normal-mode result.
+For Nautilus, the next useful integration check is whether the early trigger's
+PCI class filter is the reason no module binds before `frecon`; the source
+ordering already shows the general replay is too late to provide that early
+module. Capture an earlier userspace/kmsg trace or test a known built-in
+profile. Do not change the guest's PCI class to make it match the filter.
+Keep Reven as the known VirtIO scanout diagnostic, not a Chromebook normal-mode
+result.
+
+A diagnostic boot with `udev.log_level=debug` at the start of the command line
+verified that the parameter reached the kernel, but the serial output contained
+only `udevd[118]: Starting version 249` and no event or kmod detail. Nautilus
+ROOT-A's `udev.conf` selects `SYSTEMD_LOG_TARGET=syslog-or-kmsg`, so serial alone
+is not enough to establish whether a trigger ran. The captured diagnostic log
+is ignored local data at `logs/nautilus-rootb-udev-debug-prefix.log`, SHA-256
+`ac865462cc81f2aaa7fc33071033fb7e591217376d0d3001a54ee3712da6fa2f`. The next
+trace should capture the guest's syslog/kmsg output or recover persisted logs
+from STATE without modifying the guest image.

@@ -21,6 +21,8 @@ DRIVER_NAMES = ("virtio_gpu", "i915", "amdgpu", "radeon", "udl")
 TARGET_FILES = (
     "/etc/init/udev-trigger-early.conf",
     "/etc/init/udev-trigger.conf",
+    "/etc/init/failsafe.conf",
+    "/etc/init/failsafe-delay.conf",
     "/lib/udev/rules.d/80-drivers.rules",
 )
 
@@ -135,6 +137,21 @@ def classify(graphics, initramfs, root):
     general_trigger_commands = extract_trigger_commands(
         files.get("/etc/init/udev-trigger.conf", "")
     )
+    failsafe = files.get("/etc/init/failsafe.conf", "").splitlines()
+    failsafe_delay = files.get("/etc/init/failsafe-delay.conf", "").splitlines()
+    failsafe_ordering = {
+        "failsafe_job_start_lines": [line.strip() for line in failsafe
+                                     if line.strip().startswith("start on")],
+        "failsafe_comments_about_login_order": [line.strip() for line in failsafe
+                                                  if line.lstrip().startswith("#")
+                                                  and ("login screen" in line.lower()
+                                                       or "delayed" in line.lower())],
+        "failsafe_delay_directives": [line.strip() for line in failsafe_delay
+                                      if line.strip().startswith(("start on", "stop on", "exec "))],
+        "general_udev_trigger_start_line": [line.strip() for line in files.get(
+            "/etc/init/udev-trigger.conf", "").splitlines()
+            if line.strip().startswith("start on")],
+    }
     return {
         "early_driver_availability": early,
         "per_driver_availability": driver_availability,
@@ -142,6 +159,7 @@ def classify(graphics, initramfs, root):
         "root_a_builtin_metadata": builtins,
         "early_udev_trigger_commands": early_trigger_commands,
         "general_udev_trigger_commands": general_trigger_commands,
+        "failsafe_udev_ordering_evidence": failsafe_ordering,
         "renderer_driver_files": graphics.get("root_a_renderer_driver_files", []),
         "renderer_stack_presence_does_not_prove_gpu_generation_compatibility": True,
     }
