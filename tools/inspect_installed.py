@@ -85,13 +85,14 @@ def partition_hash(f, part):
         h.update(data); remaining -= len(data)
     return h.hexdigest()
 
-def inspect(disk, output=ROOT/'images/installed-kern-a-vmlinuz', report_path=ROOT/'logs/installed-boot-inputs.json'):
-    validate_outputs([output, report_path], [disk, SOURCE])
-    with disk.open('rb') as f, SOURCE.open('rb') as source:
+def inspect(disk, output=ROOT/'images/installed-kern-a-vmlinuz', report_path=ROOT/'logs/installed-boot-inputs.json', source=SOURCE):
+    source = Path(source).resolve(strict=True)
+    validate_outputs([output, report_path], [disk, source])
+    with disk.open('rb') as f, source.open('rb') as source_stream:
         size = disk.stat().st_size
         parts = gpt(f, size, 1)
         if parts != gpt(f, size, size // 512 - 1): raise ValueError('GPT copies disagree')
-        original = gpt(source, SOURCE.stat().st_size, 1)
+        original = gpt(source_stream, source.stat().st_size, 1)
         by_name = {p['name']: p for p in parts}
         originals = {p['name']: p for p in original}
         for name in ('KERN-A', 'KERN-B', 'ROOT-A', 'ROOT-B', 'STATE'):
@@ -100,7 +101,7 @@ def inspect(disk, output=ROOT/'images/installed-kern-a-vmlinuz', report_path=ROO
         for name, src in [('KERN-A', 'KERN-B'), ('KERN-B', 'KERN-B'),
                           ('ROOT-A', 'ROOT-A'), ('ROOT-B', 'ROOT-A')]:
             actual = partition_hash(f, by_name[name])
-            expected = partition_hash(source, originals[src])
+            expected = partition_hash(source_stream, originals[src])
             comparisons[name] = {'sha256': actual, 'source_partition': src,
                                  'source_sha256': expected, 'matches': actual == expected}
         part = by_name['KERN-A']
@@ -110,7 +111,10 @@ def inspect(disk, output=ROOT/'images/installed-kern-a-vmlinuz', report_path=ROO
             raise ValueError('Expected stock dm-verity boot configuration missing')
         command = config.replace('%U', part['guid']) + ' console=ttyS0,115200 nokaslr noapic pci=conf1'
         output.write_bytes(kernel)
-        report = {'disk': str(disk.resolve()), 'gpt_crc_valid_both_copies': True,
+        source_stream.seek(0)
+        report = {'disk': str(disk.resolve()), 'recovery_source': str(source),
+                  'recovery_source_sha256': hashlib.file_digest(source_stream, 'sha256').hexdigest(),
+                  'gpt_crc_valid_both_copies': True,
                   'partitions': parts, 'comparisons': comparisons,
                   'extracted_kernel': str(output),
                   'extracted_kernel_sha256': hashlib.sha256(kernel).hexdigest(),
@@ -127,5 +131,7 @@ if __name__ == '__main__':
     parser.add_argument('--disk', type=Path, default=ROOT / 'images/cros-box-installed.img')
     parser.add_argument('--kernel-output', type=Path, default=ROOT/'images/installed-kern-a-vmlinuz')
     parser.add_argument('--report', type=Path, default=ROOT/'logs/installed-boot-inputs.json')
+    parser.add_argument('--source', type=Path, default=SOURCE,
+                        help='recovery image whose original ROOT-A/KERN-A partitions should match')
     args = parser.parse_args()
-    inspect(args.disk, args.kernel_output, args.report)
+    inspect(args.disk, args.kernel_output, args.report, args.source)

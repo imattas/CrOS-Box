@@ -21,6 +21,31 @@ class InstallRunner(unittest.TestCase):
     def test_reject_source_target_alias(self):
         with self.assertRaisesRegex(ValueError, 'aliases'): command(SOURCE, 60)
 
+    def test_explicit_recovery_image_and_kernel_are_used(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            target=root/'target.img'; target.write_bytes(bytes(512))
+            recovery=root/'recovery.bin'; recovery.write_bytes(b'recovery')
+            kernel=root/'kernel'; kernel.write_bytes(b'kernel')
+            args=command(target,60,recovery_image=recovery,kernel=kernel)
+            self.assertEqual(args[args.index('--disk')+1],str(recovery.resolve()))
+            self.assertEqual(args[args.index('--kernel')+1],str(kernel.resolve()))
+
+    def test_explicit_recovery_source_cannot_be_install_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target=pathlib.Path(directory)/'target.img'; target.write_bytes(bytes(512))
+            with self.assertRaisesRegex(ValueError,'aliases'):
+                command(target,60,recovery_image=target)
+
+    def test_inspection_uses_explicit_recovery_source_for_alias_protection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            target=root/'target.img'; target.write_bytes(bytes(512))
+            source=root/'recovery.bin'; source.write_bytes(b'recovery')
+            with self.assertRaisesRegex(ValueError,'aliases'):
+                inspect(target,source,root/'report.json',source=source)
+            self.assertEqual(source.read_bytes(),b'recovery')
+
     def test_inspection_rejects_output_input_alias(self):
         with tempfile.TemporaryDirectory() as directory:
             target=pathlib.Path(directory)/'target.img';target.write_bytes(bytes(512))

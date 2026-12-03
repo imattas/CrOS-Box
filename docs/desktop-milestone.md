@@ -5,6 +5,69 @@ root filesystem reaching the original graphical login through a compatible
 DRM/KMS device on native Windows WHP. Guest binaries, modules, root contents and
 GPU firmware remain unmodified. This milestone has not been achieved.
 
+## Cross-profile checkpoint (2026-12-03)
+
+Google announced Stable ChromeOS `16868.37.0` on December 2, 2026. Google's
+recovery catalog (`recovery2.json`) lists Zork Beta `16883.23.0` and Zork Stable
+`16868.29.0`; direct Google recovery URLs checked for Zork `.30.0` through
+`.37.0` returned 404 for Stable-channel Zork files. The newer Beta image is
+the newest Zork recovery build listed in that catalog
+([Google recovery catalog](https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json)); its official download URL returns HTTP 200. While `16868.37.0` is the newest announced Stable OS rollout
+for most devices, it is not listed there for Zork. The downloaded
+Zork Beta `16883.23.0` recovery ZIP has SHA-256
+`692edcdd506a89729ecb24e0edc2e4412080f0b37ffd7c72ad10576ed079deb8`; its raw
+image SHA-256 is `711a5ab6d7aa936294b8f24a4e4d0072c2d2f654bc3510cef036e6e8b0ad9aec`
+and extracted kernel SHA-256 is
+`fa5fc08dede423a1f0f0539c5a4b11d13b920387467ba1c2ccd2e0680ea99c83`
+([official Beta ZIP](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16883.23.0_zork_recovery_beta-channel_ZorkMPKeys-v15.bin.zip)). Its
+initramfs has 4,837 entries and no GPU modules or firmware. ROOT-A has built-in
+AMDGPU/UDL metadata and Radeon/virglrenderer/minigbm libraries, but no VirtIO
+GPU driver evidence. A separate 64 GiB sparse install target
+(`images/cros-box-zork-16883.23-beta-install.img`) was created with the original
+installer; installed kernel/root partitions match the source. A normal original
+`/sbin/init` boot reached `localhost login:`, with the UI process exiting status
+2 repeatedly and no graphical login. Installed KERN-A/B hashes are
+`8486974cac61c3d6a4b12b097a36bc964b973a42a88e7d8caca5046d4fd0817e`; installed
+ROOT-A/B hashes are `cd09c5d9c642bf1692f643c8ef2b7801f82e5718f77a35cbadf2090889724b49`.
+The install log SHA-256 is
+`c112584bcbbad0e3fcade9cc7607b3fbb9e5e7fa6a56ef06c77e0ae885b52a659`; the
+90-second serial boot log `logs/zork-16883.23-beta-normal-init.log` SHA-256 is
+`9e6ec28be6908d6e943e7e9aa941117017dfba0ce21ec368ec943972fc51be52`. The locally
+verified Stable `.29.0` image has SHA-256
+`7e1f143edf17106beaef7ce68c22aca5eb4f88db4f88d809eb19001ecfc59510`. Its
+package inventory shows built-in AMDGPU metadata, Mesa/Radeon renderer files
+and `libvirglrenderer`, but no VirtIO GPU driver in the kernel or initramfs.
+A fresh isolated `.29.0` install passed GPT/partition and dm-verity checks and
+booted original `/sbin/init` to the serial login prompt; the ChromeOS UI process
+then exited with status 2, so this is not a desktop result. [Google Stable release](https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-chromeos.html),
+[Zork recovery listing](https://cros.download/recovery/zork).
+
+The strongest recent display result is on original Nautilus: normal `/sbin/init`
+attaches the synthetic VirtIO PCI function but frecon starts headless because
+the stock `virtio_gpu` module is not in the initramfs and the early udev replay
+filters the spec-correct PCI display class. A diagnostic-shell `modprobe` of
+the original module followed by original frecon produces captured 1024x768
+text scanout. This is guest display integration after manual module loading;
+normal frecon autoload, Chrome rendering, login, and non-developer boot remain
+unproven. See [Nautilus guest integration](nautilus-guest-integration.md).
+
+The Coral/Santa image audit found built-in i915 metadata, BXT firmware files,
+and an `i965_dri.so` renderer in original ROOT-A, but no GPU module or firmware
+in the embedded initramfs. The exact Santa GPU PCI identity is still unresolved,
+so no Coral guest boot or board profile is claimed. See
+[Coral/Santa evidence](coral-santa-i915-candidate.md).
+
+An opt-in Link AHCI runtime profile now exposes the published `00:1f.2`
+`8086:1e03` function to synthetic WHP guests and reads a virtual disk through
+bounded DMA. Link's original kernel still has its independent CPU/MSR blocker,
+and board interrupt/reset handling remains incomplete. This has not advanced
+original Link storage discovery. See the [Link AHCI contract](link-ahci-boot-contract.md).
+
+The host-side vboot selector can now persist trial-slot state in a private,
+source-hash-bound disk copy. This is diagnostic GPT policy behavior; it does
+not execute original firmware or establish Verified Boot. The Gumboz ASF01
+firmware stop remains unchanged.
+
 Earlier on 2026-11-20 the user selected **Intel i915** as the graphics development
 direction. The [i915 milestone](i915-milestone.md) records the Link/Ivy Bridge
 target, fresh original-image compatibility evidence and its independent CPU

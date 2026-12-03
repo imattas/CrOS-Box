@@ -13,22 +13,27 @@ from output_paths import validate_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def command(target: Path, seconds: int):
+DEFAULT_RECOVERY = ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
+DEFAULT_KERNEL = ROOT/'images/stock-recovery-vmlinuz'
+
+def command(target: Path, seconds: int, recovery_image: Path = None, kernel: Path = None):
     target = target.resolve(strict=True)
     if not target.is_file(): raise ValueError('Target must be an existing image file')
     flash = (ROOT/'images/gumboz-stock-ap.bin').resolve(strict=True)
-    recovery = ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
-    if target.samefile(flash) or target.samefile(recovery):
+    recovery = Path(recovery_image).resolve(strict=True) if recovery_image is not None else DEFAULT_RECOVERY
+    boot_kernel = Path(kernel).resolve(strict=True) if kernel is not None else DEFAULT_KERNEL
+    if target.samefile(flash) or target.samefile(recovery) or target.samefile(boot_kernel):
         raise ValueError('Target aliases a preserved source image')
-    return [str(ROOT/'build/cros-box.exe'), '--kernel', str(ROOT/'images/stock-recovery-vmlinuz'),
-            '--disk', str(ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
+    return [str(ROOT/'build/cros-box.exe'), '--kernel', str(boot_kernel),
+            '--disk', str(recovery),
             '--flash-readonly', str(flash),
             '--target', str(target), '--nvram', str(target.with_suffix(target.suffix + '.nvram')), '--append',
             'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1',
             '--serial-stdin', '--run-seconds', str(seconds)]
-def install(target: Path, seconds: int, prefix: Path = ROOT/'logs/cros-box-install'):
+def install(target: Path, seconds: int, prefix: Path = ROOT/'logs/cros-box-install',
+            recovery_image: Path = None, kernel: Path = None):
     target = target.resolve(strict=True)
-    args = command(target, seconds)
+    args = command(target, seconds, recovery_image, kernel)
     log = Path(str(prefix)+'.log')
     outputs = [log, Path(str(prefix)+'-command.json'), Path(str(prefix)+'-commands.sh')]
     protected = [args[args.index(option)+1] for option in ('--kernel','--disk','--target','--nvram','--flash-readonly')]
@@ -87,7 +92,12 @@ if __name__ == '__main__':
     parser.add_argument('--target', required=True, type=Path)
     parser.add_argument('--seconds', type=int, default=1800)
     parser.add_argument('--log-prefix', type=Path, default=ROOT/'logs/cros-box-install')
+    parser.add_argument('--recovery-image', type=Path,
+                        help='recovery disk image; default preserves the original installer input')
+    parser.add_argument('--kernel', type=Path,
+                        help='kernel extracted from the selected recovery image; default preserves the original input')
     args = parser.parse_args()
     if not 30 <= args.seconds <= 86400:
         parser.error('--seconds must be between 30 and 86400')
-    raise SystemExit(install(args.target, args.seconds, args.log_prefix))
+    raise SystemExit(install(args.target, args.seconds, args.log_prefix,
+                             args.recovery_image, args.kernel))
