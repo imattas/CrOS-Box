@@ -187,7 +187,7 @@ def audit(image: Path) -> dict:
         "signed_extra_partition_hashes": checked_extra_hashes,
         "limitations": [
             "KERN-A signature must be separately verified under the matching AP recovery key",
-            "ROOT-A dm-verity tree and root digest are not recomputed",
+            "full dm-verity tree extent is not calculated and the root digest is not recomputed",
             "firmware selection, TPM rollback state, recovery installation, and guest boot are not exercised",
         ],
     }

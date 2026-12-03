@@ -30,15 +30,17 @@ the source-defined chain without modifying the image. It checks:
 * KERN-A's `kern_b_hash` against the complete KERN-B partition (SHA-1 for the
   legacy Link image and SHA-256 for the newer images).
 * KERN-B's `dm=` table format, digest size, salt, relative
-  `PARTUUID=%U/PARTNROFF=1` references, and payload/hash-tree bounds.
+  `PARTUUID=%U/PARTNROFF=1` references, and that the payload count and
+  hash-tree start fall within ROOT-A.
 * The reference resolution from recovery KERN-A to the immediately following
   ROOT-A partition.
 * Any `cros_part_hash` values present in KERN-A.
 
 The audit passed for all 12 preserved raw recovery images listed below. The
 table records metadata consistency only; it does not verify the vboot
-signature, recompute a dm-verity tree, execute recovery firmware, run the
-installer, or establish a successful guest boot.
+signature, calculate the complete hashtree extent, recompute a dm-verity tree,
+execute recovery firmware, run the installer, or establish a successful guest
+boot.
 
 | Board/profile | Image | KERN-A → KERN-B hash | dm-verity hash | Payload sectors | ROOT-A sectors | Extra KERN-A partition-hash entries |
 | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -56,10 +58,12 @@ installer, or establish a successful guest boot.
 | Rammus | `chromeos_16883.10.0_rammus_recovery_beta-channel_RammusMPKeys-v10.bin` | SHA-256 | BLAKE2b-256 | 5,324,800 | 8,388,608 | 0 |
 
 The audit does not mean all twelve board profiles are guest-compatible. It
-only establishes that the recovery image contains a bounded ROOT-A verity
-mapping, with the KERN-A-to-KERN-B hash binding intact. KERN-B metadata is
+only establishes that the recovery image contains a ROOT-A verity mapping
+whose payload count and hashtree start fall within ROOT-A, with the
+KERN-A-to-KERN-B hash binding intact. KERN-B metadata is
 part of the signed KERN-A contract only when the separate KERN-A signature
-check succeeds under the matching AP recovery key.
+check succeeds under the matching AP recovery key. The full hashtree extent
+remains unverified.
 For example, it does not resolve Gumboz STRAP0, Hatch DFSM, board-specific
 firmware behavior, early display-driver availability, or renderer support.
 
