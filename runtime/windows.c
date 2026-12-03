@@ -826,7 +826,7 @@ int main(int argc,char **argv) {
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1};const char *disk_path=NULL,*target_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
-    bool amd_conservative=false,virtio_stop=false,eve_profile=false;
+    bool amd_conservative=false,virtio_stop=false,eve_profile=false,nautilus_profile=false;
     const char *ec_path=NULL,*stoney_vbios_path=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
@@ -857,6 +857,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--ec-lpc-probe")&&i+1<argc)ec_path=argv[++i];
         else if(!strcmp(argv[i],"--stoney-vbios")&&i+1<argc)stoney_vbios_path=argv[++i];
         else if(!strcmp(argv[i],"--eve-userspace-profile"))eve_profile=true;
+        else if(!strcmp(argv[i],"--nautilus-userspace-profile"))nautilus_profile=true;
         else if(!strcmp(argv[i],"--tpm-polling"))m.tpm_polling=true;
         else if(!strcmp(argv[i],"--debug-stack"))m.debug_stack=true;
         else if(!strcmp(argv[i],"--trap-unhandled-msrs"))trap_unhandled_msrs=true;
@@ -887,7 +888,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
@@ -907,6 +908,10 @@ int main(int argc,char **argv) {
     }
     if(eve_profile&&(!kernel||(!m.virtio_2d&&!m.kbl_gpu_probe)||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
         fprintf(stderr,"Eve userspace profile requires an AMD-conservative kernel boot, read-only Eve AP ROM, and either VirtIO 2D or the Kaby Lake GPU probe\n");return 2;
+    }
+    if(eve_profile&&nautilus_profile){fprintf(stderr,"Choose one board identity profile\n");return 2;}
+    if(nautilus_profile&&(!kernel||!amd_conservative||bootblock||smoke||probe||m.gpu_probe||virtio_stop||!flash_path||flash_state)) {
+        fprintf(stderr,"Nautilus userspace profile requires an AMD-conservative kernel boot and a read-only AP ROM\n");return 2;
     }
     if(m.display_requested&&(!m.virtio_2d||!kernel||bootblock||smoke||probe||m.gpu_probe||virtio_stop)) {
         fprintf(stderr,"Display requires --virtio-gpu-2d kernel boot\n");return 2;
@@ -944,7 +949,7 @@ int main(int argc,char **argv) {
     }
     puts("CrOS-Box: native Windows Hypervisor Platform available");
     if(probe && !smoke && !kernel)return 0;
-    m.memory.size=smoke?2*1024*1024:eve_profile?UINT64_C(2)*1024*1024*1024:
+    m.memory.size=smoke?2*1024*1024:(eve_profile||nautilus_profile)?UINT64_C(2)*1024*1024*1024:
         m.cml_gpu_probe?UINT64_C(1)*1024*1024*1024:512*1024*1024;
     void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     m.memory.data=ram;
@@ -1193,9 +1198,15 @@ boot_again:
         if(eve_profile&&(!m.flash||!firmware_rom_frid(m.flash,SPI_NOR_SIZE,rom_frid)||strncmp(rom_frid,"Google_Eve.",11))) {
             fprintf(stderr,"Eve userspace profile rejected attached ROM: valid Eve RO_FRID required\n");goto cleanup;
         }
-        if(eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):
-           (m.cml_gpu_probe?firmware_prepare_cml_profile(&m.memory,m.tpm_polling):
-            firmware_prepare_profile(&m.memory,m.tpm_polling))) {
+        if(nautilus_profile&&(!m.flash||!firmware_rom_frid(m.flash,SPI_NOR_SIZE,rom_frid)||
+           strncmp(rom_frid,"Google_Nautilus.",16))) {
+            fprintf(stderr,"Nautilus userspace profile rejected attached ROM: valid Nautilus RO_FRID required\n");goto cleanup;
+        }
+        int firmware_rc=eve_profile?firmware_prepare_eve_userspace(&m.memory,m.tpm_polling,rom_frid):
+            nautilus_profile?firmware_prepare_nautilus_userspace(&m.memory,m.tpm_polling,rom_frid):
+            m.cml_gpu_probe?firmware_prepare_cml_profile(&m.memory,m.tpm_polling):
+            firmware_prepare_profile(&m.memory,m.tpm_polling);
+        if(firmware_rc) {
             fprintf(stderr,"Firmware tables exceed guest RAM\n");goto cleanup;
         }
         if(stoney_vbios_path) {
@@ -1206,6 +1217,7 @@ boot_again:
         }
         if(ec_path&&firmware_add_ec_probe(&m.memory)){fprintf(stderr,"EC probe ACPI attachment failed\n");goto cleanup;}
         if(eve_profile)fprintf(stderr,"CrOS-Box virtual Eve userspace profile: attached ROM RO_FRID=%s; FWID remains development loader; no physical Eve or Google firmware execution claim\n",rom_frid);
+        if(nautilus_profile)fprintf(stderr,"CrOS-Box Nautilus identity profile: attached ROM RO_FRID=%s, standard ROOT-A SKU=0; FWID remains development loader; no Nautilus firmware or board-device emulation claim\n",rom_frid);
     }
 #define TRY(call) do {if(report((call),#call))goto cleanup;} while(0)
     TRY(WHvCreatePartition(&m.partition));

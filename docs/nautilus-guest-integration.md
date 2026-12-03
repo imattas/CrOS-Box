@@ -189,3 +189,28 @@ The target KERN-B GUID was
 Next, investigate why the original Nautilus userspace does not request its
 packaged `virtio-gpu.ko` after VirtIO PCI enumeration. Keep the Poppy `GEN8_FUSE2`
 stop intact until evidence supports a state transition.
+
+## Opt-in board identity publication
+
+CrOS-Box now has a separate `--nautilus-userspace-profile` identity-only mode.
+It accepts the profile only with a read-only AP ROM whose FMAP `RO_FRID` starts
+with `Google_Nautilus.`. It publishes the ROM's full FRID through the
+ChromeOS-compatible ACPI `GOOG0016` interface, uses SMBIOS product SKU `sku0`,
+and creates a minimal 2 GiB PCI root window. This DSDT deliberately omits the
+unverified Nautilus EC, TPM, and GPU devices. The profile retains development
+FWID and does not execute the supplied AP firmware or perform Verified Boot.
+
+The unchanged Nautilus 5.4.275 KERN-B guest reached ROOT-B under dm-verity and
+ran Google's original `crosid -v`. The guest read `SKU=0` from SMBIOS and
+`FRID="Google_Nautilus"` from ACPI; its verbose trace printed a match for the
+Nautilus FRID and then reached the SKU-0 identity predicate. The test's 60
+second runtime ended before `crosid` returned or `cros_config_setup` produced a
+result, so final config-index selection is not yet demonstrated. This run is
+identity-interface evidence only; it does not advance the GPU, firmware, or
+graphical-login milestones.
+
+The regression copies the prepared sparse diagnostic target before boot so it
+does not write to or require an exclusive handle on the preserved image. It
+also checks that a non-Nautilus AP ROM is rejected before guest execution.
+Evidence is recorded in `logs/nautilus-identity.json` and
+`logs/nautilus-identity.log`.

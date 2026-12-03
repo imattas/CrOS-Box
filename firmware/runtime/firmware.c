@@ -63,13 +63,19 @@ bool firmware_rom_frid(const void *rom,size_t n,char out[64]) {
     }
     if(!found)return false;memcpy(out,id,64);return true;
 }
-static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid,bool cml) {
+static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid,bool cml,bool identity) {
     const uint8_t *dsdt=cml ? (tpm_polling?cros_box_dsdt_cml_polling:cros_box_dsdt_cml) :
         (tpm_polling?cros_box_dsdt_polling:cros_box_dsdt);
     size_t dsdt_size=cml ? (tpm_polling?sizeof cros_box_dsdt_cml_polling:sizeof cros_box_dsdt_cml) :
         (tpm_polling?sizeof cros_box_dsdt_polling:sizeof cros_box_dsdt);
     char id[64]={0};size_t id_offset=0;
-    if(frid) {
+    if(identity) {
+        if(!valid_id(frid)||strncmp(frid,"Google_Nautilus.",16))return -1;
+        memcpy(id,frid,strlen(frid));
+        dsdt=cros_box_dsdt_identity;dsdt_size=sizeof cros_box_dsdt_identity;
+        id_offset=CROS_BOX_DSDT_IDENTITY_FRID_OFFSET;
+        if(id_offset>dsdt_size||64>dsdt_size-id_offset)return -1;
+    } else if(frid) {
         if(!valid_id(frid))return -1;memcpy(id,frid,strlen(frid));
         dsdt=tpm_polling?cros_box_dsdt_virtual_polling:cros_box_dsdt_virtual;
         dsdt_size=tpm_polling?sizeof cros_box_dsdt_virtual_polling:sizeof cros_box_dsdt_virtual;
@@ -87,7 +93,8 @@ static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid,bool
     sys[4]=1;sys[5]=2;sys[6]=3;sys[7]=4;sys[24]=6;sys[25]=5;sys[26]=6;
     const char *system[]={"CrOS-Box","CrOS-Box Gumboz profile","development","CROSBOX-VIRTUAL",
         "sku1518796801","CrOS-Box"};
-    if(frid){system[1]="CrOS-Box VirtIO userspace profile";system[4]="not-provisioned";sys[25]=0;}
+    if(identity){system[1]="CrOS-Box Nautilus profile";system[4]="sku0";}
+    else if(frid){system[1]="CrOS-Box VirtIO userspace profile";system[4]="not-provisioned";sys[25]=0;}
     size_t system_size=0x1b+smbios_strings(sys+0x1b,system,6);used+=system_size;
     if(system_size>largest)largest=system_size;
     table[used]=127;table[used+1]=4;p16(table+used+2,0xffff);used+=6;
@@ -107,11 +114,14 @@ static int prepare(struct guest_memory *m,bool tpm_polling,const char *frid,bool
     if(frid){memcpy(area+0x2000+id_offset,id,64);sum(area+0x2000,(unsigned)dsdt_size,9);}
     return 0;
 }
-int firmware_prepare(struct guest_memory *m) {return prepare(m,false,NULL,false);}
-int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,false);}
-int firmware_prepare_cml_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,true);}
+int firmware_prepare(struct guest_memory *m) {return prepare(m,false,NULL,false,false);}
+int firmware_prepare_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,false,false);}
+int firmware_prepare_cml_profile(struct guest_memory *m,bool tpm_polling) {return prepare(m,tpm_polling,NULL,true,false);}
 int firmware_prepare_eve_userspace(struct guest_memory *m,bool tpm_polling,const char frid[64]) {
-    if(!frid)return -1;return prepare(m,tpm_polling,frid,false);
+    if(!frid)return -1;return prepare(m,tpm_polling,frid,false,false);
+}
+int firmware_prepare_nautilus_userspace(struct guest_memory *m,bool tpm_polling,const char frid[64]) {
+    if(!frid)return -1;return prepare(m,tpm_polling,frid,false,true);
 }
 
 /* Opt-in virtual LPC probe. No EC IRQ or physical board identity is claimed.

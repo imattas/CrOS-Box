@@ -29,6 +29,12 @@
     "profile": "unresolved-nautilus-tpm",
     "status": "evidence-blocked"
   },
+  "identity": {
+    "profile": "nautilus-userspace-identity",
+    "status": "guest-integrated-partial",
+    "guest_observation": "Original crosid read ACPI FRID Google_Nautilus and SMBIOS SKU 0; verbose trace matched the Nautilus FRID and reached the standard SKU-0 identity predicate.",
+    "limits": "The diagnostic timed out before crosid returned a config index or cros_config_setup completed. This identity profile is development-only and does not execute original firmware."
+  },
   "firmware": {
     "profile": "nautilus-ap-evidence; not executed",
     "status": "evidence-blocked",
@@ -51,7 +57,7 @@
   "evidence_status": "guest-integrated",
   "unsupported_contracts": [
     "GEN8_FUSE2_0x9120_value",
-    "Nautilus_DMI_name_match_and_runtime_SKU_exposure",
+    "Nautilus_crosid_config_index_and_cros_config_setup_completion",
     "physical_GPU_identity",
     "NVMe_guest_discovery",
     "Nautilus_EC_and_TPM_identity",

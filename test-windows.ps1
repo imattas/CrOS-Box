@@ -20,7 +20,10 @@ try {
         'stock-vmlinuz', 'stock-recovery-vmlinuz', 'gumboz-stock-ap.bin',
         'cros-box-installed.img', 'cros-box-installed.img.tpm-v2',
         'cros-box-fresh-20261117.img', 'cros-box-fresh-20261117.img.tpm-v2', 'fresh-20261117-kern-a-vmlinuz',
-        'recovery-firmware/coral-stable/santa/ap.bin'
+        'recovery-firmware/coral-stable/santa/ap.bin',
+        'nautilus-kern-b-vmlinuz', 'nautilus-installed-diagnostic.img',
+        'all-board-recoveries/nautilus/chromeos_15886.44.0_nautilus_recovery_stable-channel_mp-v5.bin',
+        'all-board-recovery-firmware/nautilus/15886.44.0/nautilus/ap.bin'
     )
     foreach ($name in $requiredImages) {
         if (-not (Test-Path -LiteralPath (Join-Path 'images' $name) -PathType Leaf)) {
@@ -173,6 +176,8 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve Kaby Lake GPU PCI-boundary regression failed' }
     & python tests/test_eve_identity.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve ROM identity and configuration regression failed' }
+    & python tests/test_nautilus_identity.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus ROM identity and configuration regression failed' }
     & python tests/test_eve_normal_startup.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python tests/test_eve_display.py

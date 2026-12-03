@@ -40,6 +40,28 @@ int main(void) {
         unsigned n;memcpy(&n,m.data+0xf2004,4);unsigned sum=0;for(unsigned i=0;i<n;i++)sum+=m.data[0xf2000+i];assert(!(sum&255));
         sum=0;for(unsigned i=0;i<31;i++)sum+=m.data[0xf0000+i];assert(!(sum&255));
     }
+    char nautilus_id[64]={0};memcpy(nautilus_id,"Google_Nautilus.10431.107.0",28);
+    assert(!firmware_prepare_nautilus_userspace(&m,false,nautilus_id));
+    assert(has(m.data+0xf2000,0x2000,nautilus_id));
+    assert(has(m.data+0xf0000,0x1000,"sku0"));
+    assert(has(m.data+0xf0000,0x1000,"CrOS-Box Nautilus profile"));
+    assert(!has(m.data+0xf0000,0x1000,"sku1518796801"));
+    const unsigned char generic_pci_window[]={0x87,0x17,0,0,12,1,0,0,0,0,0,0,0,0x80,0xff,0xff,0xbf,0xfe,0,0,0,0,0,0,0xc0,0x7e};
+    bool generic_window_found=false;for(unsigned i=0;i+sizeof generic_pci_window<=0x2000;i++)
+        if(!memcmp(m.data+0xf2000+i,generic_pci_window,sizeof generic_pci_window))generic_window_found=true;
+    assert(generic_window_found);
+    assert(!has(m.data+0xf2000,0x2000,"AMDI0010"));
+    assert(!has(m.data+0xf2000,0x2000,"AMD0030"));
+    assert(!has(m.data+0xf2000,0x2000,"CROS-BOX VIRTIO DEVELOPMENT"));
+    assert(!has(m.data+0xf2000,0x2000,"Eve"));
+    unsigned dsdt_size;memcpy(&dsdt_size,m.data+0xf2004,4);
+    unsigned dsdt_sum=0;for(unsigned i=0;i<dsdt_size;i++)dsdt_sum+=m.data[0xf2000+i];assert(!(dsdt_sum&255));
+    unsigned smbios_sum=0;for(unsigned i=0;i<31;i++)smbios_sum+=m.data[0xf0000+i];assert(!(smbios_sum&255));
+    unsigned char nautilus_saved[0x4000];memcpy(nautilus_saved,m.data+0xf0000,sizeof nautilus_saved);
+    char wrong_id[64]={0};strcpy(wrong_id,"Google_Eve.unknown");
+    assert(firmware_prepare_nautilus_userspace(&m,false,wrong_id)<0);
+    assert(!memcmp(nautilus_saved,m.data+0xf0000,sizeof nautilus_saved));
+    assert(!firmware_prepare(&m));assert(!memcmp(original,m.data+0xf0000,sizeof original));
     unsigned char saved[0x4000];memcpy(saved,m.data+0xf0000,sizeof saved);
     char bad[64];memset(bad,'a',64);assert(firmware_prepare_eve_userspace(&m,true,bad)<0);
     assert(!memcmp(saved,m.data+0xf0000,sizeof saved));
