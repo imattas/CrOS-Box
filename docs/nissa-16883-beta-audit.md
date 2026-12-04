@@ -1,5 +1,9 @@
 # Nissa Beta 16883.10.0 package audit
 
+This is the original 16883.10.0 scan. A later Nissa recovery is now available
+at Beta 16883.23.0; its separate read-only results are in the
+[16883.23.0 graphics package audit](nissa-16883.23-beta-audit.md).
+
 This is a read-only package audit of the newest Nissa Beta recovery artifact
 listed in the recovery catalog when checked on 2026-12-03. It is an older
 platform build than the global Beta 16883.23.0 announcement, and it is not
@@ -59,7 +63,8 @@ device, frecon scanout, network interface, or graphical login was tested.
   --output logs/nissa-16883.10.0-initramfs.json
 ```
 
-The [Google Beta announcement](https://chromereleases.googleblog.com/2026/12/beta-channel-update-for-chromeos.html)
-reported ChromeOS 16883.23.0 globally. Nissa's cataloged 16883.10.0 artifact
-must therefore be described as Nissa's newest available candidate here, not as
-the latest ChromeOS version overall.
+At the time of this audit (2026-12-03), Nissa's newest cataloged Beta artifact
+was 16883.10.0. The later 16883.23.0 image and subsequent Dev-channel
+availability check are recorded in the
+[separate 16883.23.0 audit](nissa-16883.23-beta-audit.md); this file remains
+specific to the older image and its original scan.

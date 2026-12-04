@@ -27,7 +27,7 @@ exist elsewhere in the image.
 | Soraka | 16463.45.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Static candidate only; Kaby Lake-Y profile, no guest boot |
 | Brask | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified with Brask AP recovery key; no standalone DRI renderer or guest boot |
 | Rammus | 16883.10.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no standalone DRI renderer found | Recovery KERN-A signature verified under `leona` AP GBB recovery key; no firmware execution or guest boot |
-| Nissa | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
+| Nissa | 16883.23.0 beta | i915, UDL | EVDI | Intel Vulkan ICD; no Mesa DRI renderer found | Newest downloadable Beta scanned; no guest boot; [package audit](nissa-16883.23-beta-audit.md) |
 | Octopus | 16868.24.0 stable | i915, UDL | EVDI | none found | No guest boot |
 | Grunt | 16883.10.0 beta | AMDGPU, UDL | EVDI | RadeonSI | Recovery KERN-A signature verified with Grunt AP recovery key; no successful guest GPU initialization |
 | Nami | 16267.66.0 stable | i915, UDL | Cirrus, EVDI, TTM, VirtIO GPU | none found; Intel Vulkan ICD present | KERN-A lacks inline `dm=`; official recovery obtains the table from KERN-B; no guest boot |

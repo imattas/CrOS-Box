@@ -61,6 +61,40 @@ verified recovery image:
 | `/lib/udev/rules.d/80-drivers.rules` | `87198a78651a2f71ced048f26a093a97bc05678cd2f0023ced7948fc49c6c5d8` |
 | `modules.alias` | `2ec89167626a3bc542a0e0e696e50a44f2b9912bb86df83e799b13c2f1e69003` |
 
+### Follow-up autoload boundary (2026-12-04)
+
+An unchanged `/sbin/init` run was extended to 95 seconds, longer than the
+30-second delay configured by `failsafe-delay.conf`, and repeated with
+`udev.log_level=debug`. The logs do not show whether that failsafe job started.
+Neither run loaded `virtio_gpu` or showed DRM/frecon startup. The kernel enumerates the
+device as PCI class `0x038000`, while the original
+`udev-trigger-early.conf` PCI replay only matches `0x030000`. This means the
+early class-filtered replay misses the VirtIO GPU; changing its PCI class to
+make that filter match would be unsupported and was not done.
+
+The later general udev replay is configured on `starting failsafe` and is
+described in the original `failsafe.conf` as delayed platform work. Its
+execution was not observed in the 95-second guest run. In a diagnostic shell,
+the PCI modalias did not resolve to a module, and triggering either PCI class
+did not load the driver. The VirtIO-bus modalias did resolve to `virtio_gpu`,
+but an add trigger on that bus returned success without loading the module;
+explicit `modprobe virtio_gpu` then loaded the unchanged module. So the early
+PCI class mismatch is established, but the normal-startup udev event path is
+still unresolved. The wider board scan records the same delayed general-udev
+pattern across sampled recovery images in
+[`all-board-driver-loading.md`](all-board-driver-loading.md).
+
+Follow-up traces are stored under ignored `logs/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| 95-second normal-init run | `bbb835d7a19aa044ef047b90b0f849d4d18e7cf0a504c8357fa11213bf5e49ad` |
+| 95-second udev-debug run | `7f2b0baab7bae3c63b374d29c97dcb731f60b72e7c8553614a310c70812e1d44` |
+| PCI class/modalias comparison | `80a1ee4f9cd2583ab04817f6f06f4259642e0188b4349edf11f83d1d6feaffef` |
+
+No guest image or VMM PCI class was modified. These runs do not prove automatic
+driver loading or graphical login.
+
 Validation on 2026-12-04: all three focused tests passed, and the full
 `scripts/test-windows.ps1` suite completed with its final success message. The
 suite also passed the existing Gumboz and Eve original serial-login paths.
