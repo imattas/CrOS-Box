@@ -25,7 +25,7 @@ PROJECT_STATUS = {
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Beta 16883.23 guest probe: original AMDGPU attached to 1002:98e4 and enumerated IP blocks, then stopped at unsupported indexed fuse read BAR5+0x604 (index 0xc0014044). DRM availability unverified; userspace not reached. See `docs/grunt-16883.23-amdgpu-probe.md`.",
-    "guybrush": "Beta 16883.23 static scan found ROOT-A RadeonSI and Renoir/Green Sardine firmware embedded in KERN-A. The AP VBIOS targets `1002:1638`. Runtime PCI identity and guest boot remain unverified. [AMD candidate scan](guybrush-skyrim-16883.23-candidate-scan.md)",
+    "guybrush": "Beta 16883.23 static scan found ROOT-A RadeonSI and Renoir/Green Sardine firmware embedded in KERN-A. The AP VBIOS targets `1002:1638`. Runtime PCI identity and guest boot remain unverified. [AMD candidate scan](guybrush-skyrim-16883.23-candidate-scan.md); [profile boundary](guybrush-skyrim-beta-gpu-candidate.md)",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
     "nami": "Current Beta 16883.23.0 guest-tested separately: ROOT-A stock `virtio_gpu.ko` manually loads; original frecon renders captured scanout; normal `/sbin/init` enumerates VirtIO PCI but did not bind DRM in the 30-second trace. No VirtIO DRI module or original login. See `docs/nami-virtio-display.md`.",
@@ -35,7 +35,7 @@ PROJECT_STATUS = {
     "reven": "ChromeOS Flex target, excluded from ordinary Chromebook profiles. Prior VirtIO DRM/frecon scanout and STATE-write diagnostics reached two same-process resets then developer-mode transition; no login.",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
     "soraka": "Original KERN-B reaches GVT-g and explicitly stops at MMIO 0x9120; no ROOT-B mount or login, see soraka-guest-integration.md",
-    "skyrim": "Beta 16883.23 static scan found ROOT-A RadeonSI and Yellow Carp/GC 10.3.7 firmware embedded in KERN-A. The AP VBIOS targets `1002:1506`. Runtime PCI identity and guest boot remain unverified. [AMD candidate scan](guybrush-skyrim-16883.23-candidate-scan.md)",
+    "skyrim": "Beta 16883.23 static scan found ROOT-A RadeonSI and Yellow Carp/GC 10.3.7 firmware embedded in KERN-A. The AP VBIOS targets `1002:1506`. Runtime PCI identity and guest boot remain unverified. [AMD candidate scan](guybrush-skyrim-16883.23-candidate-scan.md); [profile boundary](guybrush-skyrim-beta-gpu-candidate.md)",
     "volteer": "Beta 16883.23 scan: built-in i915/UDL/EVDI and Intel Vulkan libraries, no DRI .so or initramfs GPU payload. Separate 16883.10 guest probe only created `eth0`; no packet exchange or full profile. See `docs/latest-beta-graphics-scan-2026-12-04.md` and `docs/volteer-guest-integration.md`.",
     "zork": "Beta 16883.23.0 reached TPM-ready serial login through original ROOT-A/dm-verity/init after host-side KERN-A verification with the Gumboz AP key. Chrome reported failure opening the primary DRM device and `/dev/dri` was absent. [Latest-image guest trace](zork-vboot-latest-image.md)",
 }

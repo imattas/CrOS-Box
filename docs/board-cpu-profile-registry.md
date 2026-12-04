@@ -11,6 +11,22 @@ establishes the physical processor or complete CPU behavior for that image.
 The current `boards/*/board.json` CPU profile labels describe emulator
 experiments and are not sufficient evidence to fill the board registry.
 
+## Atlas host-identity boundary
+
+The Atlas Beta direct-kernel trace reports `AuthenticAMD` and warns that the
+system may be unstable; this matches the actual WHP host (Ryzen 7 7800X3D).
+WHP CPUID overrides can alter guest-visible CPUID leaves, but they do not add
+Intel MSR, microcode, cache, APIC, or instruction behavior to AMD-host
+execution. The Pixelbook Go product family also has multiple CPU SKUs, so
+there is no single Atlas CPU signature justified by the board name. Keep the
+original host identity and the Atlas CPU assignment null until matching
+SKU/build CPU evidence and a compatible execution backend are available.
+
+Evidence: `logs/whp-initial-cpuid.json` records the initial virtual-processor
+leaves; the unmodified Atlas trace and the profile evidence boundary are
+recorded in [`atlas-i915-identity.md`](atlas-i915-identity.md). Google lists
+the Pixelbook Go's processor configurations in its [product specifications](https://support.google.com/pixelbook/answer/9481398?hl=en).
+
 ## Conditional Link reference
 
 The registry records a Link CPU candidate separately from board assignments.

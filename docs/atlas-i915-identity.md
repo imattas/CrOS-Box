@@ -68,3 +68,21 @@ stop. The second trace is
 `548957742e286813d149e654d39ba8f9ab77720222227026cb1fb0b5770a56ab`). This
 direct-kernel probe did not reach the OS init path or i915 MMIO; it is not
 evidence of DRM initialization.
+
+## Meaning of the current stop
+
+The exact kernel source matching `5.10.262-26501-g1588f1800042` identifies
+offset `0x50` as `SNB_GMCH_CTRL`/GGC. In
+[`gen8_gmch_probe()`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f180004231e18d8d03e2f5e9e64e09cbf0f5/drivers/gpu/drm/i915/gt/intel_ggtt.c),
+i915 performs the 16-bit config read and passes it to
+`gen8_get_total_gtt_size()` to determine the GGTT size from GGMS. The matching
+[`i915_drm.h`](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f180004231e18d8d03e2f5e9e64e09cbf0f5/include/drm/i915_drm.h)
+defines the register and field layout.
+
+Intel's [8th-generation Core datasheet, section 3.13](https://cdrdv2-public.intel.com/338024/8th-gen-core-datasheet-vol-2.pdf#page=52)
+documents a nominal GGC default of `0x0500`, but BIOS programs this register
+and the relevant fields are lockable. That documented default is not evidence of the value Atlas firmware
+programmed. The `value=0x0` in the CrOS-Box stop log is an unchanged callback
+placeholder, not a hardware read. The next actionable input is a matching
+Pixelbook Go raw config-space read or a firmware trace of the GGC write; until
+then, GGC remains an explicit stop and no GGTT size is inferred.
