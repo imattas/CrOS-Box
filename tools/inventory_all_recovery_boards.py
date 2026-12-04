@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -24,20 +25,20 @@ PROJECT_STATUS = {
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
-    "coral": "Static scan: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; KERN-B binding audited; no guest boot",
+    "coral": "Stable image: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; binding audited. Separate Beta 16883.10 scan: built-in i915 but no matching DRI renderer; Santa product identity remains unresolved; neither profile guest-booted. See `docs/coral-beta-package-audit-2026-12-04.md` and `docs/coral-santa-i915-candidate.md`.",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
-    "nami": "Static scan: built-in i915, ROOT-A VirtIO GPU module and Intel Vulkan ICD, no DRI .so; recovery root table is carried in KERN-B; no guest boot",
+    "nami": "Current Beta 16883.23.0 guest-tested separately: ROOT-A stock `virtio_gpu.ko` manually loads; original frecon renders captured scanout; normal `/sbin/init` enumerates VirtIO PCI but did not bind DRM in the 30-second trace. No VirtIO DRI module or original login. See `docs/nami-virtio-display.md`.",
     "nautilus": "Original KBL probe stops at explicit Poppy GEN8_FUSE2; a separate same-board ROOT-B + writable STATE diagnostic reached original /sbin/init but exposed no VirtIO GPU DRM/frecon. No installer or firmware boot claim; see nautilus-guest-integration.md",
     "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
-    "reven": "Original VirtIO DRM/frecon scanout and STATE writes demonstrated; two same-process resets then developer-mode transition, no login",
+    "reven": "ChromeOS Flex target, excluded from ordinary Chromebook profiles. Prior VirtIO DRM/frecon scanout and STATE-write diagnostics reached two same-process resets then developer-mode transition; no login.",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
     "soraka": "Original KERN-B reaches GVT-g and explicitly stops at MMIO 0x9120; no ROOT-B mount or login, see soraka-guest-integration.md",
-    "volteer": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "volteer": "Beta 16883.10.0 original KERN-B/ROOT-A guest-tested with synthetic optional e1000: stock module binds and creates `eth0`; no packet exchange or full board profile. See `docs/volteer-guest-integration.md`.",
     "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
 }
 
@@ -59,13 +60,17 @@ def recovery_builds(board: dict) -> list[dict]:
     ]
 
 
-def latest_build(builds: list[dict], channel: str | None = None) -> dict | None:
-    candidates = [
-        image for image in builds if channel is None or image.get("channel") == channel
-    ]
-    if not candidates:
+def version_key(image: dict) -> tuple[tuple[int, ...], int]:
+    version = image.get("platform_version", "")
+    numbers = tuple(int(part) for part in re.findall(r"\d+", str(version)))
+    return numbers, int(image.get("last_modified", 0))
+
+
+def latest_build(builds: list[dict]) -> dict | None:
+    if not builds:
         return None
-    return max(candidates, key=lambda image: int(image.get("last_modified", 0)))
+    # A newer Beta/Dev recovery may have a higher ChromeOS version than Stable.
+    return max(builds, key=version_key)
 
 
 def md(value: object) -> str:
@@ -78,12 +83,11 @@ def build_report(catalog: dict, generated: dt.date) -> str:
         builds = recovery_builds(board)
         if not builds:
             continue
-        stable = latest_build(builds, "stable-channel")
-        selected = stable or latest_build(builds)
+        selected = latest_build(builds)
         assert selected is not None
         product_names = ", ".join(board.get("brand_names", []))
-        release = f"{selected.get('platform_version', 'unknown')} / {selected.get('channel', 'unknown')}"
-        link = f"[{md(selected.get('platform_version'))}]({selected['url']})"
+        release = f"{selected.get('platform_version', 'unknown')} ({selected.get('channel', 'unknown')})"
+        link = f"[{md(release)}]({selected['url']})"
         status = PROJECT_STATUS.get(board_name, "Catalogued; CrOS-Box image/profile not inspected")
         rows.append(
             "| "
@@ -114,9 +118,19 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "rest remain queued for board-specific inspection.",
             "",
             "This is a coverage index, not a compatibility claim. A catalog entry "
-            "does not prove that CrOS-Box boots that board. ‘Stable’ means the "
-            "catalog's most recently modified stable-channel recovery record; if a "
-            "board has no stable record, the newest catalog record is shown instead.",
+            "does not prove that CrOS-Box boots that board. Each row selects the "
+            "highest platform version among that board's catalogued Google recovery "
+            "images, across channels; the channel is shown beside the version. "
+            "A catalog URL does not prove Google still serves the archive.",
+            "",
+            "As of 2026-12-04, Google has announced ChromeOS Stable 16868.37.0, "
+            "Beta 16883.23.0, and Dev 16905.5.0 ([Stable](https://chromereleases."
+            "googleblog.com/2026/12/stable-channel-update-for-chromeos.html), "
+            "[Beta](https://chromereleases.googleblog.com/2026/12/beta-channel-"
+            "update-for-chromeos.html), [Dev](https://chromereleases.googleblog."
+            "com/2026/12/dev-channel-update-for-chromeos.html)). Per-board recovery "
+            "archives may lag those channel announcements; this table records only "
+            "URLs present in the recovery catalog.",
             "",
             "The catalog and board metadata are maintained by "
             "[MercuryWorkshop/chromeos-releases-data](https://github.com/"
@@ -125,7 +139,7 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "recovery index](https://cros.download/recovery) for the source and "
             "attribution details.",
             "",
-            "| Board | Listed products | Recovery records | Selected recovery build | Kernel version | Current CrOS-Box evidence |",
+            "| Board | Listed products | Recovery records | Highest catalogued recovery build | Kernel version | Current CrOS-Box evidence |",
             "| --- | --- | ---: | --- | --- | --- |",
             *rows,
             "",

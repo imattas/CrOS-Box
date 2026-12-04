@@ -12,6 +12,43 @@ spec.loader.exec_module(board_coverage)
 
 
 class BoardCoverageTests(unittest.TestCase):
+    def test_latest_recovery_selects_highest_version_across_channels(self):
+        stable = {
+            "platform_version": "16868.37.0",
+            "channel": "stable-channel",
+            "last_modified": 100,
+        }
+        beta = {
+            "platform_version": "16883.23.0",
+            "channel": "beta-channel",
+            "last_modified": 1,
+        }
+        self.assertIs(board_coverage.latest_build([stable, beta]), beta)
+
+    def test_report_identifies_selected_recovery_channel(self):
+        catalog = {
+            "candidate": {
+                "brand_names": [],
+                "images": [
+                    {
+                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/stable.zip",
+                        "channel": "stable-channel",
+                        "platform_version": "16868.37.0",
+                        "last_modified": 100,
+                    },
+                    {
+                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/beta.zip",
+                        "channel": "beta-channel",
+                        "platform_version": "16883.23.0",
+                        "last_modified": 1,
+                    },
+                ],
+            }
+        }
+        report = board_coverage.build_report(catalog, date(2026, 12, 4))
+        self.assertIn("[16883.23.0 (beta-channel)]", report)
+        self.assertIn("https://dl.google.com/dl/edgedl/chromeos/recovery/beta.zip", report)
+
     def test_project_evidence_labels_survive_report_generation(self):
         self.assertIn("soraka", board_coverage.PROJECT_STATUS)
         self.assertIn("brask", board_coverage.PROJECT_STATUS)
