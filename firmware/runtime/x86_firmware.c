@@ -208,13 +208,14 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
             if(d.next>s->seg[X86_CS].limit)return X86_FW_INVALID;
         }
     } else switch(op) {
-    case 0xdb: /* FNINIT, Intel SDM Vol. 2: DB E3. */
+    case 0xdb: /* FNCLEX (DB E2) and FNINIT (DB E3), Intel SDM Vol. 2. */
         GET(1,modrm);
-        if(modrm!=0xe3)return X86_FW_UNSUPPORTED;
+        if(modrm!=0xe2 && modrm!=0xe3)return X86_FW_UNSUPPORTED;
         /* No #NM/#MF delivery exists in this interpreter; do not execute an
          * x87 operation while CR0.EM or CR0.TS requests that exception. */
         if(s->cr0&0x0cu)return X86_FW_INVALID;
-        s->fp_control=0x037f;s->fp_status=0;s->fp_tag=0xffff;
+        if(modrm==0xe2) s->fp_status&=~0x80ffu; /* flags 0..7 and busy bit 15 */
+        else {s->fp_control=0x037f;s->fp_status=0;s->fp_tag=0xffff;}
         break;
     case 0x9c:
         DO(push(s,bus,width,s->flags&~0x30000u));break;

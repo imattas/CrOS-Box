@@ -29,6 +29,7 @@ PROJECT_STATUS = {
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Beta 16883.23 guest probe: original AMDGPU attached to 1002:98e4 and enumerated IP blocks, then stopped at unsupported indexed fuse read BAR5+0x604 (index 0xc0014044). DRM availability unverified; userspace not reached. See `docs/grunt-16883.23-amdgpu-probe.md`.",
+    "guybrush": "Beta 16883.23 static scan: built-in AMDGPU metadata and ROOT-A RadeonSI/Mesa renderer; no GPU initramfs payload. ASIC-specific firmware and GPU identity remain unverified; no guest boot. See `docs/guybrush-skyrim-16883.23-candidate-scan.md`.",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
     "nami": "Current Beta 16883.23.0 guest-tested separately: ROOT-A stock `virtio_gpu.ko` manually loads; original frecon renders captured scanout; normal `/sbin/init` enumerates VirtIO PCI but did not bind DRM in the 30-second trace. No VirtIO DRI module or original login. See `docs/nami-virtio-display.md`.",
@@ -38,8 +39,9 @@ PROJECT_STATUS = {
     "reven": "ChromeOS Flex target, excluded from ordinary Chromebook profiles. Prior VirtIO DRM/frecon scanout and STATE-write diagnostics reached two same-process resets then developer-mode transition; no login.",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
     "soraka": "Original KERN-B reaches GVT-g and explicitly stops at MMIO 0x9120; no ROOT-B mount or login, see soraka-guest-integration.md",
+    "skyrim": "Beta 16883.23 static scan: built-in AMDGPU metadata and ROOT-A RadeonSI/Mesa renderer; no GPU initramfs payload. ASIC-specific firmware and GPU identity remain unverified; no guest boot. See `docs/guybrush-skyrim-16883.23-candidate-scan.md`.",
     "volteer": "Beta 16883.23 scan: built-in i915/UDL/EVDI and Intel Vulkan libraries, no DRI .so or initramfs GPU payload. Separate 16883.10 guest probe only created `eth0`; no packet exchange or full profile. See `docs/latest-beta-graphics-scan-2026-12-04.md` and `docs/volteer-guest-integration.md`.",
-    "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
+    "zork": "Beta 16883.23.0: host-side GPT selector verified KERN-A with the Gumboz AP key and booted original ROOT-A/dm-verity/init to TPM-ready serial login. UI exits status 2; no graphical login. This is not firmware-executed Verified Boot. ASF01/GPU remain blocked; see `docs/zork-vboot-latest-image.md`.",
 }
 
 
@@ -147,8 +149,8 @@ def build_report(catalog: dict, generated: dt.date) -> str:
             "",
             "- Board names are recovery-image targets; they are not interchangeable "
             "with device codenames, baseboards, or chipsets.",
-            "- `ambassador`, `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `hatch`, `link`, `nami`, `nautilus`, `nissa`, "
-            "`octopus`, `rammus`, `reven`, `soraka`, `volteer`, and `zork` have existing project notes. "
+            "- `ambassador`, `atlas`, `brask`, `brya`, `coral`, `dedede`, `eve`, `grunt`, `guybrush`, `hatch`, `link`, `nami`, `nautilus`, `nissa`, "
+            "`octopus`, `rammus`, `reven`, `skyrim`, `soraka`, `volteer`, and `zork` have existing project notes. "
             "Other rows are discovery work, not evidence that those boards were tested.",
             "- Recovery images and proprietary firmware are not downloaded by this "
             "script. It retrieves only the catalog JSON and records the Google URLs.",

@@ -24,13 +24,43 @@ This extends the existing host-side verification regression to the latest
 available Zork installation. It confirms the signed firmware-to-kernel key
 relationship and selection inputs for this pair of source artifacts.
 
+## Host-selected guest run (2026-12-04)
+
+The host-side selector was then used to choose `KERN-A`, verify its signature
+chain, and launch the selected bytes in a private temporary kernel file. The VM
+used a separately copied writable disk target plus cloned TPM and NVRAM state;
+the preserved installed image and its original state sidecars were not used as
+writable state. The selector report is
+`logs/zork-16883.23-verified-gpt-selection.json`; the guest trace is
+`logs/zork-16883.23-verified-gpt-normal.log` (SHA-256
+`7ba8ee908f1e3b850296518de1478f0acd0b59f0cb0f653624d79cd888942d3c`).
+
+Observed results:
+
+* GPT selection chose `KERN-A` (partition index 2); the pinned native vboot
+  verifier returned 0 and signed keyblock flags were 7.
+* The original kernel mounted its original ROOT-A read-only with dm-verity,
+  started `/sbin/init`, reported `TPM ready`, and reached the serial
+  `localhost login:` prompt. No guest kernel, root filesystem, firmware, or
+  userspace files were changed.
+* The VM exited normally at the 45-second diagnostic limit. The original
+  `ui` process repeatedly exited with status 2. No graphical login or Google
+  account sign-in was reached.
+
+This is guest integration for the host-side selector and original normal-init
+path. It is still not an original firmware boot or firmware-enforced Verified
+Boot: the host supplied the trust anchor and performed signature checking
+before launching the kernel. The trace's serial `Developer Console` text is
+not proof of the firmware boot mode. The UI failure remains a separate
+userspace/display blocker.
+
 ## Limits and next dependency
 
 This is not a firmware boot. The host selector supplies the AP root key and
 executes the pinned verification routines; it does not run Gumboz reset-vector
 firmware, Depthcharge, firmware GPT policy, rollback protection, recovery
 transitions, or a protected trust-anchor path. It therefore does not prove a
-normal non-developer boot occurred. The device-model ASF01 stop at
+normal non-developer firmware boot occurred. The device-model ASF01 stop at
 `0xFED80901` remains explicit and unchanged.
 
 The next firmware milestone requires a coherent, matching Gumboz platform path

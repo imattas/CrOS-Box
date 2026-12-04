@@ -60,6 +60,8 @@ static void init(struct fixture*f,bool fcs_asserted){memset(f,0,sizeof(*f));f->m
     assert(virtio_npcap_backend_device_ops(&f->backend,&f->net_backend));
     f->device=virtio_net_pci_create(f->mem,(uint32_t)BAR,5,dma,place,irq,guest_mac,&f->net_backend,f);assert(f->device);
     assert(!virtio_npcap_backend_bind_pci(&f->backend,f->device));
+    /* Failed attach must leave teardown with no backend/device association. */
+    assert(!virtio_npcap_backend_unbind_pci(&f->backend,f->device));
     assert(virtio_npcap_backend_install_capture_filter(&f->backend,install_filter,f));
     assert(f->filter_calls==1&&f->backend.capture_filter_installed);
     assert(virtio_npcap_backend_bind_pci(&f->backend,f->device));assert(virtio_net_pci_write(f->device,4,2,6));

@@ -468,7 +468,12 @@ int main(void) {
     assert(s.ip==2 && s.fp_control==0x037f && s.fp_status==0 && s.fp_tag==0xffff);
     assert(s.fp[3].significand==UINT64_C(0x123456789abcdef0));
     assert(s.r[0]==0xa5a5a5a5 && s.flags==0x8d7);
-    x86_fw_reset(&s,0);s.ip=0;memory[0]=0xdb;memory[1]=0xe2;before=s;
+    x86_fw_reset(&s,0);s.ip=0;s.fp_control=0x0123;s.fp_status=0xffff;s.fp_tag=0x5aa5;
+    s.fp[3].significand=UINT64_C(0x123456789abcdef0);memory[0]=0xdb;memory[1]=0xe2;
+    step(&s,&bus);
+    assert(s.ip==2 && s.fp_status==0x7f00 && s.fp_control==0x0123 && s.fp_tag==0x5aa5);
+    assert(s.fp[3].significand==UINT64_C(0x123456789abcdef0));
+    x86_fw_reset(&s,0);s.ip=0;memory[0]=0xdb;memory[1]=0xe1;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
     for(unsigned control=4;control<=8;control*=2) {
         x86_fw_reset(&s,0);s.ip=0;s.cr0|=control;memory[0]=0xdb;memory[1]=0xe3;before=s;
