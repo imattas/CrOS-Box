@@ -29,6 +29,26 @@ def sha256_file(path: Path) -> str:
 
 
 class NamiVirtioNetGuest(unittest.TestCase):
+    def test_runtime_keeps_npcap_opt_in_and_rejects_conflicting_capture_profiles(self):
+        runtime = ROOT / "build/cros-box.exe"
+        self.assertTrue(runtime.is_file(), f"native Windows VMM missing: {runtime}")
+
+        fcs_without_adapter = subprocess.run(
+            [str(runtime), "--virtio-net-fcs-absent", "--probe"],
+            cwd=ROOT, capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(fcs_without_adapter.returncode, 2)
+        self.assertIn("requires --virtio-net-npcap", fcs_without_adapter.stderr)
+
+        both_capture_profiles = subprocess.run(
+            [str(runtime), "--kernel", "not-opened-by-validation",
+             "--virtio-net-npcap", r"\Device\NPF_{00000000-0000-0000-0000-000000000001}",
+             "--e1000-npcap", r"\Device\NPF_{00000000-0000-0000-0000-000000000001}"],
+            cwd=ROOT, capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(both_capture_profiles.returncode, 2)
+        self.assertIn("cannot be combined", both_capture_profiles.stderr)
+
     def test_original_kernel_mounts_root_and_initializes_original_virtio_net(self):
         self.assertTrue(IMAGE.is_file(), f"required official Nami image missing: {IMAGE}")
         self.assertEqual(sha256_file(IMAGE), IMAGE_SHA256, "Nami recovery image hash changed")

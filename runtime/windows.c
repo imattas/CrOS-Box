@@ -26,6 +26,8 @@
 #include "virtio_gpu_control.h"
 #include "virtio_net_pci.h"
 #include "virtio_net_runtime.h"
+#include "../devices/net/virtio_npcap_backend.h"
+#include "../devices/net/windows_nic_link.h"
 #include "kbl_gpu_pci.h"
 #include "cml_gpu_pci.h"
 #include "kbl_host_bridge.h"
@@ -104,6 +106,8 @@ struct machine {
     bool virtio_probe;
     bool virtio_2d;
     bool virtio_net_probe;
+    bool virtio_net_npcap;
+    bool virtio_net_fcs_absence_asserted;
     bool kbl_gpu_probe;
     bool kbl_eve_inferred;
     bool cml_gpu_probe;
@@ -117,6 +121,12 @@ struct machine {
     struct e1000_npcap_provider e1000_npcap_provider;
     struct e1000_host_packet e1000_host_packet;
     struct e1000_host_link e1000_host_link;
+    struct e1000_host_packet virtio_host_packet;
+    struct virtio_npcap_backend virtio_npcap;
+    struct virtio_npcap_filter_context {
+        struct e1000_npcap_provider *provider;
+        struct e1000_host_packet *packet;
+    } virtio_npcap_filter;
     bool display_requested;
     struct win_display *display;
     struct virtio_gpu_2d *virtio_core;
@@ -260,6 +270,15 @@ static bool virtio_net_probe_place(void *ctx,uint64_t a,size_t n) {
 }
 static void virtio_net_probe_irq(void *ctx,bool level) {
     legacy_irq(&((struct machine *)ctx)->legacy,VIRTIO_NET_RUNTIME_IRQ,level);
+}
+static bool virtio_npcap_install_filter(void *ctx,const char *expression) {
+    struct machine *m=ctx;
+    if(!m||!expression||!m->virtio_npcap_filter.provider||
+       !m->virtio_npcap_filter.packet||!m->virtio_npcap_filter.packet->open)
+        return false;
+    return e1000_npcap_provider_install_filter(
+        m->virtio_npcap_filter.provider,m->virtio_npcap_filter.packet->handle,
+        expression)==E1000_HOST_PACKET_OK;
 }
 static bool cml_gpu_dma_allow(void *ctx,uint64_t a,size_t n,bool write) {
     struct machine *m=ctx;(void)write;
@@ -1009,7 +1028,8 @@ int main(int argc,char **argv) {
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false,nautilus_profile=false;
-    const char *ec_path=NULL,*stoney_vbios_path=NULL,*e1000_npcap_adapter=NULL;
+    const char *ec_path=NULL,*stoney_vbios_path=NULL,*e1000_npcap_adapter=NULL,
+        *virtio_npcap_adapter=NULL;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--self-test"))smoke=true;
         else if(!strcmp(argv[i],"--probe"))probe=true;
@@ -1024,6 +1044,12 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--virtio-gpu-probe")){m.virtio_probe=true;virtio_stop=true;}
         else if(!strcmp(argv[i],"--virtio-gpu-2d")){m.virtio_probe=true;m.virtio_2d=true;}
         else if(!strcmp(argv[i],"--virtio-net-probe"))m.virtio_net_probe=true;
+        else if(!strcmp(argv[i],"--virtio-net-npcap")&&i+1<argc){
+            m.virtio_net_probe=true;m.virtio_net_npcap=true;
+            virtio_npcap_adapter=argv[++i];
+        }
+        else if(!strcmp(argv[i],"--virtio-net-fcs-absent"))
+            m.virtio_net_fcs_absence_asserted=true;
         else if(!strcmp(argv[i],"--kbl-gpu-probe"))m.kbl_gpu_probe=true;
         else if(!strcmp(argv[i],"--kbl-gpu-native")){m.kbl_gpu_probe=true;kbl_native=true;}
         else if(!strcmp(argv[i],"--kbl-gpu-eve-inferred")){m.kbl_gpu_probe=true;m.kbl_eve_inferred=true;}
@@ -1073,7 +1099,7 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --virtio-net-probe | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --virtio-net-probe | --virtio-net-npcap ADAPTER [--virtio-net-fcs-absent] | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
@@ -1098,6 +1124,12 @@ int main(int argc,char **argv) {
     if(m.virtio_net_probe&&(!kernel||bootblock||smoke||probe||m.link_ahci||m.e1000_probe||
        m.gpu_probe||m.stoney_gpu_probe||m.kbl_gpu_probe||m.cml_gpu_probe)) {
         fprintf(stderr,"VirtIO-net guest-bind probe requires a kernel boot and cannot be combined with Link AHCI, e1000, or board-specific GPU profiles\n");return 2;
+    }
+    if(m.virtio_net_npcap&&(!virtio_npcap_adapter||!virtio_npcap_adapter[0])) {
+        fprintf(stderr,"--virtio-net-npcap requires an exact non-empty \\Device\\NPF_{GUID} adapter name\n");return 2;
+    }
+    if(m.virtio_net_fcs_absence_asserted&&!m.virtio_net_npcap) {
+        fprintf(stderr,"--virtio-net-fcs-absent is a per-run assertion and requires --virtio-net-npcap\n");return 2;
     }
     if(m.e1000_npcap && (!e1000_npcap_adapter || !e1000_npcap_adapter[0] ||
                          m.e1000_loopback)) {
@@ -1151,13 +1183,15 @@ int main(int argc,char **argv) {
     void *ram=VirtualAlloc(NULL,m.memory.size,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     m.memory.data=ram;
     if(!ram){fprintf(stderr,"VirtualAlloc failed\n");return 1;}
-    if(m.e1000_npcap) {
+    if(m.e1000_npcap || m.virtio_net_npcap) {
         e1000_npcap_provider_init(&m.e1000_npcap_provider);
-        e1000_host_packet_init(&m.e1000_host_packet);
         if(e1000_npcap_provider_load(&m.e1000_npcap_provider,NULL)!=E1000_HOST_PACKET_OK) {
             fprintf(stderr,"Npcap provider unavailable: %s; install Npcap separately and retry\n",
                     e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
         }
+    }
+    if(m.e1000_npcap) {
+        e1000_host_packet_init(&m.e1000_host_packet);
         enum e1000_host_packet_result opened=e1000_host_packet_open(
             &m.e1000_host_packet,e1000_npcap_host_packet_ops(),
             &m.e1000_npcap_provider,e1000_npcap_adapter);
@@ -1168,6 +1202,30 @@ int main(int argc,char **argv) {
         e1000_host_link_init(&m.e1000_host_link,&m.e1000_host_packet);
         fprintf(stderr,"Npcap adapter '%s' opened; TX uses guest e1000 descriptors. RX will stop explicitly until MAC filtering/FCS/checksum semantics are implemented.\n",
                 e1000_npcap_adapter);
+    }
+    if(m.virtio_net_npcap) {
+        static const uint8_t mac[]={0x02,0x43,0x52,0x4f,0x53,0x01};
+        e1000_host_packet_init(&m.virtio_host_packet);
+        enum e1000_host_packet_result opened=e1000_host_packet_open(
+            &m.virtio_host_packet,e1000_npcap_host_packet_ops(),
+            &m.e1000_npcap_provider,virtio_npcap_adapter);
+        if(opened!=E1000_HOST_PACKET_OK) {
+            fprintf(stderr,"Cannot open exact Npcap adapter '%s': %s\n",
+                virtio_npcap_adapter,e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
+        }
+        if(!virtio_npcap_backend_init(&m.virtio_npcap,&m.virtio_host_packet,
+             virtio_npcap_adapter,mac,m.virtio_net_fcs_absence_asserted,NULL)) {
+            fprintf(stderr,"VirtIO Npcap backend rejected adapter identity or configuration\n");goto cleanup;
+        }
+        m.virtio_npcap_filter.provider=&m.e1000_npcap_provider;
+        m.virtio_npcap_filter.packet=&m.virtio_host_packet;
+        if(!virtio_npcap_backend_install_capture_filter(&m.virtio_npcap,
+               virtio_npcap_install_filter,&m)) {
+            fprintf(stderr,"Cannot install VirtIO Npcap BPF before PCI attach: %s\n",
+                e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
+        }
+        fprintf(stderr,"VirtIO Npcap adapter '%s' capture filter installed before PCI attach; FCS absence %s\n",
+            virtio_npcap_adapter,m.virtio_net_fcs_absence_asserted?"explicitly asserted":"unknown (RX stops on first frame)");
     }
     HANDLE timer=NULL;bool created=false;
     if(m.gpu_probe) {
@@ -1242,13 +1300,25 @@ int main(int argc,char **argv) {
     }
     if(m.virtio_net_probe) {
         static const uint8_t mac[6]={0x02,0x43,0x52,0x4f,0x53,0x01};
+        struct virtio_net_backend net_backend,*net_backend_ptr=NULL;
+        if(m.virtio_net_npcap) {
+            if(!virtio_npcap_backend_device_ops(&m.virtio_npcap,&net_backend)) {
+                fprintf(stderr,"VirtIO Npcap backend device binding setup failed\n");goto cleanup;
+            }
+            net_backend_ptr=&net_backend;
+        }
         m.virtio_net=virtio_net_pci_create(m.memory,(uint32_t)VIRTIO_NET_RUNTIME_BAR,
             VIRTIO_NET_RUNTIME_IRQ,virtio_net_probe_dma,virtio_net_probe_place,
-            virtio_net_probe_irq,mac,NULL,&m);
+            virtio_net_probe_irq,mac,net_backend_ptr,&m);
         if(!m.virtio_net) {
             fprintf(stderr,"VirtIO-net PCI guest-bind probe setup failed; no device published\n");goto cleanup;
         }
-        fprintf(stderr,"Experimental VirtIO-net PCI guest-bind probe 00:05.0 1af4:1041 BAR0=0x%llx/0x%llx IRQ=%u; no backend attached, carrier down, no packet TX/RX\n",
+        if(m.virtio_net_npcap&&!virtio_npcap_backend_bind_pci(&m.virtio_npcap,m.virtio_net)) {
+            fprintf(stderr,"VirtIO Npcap guest RX binding failed; no packet completion published\n");goto cleanup;
+        }
+        fprintf(stderr,m.virtio_net_npcap?
+            "Experimental VirtIO-net PCI 00:05.0 1af4:1041 BAR0=0x%llx/0x%llx IRQ=%u; opt-in Npcap backend attached\n":
+            "Experimental VirtIO-net PCI guest-bind probe 00:05.0 1af4:1041 BAR0=0x%llx/0x%llx IRQ=%u; no backend attached, carrier down, no packet TX/RX\n",
             (unsigned long long)VIRTIO_NET_RUNTIME_BAR,
             (unsigned long long)VIRTIO_NET_RUNTIME_BAR_SIZE,VIRTIO_NET_RUNTIME_IRQ);
     }
@@ -1555,6 +1625,29 @@ boot_again:
         if(m.e1000_probe && !e1000_bus_service(&m.e1000)) {
             fprintf(stderr,"e1000 MDIC service failed; no completion published\n");goto cleanup;
         }
+        if(m.virtio_net_npcap) {
+            enum virtio_npcap_poll_result rx=virtio_npcap_backend_poll_rx(
+                &m.virtio_npcap,m.virtio_net);
+            switch(rx) {
+                case VIRTIO_NPCAP_POLL_EMPTY:
+                case VIRTIO_NPCAP_POLL_QUEUED:
+                case VIRTIO_NPCAP_POLL_DELIVERED:
+                case VIRTIO_NPCAP_POLL_DROPPED_DESTINATION:
+                case VIRTIO_NPCAP_POLL_RETAINED_NO_BUFFER:
+                    break;
+                case VIRTIO_NPCAP_POLL_UNSUPPORTED_FCS:
+                    fprintf(stderr,"VirtIO Npcap RX stopped: frame FCS is unknown/present and --virtio-net-fcs-absent was not an applicable assertion; no guest completion published\n");goto cleanup;
+                case VIRTIO_NPCAP_POLL_PROVIDER_ERROR:
+                    fprintf(stderr,"VirtIO Npcap provider receive failed (%u): %s; no guest completion published\n",
+                        (unsigned)m.virtio_npcap.last_provider_result,
+                        e1000_npcap_provider_error(&m.e1000_npcap_provider));goto cleanup;
+                case VIRTIO_NPCAP_POLL_DEVICE_ERROR:
+                    fprintf(stderr,"VirtIO Npcap RX device/DMA operation failed; no successful receive completion assumed\n");goto cleanup;
+                case VIRTIO_NPCAP_POLL_INVALID:
+                default:
+                    fprintf(stderr,"VirtIO Npcap RX poll rejected invalid attachment state\n");goto cleanup;
+            }
+        }
         if(m.e1000_loopback || m.e1000_npcap) {
             /* The opt-in profile is a real descriptor path: TX DMA must
              * accept the complete guest frame before it enters the bounded
@@ -1754,6 +1847,10 @@ boot_again:
     }
     if(m.stopping){fprintf(stderr,"Guest execution stopped at time limit\n");result=smoke?1:0;}
 cleanup:
+    /* Stop guest-facing devices before releasing their packet backends. The
+     * capture handle must close while the dynamically loaded provider is live. */
+    virtio_net_pci_destroy(m.virtio_net);m.virtio_net=NULL;
+    e1000_host_packet_close(&m.virtio_host_packet);
     e1000_host_packet_close(&m.e1000_host_packet);
     if(m.e1000_npcap_provider.ready) {
         enum e1000_host_packet_result unloaded=e1000_npcap_provider_unload(&m.e1000_npcap_provider);
@@ -1815,7 +1912,6 @@ cleanup:
     VirtualFree(ram,0,MEM_RELEASE);
     if(m.gpu_memory)VirtualFree(m.gpu_memory,0,MEM_RELEASE);
     virtio_gpu_pci_destroy(m.virtio_gpu);
-    virtio_net_pci_destroy(m.virtio_net);
     kbl_gpu_pci_destroy(&m.kbl_gpu);
     gen9_gtt_window_destroy(m.kbl_window);
     cml_gpu_pci_destroy(&m.cml_gpu);

@@ -3,10 +3,11 @@
 ## Scope
 
 `devices/net/virtio_npcap_backend.c` adapts the existing Windows Npcap packet
-handle and IP Helper link query to CrOS-Box's VirtIO-net backend interface. It
-is a component only: the Windows VM runtime does not attach it yet, Npcap is not
-installed in the current test environment, and no ChromeOS guest has exchanged
-packets through this backend.
+handle and IP Helper link query to CrOS-Box's VirtIO-net backend interface.
+Windows runtime attachment is opt-in with `--virtio-net-npcap ADAPTER`; default
+VirtIO-net probe runs still have no host packet backend or capture. Npcap and a
+live adapter are unavailable in the current test environment, so guest packet
+exchange over a real adapter has not been demonstrated.
 
 ## Implemented behavior
 
@@ -90,21 +91,39 @@ RX DMA and used-ring/IRQ effects, and retention/retry when the guest RX queue is
 empty. It uses injected Windows link and packet-provider callbacks. It does
 not load Npcap or test a real adapter.
 
-## Remaining integration steps
+## Windows runtime attachment
 
-1. Wire this component to an explicit runtime option and ensure adapter capture
-   is opt-in. Connect the Npcap provider's filter-install operation to the
-   VirtIO backend callback immediately after open and after multicast changes.
-   The provider ABI is implemented and fake-provider tested, but no live
-   adapter has been opened and the VirtIO backend is not connected to it.
-2. The focused component test is registered in `scripts/build-windows.ps1` and
-   therefore runs as part of the native Windows suite. Run
+`runtime/windows.c` accepts the explicit adapter form:
+
+```powershell
+build/cros-box.exe --kernel KERNEL --virtio-net-npcap '\Device\NPF_{GUID}' `
+  --virtio-net-fcs-absent
+```
+
+The `--virtio-net-fcs-absent` flag is an operator assertion for this run, not a
+detected property. It is optional: without it, the first RX frame whose FCS
+provenance is unknown stops the run before guest DMA/completion. A frame marked
+FCS-present is rejected either way. The exact NPF adapter is resolved by the
+provider's enumerated-device name and its GUID is independently checked against
+the Windows interface identity used for carrier state.
+
+The runtime installs the generated BPF expression after opening the adapter
+and before constructing/publishing the guest PCI device. It polls one frame or
+retries a retained frame in the serialized WHP loop; successful RX continues
+through the existing guest DMA, used-ring and interrupt behavior. Provider,
+FCS, and device/DMA failures stop explicitly. The one shared Npcap provider
+allows only one active capture handle, and CLI validation rejects E1000 plus
+VirtIO capture combinations. Cleanup destroys the PCI device, closes packet
+handles, then unloads the Npcap DLL.
+
+1. The focused component test is registered in `scripts/build-windows.ps1`.
+   Run
    `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
    before making a compatibility claim.
-3. Install/use Npcap on a connected test host, verify the chosen adapter's
+2. Install/use Npcap on a connected test host, verify the chosen adapter's
    FCS-stripping behavior, then test packet exchange with an unchanged original
    Nami guest and capture the guest's first unsupported operation.
-4. Keep actual Internet access, DNS/DHCP, ChromeOS sign-in, and desktop status
+3. Keep actual Internet access, DNS/DHCP, ChromeOS sign-in, and desktop status
    unclaimed until the corresponding guest integration is observed.
 
 No files in a ChromeOS recovery image are modified by this component. It does
