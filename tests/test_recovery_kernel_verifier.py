@@ -4,6 +4,11 @@ import struct
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+BABYMEGA_AP = ROOT / "images/recovery-firmware/coral-stable/babymega/ap.bin"
+CORAL_BETA = ROOT / (
+    "images/all-board-recoveries/coral/"
+    "chromeos_16883.23.0_coral_recovery_beta-channel_CoralMPKeys-v28.bin"
+)
 spec = importlib.util.spec_from_file_location(
     "recovery_kernel_verifier", ROOT / "tools" / "verify_recovery_kernel.py"
 )
@@ -32,6 +37,24 @@ def ap_fixture(recovery_key=b"recovery-public-key"):
 
 
 class RecoveryKernelVerifier(unittest.TestCase):
+    def test_latest_coral_babymega_kernel_is_signed_by_matching_ap_key(self):
+        self.assertTrue(BABYMEGA_AP.is_file(), "required Babymega AP image is missing")
+        self.assertTrue(CORAL_BETA.is_file(), "required Coral Beta recovery image is missing")
+        report = verifier.verify(BABYMEGA_AP, CORAL_BETA)
+        self.assertEqual(
+            report["ap_sha256"],
+            "3f30c8cc6598c5869defe464f66e2d47f2c537079a6f6ef01e20c6e899af3861",
+        )
+        self.assertEqual(
+            report["recovery_image_sha256"],
+            "3cc537e9288513d5c74e0884b36123ea79f15ba7275543624796022130fd0fcc",
+        )
+        self.assertEqual(
+            report["kernel_partition_sha256"],
+            "8bc65dbf072320e7fa0f5059c8659dad8ed85499f0c5479ee5cfd2859bf5f25d",
+        )
+        self.assertTrue(report["signature_verified"])
+
     def test_extracts_gbb_recovery_key_from_matching_flash_map(self):
         image = ap_fixture()
         key, metadata = verifier.extract_recovery_key(image)

@@ -28,6 +28,7 @@ try {
         'cros-box-installed.img', 'cros-box-installed.img.tpm-v2',
         'cros-box-fresh-20261117.img', 'cros-box-fresh-20261117.img.tpm-v2', 'fresh-20261117-kern-a-vmlinuz',
         'recovery-firmware/coral-stable/santa/ap.bin',
+        'recovery-firmware/coral-stable/babymega/ap.bin',
         'all-board-recoveries/coral/chromeos_16883.23.0_coral_recovery_beta-channel_CoralMPKeys-v28.bin',
         'nautilus-kern-b-vmlinuz', 'nautilus-installed-diagnostic.img',
         'all-board-recoveries/nautilus/chromeos_15886.44.0_nautilus_recovery_stable-channel_mp-v5.bin',
@@ -294,7 +295,7 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     & python tools/inspect_installed.py
     if ($LASTEXITCODE -ne 0) { throw 'Installed partition inspection failed' }
     foreach ($test in @('test_guest_output.py', 'test_create_disk.py', 'test_install_runner.py', 'test_kernel_selection.py', 'test_i915_candidate_audit.py', 'test_coral_gpu_identity_evidence.py', 'test_virtio_candidate_ranking.py', 'test_cpu_profile_registry.py', 'test_latest_zork_beta.py', 'test_atom_inventory.py', 'test_atom_control_flow.py', 'test_gpu_rom_selection.py', 'test_firmware_stage_inventory.py', 'test_firmware_cpu.py', 'test_gpu_probe_guest.py', 'windows_integration.py', 'test_nvram_guest.py',
-                       'test_flash_guest.py', 'test_tpm_discovery.py', 'test_signature_guest.py', 'test_installed_boot.py', 'test_fresh_installed.py', 'test_reserved_boot.py', 'test_link_loader.py', 'test_link_msr_stop.py', 'test_link_root_binding.py', 'test_recovery_boot_binding.py', 'test_santa_vbt.py')) {
+                       'test_flash_guest.py', 'test_tpm_discovery.py', 'test_signature_guest.py', 'test_installed_boot.py', 'test_fresh_installed.py', 'test_reserved_boot.py', 'test_link_loader.py', 'test_link_msr_stop.py', 'test_link_root_binding.py', 'test_recovery_boot_binding.py', 'test_recovery_kernel_verifier.py', 'test_santa_vbt.py')) {
         $testPath = Join-Path 'tests' $test
         if ($test -in @('test_firmware_stage_inventory.py', 'test_i915_candidate_audit.py')) {
             & .venv-tools/Scripts/python.exe $testPath

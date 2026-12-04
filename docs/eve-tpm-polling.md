@@ -69,9 +69,13 @@ Two negative experiments are retained:
 
 * The recovery kernel with a fresh TPM read DID_VID but subsequently timed out
   in `tpm_try_transmit` and failed Cr50 probe with `-110`. A clocksource watchdog
-  transition occurred nearby, but causation is not established. The identity
-  message alone does not prove completed probe. This recovery configuration is
-  not covered by a passing TPM compatibility claim.
+  transition occurred nearby. In a controlled comparison, adding the already
+  documented `clocksource=acpi_pm` argument to the same recovery KERN-B/ROOT-A,
+  fresh/reopened TPM-state path removed the watchdog transition and the timeout
+  in both runs. This supports a timing interaction; it does not prove the TSC
+  watchdog caused the original failure. The identity message alone does not
+  prove a completed probe, and this recovery configuration is not covered by a
+  broad TPM compatibility claim.
 * A diagnostic `init=/sbin/modprobe -- virtio_gpu` invocation used the original
   loader and original verified ROOT-A. The loader exited 1, causing a PID 1
   panic and explicit unsupported platform-reset stop. It supplied no module
@@ -88,23 +92,29 @@ interrupt resource, retained device IDs, switching back to identical default
 tables, and rejection of undersized RAM for both profiles.
 `generate_dsdt.py --check` verifies the generated header.
 
-`test_eve_tpm_polling.py` runs the original **installed-system** Eve kernel
+`test_eve_tpm_polling.py` runs the original Eve kernel
 against the read-only original recovery ROOT-A, preserving its original verity
 table with an explicit diagnostic partition anchor. It tests newly created and
 reopened TPM state, no-IRQ selection, DID_VID discovery, absence of probe errors,
-verity and original init, source hashes before/after, and invalid CLI modes.
+verity and original init, source hashes before/after, and invalid CLI modes. It
+selects `clocksource=acpi_pm` because the default TSC path showed a nearby
+watchdog transition during the observed Cr50 timeout. This is a repeatable
+diagnostic setup, not proof of why the unmodified-TSC run failed.
 Read-only STATE cannot complete startup; this regression asserts only the
 kernel/TPM integration boundary. Reopening a state file is not proof of every
 TPM lifecycle operation or hardware-backed security.
 
-The full native Windows suite passed with process exit 0, companion exit file
-0 and the final success marker in `logs/native-suite-eve-polling.log`. Both
-Gumboz installed-boot logs again contain original init, dm-verity, TPM readiness
-and the serial login prompt. STRAP0 and ASF01 explicit-stop tests remain in
-the passing suite. The diagnostic manifest records suite and baseline log
-hashes. The focused two-test Eve regression also passed before the full run.
-The generated-header and whitespace checks passed. No graphical milestone is
-inferred from these results.
+The prior full native Windows suite and its companion exit file are recorded
+in `logs/native-suite-eve-polling.log`; that log predates this validation. On
+2026-12-04, the focused two-test regression passed with the ACPI PM timer, and
+the full command
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
+completed with exit code 0 and printed its final compatibility-suite success
+message. The suite includes the preserved original-kernel/init, NVRAM,
+source/target isolation, flash, installed dm-verity, and serial-login checks.
+Its result does not certify desktop login, authentic firmware Verified Boot,
+or hardware-backed TPM security. The generated-header and whitespace checks
+passed. No graphical milestone is inferred from these results.
 
 ## Next dependency
 

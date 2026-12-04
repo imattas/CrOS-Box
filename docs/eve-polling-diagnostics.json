@@ -142,5 +142,44 @@
         "sha256": "17cde42d5bb21e750ae63d9a774b9656c9328396f3b9176c69dfcdf74a2d9362"
       }
     ]
+  },
+  "recovery_kernel_acpi_pm_regression": {
+    "scope": "Original Eve recovery KERN-B and read-only recovery ROOT-A; fresh then reopened software TPM state; diagnostic run only.",
+    "image_sha256": "3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78",
+    "kernel_sha256": "5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b",
+    "executable_sha256": "c6a84f13d007440bcf0e60089b50419ac78680f18dd1127896751654e57e10bc",
+    "boot_parameter": "clocksource=acpi_pm",
+    "runs": [
+      {
+        "phase": "create",
+        "log": "logs/eve-tpm-polling-create.log",
+        "log_sha256": "738a3ec8846939bbdabaf4349ebf3bcc69c15bb1312a93319fbfd4ad65d5bdf1",
+        "runtime_exit_code": 0,
+        "cr50_tpm_registered": true,
+        "acpi_pm_selected": true,
+        "tpm_send_timeout": false,
+        "cr50_probe_failed": false,
+        "tsc_watchdog_marked_unstable": false
+      },
+      {
+        "phase": "reopen",
+        "log": "logs/eve-tpm-polling-reopen.log",
+        "log_sha256": "b4afd1136afa4b96162dc23ac68db8125de63e36c666840e8d3ee7c4809a10b4",
+        "runtime_exit_code": 0,
+        "cr50_tpm_registered": true,
+        "acpi_pm_selected": true,
+        "tpm_send_timeout": false,
+        "cr50_probe_failed": false,
+        "tsc_watchdog_marked_unstable": false
+      }
+    ],
+    "interpretation": "Both runs selected the documented ACPI PM clocksource and avoided the previously observed TPM -110 timeout. This supports a timing interaction but does not prove causation or broad TPM compatibility."
+  },
+  "latest_native_validation": {
+    "date": "2026-12-04",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1",
+    "exit_code": 0,
+    "result": "All native Windows compatibility regressions passed, including original-kernel/init, NVRAM, source/target isolation, flash, installed dm-verity, and serial-login checks. The suite explicitly does not certify a desktop or Verified Boot.",
+    "captured_full_log": false
   }
 }

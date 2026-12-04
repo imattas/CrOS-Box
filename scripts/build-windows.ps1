@@ -219,6 +219,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Pinned TPM dependency build failed; see docs/tpm-engine-build.md' }
     $t = 'downloads/ms-tpm-20-ref/TPMCmd'
     $gpuSources = @(
+        'devices/i915/babymega_i915_identity.c',
         'src/amd_gpu_probe.c','src/amd_gpu_apertures.c','src/amd_gpu_nbio.c','src/amd_gpu_regs.c',
         'src/amd_stoney_pci.c','src/amd_stoney_nbio.c','src/amd_stoney_dce.c',
         'src/amd_stoney_sdma.c','src/amd_stoney_sdma_ih_bridge.c','src/amd_stoney_smu.c',
@@ -629,6 +630,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI test build failed' }
     & ./build/test-kbl-gpu-pci.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake GPU PCI tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_babymega_i915_identity.c devices/i915/babymega_i915_identity.c -o build/test-babymega-i915-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Babymega i915 identity test build failed' }
+    & ./build/test-babymega-i915-identity.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Babymega i915 identity tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_kbl_host_bridge.c src/kbl_host_bridge.c -o build/test-kbl-host-bridge.exe
     if ($LASTEXITCODE -ne 0) { throw 'Kaby Lake host bridge build failed' }
     & ./build/test-kbl-host-bridge.exe

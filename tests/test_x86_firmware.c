@@ -430,7 +430,7 @@ int main(void) {
         0x66,0x0d,1,0,0,0,0x0f,0x22,0xc0,0x66,0xea,0x20,0,0,0,8,0};
     memcpy(memory+0x200,transition,sizeof transition);
     const uint8_t gdtr[]={15,0,0,1,0,0};memcpy(memory+0x80,gdtr,6);
-    const uint8_t descriptor[]={0xff,0xff,0,0,0x34,0x9b,0xcf,0x12};memcpy(memory+0x108,descriptor,8);
+    const uint8_t descriptor[]={0xff,0xff,0,0,0x34,0x9a,0xcf,0x12};memcpy(memory+0x108,descriptor,8);
     step(&s,&bus);assert(s.gdt_base==0x100 && s.gdt_limit==15);
     step(&s,&bus);assert(s.r[0]==0x60000010);
     step(&s,&bus);step(&s,&bus);assert(s.cr0==0x60000011 && !s.seg[X86_CS].db);
@@ -439,6 +439,30 @@ int main(void) {
     memory[0x10d]|=0x80;step(&s,&bus);
     assert(s.ip==0x20 && s.seg[X86_CS].base==0x12340000 && s.seg[X86_CS].db);
     assert(s.seg[X86_CS].selector==8 && s.seg[X86_CS].limit==UINT32_MAX);
+    assert(memory[0x10d]==0x9b);
+    /* Loading a data selector sets the descriptor's Accessed bit in guest RAM. */
+    x86_fw_reset(&s,0);s.ip=0;s.cr0|=1;s.gdt_base=0x100;s.gdt_limit=23;s.r[0]=0x10;
+    const uint8_t data_descriptor[]={0xff,0xff,0,0,0x78,0x92,0x40,0x56};
+    memcpy(memory+0x110,data_descriptor,8);memory[0]=0x8e;memory[1]=0xd8;
+    bus.write=write_memory;before=s;
+    struct x86_fw_bus reject_bus=bus;reject_bus.write=reject_write;
+    assert(x86_fw_step(&s,&reject_bus)==X86_FW_MEMORY && !memcmp(&s,&before,sizeof s));
+    assert(memory[0x115]==0x92);
+    struct x86_fw_bus read_only_bus=bus;read_only_bus.write=NULL;
+    assert(x86_fw_step(&s,&read_only_bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    step(&s,&bus);assert(s.seg[X86_DS].selector==0x10 && memory[0x115]==0x93);
+    /* Accessed descriptors need no write callback; real-mode loads need none either. */
+    s.ip=0;read_only_bus=bus;read_only_bus.write=NULL;
+    assert(x86_fw_step(&s,&read_only_bus)==X86_FW_OK);
+    x86_fw_reset(&s,0);s.ip=0;s.r[0]=0x10;memory[0]=0x8e;memory[1]=0xd8;
+    assert(x86_fw_step(&s,&read_only_bus)==X86_FW_OK);
+    /* An invalid far-jump target must not set Accessed as a partial side effect. */
+    x86_fw_reset(&s,0);s.ip=0;s.cr0|=1;s.gdt_base=0x100;s.gdt_limit=15;
+    const uint8_t short_code[]={0x0f,0,0,0,0,0x9a,0,0};
+    memcpy(memory+0x108,short_code,8);memory[0]=0xea;memory[1]=0x20;memory[2]=0;
+    memory[3]=8;memory[4]=0;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    assert(memory[0x10d]==0x9a);
     x86_fw_reset(&s,0);s.ip=0;memory[0]=0x0f;memory[1]=0x22;memory[2]=0xc0;
     s.r[0]=0x60000000;step(&s,&bus);assert(s.cr0==0x60000010); /* ET is fixed one. */
     s.ip=0;s.r[0]=0x20000010;before=s;

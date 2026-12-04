@@ -82,5 +82,14 @@ platform enforcement remain unverified.
 The original Santa AP in this Beta is byte-identical to the AP audited from
 Stable. Santa's physical GPU identity remains unresolved. Babymega supplies a
 documented GPU match for a focused probe once an Apollo Lake graphics model is
-available. The repository does not yet have that model, and no GPU-attached
-Babymega guest was booted for this audit.
+available. The repository now contains an identity-only PCI probe for the
+Babymega candidate. It exposes vendor/device `8086:5A85` and base class `0x03`
+at the documented `00:02.0` function. The pinned [i915 PCI ID source](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f1800042/drivers/gpu/drm/i915/i915_pciids.h)
+uses `INTEL_VGA_DEVICE`, which sets class `0x030000` with mask `0xff0000`, so it proves the base class only; the
+subclass, programming interface, revision, BAR geometry, command-register
+behavior, and MMIO remain unsupported. The profile does not attach the VBT or
+claim a guest i915 probe. The exact Babymega AP/KERN-A
+signature pairing is now covered by
+[`test_recovery_kernel_verifier.py`](../tests/test_recovery_kernel_verifier.py)
+and the native Windows regression suite. It remains an offline signature
+check, not firmware-executed Verified Boot or a normal-mode guest boot.

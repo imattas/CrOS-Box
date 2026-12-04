@@ -256,14 +256,20 @@ atomicity, source/stack ordering, operand width, and bit-scan boundaries.
 Absolute-address MOV forms A0–A3 honor independent address and operand widths,
 segment bases/overrides, and partial-register preservation.
 Protected code-segment writes and accesses beyond segment limits are rejected.
-Only readable code descriptors are currently supported. Descriptor bases,
-limits, attributes, and far-jump targets come from guest bytes. Unsupported
+Only readable code descriptors are currently supported. Loading a supported
+ring-zero GDT code/data descriptor sets its Accessed bit in guest memory when
+that bit was clear. [Intel SDM Volume 3A, section 3.4.5](https://www.intel.com/content/dam/support/us/en/documents/processors/pentium4/sb/25366821.pdf#page=95)
+specifies that loading a selector sets this descriptor bit when descriptor
+memory supports writes. The update uses the guest-memory write callback and occurs only
+after descriptor and far-jump target validation; a missing or failed callback
+leaves CPU state uncommitted. Descriptors already marked accessed need no write
+callback. Descriptor bases, limits, attributes, and far-jump targets come from
+guest bytes. Unsupported
 addressing forms or operations fail rather than being ignored. CPU state is
 committed only after the instruction succeeds. REP STOS commits one element per
 step: a failed element leaves CPU state unchanged, while earlier completed writes
 remain visible. RF remains set through unfinished iterations and clears when the
-instruction completes. Zero counts perform no memory access. Descriptors requiring an
-accessed-bit update remain unsupported; that write path has not been implemented.
+instruction completes. Zero counts perform no memory access.
 
 Register MOVD implements the physical MMX/x87 alias, zero-extension of the
 doubleword, the destination's exponent bits, tag-word validation, and TOP reset.

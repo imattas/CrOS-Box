@@ -31,6 +31,7 @@
 #include "../devices/net/windows_nic_link.h"
 #include "kbl_gpu_pci.h"
 #include "cml_gpu_pci.h"
+#include "../devices/i915/babymega_i915_identity.h"
 #include "kbl_host_bridge.h"
 #include "win_display.h"
 #include "ps2_keyboard.h"
@@ -112,6 +113,7 @@ struct machine {
     bool kbl_gpu_probe;
     bool kbl_eve_inferred;
     bool cml_gpu_probe;
+    bool babymega_i915_identity_probe;
     bool cml_gpu_preassigned;
     bool cml_gpu_pvinfo;
     bool cml_gpu_inferred;
@@ -682,6 +684,18 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
                 io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             return ok?S_OK:E_INVALIDARG;
         }
+        if(m->babymega_i915_identity_probe && babymega_i915_bdf_matches(m->pci_address)) {
+            uint32_t value=io->Data;
+            bool ok=io->Direction?
+                babymega_i915_config_write(offset,io->AccessSize,value):
+                babymega_i915_config_read(offset,io->AccessSize,&value);
+            if(!io->Direction && ok)io->Data=value;
+            if(m->gpu_config_logs++<128 || !ok)
+                fprintf(stderr,"Babymega i915 identity PCI %s offset=0x%x size=%u value=0x%x %s\n",
+                    io->Direction?"write":"read",offset,io->AccessSize,io->Data,
+                    ok?"":"unsupported; preserving explicit stop");
+            return ok?S_OK:E_INVALIDARG;
+        }
         if(m->cml_gpu_probe && cml_host_bridge_bdf_match(m->pci_address)) {
             bool ok=io->Direction?
                 cml_host_bridge_config_write(&m->cml_host,offset,io->AccessSize,io->Data):
@@ -1066,6 +1080,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--cml-gpu-preassigned")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;}
         else if(!strcmp(argv[i],"--cml-gpu-pvinfo")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;m.cml_gpu_pvinfo=true;}
         else if(!strcmp(argv[i],"--cml-gpu-inferred")){m.cml_gpu_probe=true;m.cml_gpu_preassigned=true;m.cml_gpu_pvinfo=true;m.cml_gpu_inferred=true;}
+        else if(!strcmp(argv[i],"--babymega-i915-identity-probe"))m.babymega_i915_identity_probe=true;
         else if(!strcmp(argv[i],"--e1000-probe"))m.e1000_probe=true;
         else if(!strcmp(argv[i],"--e1000-loopback")){m.e1000_probe=true;m.e1000_loopback=true;}
         else if(!strcmp(argv[i],"--e1000-loopback-peer")){m.e1000_probe=true;m.e1000_loopback=true;m.e1000_loopback_peer=true;}
@@ -1108,12 +1123,12 @@ int main(int argc,char **argv) {
             if(*end || n<1 || n>86400){fprintf(stderr,"Invalid runtime\n");return 2;}
             m.seconds=(unsigned)n;
         }
-        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --virtio-net-probe | --virtio-net-npcap ADAPTER [--virtio-net-fcs-absent] | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
+        else {fprintf(stderr,"Usage: %s --probe | --self-test | --kernel FILE | --picasso-bootblock FILE [--disk READONLY_IMAGE] [--link-ahci-disk READONLY_IMAGE] [--target WRITABLE_IMAGE] [--nvram STATE_FILE] [--flash-readonly AP_IMAGE | --flash-state STATE_FILE] [--tpm-state FILE | --tpm-create NEW_FILE] [--tpm-os-handoff] [--tpm-polling] [--append CMDLINE] [--serial-stdin] [--gpu-probe | --stoney-gpu-probe [--stoney-vbios ROM] [--stoney-fuse N] | --virtio-gpu-probe | --virtio-gpu-2d | --virtio-net-probe | --virtio-net-npcap ADAPTER [--virtio-net-fcs-absent] | --kbl-gpu-probe | --kbl-gpu-native | --kbl-gpu-eve-inferred | --cml-gpu-probe | --cml-gpu-preassigned | --cml-gpu-pvinfo | --babymega-i915-identity-probe | --e1000-probe | --e1000-npcap ADAPTER] [--display] [--ps2-keyboard] [--ps2-mouse] [--eve-userspace-profile | --nautilus-userspace-profile] [--trap-unhandled-msrs] [--amd-conservative-cpu] [--reserve-top-mib N] [--run-seconds N]\n",argv[0]);return 2;}
     }
     if(ec_path&&!eve_profile){fprintf(stderr,"EC LPC probe requires --eve-userspace-profile\n");return 2;}
     if(stoney_vbios_path&&!m.stoney_gpu_probe){fprintf(stderr,"--stoney-vbios requires --stoney-gpu-probe\n");return 2;}
     if(m.link_ahci && (!kernel || bootblock || smoke || probe || m.virtio_probe || m.virtio_net_probe || m.gpu_probe ||
-       m.stoney_gpu_probe || m.kbl_gpu_probe || m.cml_gpu_probe || m.e1000_probe || flash_path || flash_state)) {
+       m.stoney_gpu_probe || m.kbl_gpu_probe || m.cml_gpu_probe || m.babymega_i915_identity_probe || m.e1000_probe || flash_path || flash_state)) {
         fprintf(stderr,"Link AHCI requires a kernel-only run and cannot be combined with another experimental board device\n");return 2;
     }
     const char *noaux=strstr(command,"i8042.noaux");size_t noaux_len=strlen("i8042.noaux");
@@ -1122,16 +1137,18 @@ int main(int argc,char **argv) {
     bool bare_on=bare&&(bare==command||bare[-1]==' ')&&(!bare[bare_len]||bare[bare_len]==' ');
     if(m.mouse_enabled&&(!m.ps2_enabled||!bare_on||noaux_on)){fprintf(stderr,"PS/2 mouse requires --ps2-keyboard, psmouse.proto=bare and enabled AUX discovery\n");return 2;}
     if(m.ps2_enabled&&(!m.display_requested||(!m.mouse_enabled&&!noaux_on))){fprintf(stderr,"PS/2 keyboard requires --display and either --ps2-mouse or explicit i8042.noaux kernel option\n");return 2;}
-    if((m.kbl_gpu_probe||m.cml_gpu_probe||m.stoney_gpu_probe)&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
+    if((m.kbl_gpu_probe||m.cml_gpu_probe||m.stoney_gpu_probe||m.babymega_i915_identity_probe)&&(m.virtio_probe||m.gpu_probe||bootblock||smoke||probe)){
         fprintf(stderr,"GPU probe profiles are opt-in kernel-only paths and cannot be combined with another GPU or boot mode\n");return 2;
     }
-    if((m.kbl_gpu_probe&&m.cml_gpu_probe)||(m.stoney_gpu_probe&&(m.kbl_gpu_probe||m.cml_gpu_probe))){fprintf(stderr,"Choose one GPU profile\n");return 2;}
+    if((m.kbl_gpu_probe&&m.cml_gpu_probe)||(m.stoney_gpu_probe&&(m.kbl_gpu_probe||m.cml_gpu_probe))||
+       (m.babymega_i915_identity_probe&&(m.kbl_gpu_probe||m.cml_gpu_probe||m.stoney_gpu_probe))){fprintf(stderr,"Choose one GPU profile\n");return 2;}
+    if(m.babymega_i915_identity_probe&&!kernel){fprintf(stderr,"Babymega identity probe requires an original kernel boot path\n");return 2;}
     if(m.kbl_eve_inferred && !m.kbl_gpu_probe){fprintf(stderr,"Eve inferred topology requires the Kaby Lake GPU path\n");return 2;}
     if(m.e1000_probe&&(!kernel||bootblock||smoke||probe)) {
         fprintf(stderr,"e1000 probe requires a kernel boot and cannot be used with firmware or self-test modes\n");return 2;
     }
     if(m.virtio_net_probe&&(!kernel||bootblock||smoke||probe||m.link_ahci||m.e1000_probe||
-       m.gpu_probe||m.stoney_gpu_probe||m.kbl_gpu_probe||m.cml_gpu_probe)) {
+       m.gpu_probe||m.stoney_gpu_probe||m.kbl_gpu_probe||m.cml_gpu_probe||m.babymega_i915_identity_probe)) {
         fprintf(stderr,"VirtIO-net guest-bind probe requires a kernel boot and cannot be combined with Link AHCI, e1000, or board-specific GPU profiles\n");return 2;
     }
     if(m.virtio_net_npcap&&(!virtio_npcap_adapter||!virtio_npcap_adapter[0])) {

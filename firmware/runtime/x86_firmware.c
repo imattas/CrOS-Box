@@ -141,8 +141,10 @@ static enum x86_fw_result write_operand(struct decoder *d,const struct operand *
     uint8_t bytes[4];for(unsigned i=0;i<o->width;i++)bytes[i]=(uint8_t)(value>>(8*i));
     return d->bus->write(d->bus->context,o->address,bytes,o->width)?X86_FW_OK:X86_FW_MEMORY;
 }
-static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned index,uint16_t selector) {
+static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_bus *bus,unsigned index,uint16_t selector,
+        uint32_t *access_address,uint8_t *access_byte) {
     if(!(s->cr0&1)) {
+        *access_address=0;*access_byte=1;
         s->seg[index]=(struct x86_fw_segment){(uint32_t)selector<<4,0xffff,selector,false};return X86_FW_OK;
     }
     /* Current interpreter supports ring-zero, GDT, ordinary code/data only. */
@@ -156,13 +158,17 @@ static enum x86_fw_result load_segment(struct x86_fw_cpu *s,const struct x86_fw_
         if(!(b[5]&2))return X86_FW_UNSUPPORTED; /* Only readable code segments for now. */
     }
     else if((b[5]&0x0e)!=2)return X86_FW_UNSUPPORTED;
-    /* Accessed-bit writes are not implemented yet: refuse descriptors that
-     * would require modifying guest memory rather than silently omitting it. */
-    if(!(b[5]&1))return X86_FW_UNSUPPORTED;
+    *access_address=s->gdt_base+offset+5;*access_byte=b[5];
     uint32_t base=(uint32_t)b[2]|((uint32_t)b[3]<<8)|((uint32_t)b[4]<<16)|((uint32_t)b[7]<<24);
     uint32_t limit=(uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)(b[6]&15)<<16);
     if(b[6]&0x80)limit=(limit<<12)|0xfff;
     s->seg[index]=(struct x86_fw_segment){base,limit,selector,(b[6]&0x40)!=0};return X86_FW_OK;
+}
+static enum x86_fw_result set_segment_accessed(const struct x86_fw_bus *bus,uint32_t address,uint8_t access) {
+    if(access&1)return X86_FW_OK;
+    if(!bus->write)return X86_FW_UNSUPPORTED;
+    access|=1;
+    return bus->write(bus->context,address,&access,1)?X86_FW_OK:X86_FW_MEMORY;
 }
 void x86_fw_reset(struct x86_fw_cpu *s,uint32_t cs_base) {
     memset(s,0,sizeof *s);s->ip=0xfff0;s->flags=2;s->cr0=0x60000010;
@@ -431,13 +437,17 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(op==0x8c)set_reg(s,modrm&7,width,s->seg[(modrm>>3)&7].selector);
         else {
             unsigned index=(modrm>>3)&7;if(index==X86_CS)return X86_FW_INVALID;
-            DO(load_segment(s,bus,index,(uint16_t)s->r[modrm&7]));
+            uint32_t access_address;uint8_t access_byte;
+            DO(load_segment(s,bus,index,(uint16_t)s->r[modrm&7],&access_address,&access_byte));
+            DO(set_segment_accessed(bus,access_address,access_byte));
         }
         break;
     case 0xea: {
         uint32_t selector;GET(width,value);GET(2,selector);
-        DO(load_segment(s,bus,X86_CS,(uint16_t)selector));
+        uint32_t access_address;uint8_t access_byte;
+        DO(load_segment(s,bus,X86_CS,(uint16_t)selector,&access_address,&access_byte));
         if(value>s->seg[X86_CS].limit)return X86_FW_INVALID;
+        DO(set_segment_accessed(bus,access_address,access_byte));
         d.next=value;break;
     }
     case 0x0f:

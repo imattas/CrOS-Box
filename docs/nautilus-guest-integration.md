@@ -322,3 +322,53 @@ Focused test result: passed in 17.7 seconds. Captured regression log
 `d08dde04cf7404cb07111a4fa9f32d137c60d6a7c637022c0d71e8d713ff8d36`. The
 source recovery image remained unchanged at SHA-256
 `6a0d3913dae9f80aa560741882a12d415a9521d4d33300843167d9662b876495`.
+
+### Diagnostic interface-up probe (not a regression test)
+
+A separate, manually launched read-only probe extended the same image/kernel
+path through an `ifconfig eth0 up` request. The recovery image was
+`chromeos_16883.23.0_nautilus_recovery_beta-channel_NautilusMPKeys-v10.bin`
+(SHA-256
+`6a0d3913dae9f80aa560741882a12d415a9521d4d33300843167d9662b876495`). The
+extracted original KERN-B kernel was Linux
+`6.6.147-09792-gc3031f3e2ec6` (SHA-256
+`394683e3b06951310092f45071a28ec0c7a0d2e9def4884b7d8af9979c64819d`). Its
+original signed `dm=` verity table was retained, with `%U` replaced by the
+verified KERN-A GUID `6a362e0c-5004-c941-800f-cf93992ad880`. The source image
+was attached read-only and no guest files were changed.
+
+The logged kernel arguments were:
+
+```text
+console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep loglevel=7 init=/bin/sh root=/dev/dm-0 rootwait ro dm_verity.error_behavior=3 dm_verity.max_bios=-1 dm_verity.dev_wait=1 dm="1 vroot none ro 1,0 5324800 verity payload=PARTUUID=6a362e0c-5004-c941-800f-cf93992ad880/PARTNROFF=1 hashtree=PARTUUID=6a362e0c-5004-c941-800f-cf93992ad880/PARTNROFF=1 hashstart=5324800 alg=blake2b-256 root_hexdigest=ab92778399f249ca8ea860d244f5a8c7fb6311bf5aa652a0a63ff7451a9ed97f salt=529caa9fcd5f4e27fb5963d683fdd6d6c842bc57a23fae5b682d2cef09c33445" noinitrd kern_guid=6a362e0c-5004-c941-800f-cf93992ad880 noapic pci=conf1 -- -c "mount -t proc proc /proc;mount -t sysfs sysfs /sys;mount -t devtmpfs devtmpfs /dev;/sbin/modprobe -v e1000;/sbin/ifconfig eth0 up;/sbin/ifconfig eth0 >/dev/kmsg;cat /sys/class/net/eth0/operstate >/dev/kmsg;exec /bin/sleep 60"
+```
+
+The diagnostic init command was:
+
+```sh
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; \
+mount -t devtmpfs devtmpfs /dev; /sbin/modprobe -v e1000; \
+/sbin/ifconfig eth0 up; /sbin/ifconfig eth0 >/dev/kmsg; \
+cat /sys/class/net/eth0/operstate >/dev/kmsg; exec /bin/sleep 60
+```
+
+The serial/VMM trace shows the original module loading, binding `eth0`, and
+then the `ifconfig eth0 up` command was issued while the guest stayed alive to
+the 15-second VMM time limit. The model recorded repeated accesses to BAR0
+MDIC (`0xd2100010`) and status (`0xd2100008`) during that period. The trace
+does not attribute its aggregate interrupt count to e1000, so it is not
+evidence of a NIC interrupt; the output from `ifconfig` and the requested
+`operstate` read was not captured on serial. Thus this run does not establish
+that the interface reached `UP`, acquired carrier, exchanged packets, obtained
+DHCP, reached the internet, or enabled sign-in. The host packet backend is
+still absent, and the separate `cros_ec_lpcs: unsupported system` warning
+remains. Log `logs/nautilus-16883.23-e1000-link-state.log` SHA-256:
+`78c4655f7d495f9cfb0e09e786ef5e6f4548b5cd1096c06b2de717fdaa3d7b71`.
+
+The shorter control run used the same guest setup and command ending in
+`/sbin/ifconfig eth0 up; exec /bin/sleep 8`. It later panicked because the
+sleep process exited as PID 1 (`Attempted to kill init! exitcode=0x00000000`)
+and triggered the guest's port-`0x64` reset request. This is a diagnostic
+artifact, not evidence of an e1000 failure or a passing test. Its log
+`logs/nautilus-16883.23-e1000-up-isolation.log` SHA-256 is
+`9bd391a4862d87806a9db1275ba810d34fe5bbd016ab418c471d51b81274c4f7`.
