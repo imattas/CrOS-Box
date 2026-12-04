@@ -38,3 +38,17 @@ reads and writes at offset `0x10` following device setup. They were handled by
 the model, but this run does not establish why those accesses repeat or prove
 subsequent network functionality. No separate unsupported e1000 MMIO access
 was observed before the run timeout.
+
+## Host packet-backend availability
+
+A 2026-12-04 host check found the active 10GbE adapter, but Npcap/WinPcap and
+`wpcap.dll` are not installed on this Windows system. No capture driver was
+installed and no partial live-network guest run was started. Therefore the
+Nami guest's original VirtIO-net integration remains component/guest-driver
+evidence only; it has not reached DHCP or internet access. The separate Npcap
+E1000 receive path remains explicitly stopped because live Npcap packet
+metadata does not establish received-frame FCS provenance or the complete
+82540 receive-filter/completion contract. Npcap's [live packet API](https://npcap.com/guide/wpcap/pcap.html)
+reports captured and original packet lengths, while its [savefile format](https://npcap.com/guide/wpcap/pcap-savefile.html)
+defines FCS length as unknown when the file metadata does not indicate it; that
+does not provide a universal live-adapter FCS assertion.

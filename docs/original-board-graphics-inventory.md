@@ -100,13 +100,30 @@ Reproduce the scans from temporary unpacked `.bin` files with
 `logs/*-kernel-gpu-config-20261202.json` files. Firmware and ROM hashes are in
 [the recovery firmware inventory](recovery-firmware-extraction.md).
 
+## Atlas / Pixelbook Go Beta 16883.23.0 follow-up on 2026-12-04
+
+Downloaded the Google-hosted [Atlas Beta recovery image](https://dl.google.com/dl/edgedl/chromeos/recovery/chromeos_16883.23.0_atlas_recovery_beta-channel_AtlasMPKeys-v10.bin.zip), listed by the [Atlas recovery catalog](https://cros.download/recovery/atlas). Google announced ChromeOS Stable 16868.37.0 on Dec. 2 and Beta 16883.23.0 on Dec. 1; this is the newer Beta candidate, not a claim that every board has this image available ([Stable release](https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-chromeos.html), [Beta release](https://chromereleases.googleblog.com/2026/12/beta-channel-update-for-chromeos.html)).
+
+The ZIP is 1,848,622,236 bytes (SHA-256 `4e59c67bfd427a7968b1da4ea5c6e803311ad3872ba6a18afac8eb2a697ea0c7`); the extracted recovery image is 4,982,125,056 bytes (SHA-256 `e0e75d570f89858894c173022643968465974533c64363a01f2b2d8a6f759e19`).
+
+The read-only inventory reports kernel release `5.10.262-26501-g1588f1800042`, extracted KERN-A kernel SHA-256 `d834f98458f41b6d1e98e68d6d076264345bb194287bcdc10d2b551ef05bd028`, and KERN-A/ROOT-A partition hashes `11c11f5b7dd04dd6950709c714078754cad5dfe543f1cf551bf9b98b31a8e98b` and `814ab4d0c0766fdea503225e6cb6e9a39a32490b379326608c09ef1097bd6d8e`. The kernel command line includes `i915.modeset=1` and `i915.enable_psr=1`. ROOT-A's matching `modules.builtin` lists i915, so the driver is built into this kernel; the embedded initramfs contains no GPU module or GPU firmware file. That establishes built-in driver availability, but does not establish that frecon sees a registered DRM device.
+
+The same ROOT-A contains `/usr/lib64/libgallium_dri.so` (SHA-256 `3daa60a65a14f8ba3c075b0653bd0fb4503ccbaf94a8a67509e3c22a0db29424`) exporting the Iris DRI entry point, plus `/usr/lib64/libvulkan_intel.so` and Chrome's `libEGL.so`/`libGLESv2.so`. This is a promising matching graphics package set; the scan does not prove Chrome selects Iris/ANV or that the complete runtime dependency closure is usable.
+
+The updater embedded in this same ROOT-A provided `images/ap-atlas.ro-11827-46-0.rw-11827-198-0.bin` (16,777,216 bytes, SHA-256 `0e6630195345cfa0221d5e2b7da89b844de42d619f38b5eaa2faa1902aad3804`). The pinned native verifier reports that KERN-A verifies under the GBB recovery key extracted from that AP image; the key SHA-256 is `129acd7e4aa25fc8dd498fd55e59ef2a0533226f5288b96d985fa2f1e819c785`. The recovery binding audit also confirms the KERN-A config's KERN-B hash and its dm-verity reference to ROOT-A. These are host-side signature/binding checks only: no firmware ran, no rollback policy was exercised, and the dm-verity tree was not recomputed.
+
+Atlas is now the strongest static graphics candidate in this inventory, but it is not yet a guest profile. The source evidence does not identify the physical GPU's exact PCI device ID, and no Atlas guest boot, i915 bind, `/dev/dri`, display output, or login has been demonstrated. Do not reuse Eve/Hatch identifiers. The next step is resolving the exact board GPU identity from matching public board/firmware evidence; after that, a read-only KERN-B/ROOT-A guest probe can test whether the existing KBL model is compatible.
+
+Reproduce the read-only scan with `tools/inventory_online_graphics.py` and `tools/inventory_online_initramfs.py`; raw output is kept in ignored `logs/atlas-16883.23-graphics.json` and `logs/atlas-16883.23-initramfs.json`. The recovery key and signature check output is in ignored `logs/atlas-16883.23-kernel-signature.json`.
+
 ## Evidence boundary
 
 The six additional images provide built-in GPU drivers, with either a Vulkan
 userspace route (Intel profiles) or `radeonsi_dri.so` (Grunt), but none has yet
-demonstrated original guest GPU initialization. Atlas is a new Vulkan-path
-candidate whose exact Chrome backend selection and guest integration are
-unverified. Grunt remains blocked on firmware and hardware identity. Eve
-remains the only profile with demonstrated original VirtIO scanout and input
-integration, but its Chrome renderer dependency is still missing. No guest
-files were copied between boards.
+demonstrated original guest GPU initialization. Atlas Beta 16883.23.0 now has
+built-in i915, an Iris DRI entry point, and Intel Vulkan libraries in the same
+original ROOT-A; the exact GPU PCI identity, Chrome backend selection, and
+guest integration remain unverified. Grunt remains blocked on firmware and
+hardware identity. Eve remains the only profile with demonstrated original
+VirtIO scanout and input integration, but its Chrome renderer dependency is
+still missing. No guest files were copied between boards.
