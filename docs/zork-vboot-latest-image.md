@@ -46,6 +46,10 @@ Observed results:
 * The VM exited normally at the 45-second diagnostic limit. The original
   `ui` process repeatedly exited with status 2. No graphical login or Google
   account sign-in was reached.
+* `frecon` reported no suitable DRM driver and no monitor, then ran headless.
+  The captured trace does not identify the exact cause of `ui`'s status 2;
+  ROOT-A's RadeonSI/Mesa libraries alone do not prove that a GPU bound or that
+  Chrome's renderer started.
 
 This is guest integration for the host-side selector and original normal-init
 path. It is still not an original firmware boot or firmware-enforced Verified

@@ -16,19 +16,33 @@ contains RadeonSI (`radeonsi_dri.so`), Mesa EGL/GLES/GBM, Chrome ANGLE and
 Vulkan Radeon libraries. The initramfs scans found no GPU module or GPU
 firmware payload (4,827 Guybrush entries; 4,831 Skyrim entries).
 
-The available firmware scan found 525 generic AMDGPU firmware requirement
-strings and no exact matches in either ROOT-A. That scan is not limited to the
-board's ASIC, so it does not establish that the required device firmware is
-missing. Kernel `.config` extraction failed on both compressed kernels; the
-built-in driver observation is from packaged module metadata, not a recovered
-configuration. The full logs are under `logs/guybrush-16883.23-current-*`,
-`logs/skyrim-16883.23-current-*`, and `logs/guybrush-skyrim-current-*`.
+Current public ChromiumOS overlay profiles map Guybrush to `chipset-cezanne`
+and Skyrim to `chipset-mendocino`. Those chipset profiles request built-in
+AMDGPU firmware bundles: Renoir + Green Sardine for Cezanne, Yellow Carp +
+GC 10.3.7 for Mendocino. ChromiumOS's kernel eclass documents that
+`builtin_fw_*` selections are compiled into the kernel through
+`CONFIG_EXTRA_FIRMWARE`. This is useful build-profile evidence, but the current
+overlay head is not pinned to the 16883.23 release build, and that image's
+kernel config could not be extracted. We therefore have not verified which
+firmware bytes, if any, are embedded in these exact recovery kernels.
 
-Next gate: identify the exact board GPU PCI identity and matching firmware
-requirements from the original board metadata/source, then run the untouched
-kernel only after those inputs are coherent. Preserve any first unsupported
-MMIO access. No `/dev/dri`, frecon, login, or Google account result is
-established by this inventory.
+The package scan's 525 generic AMDGPU firmware requirement strings and zero
+exact ROOT-A matches are not ASIC-scoped and do not establish that required
+firmware is missing; the intended build may embed it in the kernel. The public
+device/overlay metadata identifies the platform families, but does not establish
+the exact PCI vendor/device/subsystem/revision that the 16883.23 kernel exposes.
+The built-in driver observation is based on packaged module metadata, not a
+recovered `CONFIG_DRM_AMDGPU` setting. The full logs are under
+`logs/guybrush-16883.23-current-*`, `logs/skyrim-16883.23-current-*`, and
+`logs/guybrush-skyrim-current-*`.
+
+Next gate: pin the release-matched board overlay/kernel config or inspect the
+kernel's embedded firmware table, then establish the board GPU PCI identity
+from applicable release metadata. Only then configure an original-kernel GPU
+probe and preserve its first unsupported MMIO access. No `/dev/dri`, frecon,
+login, or Google account result is established by this inventory.
+
+Public source references: [Guybrush profile parent](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/HEAD/overlay-guybrush/profiles/base/parent), [Skyrim profile parent](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/HEAD/overlay-skyrim/profiles/base/parent), [Cezanne chipset profile](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/HEAD/chipset-cezanne/profiles/base/make.defaults), [Mendocino chipset profile](https://chromium.googlesource.com/chromiumos/overlays/board-overlays/+/HEAD/chipset-mendocino/profiles/base/make.defaults), and the [ChromiumOS kernel eclass firmware configuration](https://chromium.googlesource.com/chromiumos/overlays/chromiumos-overlay/+/HEAD/eclass/cros-kernel.eclass).
 
 The images were downloaded from Google's recovery server:
 
