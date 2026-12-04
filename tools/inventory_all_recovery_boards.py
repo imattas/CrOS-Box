@@ -25,7 +25,7 @@ PROJECT_STATUS = {
     "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
-    "coral": "Stable image: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; binding audited. Separate Beta 16883.10 scan: built-in i915 but no matching DRI renderer; Santa product identity remains unresolved; neither profile guest-booted. See `docs/coral-beta-package-audit-2026-12-04.md` and `docs/coral-santa-i915-candidate.md`.",
+    "coral": "Stable image: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; binding audited. Beta 16883.23 scan still has no DRI renderer; see `docs/latest-beta-graphics-scan-2026-12-04.md`. Santa product identity remains unresolved; no guest boot.",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
     "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
@@ -33,12 +33,12 @@ PROJECT_STATUS = {
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
     "nami": "Current Beta 16883.23.0 guest-tested separately: ROOT-A stock `virtio_gpu.ko` manually loads; original frecon renders captured scanout; normal `/sbin/init` enumerates VirtIO PCI but did not bind DRM in the 30-second trace. No VirtIO DRI module or original login. See `docs/nami-virtio-display.md`.",
     "nautilus": "Original KBL probe stops at explicit Poppy GEN8_FUSE2; a separate same-board ROOT-B + writable STATE diagnostic reached original /sbin/init but exposed no VirtIO GPU DRM/frecon. No installer or firmware boot claim; see nautilus-guest-integration.md",
-    "nissa": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "nissa": "Beta 16883.23 scan: built-in i915/UDL and Intel Vulkan libraries, no DRI .so or initramfs GPU payload; no guest boot. See `docs/latest-beta-graphics-scan-2026-12-04.md`.",
     "octopus": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "reven": "ChromeOS Flex target, excluded from ordinary Chromebook profiles. Prior VirtIO DRM/frecon scanout and STATE-write diagnostics reached two same-process resets then developer-mode transition; no login.",
     "rammus": "Static scan plus offline KERN-A recovery signature verified with AP GBB recovery key; no firmware execution or guest boot",
     "soraka": "Original KERN-B reaches GVT-g and explicitly stops at MMIO 0x9120; no ROOT-B mount or login, see soraka-guest-integration.md",
-    "volteer": "Beta 16883.10.0 original KERN-B/ROOT-A guest-tested with synthetic optional e1000: stock module binds and creates `eth0`; no packet exchange or full board profile. See `docs/volteer-guest-integration.md`.",
+    "volteer": "Beta 16883.23 scan: built-in i915/UDL/EVDI and Intel Vulkan libraries, no DRI .so or initramfs GPU payload. Separate 16883.10 guest probe only created `eth0`; no packet exchange or full profile. See `docs/latest-beta-graphics-scan-2026-12-04.md` and `docs/volteer-guest-integration.md`.",
     "zork": "Original installed OS reaches serial login; recovery KERN-A signature verified with Gumboz AP GBB recovery key; GPU/firmware blocked",
 }
 
