@@ -18,7 +18,7 @@ else:
 # image inventory from original-guest integration and functional completion.
 PROJECT_STATUS = {
     "ambassador": "Static scan: built-in i915 and Intel Vulkan ICD, no DRI .so; recovery root table is carried in KERN-B; no guest boot",
-    "atlas": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
+    "atlas": "Latest Beta 16883.23 KERN-A direct-kernel probe read 8086:591c and source-backed class 030000 at 00:02.0, then explicitly stopped at config offset 0x50 width 2. No i915 MMIO/DRM init or login. See `docs/atlas-i915-identity.md`.",
     "brask": "Static scan plus recovery KERN-A signature verified with Brask AP GBB recovery key; no standalone DRI renderer or guest boot",
     "brya": "Static scan plus recovery KERN-A signature verified with its AP GBB recovery key; no guest boot",
     "coral": "Stable image: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; binding audited. Beta 16883.23 scan still has no DRI renderer; see `docs/latest-beta-graphics-scan-2026-12-04.md`. Santa product identity remains unresolved; no guest boot.",

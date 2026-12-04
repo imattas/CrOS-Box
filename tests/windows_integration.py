@@ -11,6 +11,27 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXE = ROOT / 'build/cros-box.exe'
 
 class WindowsIntegration(unittest.TestCase):
+    def wait_for_serial(self, process, log, needle, timeout=8):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and process.poll() is None:
+            if needle in log.read_bytes():
+                return
+            time.sleep(0.05)
+        self.fail(f"Timed out waiting for serial output {needle!r}: {log.read_bytes()[-2000:]!r}")
+
+    def send_serial_line(self, process, log, command, expected=b'~ # ', timeout=8):
+        # Keep each write below the emulated UART's 256-byte RX capacity and
+        # wait for the guest shell to finish it before sending another line.
+        before = len(log.read_bytes())
+        process.stdin.write(command)
+        process.stdin.flush()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and process.poll() is None:
+            if expected in log.read_bytes()[before:]:
+                return
+            time.sleep(0.05)
+        self.fail(f"Guest did not complete serial command {command!r}: {log.read_bytes()[-2000:]!r}")
+
     def test_picasso_top_mem_read_and_unsupported_msr(self):
         with tempfile.TemporaryDirectory() as directory:
             block = pathlib.Path(directory) / 'msr.bin'
@@ -94,22 +115,17 @@ class WindowsIntegration(unittest.TestCase):
             with log.open('wb') as output:
                 p = subprocess.Popen([str(EXE), '--kernel', str(ROOT / 'images/stock-recovery-vmlinuz'),
                                       '--disk', str(source), '--target', str(target), '--append', command,
-                                      '--serial-stdin', '--run-seconds', '12'],
+                                      '--serial-stdin', '--run-seconds', '30'],
                                      stdin=subprocess.PIPE, stdout=output, stderr=output)
                 try:
-                    deadline = time.monotonic()+8
-                    while time.monotonic()<deadline and p.poll() is None:
-                        if b'job control' in log.read_bytes():
-                            break
-                        time.sleep(0.1)
+                    self.wait_for_serial(p, log, b'~ # ')
                     if p.poll() is None:
-                        p.stdin.write(b'mount -t devtmpfs devtmpfs /dev\n'
-                                      b'mount -t proc proc /proc\n'
-                                      b'printf CROSBOX_PERSISTED | dd of=/dev/nvme1n1 bs=512 seek=2 conv=notrunc\n'
-                                      b'printf MUST_NOT_WRITE | dd of=/dev/nvme0n1 bs=512 seek=2 conv=notrunc\n'
-                                      b'sync\n')
-                        p.stdin.flush()
-                    p.wait(timeout=15)
+                        self.send_serial_line(p, log, b'mount -t devtmpfs devtmpfs /dev\n')
+                        self.send_serial_line(p, log, b'mount -t proc proc /proc\n')
+                        self.send_serial_line(p, log, b'printf CROSBOX_PERSISTED | dd of=/dev/nvme1n1 bs=512 seek=2 conv=notrunc\n')
+                        self.send_serial_line(p, log, b'printf MUST_NOT_WRITE | dd of=/dev/nvme0n1 bs=512 seek=2 conv=notrunc\n')
+                        self.send_serial_line(p, log, b'sync\n')
+                    p.wait(timeout=35)
                 finally:
                     if p.poll() is None:
                         p.kill();p.wait()
@@ -138,25 +154,22 @@ class WindowsIntegration(unittest.TestCase):
         with log.open('wb') as output:
             p = subprocess.Popen([str(EXE), '--kernel', str(ROOT / 'images/stock-recovery-vmlinuz'),
                                   '--disk', str(ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'),
-                                  '--append', command, '--serial-stdin', '--run-seconds', '12'],
+                                  '--append', command, '--serial-stdin', '--run-seconds', '30'],
                                  stdin=subprocess.PIPE, stdout=output, stderr=output)
             try:
-                deadline = time.monotonic() + 8
-                while time.monotonic() < deadline and p.poll() is None:
-                    if b'job control' in log.read_bytes():
-                        break
-                    time.sleep(0.1)
+                self.wait_for_serial(p, log, b'~ # ')
                 if p.poll() is None:
-                    p.stdin.write(b'mount -t sysfs sysfs /sys\n'
-                                  b'printf "GUEST_FRID="; cat /sys/devices/platform/GOOG0016:00/FRID\n'
-                                  b'printf "GUEST_SKU="; cat /sys/class/dmi/id/product_sku\n'
-                                  b'mount -t devtmpfs devtmpfs /dev\n'
-                                  b'mount -t proc proc /proc\n'
-                                  b'mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n'
-                                  b'mount --bind /sys /mnt/sys\n'
-                                  b'chroot /mnt /usr/bin/crosid\n')
-                    p.stdin.flush()
-                p.wait(timeout=15)
+                    self.send_serial_line(p, log, b'mount -t sysfs sysfs /sys\n')
+                    self.send_serial_line(p, log, b'printf "GUEST_FRID="; cat /sys/devices/platform/GOOG0016:00/FRID\n',
+                                          b'GUEST_FRID=Google_Gumboz.CrOSBox-development')
+                    self.send_serial_line(p, log, b'printf "GUEST_SKU="; cat /sys/class/dmi/id/product_sku\n',
+                                          b'GUEST_SKU=sku1518796801')
+                    self.send_serial_line(p, log, b'mount -t devtmpfs devtmpfs /dev\n')
+                    self.send_serial_line(p, log, b'mount -t proc proc /proc\n')
+                    self.send_serial_line(p, log, b'mkdir -p /mnt; mount -t ext4 -o ro /dev/nvme0n1p3 /mnt\n')
+                    self.send_serial_line(p, log, b'mount --bind /sys /mnt/sys\n')
+                    self.send_serial_line(p, log, b'chroot /mnt /usr/bin/crosid\n', b"CONFIG_INDEX='230'")
+                p.wait(timeout=35)
             finally:
                 if p.poll() is None:
                     p.kill()

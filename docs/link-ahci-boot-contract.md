@@ -1062,3 +1062,24 @@ focused test passed. Independent read-only review found no correctness issues.
 The full native Windows suite then passed with exit 0, recorded in
 `logs/native-suite-ahci-comreset-owner.log` and `.exit`. A subsequent test-comment
 correction changes no executable behavior.
+
+### Link PCI class-code observation
+
+The published Link board-status log records SATA function `00:1f.2` as class
+`010601` (base class 01h, subclass 06h, programming interface 01h). The narrow
+`link_ahci_profile` returns those observed bytes for naturally aligned reads
+wholly within PCI config offsets 09h–0Bh. Writes to those class bytes are
+read-only and leave the observed values unchanged.
+
+This does not resolve config byte 08h (revision ID). Reads that include that
+byte, including the usual DWORD at offset 08h, still stop unsupported. The
+board log has no revision field; Intel's `04h` value applies to the C1 stepping
+table and is not treated as the observed Link revision. Consequently this
+small config-space addition is component evidence only; it does not claim that
+Linux PCI enumeration or Link AHCI discovery now succeeds.
+
+Evidence: [pinned Link board-status capture](link-pci-evidence.json), with the
+original public log in the coreboot board-status repository at commit
+`74c33f8bbe32b465b7383174c278577ecbdeebd3`; Intel's [7 Series/C216 PCH
+specification update](https://www.intel.com/content/dam/www/public/us/en/documents/specification-updates/7-series-chipset-pch-spec-update.pdf)
+documents the PCI function register map and conditional C1 RID value.

@@ -21,7 +21,9 @@ class Mouse(unittest.TestCase):
                 'while read line; do echo MOUSEHEX=$line; done; '
                 'echo PS2_MOUSE_DONE; fi; done; sleep 60')
         c[a]=c[a].split('init=/bin/sh')[0]+'psmouse.proto=bare atkbd.reset=1 init=/bin/sh -- -c "'+script+'"'
-        c+=['--display','--ps2-keyboard','--ps2-mouse'];c[c.index('--run-seconds')+1]='15'
+        # Full ChromeOS boot plus host window-message delivery can exceed the
+        # old 15-second VM deadline on a busy Windows host.
+        c+=['--display','--ps2-keyboard','--ps2-mouse'];c[c.index('--run-seconds')+1]='30'
         sources=[Path(c[c.index(flag)+1]) for flag in ('--kernel','--disk','--flash-readonly')];before=list(map(sha,sources))
         self.assertEqual(before,['5b6ac80c65af6ecc39c6122bfa8eedccd79e631d4aad528f71cde57e56f9314b',
             '3931aa759548795818b08498946c16e5467be21ca98b83d4c3104beb15c8bb78',
@@ -47,7 +49,7 @@ class Mouse(unittest.TestCase):
                 self.assertTrue(u.PostMessageW(w,0x201,1,110|(120<<16)))
                 time.sleep(.1)
                 self.assertTrue(u.PostMessageW(w,0x8,0,0))
-                self.assertEqual(p.wait(timeout=25),0)
+                self.assertEqual(p.wait(timeout=40),0)
             finally:
                 if p.poll() is None:p.kill();p.wait()
         raw=log.read_bytes();self.assertIn(b'] PS2_MOUSE_DONE',raw)

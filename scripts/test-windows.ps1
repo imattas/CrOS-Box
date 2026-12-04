@@ -20,6 +20,8 @@ try {
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'all-board-recoveries/zork/chromeos_16883.23.0_zork_recovery_beta-channel_ZorkMPKeys-v15.bin',
+        'all-board-recoveries/atlas/chromeos_16883.23.0_atlas_recovery_beta-channel_AtlasMPKeys-v10.bin',
+        'all-board-recovery-firmware/atlas-beta-16883.23/atlas/ap.bin',
         'cros-box-zork-16883.23-beta-install.img',
         'cros-box-zork-16883.23-beta-install.img.nvram',
         'cros-box-zork-16883.23-beta-install.img.tpm-v2',

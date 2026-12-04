@@ -1,5 +1,6 @@
 """Pinned upstream signature routines on Windows; not firmware boot enforcement."""
 import json
+import hashlib
 from pathlib import Path
 import struct
 import subprocess
@@ -13,6 +14,83 @@ from inspect_installed import gpt, read_at
 
 
 class NativeVboot(unittest.TestCase):
+    def test_latest_atlas_slot_b_chain_and_tamper_rejection(self):
+        """Verify Beta Atlas slot B against its paired AP trust data.
+
+        This is an offline signature check using public image contents. It does
+        not execute firmware or enforce vboot policy/rollback state.
+        """
+        exe = ROOT / 'build/vboot-chain-verify.exe'
+        self.assertTrue(exe.is_file(), 'Build the native upstream verification harness first')
+        image = ROOT / 'images/all-board-recoveries/atlas/chromeos_16883.23.0_atlas_recovery_beta-channel_AtlasMPKeys-v10.bin'
+        ap_path = ROOT / 'images/all-board-recovery-firmware/atlas-beta-16883.23/atlas/ap.bin'
+        self.assertEqual(hashlib.sha256(image.read_bytes()).hexdigest(),
+                         'e0e75d570f89858894c173022643968465974533c64363a01f2b2d8a6f759e19')
+        ap = ap_path.read_bytes()
+        self.assertEqual(hashlib.sha256(ap).hexdigest(),
+                         '0e6630195345cfa0221d5e2b7da89b844de42d619f38b5eaa2faa1902aad3804')
+
+        # Identify the complete-flash FMAP, not an embedded copy of its magic
+        # bytes in firmware strings. Require one unique matching map and check
+        # every area before slicing it.
+        candidates = []
+        start = 0
+        while (start := ap.find(b'__FMAP__', start)) >= 0:
+            if (start + 56 <= len(ap) and ap[start + 8:start + 10] == b'\x01\x01'
+                    and struct.unpack_from('<QI', ap, start + 10) == (0xff000000, len(ap))
+                    and ap[start + 22:start + 54].split(b'\0')[0] == b'FLASH'):
+                candidates.append(start)
+            start += 8
+        self.assertEqual(len(candidates), 1, 'Expected one matching full-flash FMAP')
+        fmap = candidates[0]
+        count = struct.unpack_from('<H', ap, fmap + 54)[0]
+        descriptor_table_end = fmap + 56 + count * 42
+        self.assertLessEqual(descriptor_table_end, len(ap),
+                             'FMAP area descriptor table outside AP image')
+        areas = {}
+        for i in range(count):
+            offset, size, raw_name, _ = struct.unpack_from('<II32sH', ap, fmap + 56 + i * 42)
+            self.assertLessEqual(offset + size, len(ap), 'FMAP area outside AP image')
+            name = raw_name.split(b'\0')[0].decode('ascii')
+            self.assertNotIn(name, areas, f'Duplicate FMAP area: {name}')
+            areas[name] = ap[offset:offset + size]
+        for required in ('GBB', 'VBLOCK_B', 'FW_MAIN_B'):
+            self.assertIn(required, areas)
+
+        gbb = areas['GBB']
+        root_offset, root_size = struct.unpack_from('<II', gbb, 24)
+        self.assertGreater(root_size, 0)
+        self.assertLessEqual(root_offset + root_size, len(gbb), 'GBB root key outside area')
+        root = gbb[root_offset:root_offset + root_size]
+        with image.open('rb') as stream:
+            entries = gpt(stream, image.stat().st_size, 1)
+            kernels = [p for p in entries if p['name'] == 'KERN-B']
+            self.assertEqual(len(kernels), 1)
+            kernel_entry = kernels[0]
+            self.assertEqual(kernel_entry['index'], 4, 'Atlas expected KERN-B GPT index changed')
+            kernel = read_at(stream, kernel_entry['start'] * 512, kernel_entry['sectors'] * 512)
+        self.assertEqual(len(kernel), 16 * 1024 * 1024)
+        self.assertEqual(hashlib.sha256(kernel).hexdigest(),
+                         '47ef4234b6ed5c206918dbd1c72b980ce94a971efb559a69f1866fce2014846e')
+
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in ('root', 'vblock', 'body', 'kernel')]
+            # KERN-B is verified through slot B's VBLOCK and firmware body,
+            # whose signed kernel subkey authenticates the kernel partition.
+            good_inputs = (root, areas['VBLOCK_B'], areas['FW_MAIN_B'], kernel)
+            for path, data in zip(paths, good_inputs):
+                path.write_bytes(data)
+            verified = subprocess.run([str(exe), *map(str, paths)], capture_output=True, timeout=10)
+            self.assertEqual(verified.returncode, 0,
+                             (verified.stdout + verified.stderr).decode(errors='replace'))
+
+            damaged_kernel = bytearray(kernel)
+            damaged_kernel[0x10080] ^= 1
+            paths[3].write_bytes(damaged_kernel)
+            rejected = subprocess.run([str(exe), *map(str, paths)], capture_output=True, timeout=10)
+            self.assertEqual(rejected.returncode, 1,
+                             (rejected.stdout + rejected.stderr).decode(errors='replace'))
+
     def test_missing_verifier_input_is_operational_error_not_signature_rejection(self):
         exe = ROOT / 'build/vboot-chain-verify.exe'
         with tempfile.TemporaryDirectory() as directory:
