@@ -54,6 +54,11 @@ bool virtio_npcap_backend_device_ops(struct virtio_npcap_backend *,
     struct virtio_net_backend *);
 bool virtio_npcap_backend_bind_pci(struct virtio_npcap_backend *,
     struct virtio_net_pci *);
+/* Detach before destroying the bound PCI device. This discards any frame
+ * retained for its RX queues but leaves the capture handle and BPF filter
+ * active so a later PCI instance can be bound safely. */
+bool virtio_npcap_backend_unbind_pci(struct virtio_npcap_backend *,
+    struct virtio_net_pci *);
 /* Call after guest TX notify. Accepted only if Npcap accepted the raw frame. */
 bool virtio_npcap_backend_send(void *, const uint8_t *, size_t);
 bool virtio_npcap_backend_link_up(void *);

@@ -136,8 +136,33 @@ static void test_no_rx_buffer_retains_frame_and_stops_provider_polling(void){str
     assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_QUEUED);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_RETAINED_NO_BUFFER);assert(f.receive_count==1&&virtio_host_rx_has_pending(&f.backend.rx));
     descriptor(&f,RXD,0,BUF,128,2,0);put(f.ram+RXA+4,0,2);put(f.ram+RXA+2,1,2);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_DELIVERED);assert(f.receive_count==1&&!virtio_host_rx_has_pending(&f.backend.rx));assert(get(f.ram+RXU+2,2)==1);destroy(&f);}
 
+static void test_unbind_discards_retained_frame_and_allows_rebind(void){
+    struct fixture f;init(&f,true);uint8_t frame[60]={0};
+    set_dst(frame,guest_mac);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_ABSENT);
+    assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_QUEUED);
+    assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_RETAINED_NO_BUFFER);
+    assert(virtio_host_rx_has_pending(&f.backend.rx));
+
+    struct virtio_net_pci *old=f.device;
+    assert(!virtio_npcap_backend_unbind_pci(&f.backend,NULL));
+    assert(virtio_npcap_backend_unbind_pci(&f.backend,old));
+    assert(!virtio_npcap_backend_unbind_pci(&f.backend,old));
+    assert(!f.backend.device&&!virtio_host_rx_has_pending(&f.backend.rx));
+    assert(virtio_npcap_backend_poll_rx(&f.backend,old)==VIRTIO_NPCAP_POLL_INVALID);
+    virtio_net_pci_destroy(old);f.device=NULL;
+
+    f.device=virtio_net_pci_create(f.mem,(uint32_t)BAR,5,dma,place,irq,
+        guest_mac,&f.net_backend,&f);
+    assert(f.device);
+    assert(virtio_npcap_backend_bind_pci(&f.backend,f.device));
+    assert(f.backend.device==f.device&&f.backend.capture_filter_installed);
+    assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_EMPTY);
+    assert(f.receive_count==1&&!virtio_host_rx_has_pending(&f.backend.rx));
+    destroy(&f);
+}
+
 static void test_destination_filter_fcs_present_and_pending_backpressure(void){struct fixture f;init(&f,true);uint8_t frame[60]={0},other[6]={2,9,9,9,9,9};set_dst(frame,other);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_ABSENT);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_DROPPED_DESTINATION);assert(get(f.ram+RXU+2,2)==0);
     set_dst(frame,guest_mac);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_PRESENT);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_UNSUPPORTED_FCS);assert(get(f.ram+RXU+2,2)==0);
     f.next_fcs=E1000_HOST_FCS_UNKNOWN;descriptor(&f,RXD,0,BUF,128,2,0);put(f.ram+RXA+4,0,2);put(f.ram+RXA+2,1,2);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_UNKNOWN);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_QUEUED);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_DELIVERED);assert(get(f.ram+RXU+2,2)==1);destroy(&f);}
 
-int main(void){test_initialization_and_live_link_are_explicit();test_bpf_filter_exact_destinations_and_transactional_install();test_tx_is_bounded_link_checked_and_source_mac_checked();test_unknown_fcs_stops_before_guest_completion();test_explicit_fcs_assertion_and_real_rx_ring_effects();test_no_rx_buffer_retains_frame_and_stops_provider_polling();test_destination_filter_fcs_present_and_pending_backpressure();puts("VirtIO Npcap backend: bounded BPF, filter gating, explicit FCS, live link, source MAC, DMA-backed RX and failure behavior passed");return 0;}
+int main(void){test_initialization_and_live_link_are_explicit();test_bpf_filter_exact_destinations_and_transactional_install();test_tx_is_bounded_link_checked_and_source_mac_checked();test_unknown_fcs_stops_before_guest_completion();test_explicit_fcs_assertion_and_real_rx_ring_effects();test_no_rx_buffer_retains_frame_and_stops_provider_polling();test_unbind_discards_retained_frame_and_allows_rebind();test_destination_filter_fcs_present_and_pending_backpressure();puts("VirtIO Npcap backend: bounded BPF, filter gating, explicit FCS, live link, source MAC, DMA-backed RX and failure behavior passed");return 0;}

@@ -1849,6 +1849,11 @@ boot_again:
 cleanup:
     /* Stop guest-facing devices before releasing their packet backends. The
      * capture handle must close while the dynamically loaded provider is live. */
+    if(m.virtio_net_npcap&&m.virtio_net&&
+       !virtio_npcap_backend_unbind_pci(&m.virtio_npcap,m.virtio_net)) {
+        fprintf(stderr,"VirtIO Npcap backend failed to unbind the exact PCI instance before teardown\n");
+        result=1;
+    }
     virtio_net_pci_destroy(m.virtio_net);m.virtio_net=NULL;
     e1000_host_packet_close(&m.virtio_host_packet);
     e1000_host_packet_close(&m.e1000_host_packet);

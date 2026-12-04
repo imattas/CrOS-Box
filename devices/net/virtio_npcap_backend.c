@@ -57,6 +57,18 @@ bool virtio_npcap_backend_bind_pci(struct virtio_npcap_backend *backend,
     return true;
 }
 
+bool virtio_npcap_backend_unbind_pci(struct virtio_npcap_backend *backend,
+        struct virtio_net_pci *device) {
+    if (!backend || !device || backend->device != device) return false;
+    /* A retained packet was captured for delivery into this device's RX
+     * queues. Do not carry it across destruction and accidentally submit it
+     * to a later device instance through a recycled pointer. The capture
+     * handle/filter remain owned by the backend. */
+    backend->device = NULL;
+    memset(&backend->rx, 0, sizeof backend->rx);
+    return true;
+}
+
 bool virtio_npcap_backend_link_up(void *context) {
     struct virtio_npcap_backend *backend = context;
     if (!backend || !backend->packet || !backend->packet->open)

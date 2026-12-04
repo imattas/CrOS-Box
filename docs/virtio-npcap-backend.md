@@ -27,6 +27,15 @@ exchange over a real adapter has not been demonstrated.
   is retried later. On success, the existing VirtIO PCI model writes its
   12-byte modern header and frame into guest RAM, publishes the actual used
   length and applies the existing interrupt-suppression behavior.
+* Before destroying a bound VirtIO PCI instance, the owner must call
+  `virtio_npcap_backend_unbind_pci` with that exact instance. Unbind clears the
+  borrowed device pointer and discards a frame retained for the old RX queues;
+  it leaves the packet handle and installed filter active, so a new PCI
+  instance can be bound safely. Wrong-instance and repeated unbinds fail.
+  Device status reset does not call unbind: the component leaves a retained
+  host-capture frame pending across that reset. The VirtIO reset contract
+  resets device/queue state but does not establish a policy for this external
+  capture queue, so the backend does not infer a reset-time drop.
 * Before PCI binding or RX polling, the component requires a caller-provided
   capture-filter installer to accept a bounded BPF expression containing only
   the configured guest MAC, Ethernet broadcast, and explicitly joined
@@ -88,8 +97,10 @@ The test covers backend input validation, filter construction/install gating,
 bounded buffers, failed multicast filter updates, link state, guest-MAC TX filtering,
 provider failure, unknown/present FCS stops, destination filtering, successful
 RX DMA and used-ring/IRQ effects, and retention/retry when the guest RX queue is
-empty. It uses injected Windows link and packet-provider callbacks. It does
-not load Npcap or test a real adapter.
+empty. It also verifies that exact-device unbind discards a retained frame
+before PCI destruction and that a fresh PCI instance can be rebound without
+receiving that stale frame. It uses injected Windows link and packet-provider
+callbacks. It does not load Npcap or test a real adapter.
 
 ## Windows runtime attachment
 
@@ -108,13 +119,15 @@ provider's enumerated-device name and its GUID is independently checked against
 the Windows interface identity used for carrier state.
 
 The runtime installs the generated BPF expression after opening the adapter
-and before constructing/publishing the guest PCI device. It polls one frame or
-retries a retained frame in the serialized WHP loop; successful RX continues
-through the existing guest DMA, used-ring and interrupt behavior. Provider,
-FCS, and device/DMA failures stop explicitly. The one shared Npcap provider
-allows only one active capture handle, and CLI validation rejects E1000 plus
-VirtIO capture combinations. Cleanup destroys the PCI device, closes packet
-handles, then unloads the Npcap DLL.
+and before constructing/publishing the guest PCI device. Teardown must unbind
+the exact PCI instance before destroying it, then close the packet handle and
+unload the provider. It polls one frame or retries a retained frame in the
+serialized WHP loop; successful RX continues through the existing guest DMA,
+used-ring and interrupt behavior. Provider, FCS, and device/DMA failures stop
+explicitly. The one shared Npcap provider allows only one active capture
+handle, and CLI validation rejects E1000 plus VirtIO capture combinations.
+Cleanup unbinds and destroys the PCI device, closes packet handles, then
+unloads the Npcap DLL.
 
 1. The focused component test is registered in `scripts/build-windows.ps1`.
    Run
