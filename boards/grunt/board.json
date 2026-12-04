@@ -9,12 +9,20 @@
     "status": "component-tested",
     "firmware": {"source": "KERN-A embedded vmlinux", "files": 8, "verified": true},
     "renderer": "radeonsi_dri.so",
-    "ip_blocks": ["vi_common", "gmc_v8_0", "cz_ih", "gfx_v8_1", "sdma_v3_0", "dce_v11_0", "uvd_v6_2", "vce_v3_4"]
+    "ip_blocks": ["vi_common", "gmc_v8_0", "cz_ih", "gfx_v8_0", "sdma_v3_0", "powerplay", "dm", "uvd_v6_0", "vce_v3_0", "acp_ip"]
   },
   "ec": {"profile": "amd-fch/cr50", "status": "component-tested"},
   "tpm": {"profile": "software-cr50", "status": "component-tested"},
   "firmware": {"profile": "stoney-interpreter", "status": "evidence-blocked"},
-  "guest_image": {"version": "16883.10.0 beta", "hash": "c2d4b2792488300cec8ebcc7f9ab19bed26103fb11c7d59dc61cac190f9940af"},
+  "guest_image": {"version": "16883.23.0 beta", "hash": "5cfc26a75556b9d2a86f6baf44b3c6c541b9cbcca7b096d4f99652748f18c0d3", "source": "official Google recovery image"},
+  "guest_probe": {
+    "status": "original-amdgpu-attached-explicit-stop",
+    "log": "logs/grunt-16883.23-gpu-integration.log",
+    "log_sha256": "8aa84e39e44e2691ff2ed93f30b4a3a0876f3222706cb59a98e9f225449e50e9",
+    "kernel_sha256": "1a197341b06136ef12a680502f28bd7be815fc075a2a0a96da587697d6c618ae",
+    "first_unsupported": "Guest writes BAR5+0x600 index 0xc0014044, then reads BAR5+0x604; value unknown and remains unsupported",
+    "limitations": ["AMDGPU initialization incomplete", "DRM device availability not verified", "userspace not reached", "Cr50 I2C TPM probe failed with -121", "direct recovery-kernel boot; no original firmware execution"]
+  },
   "evidence_status": "component-tested",
-  "unsupported_contracts": ["STONEY_STRAP0_VALUE", "STONEY_BAR0_ENGINE_MMIO", "STONEY_DISPLAY_RESET", "ORIGINAL_FIRMWARE_HANDOFF"]
+  "unsupported_contracts": ["STONEY_FUSE_INDEX_0xC0014044_VALUE", "STONEY_STRAP0_VALUE", "STONEY_BAR0_ENGINE_MMIO", "STONEY_DISPLAY_RESET", "ORIGINAL_FIRMWARE_HANDOFF"]
 }

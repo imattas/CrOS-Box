@@ -46,6 +46,13 @@ execution, VRAM scanout, and DRM remain explicit boundaries. A guest run must
 record the first unsupported operation rather than treating PCI enumeration as
 driver success.
 
+The newer [Beta 16883.23 original-kernel trace](grunt-16883.23-amdgpu-probe.md)
+records the first boundary: after the original driver attaches to `1002:98e4`
+and enumerates its IP blocks, it writes index `0xc0014044` at BAR5+`0x600` and
+reads the unsupported data register at BAR5+`0x604`. This is before the
+separately unresolved `RCC_DEV0_EPF0_STRAP0` access. No indexed value was
+supplied; AMDGPU initialization and DRM availability remain unverified.
+
 When this profile is active, the runtime binds the SDMA-v3 ring executor to
 the guest's actual RAM. A documented ring-pointer write can therefore fetch
 supported packets, update guest memory, and publish RPTR writeback. TRAP

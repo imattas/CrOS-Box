@@ -28,7 +28,7 @@ PROJECT_STATUS = {
     "coral": "Stable image: built-in i915, ROOT-A i965 DRI and Broxton firmware; Santa AP GBB recovery key verifies KERN-A; binding audited. Beta 16883.23 scan still has no DRI renderer; see `docs/latest-beta-graphics-scan-2026-12-04.md`. Santa product identity remains unresolved; no guest boot.",
     "dedede": "Static scan only; i915 + ANV/ANGLE candidate; no guest boot",
     "eve": "Recovery KERN-A signature verified with Eve AP GBB recovery key; original userspace and diagnostic VirtIO scanout/input; no graphical login",
-    "grunt": "Recovery KERN-A signature verified with Grunt AP GBB recovery key; partial Stoney model; no successful guest GPU initialization",
+    "grunt": "Beta 16883.23 guest probe: original AMDGPU attached to 1002:98e4 and enumerated IP blocks, then stopped at unsupported indexed fuse read BAR5+0x604 (index 0xc0014044). DRM availability unverified; userspace not reached. See `docs/grunt-16883.23-amdgpu-probe.md`.",
     "hatch": "Recovery KERN-A signature verified with Hatch AP GBB recovery key; guest i915 stops at explicit SKL_DFSM boundary",
     "link": "Recovery KERN-A signature verified with Link AP GBB recovery key; AHCI components; original kernel stops before disk discovery; firmware not executed",
     "nami": "Current Beta 16883.23.0 guest-tested separately: ROOT-A stock `virtio_gpu.ko` manually loads; original frecon renders captured scanout; normal `/sbin/init` enumerates VirtIO PCI but did not bind DRM in the 30-second trace. No VirtIO DRI module or original login. See `docs/nami-virtio-display.md`.",
