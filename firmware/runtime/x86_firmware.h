@@ -33,6 +33,9 @@ struct x86_fw_bus {
     /* Complete prior loads before subsequent execution; no cache flush.
      * False must leave backend state unchanged. */
     bool (*load_fence)(void *);
+    /* Complete prior stores before subsequent stores; not a cache flush.
+     * False must leave backend state unchanged. */
+    bool (*store_fence)(void *);
     /* Complete prior loads/stores to modeled global visibility before later
      * memory accesses. Not a cache flush or instruction-stream serializer.
      * False must leave backend state unchanged. */

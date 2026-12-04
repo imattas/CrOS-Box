@@ -156,6 +156,7 @@ int main(void) {
     assert(!bus.wrmsr(p,0xdeadbeef,0));
     uint8_t byte=0x77;assert(bus.write(p,0x900000,&byte,1));assert(!ram[0x900000]);
     assert(bus.load_fence(p) && !ram[0x900000]);
+    assert(bus.store_fence(p) && !ram[0x900000]); /* SFENCE does not flush dirty WB data. */
     byte=0;assert(bus.read(p,0x900000,&byte,1) && byte==0x77);
     /* Failed writeback must not park the CPU or accept PM1. */
     assert(bus.wrmsr(p,0xc001001a,0x800000));
@@ -176,6 +177,7 @@ int main(void) {
     assert(!bus.write(p,0x900000,&byte,1));
     assert(!bus.read(p,0x900000,&byte,1));
     assert(!bus.load_fence(p));
+    assert(!bus.store_fence(p));
     assert(!bus.cpuid(p,0x80000008,0,features) && features[0]==0x8000001f);
     assert(!bus.out(p,0xcd6,1,0xec) && !bus.in(p,0xcd7,1,&pmvalue));
     assert(!bus.wrmsr(p,0x2ff,0));

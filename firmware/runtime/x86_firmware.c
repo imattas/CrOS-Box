@@ -493,6 +493,8 @@ enum x86_fw_result x86_fw_step(struct x86_fw_cpu *cpu,const struct x86_fw_bus *b
         if(op==0xae) {
             if((modrm&0xf8)==0xf0) {
                 if(!bus->memory_fence || !bus->memory_fence(bus->context))return X86_FW_UNSUPPORTED;
+            } else if(modrm==0xf8) {
+                if(!bus->store_fence || !bus->store_fence(bus->context))return X86_FW_UNSUPPORTED;
             } else if(modrm!=0xe8 || !bus->load_fence || !bus->load_fence(bus->context))
                 return X86_FW_UNSUPPORTED;
             break;

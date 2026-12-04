@@ -795,6 +795,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Firmware MFENCE test build failed' }
     & ./build/test-firmware-mfence.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware MFENCE tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_sfence.c src/x86_firmware.c -o build/test-firmware-sfence.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware SFENCE test build failed' }
+    & ./build/test-firmware-sfence.exe
+    if ($LASTEXITCODE -ne 0) { throw 'Firmware SFENCE tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_firmware_fence.c src/x86_firmware.c -o build/test-firmware-fence.exe
     if ($LASTEXITCODE -ne 0) { throw 'Firmware fence test build failed' }
     & ./build/test-firmware-fence.exe

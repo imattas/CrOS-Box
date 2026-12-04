@@ -146,6 +146,13 @@ static bool load_fence(void *context) {
      * not imply WBINVD, INVD, or completion of stores to backing RAM. */
     return !p->paused;
 }
+static bool store_fence(void *context) {
+    struct firmware_platform *p=context;
+    /* Stores execute synchronously in this single-CPU model. Its memory
+     * backend has no store or WC queue; WB cache lines are already coherent
+     * model state, and SFENCE must not write them back or invalidate them. */
+    return !p->paused;
+}
 static bool in(void *context,uint16_t port,unsigned width,uint32_t *value) {
     struct firmware_platform *p=context;
     if(!p->paused && (port==0xcf8 || (port>=0xcfc && port<=0xcff)))
@@ -224,7 +231,8 @@ static bool cpuid(void *context,uint32_t leaf,uint32_t subleaf,uint32_t result[4
 }
 struct x86_fw_bus firmware_platform_bus(struct firmware_platform *p) {
     return (struct x86_fw_bus){.context=p,.read=read_memory,.write=write_memory,.in=in,.out=out,
-        .cpuid=cpuid,.rdmsr=firmware_platform_rdmsr,.wrmsr=firmware_platform_wrmsr,.cache=cache,.load_fence=load_fence};
+        .cpuid=cpuid,.rdmsr=firmware_platform_rdmsr,.wrmsr=firmware_platform_wrmsr,.cache=cache,
+        .load_fence=load_fence,.store_fence=store_fence};
 }
 enum x86_fw_result firmware_platform_step(struct firmware_platform *p,const struct x86_fw_bus *bus) {
     if(!bus || bus->context!=p)return X86_FW_INVALID;
