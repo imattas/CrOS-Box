@@ -57,7 +57,8 @@ The AHCI command dispatcher now handles 20h/30h/C4h/C5h through the existing
 PIO setup/data/completion implementation. Legacy taskfiles combine DEVICE's
 low nibble with the low 24 LBA bits and interpret zero count as 256 sectors.
 Nonzero upper taskfile bytes stop explicitly; requests crossing the 28-bit
-limit stop before DMA/media effects. This does not implement CHS addressing.
+limit publish IDNF/TFES before payload DMA/media effects, after validating
+completion storage. This does not implement CHS addressing.
 The EXT-semantic device helper receives a normalized count of 256 for a
 legacy zero count, preserving the distinct EXT zero=65,536 interpretation.
 

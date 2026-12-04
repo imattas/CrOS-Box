@@ -13,6 +13,23 @@ from inspect_installed import gpt, read_at
 
 
 class NativeVboot(unittest.TestCase):
+    def test_missing_verifier_input_is_operational_error_not_signature_rejection(self):
+        exe = ROOT / 'build/vboot-chain-verify.exe'
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in ('root', 'vblock', 'body', 'kernel')]
+            for path in paths[:3]:
+                path.write_bytes(b'input')
+            # A failed input read must not look like a cryptographic rejection.
+            p = subprocess.run([str(exe), *map(str, paths)], capture_output=True, timeout=10)
+            self.assertEqual(p.returncode, 2, (p.stdout + p.stderr).decode(errors='replace'))
+
+            recovery_key = Path(directory) / 'recovery-key'
+            recovery_key.write_bytes(b'input')
+            p = subprocess.run([str(exe), '--recovery', str(recovery_key),
+                                str(Path(directory) / 'missing-kernel')],
+                               capture_output=True, timeout=10)
+            self.assertEqual(p.returncode, 2, (p.stdout + p.stderr).decode(errors='replace'))
+
     def test_original_recovery_kernel_uses_gbb_recovery_key(self):
         exe = ROOT / 'build/vboot-chain-verify.exe'
         ap = (ROOT / 'images/gumboz-stock-ap.bin').read_bytes()

@@ -581,6 +581,14 @@ attached disk's sector range, the model now publishes a real taskfile error:
 the D2H FIS reports `DRDY|ERR`, error `IDNF`, and the port sets TFES while
 leaving the failed command active for normal AHCI recovery. The range check
 happens before data transfer, so guest buffers and backing media are unchanged.
+Legacy PIO SECTORS/MULTIPLE reads and writes also report IDNF when their
+decoded range crosses the 28-bit address limit, including zero count's
+256-sector expansion. Completion and PRDT validation precede this response:
+short payload storage or aliases with completion metadata remain explicit
+host-side rejections with guest memory unchanged. `test_ahci_pio28.c` covers
+all four opcodes, preserved PRDBC/payload/media, retained CI and TFES, and
+these invalid-storage cases. This closes the previous backend-error stop at
+the legacy address boundary; it does not classify general backend I/O errors.
 The ATA error choice follows T13/2161-D Revision 5 (ACS-3) sections 6.3.2–6.3.5:
 an out-of-range user address may report IDNF with ABRT clear, and the status
 ERROR bit follows the reported error field. The corresponding `ATA_DRDY`,

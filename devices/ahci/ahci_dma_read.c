@@ -42,9 +42,6 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
          * rejects nonzero upper fields rather than silently truncating them. */
         if(c.lba>>24 || c.sector_count>255)goto done;
         c.lba|=(uint64_t)(c.device&15)<<24;
-        if(pio28 && (uint64_t)(c.sector_count?c.sector_count:256)>(UINT64_C(1)<<28)-c.lba){
-            result=AHCI_DMA_READ_BACKEND_ERROR;goto done;
-        }
     }
     /* SATA 3.0 10.3.4/10.3.5 and Appendix C: nIEN is ignored in received
      * H2D FISes; it does not suppress the device's pending interrupt state. */
@@ -79,7 +76,8 @@ static enum ahci_dma_read_status transfer(struct ahci_receive *p,struct ata_devi
          * zero to 256 rather than accidentally requesting 65,536 sectors. */
         uint16_t pio_count=pio28 && !c.sector_count?256:c.sector_count;
         uint64_t sectors=pio_count?pio_count:65536,capacity=d->disk.size/512;
-        if(!identify && (c.lba>= (UINT64_C(1)<<48) || sectors>(UINT64_C(1)<<48)-c.lba ||
+        uint64_t lba_limit=UINT64_C(1)<<(pio28?28:48);
+        if(!identify && (c.lba>=lba_limit || sectors>lba_limit-c.lba ||
            c.lba>capacity || sectors>capacity-c.lba)){
             result=range_error(p,m,pg);goto done;
         }

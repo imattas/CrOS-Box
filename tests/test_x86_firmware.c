@@ -461,6 +461,19 @@ int main(void) {
     assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
     s.cr0&=~4u;s.fp_status=1;s.fp_control&=~1u;before=s;
     assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    x86_fw_reset(&s,0);s.ip=0;s.fp_control=0x0123;s.fp_status=0x4501;s.fp_tag=0;
+    s.fp[3].significand=UINT64_C(0x123456789abcdef0);s.r[0]=0xa5a5a5a5;s.flags=0x8d7;
+    memory[0]=0xdb;memory[1]=0xe3; /* FNINIT: architectural no-wait reset. */
+    step(&s,&bus);
+    assert(s.ip==2 && s.fp_control==0x037f && s.fp_status==0 && s.fp_tag==0xffff);
+    assert(s.fp[3].significand==UINT64_C(0x123456789abcdef0));
+    assert(s.r[0]==0xa5a5a5a5 && s.flags==0x8d7);
+    x86_fw_reset(&s,0);s.ip=0;memory[0]=0xdb;memory[1]=0xe2;before=s;
+    assert(x86_fw_step(&s,&bus)==X86_FW_UNSUPPORTED && !memcmp(&s,&before,sizeof s));
+    for(unsigned control=4;control<=8;control*=2) {
+        x86_fw_reset(&s,0);s.ip=0;s.cr0|=control;memory[0]=0xdb;memory[1]=0xe3;before=s;
+        assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));
+    }
     x86_fw_reset(&s,0);s.ip=0;memory[0]=0x66;memory[1]=0x0f;memory[2]=0x6e;memory[3]=0xc0;before=s;
     /* SSE2 MOVD requires CR4.OSFXSR; fault delivery remains unimplemented. */
     assert(x86_fw_step(&s,&bus)==X86_FW_INVALID && !memcmp(&s,&before,sizeof s));

@@ -51,9 +51,41 @@ int main(void){
         unsigned blocks=(sectors+(o>=2?1u:0u))/(o>=2?2u:1u);
         assert(r.interrupt_status==(write_data?(blocks>1?0x23u:0x21u):0x22u));
     }
-    /* Malformed legacy fields and 28-bit wrap stop. Valid requests outside
-     * capacity return IDNF before PIO/data/media mutation. */
+    /* Crossing the legacy address limit is IDNF, just like disk capacity.
+     * Check all opcodes, including zero-count expansion, before any backend I/O. */
     uint8_t *before=malloc(m.size);assert(before);
+    for(unsigned o=0;o<4;o++)for(unsigned zero=0;zero<2;zero++){
+        prepare(&m,&r,&q,ops[o],zero?0:3,(o&1)!=0);
+        m.data[0x1004]=0xfe;m.data[0x1005]=m.data[0x1006]=0xff;
+        m.data[0x1007]=0x4f;
+        d.disk.size=UINT64_C(1)<<40; /* Isolate address width from capacity. */
+        memcpy(before,m.data,m.size);struct ata_device saved_d=d;
+        assert(ahci_issue_step(&q,&gates,&d,&m).status==AHCI_ISSUE_DEVICE_ERROR);
+        const uint8_t idnf_fis[20]={0x34,0x40,0x41,0x10};
+        assert(!memcmp(m.data+0x840,idnf_fis,sizeof idnf_fis));
+        assert(!memcmp(before,m.data,0x840));
+        assert(!memcmp(before+0x854,m.data+0x854,m.size-0x854));
+        assert(r.ci==1 && r.slot==0 && r.fatal_taskfile && r.tfd==0x1041);
+        assert(r.interrupt_status==(UINT32_C(1)<<30) && !r.transferred && !r.pio_active);
+        assert(!memcmp(&saved_d,&d,sizeof d));d.disk.size=BYTES;
+        assert(disk_backend_read(&disk,0,actual,BYTES) && !memcmp(actual,media,BYTES));
+    }
+    /* Invalid DMA/completion storage must still stop before publishing IDNF. */
+    for(unsigned fault=0;fault<3;fault++){
+        prepare(&m,&r,&q,0x30,3,true);
+        m.data[0x1004]=0xfe;m.data[0x1005]=m.data[0x1006]=0xff;
+        m.data[0x1007]=0x4f;d.disk.size=UINT64_C(1)<<40;
+        if(fault==0)put32(m.data+0x108c,511); /* Short PRDT. */
+        if(fault==1)r.fis_base=r.command_list; /* Completion aliases headers. */
+        if(fault==2)put32(m.data+0x1080,0x800); /* Payload aliases received FIS. */
+        memcpy(before,m.data,m.size);struct ahci_receive saved=r;struct ata_device saved_d=d;
+        struct ahci_issue_result result=ahci_issue_step(&q,&gates,&d,&m);
+        assert(result.status==AHCI_ISSUE_STOP && result.dispatch==AHCI_DMA_READ_REJECTED);
+        assert(!memcmp(before,m.data,m.size) && !memcmp(&saved,&r,sizeof r));
+        assert(!memcmp(&saved_d,&d,sizeof d));d.disk.size=BYTES;
+        assert(disk_backend_read(&disk,0,actual,BYTES) && !memcmp(actual,media,BYTES));
+    }
+    /* Malformed legacy fields stop; valid out-of-range requests return IDNF. */
     for(unsigned fault=0;fault<9;fault++){
         bool read_case=fault==4 || fault==5;
         uint8_t opcode=read_case?0x20:fault==7?0xc5:fault==8?0x34:0x30;
@@ -68,7 +100,7 @@ int main(void){
         if(fault>=6)m.data[0x1004]=254; /* Past actual capacity: ATA IDNF response. */
         memcpy(before,m.data,m.size);struct ahci_receive saved=r;struct ata_device saved_d=d;
         enum ahci_issue_status status=ahci_issue_step(&q,&gates,&d,&m).status;
-        if(fault==4 || fault>=6){
+        if(fault==3 || fault==4 || fault>=6){
             const uint8_t idnf_fis[20]={0x34,0x40,0x41,0x10};
             assert(status==AHCI_ISSUE_DEVICE_ERROR);
             assert(!memcmp(before,m.data,0x840));

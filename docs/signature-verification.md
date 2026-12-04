@@ -50,7 +50,10 @@ Input files are opened read-only and bounded to 64 MiB each. Signature routines
 modify their private in-memory buffers. The upstream software RSA/SHA routines do
 the work; hardware-crypto hooks report unsupported, never synthetic success.
 No OpenSSL, Linux runtime, guest execution, or external verifier is needed by this
-Windows executable.
+Windows executable. Exit status `0` means the chain verified, `1` means a loaded
+input failed verification, and `2` means invocation or input loading failed.
+The host selector treats only status `1` as a bad signed candidate; an
+operational error stops selection without changing trial-slot metadata.
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-vboot-native.ps1`.
 The script requires a clean `firmware` tree from the pinned vboot checkout at

@@ -121,6 +121,20 @@ class KernelSelection(unittest.TestCase):
         with patch.object(selector,'candidates',return_value=[a]):
             with self.assertRaisesRegex(RuntimeError,'persistent private GPT'): select_kernel(disk)
 
+    def test_verifier_operational_error_does_not_mark_trial_slot_bad(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'source.img';state=pathlib.Path(temporary)/'state.img'
+            source.write_bytes(disk_fixture(attrs=(1<<48|2<<52,1<<48|1<<56)).getvalue())
+            original=source.read_bytes()
+            with patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=2,stdout=b'',stderr=b'input read failed')):
+                with self.assertRaisesRegex(RuntimeError,'failed to execute normally'):
+                    select_kernel(source,state)
+            with state.open('rb') as stream:
+                parts=selector.validated_partitions(stream,state.stat().st_size)
+            self.assertEqual(parts[0]['attributes'],1<<48|2<<52)
+            self.assertEqual(source.read_bytes(),original)
+
     def test_gpt_trial_updates_are_mirrored_and_persistent(self):
         with tempfile.TemporaryDirectory() as temporary:
             image=pathlib.Path(temporary)/'state.img'

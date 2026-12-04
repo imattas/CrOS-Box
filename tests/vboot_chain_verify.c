@@ -100,11 +100,14 @@ int main(int argc, char **argv)
 {
     if (argc == 4 && !strcmp(argv[1], "--recovery")) {
         struct blob inputs[2] = {{0}};
-        int result = 1;
+        /* Keep input/setup errors distinct from a signature rejection. The
+         * host selector may mark a trial slot BAD only for a real rejection. */
+        int result = 2;
         if (!load(argv[2], &inputs[0]) || !load(argv[3], &inputs[1])) {
             fprintf(stderr, "Cannot read bounded recovery-key/kernel inputs\n");
             goto recovery_cleanup;
         }
+        result = 1;
         if (verify_recovery_kernel(inputs[0], inputs[1])) {
             puts("Recovery kernel signature verified against supplied recovery key.");
             result = 0;
@@ -119,13 +122,16 @@ recovery_cleanup:
         return 2;
     }
     struct blob inputs[4] = {{0}};
-    int result = 1;
+    /* A missing/unreadable/oversized verifier input is an operational error,
+     * not evidence that the selected kernel's signature is invalid. */
+    int result = 2;
     for (int i = 0; i < 4; i++) {
         if (!load(argv[i + 1], &inputs[i])) {
             fprintf(stderr, "Cannot read bounded input %d\n", i + 1);
             goto cleanup;
         }
     }
+    result = 1;
     if (verify(inputs[0], inputs[1], inputs[2], inputs[3])) {
         puts("Firmware and kernel signature chain verified against supplied root key.");
         result = 0;
