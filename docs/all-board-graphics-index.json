@@ -2,6 +2,7 @@
   "generated_utc": "2026-12-03",
   "scope": "latest stable official Google recovery per public catalog board; read-only KERN-A and ROOT-A graphics inventory",
   "catalog_url": "https://cdn.jsdelivr.net/gh/MercuryWorkshop/chromeos-releases-data/data.json",
+  "unified_dri_elf_scan_utc": "2026-12-04",
   "board_count": 144,
   "guest_boot_claim": false,
   "boards": [
@@ -37,6 +38,16 @@
         "/lib/modules/5.15.178-24462-g5f94e87dda79/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22202512,
+          "sha256": "4b19b824b9efb3b7d6cb64f3a0702484a19f92b61c8f65f2ad5b671ca080a6b7",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -155,6 +166,16 @@
         "/lib/modules/5.10.237-26374-g2a1a492d40b4/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23171472,
+          "sha256": "471a5522ba827fcc2547c93183b124ea9262966271bf835ae68fbbe4a5cde541",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -386,6 +407,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "52c8a81c6d8d395e85bf1f4cb725ced68e86d87f190771cbcc0fb67e2230f9ea",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -423,6 +454,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "509e2529b5767a9903a4c36bd5ba1f8f25064384ae8341ed6bc5c455d48a2e67",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -484,6 +525,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "f9c06808226da157ba29d9889e439ce2387cc32e63897b4de65bd2c29d9cbcc5",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -863,6 +914,16 @@
         "/lib/modules/5.10.234-26311-gd2e3a5c94586/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23701120,
+          "sha256": "4b91770aab9a7362de26fb3e82d95b093bf31f0f91f7fd814e9a8386dba61254",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -1202,6 +1263,16 @@
         "/lib/modules/6.1.180-17742-g0ebc159dc428/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22030912,
+          "sha256": "dfafbff681fb59762e45f30fe651058e185a762ebf40e9fac1601ccc55dd02a3",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -1232,6 +1303,16 @@
         "/lib/modules/5.15.213-24756-g130a31b8cb07/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22031552,
+          "sha256": "feec3ca41bb6bfc3ca6d40dd527f06d9588fdfb31caaaf33fce9aad382b98763",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -1330,6 +1411,16 @@
         "/lib/modules/5.4.290-23805-g0a06d1eac717/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22202512,
+          "sha256": "61f13b412d50686c6cf8af8ecbd89b57bc17843093def5460124b8b8363a8b1d",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -1450,6 +1541,16 @@
         "/lib/modules/5.4.290-23805-g0a06d1eac717/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22202512,
+          "sha256": "0ee360ec0c1b45fef01ba6688f54d234f4363a8cc6667699245d8fc4c98357a4",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -1594,6 +1695,16 @@
         "/lib/modules/5.4.290-23797-ga71c294d6335/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22229568,
+          "sha256": "8b0dace7baca9f5db4147126ae75a6da5826dc6e970617d34f3d9667929f8dec",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -1628,6 +1739,16 @@
         "/lib/modules/5.4.284-23348-gacc44b51a571/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22235680,
+          "sha256": "9511bdd1ddedf8b3a248b67e830052d3fbe5247de950f48fc435d49afcbff404",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -2008,6 +2129,16 @@
         "/lib/modules/5.15.213-24756-g130a31b8cb07/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22031552,
+          "sha256": "085752416eec24537701ece6ea46fd7fd392405963f92ee14eb5351e651c320c",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -2144,6 +2275,16 @@
         "/lib/modules/5.4.290-23797-ga71c294d6335/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22229568,
+          "sha256": "92f3b14823b7f2907c72eab7f56d23a3939fb5cc723fb29ca18f02e6c9431646",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -2592,6 +2733,16 @@
         "/lib/modules/5.4.290-23797-ga71c294d6335/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22229568,
+          "sha256": "2bce04dc4c4b06e3bb127e2261c650c773b9c2a43b2d61c19d500a22ef40a885",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -2699,6 +2850,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "5ec1bcfdb91bea9a15065ef597a7c860836fa6bf18f132877aba784bc10279f9",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -2842,6 +3003,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "2fb55f588970e03ad8ef97260801622683f4f085e5638ba9e5ececac1ecf5272",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -2873,6 +3044,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "16ce7fa520f34102f6a3f8519bacf97b0f8b4c7901ed00636752aab5702c44bd",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -2902,6 +3083,16 @@
         "/lib/modules/6.6.99-09023-g7232af57f054-dirty/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23465024,
+          "sha256": "c90d4d9f24377417ee7637ac17f72c64235d276edd652be6359318ad03227ec0",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 119
     },
     {
@@ -2932,6 +3123,16 @@
         "/lib/modules/5.10.237-26374-g2a1a492d40b4/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22043648,
+          "sha256": "2fc04d29c94b4d010bccb0c02893489adce9591bb009e70ea7d2caec391c2d5c",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -3100,6 +3301,16 @@
         "/lib/modules/5.15.213-24756-g130a31b8cb07/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22030912,
+          "sha256": "5aa18271c057f5adbfc5059684cf674fa6fc3c72a67dbc95714b6443af800d6a",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -3166,6 +3377,16 @@
         "/lib/modules/6.6.119-09290-gaaf56902b662/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23484896,
+          "sha256": "40e2c5ceeb458e5af9dba22d0f35e4403a21da93f7232b21b75473c2744d0f59",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -3386,6 +3607,16 @@
         "/lib/modules/5.15.213-24756-g130a31b8cb07/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22031552,
+          "sha256": "87b3acd64398dc9a35d32aa122fde3462a418e726594315829d7b27b68bf1f91",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 21
     },
     {
@@ -3485,6 +3716,16 @@
         "/lib/modules/5.10.237-26374-g2a1a492d40b4/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 22043648,
+          "sha256": "6de20b8aa84a31d7129ca064793086b9b18d6846244cfbc1353bb8ef14fd8f9b",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -3713,6 +3954,16 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23449456,
+          "sha256": "3048b06f55a277649e02954274c9930f0e84dd789788bcd0ed07b9abc9fc1c4d",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {
@@ -3882,6 +4133,16 @@
         "/lib/modules/5.10.237-26375-g3268c1d2e20a/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23171472,
+          "sha256": "2905fa0a011e37f5f316871abf60a534db6954f0bcb573fedfb36ec1dc5597dc",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -4274,6 +4535,14 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 13500992,
+          "sha256": "235e8b729d9325671603a4fbef63cbcedb02f321685035c15a5290ac542b1184",
+          "dri_driver_exports": []
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -4515,6 +4784,14 @@
         "/lib/modules/6.6.147-09727-ga904fa39a73f/kernel/drivers/gpu/drm/evdi/evdi.ko.gz"
       ],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 13500512,
+          "sha256": "dd44c9dc02ca51666c3f833afd53156621bc25cc6711fa3c63b357117cce72a2",
+          "dri_driver_exports": []
+        }
+      ],
       "root_a_renderer_file_count": 18
     },
     {
@@ -4828,6 +5105,16 @@
       ],
       "root_a_graphics_module_paths": [],
       "root_a_renderer_driver_files": [],
+      "root_a_unified_dri_renderers": [
+        {
+          "path": "/usr/lib64/libgallium_dri.so",
+          "bytes": 23136368,
+          "sha256": "de458f8d7c046afcd8d58607c8e1e9d009cf6c47cfa7cf54131841907d00b020",
+          "dri_driver_exports": [
+            "__driDriverGetExtensions_iris"
+          ]
+        }
+      ],
       "root_a_renderer_file_count": 25
     },
     {

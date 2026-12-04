@@ -12,6 +12,7 @@
 #include "legacy.h"
 #include "nvme.h"
 #include "firmware.h"
+#include "../devices/acpi/acpi_pm_timer.h"
 #include "amd_spi.h"
 #include "spi_nor.h"
 #include "dw_i2c.h"
@@ -179,6 +180,7 @@ struct machine {
     HANDLE nvram;
     uint32_t pci_address;
     uint16_t pm_enable,pm_control;
+    uint64_t pm_timer_origin_ns;
     struct nvme_device nvme;
     int disk_fd;
     struct nvme_device target;
@@ -606,14 +608,20 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         else io->Data=0xff;
     } else if(io->Port==0x64 && io->AccessSize==1 && io->Direction && (uint8_t)io->Data==0xfe) {
         m->reset_requested=true;
-    } else if(io->Port>=0x400 && io->Port<0x40c) {
+    } else if(io->Port>=0x408 && io->Port<0x40c) {
+        uint32_t ticks=0;
+        uint64_t now=now_ns();
+        if(now<m->pm_timer_origin_ns ||
+           !acpi_pm_timer_access(0x408,io->Port,io->AccessSize,
+               io->Direction!=0,now-m->pm_timer_origin_ns,&ticks))
+            return E_INVALIDARG;
+        io->Data=ticks;
+    } else if(io->Port>=0x400 && io->Port<0x408) {
         if(io->Direction) {
             if(io->Port==0x402)m->pm_enable=(uint16_t)io->Data;
             if(io->Port==0x404)m->pm_control=(uint16_t)io->Data;
         } else {
-            uint64_t ns=now_ns();uint32_t ticks=(uint32_t)((ns/1000000000)*3579545+(ns%1000000000)*3579545/1000000000)&0xffffff;
-            if(io->Port>=0x408)io->Data=ticks>>((io->Port-0x408)*8);
-            else if(io->Port==0x404)io->Data=m->pm_control|1; /* Already in ACPI mode. */
+            if(io->Port==0x404)io->Data=m->pm_control|1; /* Already in ACPI mode. */
             else if(io->Port==0x402)io->Data=m->pm_enable;
             else io->Data=0;
         }
@@ -1025,6 +1033,7 @@ int main(int argc,char **argv) {
     uint64_t reserve_top=0;
     const char *kernel=NULL,*command="console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 rootwait ro cros_recovery";
     struct machine m={.seconds=5,.disk_fd=-1,.target_fd=-1,.link_ahci_fd=-1};const char *disk_path=NULL,*target_path=NULL,*link_ahci_path=NULL,*nvram_path=NULL,*flash_path=NULL,*flash_state=NULL,*tpm_path=NULL;
+    m.pm_timer_origin_ns=now_ns();
     bool tpm_create=false,tpm_active=false,tpm_os_handoff=false,trap_unhandled_msrs=false;
     bool kbl_native=false;
     bool amd_conservative=false,virtio_stop=false,eve_profile=false,nautilus_profile=false;
@@ -1812,6 +1821,7 @@ boot_again:
         fprintf(stderr,"Diagnostic platform reset %u: recreating hardware and %s\n",++m.resets,
                 bootblock?"Picasso x86 bootblock entry (PSP not executed)":"direct kernel boot (no firmware execution)");
         memset(ram,0,m.memory.size);
+        m.pm_timer_origin_ns=now_ns();
         legacy_init(&m.legacy);uart_init(&m.uart,serial_irq,output,&m);
     if(m.ps2_enabled)ps2_keyboard_init(&m.keyboard,keyboard_irq,&m);
     if(m.mouse_enabled){m.pointer_x=m.pointer_y=0;m.pointer_buttons=0;ps2_mouse_init(&m.mouse);if(!ps2_keyboard_attach_aux(&m.keyboard,mouse_irq,&m))goto cleanup;}

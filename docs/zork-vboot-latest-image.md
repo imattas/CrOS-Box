@@ -58,6 +58,38 @@ before launching the kernel. The trace's serial `Developer Console` text is
 not proof of the firmware boot mode. The UI failure remains a separate
 userspace/display blocker.
 
+## Live UI diagnostics from the installed Zork Beta
+
+The stock `chronos` serial shell captured the original Zork Beta UI failure
+during normal `/sbin/init` startup with dm-verity. The collector ran a fixed
+set of read-only guest commands. The normal boot's disk, TPM, and NVRAM writes
+went to private temporary copies of the recorded installation and its sidecars.
+
+```powershell
+python tools/probe_installed_services.py --boot-command logs/zork-16883.23-beta-regression-boot-command.json --log-prefix logs/zork-16883.23-beta-ui-probe
+```
+
+Use the original-kernel command JSON emitted by `tools/boot_installed_tpm.py`
+or by the latest Zork installed-boot regression. The kernel file in that
+record must still exist. Each capture needs a fresh output prefix.
+
+* At the snapshot, `/sbin/initctl status ui` returned
+  `ui start/running, process 568`. PID 568 exited with status 2 at guest uptime
+  11.69 seconds. `initctl status frecon` returned `Unknown job: frecon`; the
+  kernel log independently recorded frecon running headless.
+* `/dev/dri` was absent and `/sys/class/drm` contained only `version`.
+  No connector status files were present.
+* `/var/log/upstart/ui.log` was absent. The collector read
+  `/var/log/ui/ui.LATEST`, `/var/log/chrome/chrome`, and
+  `/var/log/chrome/chrome.PREVIOUS`. Chrome 159.0.8154.54 repeatedly logged
+  `Failed to open primary graphics device.` from
+  `drm_display_host_manager.cc:284`.
+
+The live failure is recorded in `logs/zork-16883.23-beta-ui-probe.log`
+(SHA-256 `ab9aa876ed2e90ff2039c185895b1727839b43003022fe179a8cd3bdd140629d`).
+The capture confirms that Chrome could not open a primary DRM device in this
+configuration. It leaves open whether Chrome can render once a device binds.
+
 ## Limits and next dependency
 
 This is not a firmware boot. The host selector supplies the AP root key and

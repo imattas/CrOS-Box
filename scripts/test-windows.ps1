@@ -28,6 +28,7 @@ try {
         'cros-box-installed.img', 'cros-box-installed.img.tpm-v2',
         'cros-box-fresh-20261117.img', 'cros-box-fresh-20261117.img.tpm-v2', 'fresh-20261117-kern-a-vmlinuz',
         'recovery-firmware/coral-stable/santa/ap.bin',
+        'all-board-recoveries/coral/chromeos_16883.23.0_coral_recovery_beta-channel_CoralMPKeys-v28.bin',
         'nautilus-kern-b-vmlinuz', 'nautilus-installed-diagnostic.img',
         'all-board-recoveries/nautilus/chromeos_15886.44.0_nautilus_recovery_stable-channel_mp-v5.bin',
         'all-board-recovery-firmware/nautilus/15886.44.0/nautilus/ap.bin',
@@ -49,6 +50,12 @@ try {
         }
     }
     New-Item -ItemType Directory -Force logs | Out-Null
+    & .venv-tools/Scripts/python.exe tests/test_graphics_inventory.py
+    if ($LASTEXITCODE -ne 0) { throw 'Read-only recovery graphics inventory tests failed' }
+    & .venv-tools/Scripts/python.exe tests/test_all_board_coverage.py
+    if ($LASTEXITCODE -ne 0) { throw 'All-board recovery coverage report tests failed' }
+    & python tests/test_probe_installed_services.py
+    if ($LASTEXITCODE -ne 0) { throw 'Installed ChromeOS UI diagnostic collector tests failed' }
     & python tests/test_prepare_writable_diagnostic_target.py
     if ($LASTEXITCODE -ne 0) { throw 'Writable diagnostic target GPT/STATE builder tests failed' }
     & python tests/test_dsdt_pci_routes.py

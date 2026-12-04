@@ -32,6 +32,21 @@ completed. This fallback does not claim that the kernel binary header is
 valid. Its bounds and failure behavior are tested in
 `tests/test_kernel_config_fallback.py`.
 
+The 2026-12-04 ELF pass examined unified Gallium libraries in the same 144
+ROOT-A filesystems. The scanner uses `llvm-readelf`. Each inspected regular
+Gallium library has a `dri_driver_exports` array on its `renderer_paths`
+entry. The array contains defined, public `__driDriverGetExtensions_*`
+function exports. Undefined imports, hidden symbols and strings embedded in
+binaries do not count. An empty array records a successful ELF inspection
+without an export of that form. An inspection failure records
+`elf_inspection_error`.
+
+In the compact index, `root_a_unified_dri_renderers` carries each matching
+library's ROOT-A path, byte count, SHA-256, and export list. Rows without a
+matching regular Gallium library omit the field. The original
+`root_a_renderer_driver_files` and `root_a_renderer_file_count` fields keep
+their filename-based meanings and historical counts.
+
 ## Aggregate findings
 
 The scan records ROOT-A `modules.builtin`, ROOT-A kernel modules, graphics
@@ -51,6 +66,8 @@ physical models or successful driver initialization.
 | `iris_dri.so` | 5 |
 | `radeonsi_dri.so` | 5 |
 | `virtio_gpu_dri.so` | 1 |
+| Unified Gallium library inspected | 29 |
+| Iris export in unified Gallium library | 27 |
 
 These signals do not prove that the renderer matches the board's physical GPU,
 that the required firmware is available before probe, or that Chrome selects
@@ -102,9 +119,10 @@ profiles until each kernel, firmware set, and board GPU identity are correlated.
 The images with an i915 built-in listing span multiple generations and
 renderer packages. Five images contain `iris_dri.so` (Eve, Kalista CFM,
 Nautilus, Reven, and Soraka); 72 contain `i965_dri.so`. Atlas has built-in
-i915 and an Intel Vulkan stack but no standalone DRI file in this ROOT-A scan.
-These are candidates for independent source-backed profiles, not evidence that
-their PCI topology or fuses match CrOS-Box's current Eve or Hatch models.
+i915 and an Iris export in `libgallium_dri.so`. The independent
+[Coral Beta Babymega audit](coral-babymega-16883.23-i915-candidate.md) maps
+an Iris export to the built-in i915 driver's Apollo Lake GPU support and
+identifies the matching built-in DMC firmware.
 
 ## Normal mode and sign-in boundary
 

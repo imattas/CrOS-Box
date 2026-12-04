@@ -1,79 +1,67 @@
-import importlib.util
-from datetime import date
 from pathlib import Path
+import sys
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "board_coverage", ROOT / "tools" / "inventory_all_recovery_boards.py"
-)
-board_coverage = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(board_coverage)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import inventory_all_recovery_boards as board_coverage
+
+
+def board(name, *, available=True):
+    release = {
+        "url": (
+            "https://dl.google.com/dl/edgedl/chromeos/recovery/"
+            f"chromeos_16883.23.0_{name}_recovery_beta-channel_mp.bin.zip"
+        ),
+        "channel": "beta-channel",
+        "platform_version": "16883.23.0",
+        "linux_version": "test-kernel",
+    }
+    return {
+        "board": name,
+        "products": [],
+        "catalog_count": 2,
+        "status": "available" if available else "unknown",
+        "highest_catalogued": release,
+        "selection": release if available else None,
+        "artifact": None,
+    }
+
+
+def manifest(boards):
+    return {
+        "checked_at_utc": "2026-12-04T19:30:00+00:00",
+        "google_catalog_url": "https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json",
+        "google_catalog_sha256": "a" * 64,
+        "catalog_url": "https://example.invalid/data.json",
+        "catalog_sha256": "b" * 64,
+        "board_count": len(boards),
+        "boards": boards,
+    }
 
 
 class BoardCoverageTests(unittest.TestCase):
-    def test_latest_recovery_selects_highest_version_across_channels(self):
-        stable = {
-            "platform_version": "16868.37.0",
-            "channel": "stable-channel",
-            "last_modified": 100,
+    def test_report_preserves_selected_build_channel_and_distinguishes_kernel_hashes(self):
+        beta = board("candidate")
+        beta["highest_catalogued"] = {
+            "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/missing.zip",
+            "channel": "dev-channel",
+            "platform_version": "16899.0.0",
         }
-        beta = {
-            "platform_version": "16883.23.0",
-            "channel": "beta-channel",
-            "last_modified": 1,
+        beta["artifact"] = {
+            "raw_image_sha256": "c" * 64,
+            "kernels": {"KERN-A": {"partition_sha256": "d" * 64, "x86_bzimage_sha256": "e" * 64}},
         }
-        self.assertIs(board_coverage.latest_build([stable, beta]), beta)
-
-    def test_report_identifies_selected_recovery_channel(self):
-        catalog = {
-            "candidate": {
-                "brand_names": [],
-                "images": [
-                    {
-                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/stable.zip",
-                        "channel": "stable-channel",
-                        "platform_version": "16868.37.0",
-                        "last_modified": 100,
-                    },
-                    {
-                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/beta.zip",
-                        "channel": "beta-channel",
-                        "platform_version": "16883.23.0",
-                        "last_modified": 1,
-                    },
-                ],
-            }
-        }
-        report = board_coverage.build_report(catalog, date(2026, 12, 4))
+        report = board_coverage.build_report(manifest([beta]))
         self.assertIn("[16883.23.0 (beta-channel)]", report)
-        self.assertIn("https://dl.google.com/dl/edgedl/chromeos/recovery/beta.zip", report)
+        self.assertNotIn("16899.0.0", report)
+        self.assertIn("test-kernel", report)
+        self.assertIn(f"`{'c' * 64}` | `{'d' * 64}` | — | `{'e' * 64}` | —", report)
 
     def test_project_evidence_labels_survive_report_generation(self):
         self.assertIn("soraka", board_coverage.PROJECT_STATUS)
         self.assertIn("brask", board_coverage.PROJECT_STATUS)
         self.assertIn("rammus", board_coverage.PROJECT_STATUS)
-        catalog = {
-            name: {
-                "brand_names": [],
-                "images": [
-                    {
-                        "url": (
-                            "https://dl.google.com/dl/edgedl/chromeos/recovery/"
-                            f"chromeos_1.0_{name}_recovery_stable-channel.bin.zip"
-                        ),
-                        "channel": "stable-channel",
-                        "last_modified": 1,
-                        "platform_version": "1.0",
-                        "linux_version": "test-kernel",
-                    }
-                ],
-            }
-            for name in board_coverage.PROJECT_STATUS
-        }
-
-        report = board_coverage.build_report(catalog, date(2026, 12, 3))
-
+        report = board_coverage.build_report(manifest([board(name) for name in board_coverage.PROJECT_STATUS]))
         self.assertIn(
             f"{len(board_coverage.PROJECT_STATUS)} have existing CrOS-Box evidence",
             report,
@@ -82,36 +70,21 @@ class BoardCoverageTests(unittest.TestCase):
             row = next(line for line in report.splitlines() if line.startswith(f"| {name} |"))
             self.assertIn(status, row)
 
-    def test_uninspected_board_stays_distinct_from_evidence_profiles(self):
-        catalog = {
-            "coral": {
-                "brand_names": [],
-                "images": [
-                    {
-                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/coral.zip",
-                        "channel": "stable-channel",
-                        "last_modified": 1,
-                    }
-                ],
-            },
-            "uninspected": {
-                "brand_names": [],
-                "images": [
-                    {
-                        "url": "https://dl.google.com/dl/edgedl/chromeos/recovery/new.zip",
-                        "channel": "stable-channel",
-                        "last_modified": 1,
-                    }
-                ],
-            },
-        }
-
-        report = board_coverage.build_report(catalog, date(2026, 12, 3))
-
-        self.assertIn("| coral |", report)
+    def test_unknown_availability_is_visible_and_not_counted_as_served(self):
+        report = board_coverage.build_report(manifest([board("coral"), board("uninspected", available=False)]))
+        self.assertIn("archive prefix for 1 of 2 boards", report)
+        self.assertIn("1 BETA", report)
         self.assertIn("built-in i915", report)
-        self.assertIn("| uninspected |", report)
-        self.assertIn("CrOS-Box image/profile not inspected", report)
+        row = next(line for line in report.splitlines() if line.startswith("| uninspected |"))
+        self.assertIn("Availability unknown", row)
+        self.assertIn("CrOS-Box image/profile not inspected", row)
+        self.assertNotIn("test-kernel", row)
+
+    def test_partial_manifest_cannot_be_reported_as_complete(self):
+        incomplete = manifest([board("first")])
+        incomplete["board_count"] = 2
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            board_coverage.build_report(incomplete)
 
 
 if __name__ == "__main__":

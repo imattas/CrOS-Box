@@ -10,7 +10,10 @@ from pathlib import Path
 import struct
 import uuid
 import zlib
-from output_paths import validate_outputs
+if __package__:
+    from .output_paths import validate_outputs
+else:
+    from output_paths import validate_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'

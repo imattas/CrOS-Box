@@ -1,35 +1,51 @@
 # All-board recovery image acquisition
 
-`tools/fetch_all_board_recoveries.py` downloads and unpacks the newest stable
-Google recovery image listed for each board in the public recovery catalog. If
-a board has no stable image, it selects the newest available channel. Payloads
-come directly from `dl.google.com`; the catalog is used only to discover board
-names, releases, and URLs.
+`tools/fetch_all_board_recoveries.py` ranks the listed Google recovery archives
+for each board by numeric ChromeOS platform build across channels. It combines
+Google's model-level catalog with MercuryWorkshop's historical catalog, which
+also supplies Linux release metadata. Payload URLs point directly to Google's
+recovery download service. [Google recovery catalog](https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json),
+[historical catalog](https://github.com/MercuryWorkshop/chromeos-releases-data).
 
-The tool does not execute recovery images, install firmware, or modify a guest.
-Archives are CRC-checked as the contained `.bin` member is streamed out. File
-sizes and SHA-256 hashes are recorded in
-`logs/all-board-recovery-downloads.json`. Incomplete downloads use `.part`
-files and resume with HTTP range requests when the server supports them. A
-completed image can be re-inventoried without downloading it again.
+The tool requests four bytes from the highest-ranked archive and checks the ZIP
+prefix and the archive length Google serves. HTTP 404 or 410 advances to the next
+candidate. A network error or unexpected response leaves the board's current
+selection unresolved for that run. The manifest records the candidates checked,
+their outcomes, and the source catalogs' SHA-256 hashes.
 
-Run from the repository root:
+To refresh the coverage register and hash exact-filename images already present
+under `images/`, run from the repository root.
+
+```powershell
+.venv-tools/Scripts/python.exe tools/fetch_all_board_recoveries.py --probe-only --hash-local --workers 8
+.venv-tools/Scripts/python.exe tools/inventory_all_recovery_boards.py
+```
+
+The Markdown register reads `logs/all-board-latest-recovery-downloads.json`.
+The earlier stable-first acquisition used `logs/all-board-recovery-downloads.json`,
+which remains the input for analyses tied to that snapshot.
+
+Run the following to acquire the selected payloads into
+`images/all-board-recoveries/<board>/`.
 
 ```powershell
 .venv-tools/Scripts/python.exe tools/fetch_all_board_recoveries.py --workers 4
 ```
 
-The default output is `images/all-board-recoveries/<board>/`. Recovery images,
-firmware, and generated manifests are ignored by Git. The tool's offline
-selection and archive tests run as part of `scripts/test-windows.ps1`.
+Full acquisition reuses an exact-filename local raw image when present. For new
+downloads, partial archives resume with HTTP range requests and ZIP entries
+are CRC-checked during extraction. The manifest records the raw SHA-256 and
+byte length for each local image, the archive SHA-256 when acquired, and each
+present ChromeOS GPT KERN-A/B partition SHA-256. Where the partition holds an
+x86 kernel in the supported format, it also records the extracted bzImage
+SHA-256. The archive probe and hash inventory establish file availability and
+identity at the time of the check.
 
 ## Scope of the inventory
 
-Downloading a board image does not establish that CrOS-Box supports its CPU,
-chipset, firmware, storage, GPU, or userspace. The downloaded raw image hash
-identifies the artifact; it does not authenticate Google firmware execution or
-prove that the board profile is coherent. Each image must be inspected
-independently, and guest claims require an original-guest run.
+Board compatibility requires board-specific CPU, firmware, storage, GPU, and
+userspace evidence. Claims about guest behavior require running the original
+guest.
 
 Use the read-only graphics inventory on selected raw images:
 

@@ -1,5 +1,11 @@
 # ChromeOS recovery version snapshot — 2026-12-04
 
+The later all-board probe confirmed that Google serves Beta `16883.23.0`
+archives for 45 boards, including all six in this earlier snapshot. It also
+found a downloadable ChromeOS Flex Dev `16893.0.0` recovery. See the
+[all-board recovery coverage register](all-board-coverage.md) for selected
+builds and exact local hashes.
+
 This records the newest public releases found during a read-only metadata check.
 It separates Google's channel rollout announcements from per-board recovery
 artifacts: a globally announced release does not prove that a recovery image
