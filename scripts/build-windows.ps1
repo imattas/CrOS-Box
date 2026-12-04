@@ -497,6 +497,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Windows NIC carrier test build failed' }
     & ./build/test-windows-nic-link.exe
     if ($LASTEXITCODE -ne 0) { throw 'Windows NIC carrier tests failed' }
+    & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude -Idevices/net -Idevices/e1000 -Idevices/virtio_net -Idevices/virtio_gpu tests/test_virtio_npcap_backend.c devices/net/virtio_npcap_backend.c devices/net/virtio_host_rx.c devices/net/ethernet_rx_filter.c devices/net/windows_nic_link.c devices/e1000/e1000_host_packet.c devices/virtio_net/virtio_net.c devices/virtio_net/virtio_net_pci.c devices/virtio_gpu/virtio_common.c devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c -liphlpapi -o build/test-virtio-npcap-backend.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO Npcap backend test build failed' }
+    & ./build/test-virtio-npcap-backend.exe
+    if ($LASTEXITCODE -ne 0) { throw 'VirtIO Npcap backend tests failed' }
     & clang -std=c17 -O2 -Wall -Wextra -Werror -Iinclude tests/test_e1000_mdic.c src/e1000_mdic.c src/e1000_interrupt.c -o build/test-e1000-mdic.exe
     if ($LASTEXITCODE -ne 0) { throw 'E1000 MDIC build failed' }
     & ./build/test-e1000-mdic.exe

@@ -32,7 +32,8 @@ try {
         'all-board-recoveries/nautilus/chromeos_15886.44.0_nautilus_recovery_stable-channel_mp-v5.bin',
         'all-board-recovery-firmware/nautilus/15886.44.0/nautilus/ap.bin',
         'all-board-recoveries/nami/chromeos_16883.23.0_nami_recovery_beta-channel_NamiMPKeys-v13.bin',
-        'all-board-recoveries/nautilus/chromeos_16883.23.0_nautilus_recovery_beta-channel_NautilusMPKeys-v10.bin'
+        'all-board-recoveries/nautilus/chromeos_16883.23.0_nautilus_recovery_beta-channel_NautilusMPKeys-v10.bin',
+        'all-board-recoveries/volteer/chromeos_16883.10.0_volteer_recovery_beta-channel_VolteerMPKeys-v15.bin'
     )
     foreach ($name in $requiredImages) {
         if (-not (Test-Path -LiteralPath (Join-Path 'images' $name) -PathType Leaf)) {
@@ -207,8 +208,12 @@ print('Guest-configured AHCI MSI missing-EOI control passed')
     if ($LASTEXITCODE -ne 0) { throw 'Original Nami VirtIO-net driver integration regression failed' }
     & python tests/test_nautilus_e1000_guest.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Nautilus e1000 driver integration regression failed' }
+    & python tests/test_volteer_e1000_guest.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Volteer e1000 driver integration regression failed' }
     & python tests/test_nami_writable_normal_init.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Nami writable normal-init integration regression failed' }
+    & python tests/test_nami_virtio_display.py
+    if ($LASTEXITCODE -ne 0) { throw 'Original Nami VirtIO display/frecon integration regression failed' }
     & python tests/test_eve_normal_startup.py
     if ($LASTEXITCODE -ne 0) { throw 'Original Eve normal-init driver loading regression failed' }
     & python tests/test_eve_display.py

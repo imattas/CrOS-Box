@@ -1,0 +1,91 @@
+# VirtIO-net Npcap backend component
+
+## Scope
+
+`devices/net/virtio_npcap_backend.c` adapts the existing Windows Npcap packet
+handle and IP Helper link query to CrOS-Box's VirtIO-net backend interface. It
+is a component only: the Windows VM runtime does not attach it yet, Npcap is not
+installed in the current test environment, and no ChromeOS guest has exchanged
+packets through this backend.
+
+## Implemented behavior
+
+* Link reports up only when the selected `\\Device\\NPF_{GUID}` resolves to a
+  Windows interface whose `OperStatus` is up and media state is connected.
+  Invalid adapter identities and API errors report down through the existing
+  `virtio_net_backend.link_up` boolean; they do not invent an online state.
+* TX accepts Ethernet frames from 14 to 1514 bytes only when the source MAC is
+  the configured guest MAC and the selected Windows interface is up. It calls
+  the existing Npcap provider. A provider failure returns `false`, so the
+  VirtIO split-ring layer does not publish a successful used entry.
+* RX polls at most one host frame per call. Frames are filtered to the guest
+  unicast MAC, broadcast, or explicitly joined multicast addresses. Other
+  unicast/multicast destinations are dropped before guest DMA.
+* RX does not poll the host provider while one frame is pending delivery. If
+  the guest has no RX buffer, the frame remains in a bounded one-frame slot and
+  is retried later. On success, the existing VirtIO PCI model writes its
+  12-byte modern header and frame into guest RAM, publishes the actual used
+  length and applies the existing interrupt-suppression behavior.
+* Npcap's live `pcap_pkthdr` API does not report Ethernet FCS provenance. The
+  backend therefore rejects unknown-FCS RX by default. A caller must make an
+  explicit per-adapter `fcs_absence_asserted` choice before an unknown FCS
+  result is treated as absent. Frames marked as FCS-present remain rejected;
+  this backend never strips or fabricates FCS bytes.
+
+Npcap's tutorial says the CRC is *normally* absent because adapters remove it
+after frame validation; that wording does not establish the behavior of every
+adapter and driver. This component keeps that distinction explicit. Its
+per-adapter assertion is an operator-provided contract, not a host-observed
+fact. See the [Npcap capture tutorial](https://npcap.com/guide/npcap-tutorial.html)
+and [`pcap_next_ex`](https://npcap.com/guide/wpcap/pcap_next_ex.html), whose
+packet-header description exposes captured and wire lengths but no
+FCS-presence field.
+The link-state query uses Microsoft's documented
+[`ConvertInterfaceGuidToLuid`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-convertinterfaceguidtoluid),
+[`GetIfEntry2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getifentry2),
+and [`MIB_IF_ROW2`](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2)
+contract. Guest RX/TX descriptors and used-ring publication continue to use
+the existing VirtIO 1.2 and split-ring implementation.
+
+## Focused regression
+
+From the repository root on Windows:
+
+```powershell
+clang -std=c17 -O2 -Wall -Wextra -Werror `
+  -Iinclude -Idevices/net -Idevices/e1000 -Idevices/virtio_net -Idevices/virtio_gpu `
+  tests/test_virtio_npcap_backend.c `
+  devices/net/virtio_npcap_backend.c devices/net/virtio_host_rx.c `
+  devices/net/ethernet_rx_filter.c devices/net/windows_nic_link.c `
+  devices/e1000/e1000_host_packet.c devices/virtio_net/virtio_net.c `
+  devices/virtio_net/virtio_net_pci.c devices/virtio_gpu/virtio_common.c `
+  devices/virtio_gpu/virtio_split.c src/pci_memory_bar.c `
+  -liphlpapi -o build/test-virtio-npcap-backend.exe
+./build/test-virtio-npcap-backend.exe
+```
+
+The test covers backend input validation, link state, guest-MAC TX filtering,
+provider failure, unknown/present FCS stops, destination filtering, successful
+RX DMA and used-ring/IRQ effects, and retention/retry when the guest RX queue is
+empty. It uses injected Windows link and packet-provider callbacks. It does
+not load Npcap or test a real adapter.
+
+## Remaining integration steps
+
+1. Wire this component to an explicit runtime option and ensure adapter capture
+   is opt-in. The current Npcap implementation opens promiscuous capture; add a
+   kernel capture filter for the guest MAC/broadcast/selected multicast before
+   enabling it for general use.
+2. The focused component test is registered in `scripts/build-windows.ps1` and
+   therefore runs as part of the native Windows suite. Run
+   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
+   before making a compatibility claim.
+3. Install/use Npcap on a connected test host, verify the chosen adapter's
+   FCS-stripping behavior, then test packet exchange with an unchanged original
+   Nami guest and capture the guest's first unsupported operation.
+4. Keep actual Internet access, DNS/DHCP, ChromeOS sign-in, and desktop status
+   unclaimed until the corresponding guest integration is observed.
+
+No files in a ChromeOS recovery image are modified by this component. It does
+not change guest PCI identity, assert a link without Windows link evidence, or
+claim that Npcap accepted TX means the frame reached the network.

@@ -168,6 +168,22 @@ compatibility-success message (`logs/native-suite-eecd.log` and `.exit`).
 Both original ChromeOS serial-login paths and the STRAP0/ASF01 stop regressions
 passed. No original-guest NIC discovery or network traffic is claimed.
 
+## VirtIO-net Npcap backend component (2026-12-04)
+
+`devices/net/virtio_npcap_backend.c` now adapts the existing VirtIO-net model to
+an injected Windows packet provider and interface-link query. Focused tests
+cover live/down/error link state, TX validation and provider failure, RX
+destination filtering, one-frame backpressure, real guest DMA/used-ring/IRQ
+effects, and explicit rejection when FCS provenance is unknown. The focused
+test is registered in `scripts/build-windows.ps1`; the complete
+`scripts/test-windows.ps1` suite passed on 2026-12-04.
+
+This component is not wired into the VM runtime, Npcap was not available in the
+test environment, and no packet reached a physical or virtual network. Before
+runtime opt-in, add a capture filter and validate actual adapter link/FCS
+behavior. It is not evidence of ChromeOS networking, Google sign-in, or account
+services. See `docs/virtio-npcap-backend.md`.
+
 ## Serial identity scan and checksum consumer
 
 `e1000_identity.c` acquires hardware ownership and clocks real EEPROM reads.
