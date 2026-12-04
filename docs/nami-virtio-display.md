@@ -26,7 +26,7 @@ establish a usable Chrome/virtio Mesa renderer.
 
 ## Guest integration results
 
-The test `tests/test_nami_virtio_display.py` has two distinct checks:
+The test `tests/test_nami_virtio_display.py` has three distinct checks:
 
 1. **Diagnostic module path:** The original KERN-B starts with the diagnostic
    shell, `/sbin/modprobe -v virtio_gpu` loads the unchanged ROOT-A module, and
@@ -41,17 +41,37 @@ The test `tests/test_nami_virtio_display.py` has two distinct checks:
    30-second bounded run without panicking. That trace does not show
    `[drm] Initialized virtio_gpu`; therefore it does not prove that normal
    startup makes the modular driver available before `frecon`.
+3. **Stock udev coldplug diagnostic:** A diagnostic shell starts the original
+   ROOT-A `udevd` and runs an add trigger on the VirtIO bus device. Sysfs reports
+   modalias `virtio:d00000010v00001AF4`, and the stock `modules.alias` resolves
+   it to `virtio_gpu`. The trigger returns success, but this isolated udev run
+   does not load the module. A following explicit `/sbin/modprobe -v
+   virtio_gpu` loads the unchanged module/dependencies and DRM initializes.
+   This narrows the autoload problem, but it does not reproduce the full
+   ChromeOS Upstart event sequence or establish why normal boot misses the
+   coldplug event.
 
-Validation on 2026-12-04: both focused tests passed, and the full
+The relevant original ROOT-A metadata was read-only hash-checked from the
+verified recovery image:
+
+| File | SHA-256 |
+| --- | --- |
+| `/etc/init/udev-trigger-early.conf` | `3a14d7df8edf0869a6caaf7c62375a3be55108493122a87788ea85270059563f` |
+| `/etc/init/udev-trigger.conf` | `b7d6610b09a0f60315a4b3819c006be7c45aeb43753452ee4e89333c7d7e196d` |
+| `/lib/udev/rules.d/80-drivers.rules` | `87198a78651a2f71ced048f26a093a97bc05678cd2f0023ced7948fc49c6c5d8` |
+| `modules.alias` | `2ec89167626a3bc542a0e0e696e50a44f2b9912bb86df83e799b13c2f1e69003` |
+
+Validation on 2026-12-04: all three focused tests passed, and the full
 `scripts/test-windows.ps1` suite completed with its final success message. The
 suite also passed the existing Gumboz and Eve original serial-login paths.
 Generated evidence hashes for this run:
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Bounded normal-init trace | `185e2eb807859bbbcfbec5ab3fbc7e529c4fd1baa90cca1c7628f930e1dd0244` |
-| Manual module/frecon trace | `b39735a2a629caa2127e8adbf989c0587b8d3a02a1e58ea6e44a7eccf51deddb` |
+| Bounded normal-init trace | `e0cdab6591bf5340a0dfb6ccc1d980f77a005776b04807d4b6299b8d0ae1167c` |
+| Manual module/frecon trace | `95d95c97675047dea4741d37055c33782521c1dbf18166b4c9a14621e9879a9c` |
 | Captured 1024x768 scanout | `d07cfc5506542597aa93475bf4661a22594fd30ef8f06698a460f51863301858` |
+| Udev coldplug diagnostic trace | `d91f58542c43b152a057093d91df3e00fbb7c1a0d1ce0d266a01fd909b45d79c` |
 
 The log and screenshot files are generated under `logs/` and are not
 committed.

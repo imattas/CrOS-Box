@@ -1,5 +1,6 @@
 #include "virtio_npcap_backend.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static bool valid_adapter(const char *adapter) {
@@ -48,7 +49,8 @@ bool virtio_npcap_backend_device_ops(struct virtio_npcap_backend *backend,
 bool virtio_npcap_backend_bind_pci(struct virtio_npcap_backend *backend,
         struct virtio_net_pci *device) {
     if (!backend || !device || !backend->packet ||
-        !backend->packet->open || backend->device) return false;
+        !backend->packet->open || backend->device ||
+        !backend->capture_filter_installed) return false;
     if (!virtio_host_rx_init(&backend->rx, &backend->filter,
                              deliver_frame, backend)) return false;
     backend->device = device;
@@ -77,7 +79,102 @@ bool virtio_npcap_backend_send(void *context, const uint8_t *frame,
 
 bool virtio_npcap_backend_add_multicast(
         struct virtio_npcap_backend *backend, const uint8_t mac[6]) {
-    return backend && ethernet_rx_filter_add_multicast(&backend->filter, mac);
+    if (!backend) return false;
+    size_t previous_count = backend->filter.multicast_count;
+    if (!ethernet_rx_filter_add_multicast(&backend->filter, mac))
+        return false;
+    if (backend->capture_filter_installed &&
+        !virtio_npcap_backend_install_capture_filter(backend,
+            backend->install_filter, backend->install_filter_context)) {
+        /* Do not report a group as joined if the host-side capture filter
+         * could not be expanded to pass that destination. */
+        if (backend->filter.multicast_count > previous_count) {
+            --backend->filter.multicast_count;
+            memset(backend->filter.multicast[backend->filter.multicast_count],
+                   0, 6);
+        }
+        return false;
+    }
+    return true;
+}
+
+static bool valid_group_mac(const uint8_t mac[6]) {
+    static const uint8_t broadcast[6] = {255,255,255,255,255,255};
+    return mac && (mac[0] & 1u) && memcmp(mac, broadcast, 6) != 0;
+}
+
+static bool append_mac(char *buffer, size_t capacity, size_t *length,
+                       const uint8_t mac[6]) {
+    int written = snprintf(buffer + *length, capacity - *length,
+        "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2],
+        mac[3], mac[4], mac[5]);
+    if (written < 0 || (size_t)written >= capacity - *length) return false;
+    *length += (size_t)written;
+    return true;
+}
+
+static bool append_literal(char *buffer, size_t capacity, size_t *length,
+                           const char *literal) {
+    size_t count = strlen(literal);
+    if (*length >= capacity || count >= capacity - *length) return false;
+    memcpy(buffer + *length, literal, count);
+    *length += count;
+    buffer[*length] = 0;
+    return true;
+}
+
+bool virtio_npcap_filter_expression(const struct ethernet_rx_filter *filter,
+        char *output, size_t output_size) {
+    if (!filter || !output || !output_size ||
+        filter->multicast_count > ETHERNET_RX_MAX_MULTICAST ||
+        (filter->mac[0] & 1u) || filter->promiscuous ||
+        filter->all_multicast) return false;
+
+    static const uint8_t broadcast[6] = {255,255,255,255,255,255};
+    static const uint8_t zero[6] = {0};
+    if (memcmp(filter->mac, broadcast, 6) == 0 ||
+        memcmp(filter->mac, zero, 6) == 0) return false;
+    for (size_t i = 0; i < filter->multicast_count; ++i) {
+        if (!valid_group_mac(filter->multicast[i])) return false;
+        for (size_t j = 0; j < i; ++j)
+            if (memcmp(filter->multicast[i], filter->multicast[j], 6) == 0)
+                return false;
+    }
+
+    /* Format in a fixed-size temporary so failure never partially overwrites
+     * the caller's output. Exact destination predicates keep the generated
+     * syntax independent of user strings and adapter names. */
+    char expression[VIRTIO_NPCAP_BPF_FILTER_MAX];
+    size_t length = 0;
+    expression[0] = 0;
+    if (!append_literal(expression, sizeof expression, &length, "ether dst ") ||
+        !append_mac(expression, sizeof expression, &length, filter->mac) ||
+        !append_literal(expression, sizeof expression, &length,
+                        " or ether dst ff:ff:ff:ff:ff:ff")) return false;
+    for (size_t i = 0; i < filter->multicast_count; ++i) {
+        if (!append_literal(expression, sizeof expression, &length,
+                            " or ether dst ") ||
+            !append_mac(expression, sizeof expression, &length,
+                         filter->multicast[i])) return false;
+    }
+    if (length + 1 > output_size) return false;
+    memcpy(output, expression, length + 1);
+    return true;
+}
+
+bool virtio_npcap_backend_install_capture_filter(
+        struct virtio_npcap_backend *backend,
+        virtio_npcap_filter_install_fn install, void *context) {
+    if (!backend || !backend->packet || !backend->packet->open || !install)
+        return false;
+    char expression[VIRTIO_NPCAP_BPF_FILTER_MAX];
+    if (!virtio_npcap_filter_expression(&backend->filter, expression,
+                                        sizeof expression) ||
+        !install(context, expression)) return false;
+    backend->install_filter = install;
+    backend->install_filter_context = context;
+    backend->capture_filter_installed = true;
+    return true;
 }
 
 static enum virtio_npcap_poll_result deliver_pending(
@@ -98,7 +195,8 @@ enum virtio_npcap_poll_result virtio_npcap_backend_poll_rx(
         struct virtio_npcap_backend *backend,
         struct virtio_net_pci *device) {
     if (!backend || !backend->packet || !backend->packet->open ||
-        !backend->device || backend->device != device)
+        !backend->capture_filter_installed || !backend->device ||
+        backend->device != device)
         return VIRTIO_NPCAP_POLL_INVALID;
     if (virtio_host_rx_has_pending(&backend->rx))
         return deliver_pending(backend);

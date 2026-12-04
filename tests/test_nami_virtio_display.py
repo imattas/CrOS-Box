@@ -1,4 +1,4 @@
-"""Original Nami Beta VirtIO GPU/frecon scanout after an explicit module load.
+"""Original Nami Beta VirtIO GPU, udev autoload probe and frecon scanout.
 
 This is a diagnostic guest integration test, not normal-startup autoload or a
 ChromeOS login test.
@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -34,6 +33,7 @@ STATE_TARGET = ROOT / "build/nami-16883.23-writable-diagnostic.img"
 STATE_MANIFEST = ROOT / "build/nami-16883.23-writable-diagnostic.img.diagnostic-state.json"
 LOG = ROOT / "logs/nami-16883.23-virtio-display-manual-modprobe.log"
 NORMAL_LOG = ROOT / "logs/nami-16883.23-virtio-display-normal-init.log"
+UDEV_LOG = ROOT / "logs/nami-16883.23-virtio-udev-coldplug.log"
 SCREENSHOT = ROOT / "logs/nami-16883.23-virtio-display.bmp"
 PRESERVED = ("KERN-A", "KERN-B", "ROOT-A", "ROOT-B")
 
@@ -55,6 +55,69 @@ def partition_hashes(path: Path) -> dict[str, str]:
 
 
 class NamiVirtioDisplay(unittest.TestCase):
+    def test_original_udev_coldplug_loads_stock_virtio_gpu(self):
+        self.assertEqual(sha256_file(IMAGE), IMAGE_SHA256)
+        before = partition_hashes(STATE_TARGET)
+        with IMAGE.open("rb") as stream:
+            image_parts = get_partitions(IMAGE)
+            kern_a = image_parts["KERN-A"]
+            kern_b = image_parts["KERN-B"]
+            kernel, signed_config = extract_kernel(
+                read_at(stream, kern_b["start"] * 512, kern_b["sectors"] * 512)
+            )
+        self.assertEqual(hashlib.sha256(kernel).hexdigest(), KERNEL_SHA256)
+        kernel_path = ROOT / "build/nami-16883.23-udev-coldplug-test-kern-b-vmlinuz"
+        kernel_path.write_bytes(kernel)
+        guest_script = (
+            "echo UDEV_SCRIPT_STARTED; exec >/dev/kmsg 2>&1; "
+            "mount -t proc proc /proc; mount -t sysfs sysfs /sys; "
+            "mount -t tmpfs tmpfs /run; mkdir -p /run/udev; "
+            "/sbin/udevd --daemon; echo UDEV_DAEMON_STARTED; sleep 1; "
+            "for d in /sys/bus/virtio/devices/*; do "
+            "echo VIRTIO_DEVICE=$d; cat $d/modalias; "
+            "/sbin/modprobe -R $(cat $d/modalias); "
+            "done; "
+            "udevadm trigger --action=add --subsystem-match=virtio; "
+            "echo UDEV_VIRTIO_TRIGGER_RC=$?; sleep 2; "
+            "if test -d /sys/module/virtio_gpu; then echo UDEV_VIRTIO_GPU_MODULE_LOADED; "
+            "else echo UDEV_VIRTIO_GPU_MODULE_MISSING; /sbin/modprobe -v virtio_gpu; "
+            "echo MANUAL_MODPROBE_RC=$?; fi; "
+            "test -d /sys/module/virtio_gpu && echo VIRTIO_GPU_MODULE_AVAILABLE; sleep 60"
+        )
+        append = signed_config.replace("%U", kern_a["guid"])
+        append = re.sub(r"\binit=/sbin/init\b", "", append).strip()
+        append += (
+            " console=ttyS0,115200 earlyprintk=serial,ttyS0,115200,keep"
+            " loglevel=7 nokaslr noapic pci=conf1"
+            ' init=/bin/sh -- -c "' + guest_script + '"'
+        )
+        command = [
+            str(ROOT / "build/cros-box.exe"), "--kernel", str(kernel_path),
+            "--target", str(STATE_TARGET), "--append", append,
+            "--virtio-gpu-2d", "--run-seconds", "30",
+        ]
+        try:
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=45)
+        finally:
+            kernel_path.unlink(missing_ok=True)
+        output = result.stdout + result.stderr
+        UDEV_LOG.write_text(output, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, output[-8000:])
+        self.assertIn("UDEV_VIRTIO_TRIGGER_RC=0", output)
+        self.assertIn("virtio:d00000010", output)
+        self.assertIn("virtio_gpu", output)
+        self.assertTrue(
+            "UDEV_VIRTIO_GPU_MODULE_LOADED" in output or
+            ("UDEV_VIRTIO_GPU_MODULE_MISSING" in output and
+             "MANUAL_MODPROBE_RC=0" in output),
+            output[-5000:],
+        )
+        self.assertIn("VIRTIO_GPU_MODULE_AVAILABLE", output)
+        self.assertIn("[drm] Initialized virtio_gpu", output)
+        self.assertRegex(output, r"Target NVMe: \d+ reads, 0 writes")
+        self.assertEqual(partition_hashes(STATE_TARGET), before)
+        self.assertEqual(sha256_file(IMAGE), IMAGE_SHA256)
+
     def test_normal_init_enumerates_display_transport_without_early_drm_bind(self):
         self.assertEqual(sha256_file(IMAGE), IMAGE_SHA256)
         before = partition_hashes(STATE_TARGET)

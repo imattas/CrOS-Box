@@ -8,6 +8,13 @@
 #include "windows_nic_link.h"
 #include "virtio_host_rx.h"
 
+#define VIRTIO_NPCAP_BPF_FILTER_MAX 4096u
+
+/* The adapter must compile and install this filter on the active capture
+ * handle. A false return must preserve the previously installed filter. */
+typedef bool (*virtio_npcap_filter_install_fn)(void *context,
+                                               const char *expression);
+
 enum virtio_npcap_poll_result {
     VIRTIO_NPCAP_POLL_EMPTY = 0,
     VIRTIO_NPCAP_POLL_QUEUED,
@@ -34,6 +41,9 @@ struct virtio_npcap_backend {
     struct ethernet_rx_filter filter;
     struct virtio_host_rx rx;
     enum e1000_host_packet_result last_provider_result;
+    virtio_npcap_filter_install_fn install_filter;
+    void *install_filter_context;
+    bool capture_filter_installed;
 };
 
 bool virtio_npcap_backend_init(struct virtio_npcap_backend *,
@@ -48,6 +58,16 @@ bool virtio_npcap_backend_send(void *, const uint8_t *, size_t);
 bool virtio_npcap_backend_link_up(void *);
 bool virtio_npcap_backend_add_multicast(struct virtio_npcap_backend *,
     const uint8_t mac[6]);
+/* Build an exact Ethernet destination BPF expression. The output buffer is
+ * unchanged on failure. MAC bytes are rendered as hex; they are never copied
+ * as caller-controlled filter syntax. */
+bool virtio_npcap_filter_expression(const struct ethernet_rx_filter *,
+    char *output, size_t output_size);
+/* Install the generated filter before binding/polling. A backend refuses to
+ * attach to the guest RX path until installation succeeds. */
+bool virtio_npcap_backend_install_capture_filter(
+    struct virtio_npcap_backend *, virtio_npcap_filter_install_fn,
+    void *context);
 /* Poll one host frame or retry the single retained frame. Serialized with the
  * VMM's guest-execution loop; it does not create a capture thread. */
 enum virtio_npcap_poll_result virtio_npcap_backend_poll_rx(

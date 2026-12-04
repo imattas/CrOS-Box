@@ -28,6 +28,9 @@ struct fixture {
     size_t received_length;
     enum e1000_host_fcs_state next_fcs;
     bool packet_waiting,deny_dma;
+    char installed_filter[VIRTIO_NPCAP_BPF_FILTER_MAX];
+    unsigned filter_calls;
+    bool fail_filter_install;
 };
 
 static void put(uint8_t*p,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)p[i]=(uint8_t)(v>>(8*i));}
@@ -44,6 +47,7 @@ static void packet_close(void*c,void*h){(void)c;(void)h;}
 static const GUID wanted_guid={0x1234abcd,0x5678,0x9abc,{0xde,0xf0,0x12,0x34,0x56,0x78,0x9a,0xbc}};
 static NETIO_STATUS WINAPI resolve(const GUID*g,NET_LUID*l){assert(IsEqualGUID(g,&wanted_guid));l->Value=1;return NO_ERROR;}
 static NETIO_STATUS WINAPI read_row(MIB_IF_ROW2*r){assert(r->InterfaceLuid.Value==1);r->InterfaceGuid=wanted_guid;r->OperStatus=mock_link_up?IfOperStatusUp:IfOperStatusDown;r->MediaConnectState=mock_link_up?MediaConnectStateConnected:MediaConnectStateDisconnected;return NO_ERROR;}
+static bool install_filter(void*c,const char*expression){struct fixture*f=c;f->filter_calls++;if(f->fail_filter_install)return false;size_t n=strlen(expression);if(n>=sizeof f->installed_filter)return false;memcpy(f->installed_filter,expression,n+1);return true;}
 
 static void descriptor(struct fixture*f,uint32_t table,unsigned i,uint64_t a,uint32_t n,uint16_t flags,uint16_t next){uint8_t*p=f->ram+table+16*i;put(p,a,8);put(p+8,n,4);put(p+12,flags,2);put(p+14,next,2);}
 static void mmw(struct fixture*f,unsigned off,unsigned n,uint64_t v){assert(virtio_net_pci_mmio(f->device,BAR+off,n,true,&v));}
@@ -54,6 +58,9 @@ static void init(struct fixture*f,bool fcs_asserted){memset(f,0,sizeof(*f));f->m
     assert(virtio_npcap_backend_init(&f->backend,&f->packet,adapter_name,guest_mac,fcs_asserted,&f->link_api));
     assert(virtio_npcap_backend_device_ops(&f->backend,&f->net_backend));
     f->device=virtio_net_pci_create(f->mem,(uint32_t)BAR,5,dma,place,irq,guest_mac,&f->net_backend,f);assert(f->device);
+    assert(!virtio_npcap_backend_bind_pci(&f->backend,f->device));
+    assert(virtio_npcap_backend_install_capture_filter(&f->backend,install_filter,f));
+    assert(f->filter_calls==1&&f->backend.capture_filter_installed);
     assert(virtio_npcap_backend_bind_pci(&f->backend,f->device));assert(virtio_net_pci_write(f->device,4,2,6));
     mmw(f,20,1,1);mmw(f,20,1,3);mmw(f,0,4,0);mmw(f,8,4,0);mmw(f,12,4,(1u<<5)|(1u<<16));mmw(f,0,4,1);mmw(f,8,4,1);mmw(f,12,4,1);mmw(f,20,1,11);mmw(f,20,1,15);queue(f,0,RXD);queue(f,1,TXD);uint64_t isr=0;assert(virtio_net_pci_mmio(f->device,BAR+0x200,1,false,&isr));
 }
@@ -67,7 +74,42 @@ static void test_initialization_and_live_link_are_explicit(void){struct fixture 
     assert(virtio_npcap_backend_init(&f.backend,&packet,"not-an-npf-adapter",guest_mac,false,NULL));
     assert(!virtio_npcap_backend_link_up(&f.backend));
     assert(virtio_npcap_backend_init(&f.backend,&packet,adapter_name,guest_mac,false,&f.link_api));
+    assert(!f.backend.capture_filter_installed);
     assert(virtio_npcap_backend_link_up(&f.backend));
+}
+
+static void test_bpf_filter_exact_destinations_and_transactional_install(void){
+    struct fixture f;init(&f,true);
+    assert(strcmp(f.installed_filter,
+        "ether dst 02:43:52:4f:53:01 or ether dst ff:ff:ff:ff:ff:ff")==0);
+    const uint8_t group1[6]={1,0,0x5e,0,0,1};
+    const uint8_t group2[6]={0x33,0x33,0,0,0,1};
+    assert(virtio_npcap_backend_add_multicast(&f.backend,group1));
+    assert(f.filter_calls==2&&strstr(f.installed_filter,
+        " or ether dst 01:00:5e:00:00:01"));
+    f.fail_filter_install=true;
+    assert(!virtio_npcap_backend_add_multicast(&f.backend,group2));
+    assert(f.backend.filter.multicast_count==1);
+    assert(!memcmp(f.backend.filter.multicast[0],group1,6));
+    assert(!virtio_npcap_backend_add_multicast(&f.backend,group1));
+    assert(f.backend.filter.multicast_count==1);
+
+    struct ethernet_rx_filter invalid=f.backend.filter;
+    invalid.multicast_count=ETHERNET_RX_MAX_MULTICAST+1u;
+    char small[8]="keep";
+    assert(!virtio_npcap_filter_expression(&invalid,small,sizeof small));
+    assert(strcmp(small,"keep")==0);
+    invalid=f.backend.filter;
+    invalid.multicast[0][0]&=(uint8_t)~1u;
+    char out[VIRTIO_NPCAP_BPF_FILTER_MAX];
+    assert(!virtio_npcap_filter_expression(&invalid,out,sizeof out));
+    invalid=f.backend.filter;invalid.all_multicast=true;
+    assert(!virtio_npcap_filter_expression(&invalid,out,sizeof out));
+    invalid=f.backend.filter;invalid.promiscuous=true;
+    assert(!virtio_npcap_filter_expression(&invalid,out,sizeof out));
+    assert(!virtio_npcap_filter_expression(&f.backend.filter,small,sizeof small));
+    assert(strcmp(small,"keep")==0);
+    destroy(&f);
 }
 
 static void test_tx_is_bounded_link_checked_and_source_mac_checked(void){struct fixture f;init(&f,true);uint8_t frame[64]={0};set_dst(frame,guest_mac);memcpy(frame+6,guest_mac,6);assert(virtio_npcap_backend_send(&f.backend,frame,sizeof frame));assert(f.send_count==1&&f.sent_length==sizeof frame&&!memcmp(f.sent,frame,sizeof frame));
@@ -87,4 +129,4 @@ static void test_destination_filter_fcs_present_and_pending_backpressure(void){s
     set_dst(frame,guest_mac);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_PRESENT);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_UNSUPPORTED_FCS);assert(get(f.ram+RXU+2,2)==0);
     f.next_fcs=E1000_HOST_FCS_UNKNOWN;descriptor(&f,RXD,0,BUF,128,2,0);put(f.ram+RXA+4,0,2);put(f.ram+RXA+2,1,2);enqueue_host_frame(&f,frame,sizeof frame,E1000_HOST_FCS_UNKNOWN);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_QUEUED);assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_DELIVERED);assert(get(f.ram+RXU+2,2)==1);destroy(&f);}
 
-int main(void){test_initialization_and_live_link_are_explicit();test_tx_is_bounded_link_checked_and_source_mac_checked();test_unknown_fcs_stops_before_guest_completion();test_explicit_fcs_assertion_and_real_rx_ring_effects();test_no_rx_buffer_retains_frame_and_stops_provider_polling();test_destination_filter_fcs_present_and_pending_backpressure();puts("VirtIO Npcap backend: explicit FCS gate, live link, source MAC, DMA-backed RX and failure behavior passed");return 0;}
+int main(void){test_initialization_and_live_link_are_explicit();test_bpf_filter_exact_destinations_and_transactional_install();test_tx_is_bounded_link_checked_and_source_mac_checked();test_unknown_fcs_stops_before_guest_completion();test_explicit_fcs_assertion_and_real_rx_ring_effects();test_no_rx_buffer_retains_frame_and_stops_provider_polling();test_destination_filter_fcs_present_and_pending_backpressure();puts("VirtIO Npcap backend: bounded BPF, filter gating, explicit FCS, live link, source MAC, DMA-backed RX and failure behavior passed");return 0;}

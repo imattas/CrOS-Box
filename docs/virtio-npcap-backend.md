@@ -26,6 +26,16 @@ packets through this backend.
   is retried later. On success, the existing VirtIO PCI model writes its
   12-byte modern header and frame into guest RAM, publishes the actual used
   length and applies the existing interrupt-suppression behavior.
+* Before PCI binding or RX polling, the component requires a caller-provided
+  capture-filter installer to accept a bounded BPF expression containing only
+  the configured guest MAC, Ethernet broadcast, and explicitly joined
+  multicast MACs. MAC addresses are rendered byte-by-byte as hexadecimal, so
+  caller strings cannot inject filter syntax. The expression builder rejects
+  invalid/duplicate group entries and leaves a too-small caller buffer
+  unchanged. A failed multicast filter update rolls back the newly requested
+  group; the installer contract requires failure to preserve the prior host
+  filter. Promiscuous and all-multicast modes are rejected by this narrow
+  filter contract instead of silently installing a less permissive filter.
 * Npcap's live `pcap_pkthdr` API does not report Ethernet FCS provenance. The
   backend therefore rejects unknown-FCS RX by default. A caller must make an
   explicit per-adapter `fcs_absence_asserted` choice before an unknown FCS
@@ -64,7 +74,8 @@ clang -std=c17 -O2 -Wall -Wextra -Werror `
 ./build/test-virtio-npcap-backend.exe
 ```
 
-The test covers backend input validation, link state, guest-MAC TX filtering,
+The test covers backend input validation, filter construction/install gating,
+bounded buffers, failed multicast filter updates, link state, guest-MAC TX filtering,
 provider failure, unknown/present FCS stops, destination filtering, successful
 RX DMA and used-ring/IRQ effects, and retention/retry when the guest RX queue is
 empty. It uses injected Windows link and packet-provider callbacks. It does
@@ -73,9 +84,10 @@ not load Npcap or test a real adapter.
 ## Remaining integration steps
 
 1. Wire this component to an explicit runtime option and ensure adapter capture
-   is opt-in. The current Npcap implementation opens promiscuous capture; add a
-   kernel capture filter for the guest MAC/broadcast/selected multicast before
-   enabling it for general use.
+   is opt-in. Implement the installer with Npcap's `pcap_compile` and
+   `pcap_setfilter` for the active handle, called immediately after open and
+   again after multicast membership changes. The unit test injects an
+   installer callback; the Npcap provider does not yet compile or install BPF.
 2. The focused component test is registered in `scripts/build-windows.ps1` and
    therefore runs as part of the native Windows suite. Run
    `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`
