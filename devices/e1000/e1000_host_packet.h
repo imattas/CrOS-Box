@@ -93,6 +93,11 @@ struct e1000_npcap_api {
     int (*next_packet)(void *, void *capture,
                        const struct e1000_npcap_pkthdr **,
                        const uint8_t **);
+    /* Compile and install a filter on capture. The API callback must compile
+     * before changing the live capture filter and report failure without
+     * claiming the requested filter became active. */
+    int (*set_capture_filter)(void *, void *capture, const char *expression,
+                              char *error_buffer);
     void (*close_capture)(void *, void *capture);
 };
 
@@ -100,6 +105,7 @@ struct e1000_npcap_provider {
     struct e1000_npcap_api api;
     void *api_context;
     void *library;
+    void *active_capture;
     unsigned open_handles;
     bool ready;
     char last_error[E1000_NPCAP_ERRBUF_SIZE];
@@ -115,6 +121,9 @@ enum e1000_host_packet_result e1000_npcap_provider_load(
     struct e1000_npcap_provider *, const char *dll_path);
 enum e1000_host_packet_result e1000_npcap_provider_unload(
     struct e1000_npcap_provider *);
+/* Install a BPF expression on an already-open capture handle. */
+enum e1000_host_packet_result e1000_npcap_provider_install_filter(
+    struct e1000_npcap_provider *, void *capture, const char *expression);
 const char *e1000_npcap_provider_error(const struct e1000_npcap_provider *);
 const struct e1000_host_packet_ops *e1000_npcap_host_packet_ops(void);
 

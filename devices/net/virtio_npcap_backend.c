@@ -93,6 +93,12 @@ bool virtio_npcap_backend_add_multicast(
             memset(backend->filter.multicast[backend->filter.multicast_count],
                    0, 6);
         }
+        /* A failed pcap_setfilter call does not give this layer enough
+         * information to assume the previous capture program is still live.
+         * Reinstall the old expression explicitly; if that also fails, RX
+         * remains disabled until a later successful install. */
+        (void)virtio_npcap_backend_install_capture_filter(backend,
+            backend->install_filter, backend->install_filter_context);
         return false;
     }
     return true;
@@ -170,7 +176,10 @@ bool virtio_npcap_backend_install_capture_filter(
     char expression[VIRTIO_NPCAP_BPF_FILTER_MAX];
     if (!virtio_npcap_filter_expression(&backend->filter, expression,
                                         sizeof expression) ||
-        !install(context, expression)) return false;
+        !install(context, expression)) {
+        backend->capture_filter_installed = false;
+        return false;
+    }
     backend->install_filter = install;
     backend->install_filter_context = context;
     backend->capture_filter_installed = true;

@@ -33,9 +33,18 @@ packets through this backend.
   caller strings cannot inject filter syntax. The expression builder rejects
   invalid/duplicate group entries and leaves a too-small caller buffer
   unchanged. A failed multicast filter update rolls back the newly requested
-  group; the installer contract requires failure to preserve the prior host
-  filter. Promiscuous and all-multicast modes are rejected by this narrow
-  filter contract instead of silently installing a less permissive filter.
+  group. The backend explicitly reinstalls the prior expression after a failed
+  update; if restoration also fails, RX polling is disabled until a later
+  successful filter install. It does not assume a failed pcap call preserved
+  the active kernel filter. Promiscuous and all-multicast modes are rejected
+  by this narrow filter contract instead of silently installing a less
+  permissive filter.
+* The shared Npcap provider in `devices/e1000/e1000_host_packet.c` now loads
+  `pcap_compile`, `pcap_setfilter`, `pcap_freecode`, and `pcap_geterr` and
+  exposes a checked filter-install operation for the exact active capture
+  handle. Its
+  injected-provider tests cover install success, invalid lifecycle calls,
+  error reporting, and failure without replacing the recorded prior filter.
 * Npcap's live `pcap_pkthdr` API does not report Ethernet FCS provenance. The
   backend therefore rejects unknown-FCS RX by default. A caller must make an
   explicit per-adapter `fcs_absence_asserted` choice before an unknown FCS
@@ -84,10 +93,10 @@ not load Npcap or test a real adapter.
 ## Remaining integration steps
 
 1. Wire this component to an explicit runtime option and ensure adapter capture
-   is opt-in. Implement the installer with Npcap's `pcap_compile` and
-   `pcap_setfilter` for the active handle, called immediately after open and
-   again after multicast membership changes. The unit test injects an
-   installer callback; the Npcap provider does not yet compile or install BPF.
+   is opt-in. Connect the Npcap provider's filter-install operation to the
+   VirtIO backend callback immediately after open and after multicast changes.
+   The provider ABI is implemented and fake-provider tested, but no live
+   adapter has been opened and the VirtIO backend is not connected to it.
 2. The focused component test is registered in `scripts/build-windows.ps1` and
    therefore runs as part of the native Windows suite. Run
    `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1`

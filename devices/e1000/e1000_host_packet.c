@@ -81,7 +81,8 @@ enum e1000_host_packet_result e1000_npcap_provider_bind(
     void *context) {
     if (!provider || !api || !api->find_all_devices || !api->free_all_devices ||
         !api->open_live || !api->set_nonblocking || !api->send_packet ||
-        !api->get_datalink || !api->next_packet || !api->close_capture ||
+        !api->get_datalink || !api->next_packet ||
+        !api->set_capture_filter || !api->close_capture ||
         provider->open_handles ||
         provider->library)
         return E1000_HOST_PACKET_INVALID;
@@ -101,6 +102,16 @@ typedef int (__cdecl *pcap_datalink_fn)(void *);
 typedef int (__cdecl *pcap_sendpacket_fn)(void *, const unsigned char *, int);
 typedef int (__cdecl *pcap_next_ex_fn)(void *, const struct e1000_npcap_pkthdr **,
                                       const unsigned char **);
+struct e1000_npcap_bpf_program {
+    unsigned int instruction_count;
+    void *instructions;
+};
+typedef int (__cdecl *pcap_compile_fn)(void *,
+    struct e1000_npcap_bpf_program *, const char *, int, uint32_t);
+typedef int (__cdecl *pcap_setfilter_fn)(void *,
+    struct e1000_npcap_bpf_program *);
+typedef void (__cdecl *pcap_freecode_fn)(struct e1000_npcap_bpf_program *);
+typedef const char *(__cdecl *pcap_geterr_fn)(void *);
 typedef void (__cdecl *pcap_close_fn)(void *);
 
 static HMODULE load_pcap_library(const char *requested) {
@@ -183,6 +194,60 @@ static int native_next(void *context, void *capture,
     return fn ? fn(capture, header, frame) : -1;
 }
 
+static int native_set_capture_filter(void *context, void *capture,
+                                     const char *expression,
+                                     char *error_buffer) {
+    struct e1000_npcap_provider *p = context;
+    HMODULE library = (HMODULE)p->library;
+    pcap_compile_fn compile = (pcap_compile_fn)GetProcAddress(
+        library, "pcap_compile");
+    pcap_setfilter_fn setfilter = (pcap_setfilter_fn)GetProcAddress(
+        library, "pcap_setfilter");
+    pcap_freecode_fn freecode = (pcap_freecode_fn)GetProcAddress(
+        library, "pcap_freecode");
+    pcap_geterr_fn geterr = (pcap_geterr_fn)GetProcAddress(
+        library, "pcap_geterr");
+    if (!compile || !setfilter || !freecode || !capture || !expression ||
+        !expression[0]) {
+        if (error_buffer) {
+            static const char message[] = "Npcap BPF API or arguments unavailable";
+            memcpy(error_buffer, message, sizeof message);
+        }
+        return -1;
+    }
+
+    struct e1000_npcap_bpf_program program = {0};
+    if (compile(capture, &program, expression, 1, UINT32_MAX) != 0) {
+        const char *error = geterr ? geterr(capture) : NULL;
+        if (error_buffer) {
+            const char *message = error && error[0] ? error :
+                "pcap_compile failed";
+            size_t length = strlen(message);
+            if (length >= E1000_NPCAP_ERRBUF_SIZE)
+                length = E1000_NPCAP_ERRBUF_SIZE - 1;
+            memcpy(error_buffer, message, length);
+            error_buffer[length] = 0;
+        }
+        return -1;
+    }
+
+    int result = setfilter(capture, &program);
+    /* pcap_freecode is valid after compile success, whether installation
+     * succeeds or fails. The capture handle owns its active filter copy. */
+    freecode(&program);
+    if (result != 0 && error_buffer) {
+        const char *error = geterr ? geterr(capture) : NULL;
+        const char *message = error && error[0] ? error :
+            "pcap_setfilter failed";
+        size_t length = strlen(message);
+        if (length >= E1000_NPCAP_ERRBUF_SIZE)
+            length = E1000_NPCAP_ERRBUF_SIZE - 1;
+        memcpy(error_buffer, message, length);
+        error_buffer[length] = 0;
+    }
+    return result;
+}
+
 static void native_close(void *context, void *capture) {
     struct e1000_npcap_provider *p = context;
     pcap_close_fn fn = (pcap_close_fn)GetProcAddress(
@@ -205,7 +270,8 @@ enum e1000_host_packet_result e1000_npcap_provider_load(
     static const char *required[] = {
         "pcap_findalldevs", "pcap_freealldevs", "pcap_open_live",
         "pcap_setnonblock", "pcap_datalink", "pcap_sendpacket",
-        "pcap_next_ex", "pcap_close"
+        "pcap_next_ex", "pcap_compile", "pcap_setfilter", "pcap_freecode",
+        "pcap_geterr", "pcap_close"
     };
     for (size_t i = 0; i < sizeof required / sizeof required[0]; ++i) {
         if (!GetProcAddress(library, required[i])) {
@@ -217,7 +283,8 @@ enum e1000_host_packet_result e1000_npcap_provider_load(
     provider->library = library;
     provider->api = (struct e1000_npcap_api){
         native_find, native_free, native_open_live, native_set_nonblocking,
-        native_get_datalink, native_send, native_next, native_close
+        native_get_datalink, native_send, native_next,
+        native_set_capture_filter, native_close
     };
     provider->api_context = provider;
     provider->ready = true;
@@ -247,6 +314,23 @@ enum e1000_host_packet_result e1000_npcap_provider_unload(
 const char *e1000_npcap_provider_error(
     const struct e1000_npcap_provider *provider) {
     return provider ? provider->last_error : "invalid provider";
+}
+
+enum e1000_host_packet_result e1000_npcap_provider_install_filter(
+        struct e1000_npcap_provider *provider, void *capture,
+        const char *expression) {
+    if (!provider || !provider->ready || !capture || !expression ||
+        !expression[0] || !provider->api.set_capture_filter ||
+        !provider->open_handles || capture != provider->active_capture)
+        return E1000_HOST_PACKET_INVALID;
+    char error[E1000_NPCAP_ERRBUF_SIZE] = {0};
+    if (provider->api.set_capture_filter(provider->api_context, capture,
+            expression, error) != 0) {
+        set_error(provider, error[0] ? error : "Could not install Npcap BPF filter");
+        return E1000_HOST_PACKET_IO_ERROR;
+    }
+    set_error(provider, "");
+    return E1000_HOST_PACKET_OK;
 }
 
 static enum e1000_host_packet_result npcap_open(void *context,
@@ -309,6 +393,7 @@ static enum e1000_host_packet_result npcap_open(void *context,
         set_error(provider, "Npcap adapter does not expose Ethernet DLT_EN10MB");
         return E1000_HOST_PACKET_UNSUPPORTED;
     }
+    provider->active_capture = capture;
     provider->open_handles++;
     *out_handle = capture;
     set_error(provider, "");
@@ -365,6 +450,7 @@ static void npcap_close(void *context, void *handle) {
     struct e1000_npcap_provider *provider = context;
     if (!provider || !handle || !provider->ready) return;
     provider->api.close_capture(provider->api_context, handle);
+    if (provider->active_capture == handle) provider->active_capture = NULL;
     if (provider->open_handles) provider->open_handles--;
 }
 

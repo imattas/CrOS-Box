@@ -7,6 +7,7 @@
 struct fake_api {
     struct e1000_npcap_if second, first;
     bool no_target, loopback, fail_find, fail_open, fail_nonblocking, fail_send;
+    bool fail_filter;
     int datalink, next_status;
     unsigned free_calls, open_calls, nonblocking_calls, datalink_calls;
     unsigned send_calls, next_calls, close_calls;
@@ -16,6 +17,8 @@ struct fake_api {
     size_t sent_length;
     struct e1000_npcap_pkthdr header;
     uint8_t received[64];
+    char installed_filter[512];
+    unsigned filter_calls;
     char error[E1000_NPCAP_ERRBUF_SIZE];
 };
 
@@ -90,6 +93,21 @@ static int fake_next(void *context, void *capture,
     return f->next_status;
 }
 
+static int fake_set_capture_filter(void *context, void *capture,
+                                   const char *expression, char *error) {
+    struct fake_api *f = context;
+    assert(capture == f->capture);
+    f->filter_calls++;
+    if (f->fail_filter) {
+        strcpy(error, "injected BPF install failure");
+        return -1; /* Preserve the previously active filter. */
+    }
+    size_t length = strlen(expression);
+    assert(length < sizeof f->installed_filter);
+    memcpy(f->installed_filter, expression, length + 1);
+    return 0;
+}
+
 static void fake_close(void *context, void *capture) {
     struct fake_api *f = context;
     assert(capture == f->capture);
@@ -98,7 +116,8 @@ static void fake_close(void *context, void *capture) {
 
 static struct e1000_npcap_api fake_api_table(void) {
     return (struct e1000_npcap_api){fake_find, fake_free, fake_open_live,
-        fake_nonblocking, fake_datalink, fake_send, fake_next, fake_close};
+        fake_nonblocking, fake_datalink, fake_send, fake_next,
+        fake_set_capture_filter, fake_close};
 }
 
 static void setup(struct fake_api *fake, struct e1000_npcap_provider *provider,
@@ -186,6 +205,39 @@ static void test_send_receive_and_bounds(void) {
     assert(e1000_npcap_provider_unload(&provider) == E1000_HOST_PACKET_OK);
 }
 
+static void test_capture_filter_installation_and_failure(void) {
+    struct fake_api f; struct e1000_npcap_provider provider;
+    struct e1000_host_packet packet; setup(&f, &provider, &packet);
+    assert(e1000_npcap_provider_install_filter(&provider, f.capture,
+        "ether dst 02:00:00:00:00:01") == E1000_HOST_PACKET_INVALID);
+    assert(e1000_host_packet_open(&packet, e1000_npcap_host_packet_ops(),
+        &provider, "\\Device\\NPF_{TARGET}") == E1000_HOST_PACKET_OK);
+    assert(e1000_npcap_provider_install_filter(&provider, &provider,
+        "ether dst 02:00:00:00:00:01") == E1000_HOST_PACKET_INVALID);
+    assert(f.filter_calls == 0);
+    assert(e1000_npcap_provider_install_filter(&provider, packet.handle,
+        "ether dst 02:00:00:00:00:01 or ether dst ff:ff:ff:ff:ff:ff") ==
+        E1000_HOST_PACKET_OK);
+    assert(f.filter_calls == 1);
+    assert(strcmp(f.installed_filter,
+        "ether dst 02:00:00:00:00:01 or ether dst ff:ff:ff:ff:ff:ff") == 0);
+
+    f.fail_filter = true;
+    assert(e1000_npcap_provider_install_filter(&provider, packet.handle,
+        "ether dst 01:00:5e:00:00:01") == E1000_HOST_PACKET_IO_ERROR);
+    assert(strcmp(f.installed_filter,
+        "ether dst 02:00:00:00:00:01 or ether dst ff:ff:ff:ff:ff:ff") == 0);
+    assert(strstr(e1000_npcap_provider_error(&provider),
+        "injected BPF install failure") != NULL);
+    assert(f.filter_calls == 2);
+    assert(e1000_npcap_provider_install_filter(&provider, packet.handle, "") ==
+        E1000_HOST_PACKET_INVALID);
+    e1000_host_packet_close(&packet);
+    assert(e1000_npcap_provider_install_filter(&provider, packet.handle,
+        "ether dst 02:00:00:00:00:01") == E1000_HOST_PACKET_INVALID);
+    assert(e1000_npcap_provider_unload(&provider) == E1000_HOST_PACKET_OK);
+}
+
 static void test_open_failures_and_linktype(void) {
     struct fake_api f; struct e1000_npcap_provider provider;
     struct e1000_host_packet packet; setup(&f, &provider, &packet);
@@ -269,6 +321,7 @@ static void test_missing_dll_and_bad_api(void) {
 int main(void) {
     test_selection_and_open_lifecycle();
     test_send_receive_and_bounds();
+    test_capture_filter_installation_and_failure();
     test_open_failures_and_linktype();
     test_loopback_is_not_external();
     test_host_link_boundary();

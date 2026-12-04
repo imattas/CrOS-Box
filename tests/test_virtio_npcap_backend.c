@@ -31,6 +31,7 @@ struct fixture {
     char installed_filter[VIRTIO_NPCAP_BPF_FILTER_MAX];
     unsigned filter_calls;
     bool fail_filter_install;
+    unsigned fail_filter_install_call;
 };
 
 static void put(uint8_t*p,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)p[i]=(uint8_t)(v>>(8*i));}
@@ -47,7 +48,7 @@ static void packet_close(void*c,void*h){(void)c;(void)h;}
 static const GUID wanted_guid={0x1234abcd,0x5678,0x9abc,{0xde,0xf0,0x12,0x34,0x56,0x78,0x9a,0xbc}};
 static NETIO_STATUS WINAPI resolve(const GUID*g,NET_LUID*l){assert(IsEqualGUID(g,&wanted_guid));l->Value=1;return NO_ERROR;}
 static NETIO_STATUS WINAPI read_row(MIB_IF_ROW2*r){assert(r->InterfaceLuid.Value==1);r->InterfaceGuid=wanted_guid;r->OperStatus=mock_link_up?IfOperStatusUp:IfOperStatusDown;r->MediaConnectState=mock_link_up?MediaConnectStateConnected:MediaConnectStateDisconnected;return NO_ERROR;}
-static bool install_filter(void*c,const char*expression){struct fixture*f=c;f->filter_calls++;if(f->fail_filter_install)return false;size_t n=strlen(expression);if(n>=sizeof f->installed_filter)return false;memcpy(f->installed_filter,expression,n+1);return true;}
+static bool install_filter(void*c,const char*expression){struct fixture*f=c;f->filter_calls++;if(f->fail_filter_install||f->filter_calls==f->fail_filter_install_call)return false;size_t n=strlen(expression);if(n>=sizeof f->installed_filter)return false;memcpy(f->installed_filter,expression,n+1);return true;}
 
 static void descriptor(struct fixture*f,uint32_t table,unsigned i,uint64_t a,uint32_t n,uint16_t flags,uint16_t next){uint8_t*p=f->ram+table+16*i;put(p,a,8);put(p+8,n,4);put(p+12,flags,2);put(p+14,next,2);}
 static void mmw(struct fixture*f,unsigned off,unsigned n,uint64_t v){assert(virtio_net_pci_mmio(f->device,BAR+off,n,true,&v));}
@@ -87,11 +88,21 @@ static void test_bpf_filter_exact_destinations_and_transactional_install(void){
     assert(virtio_npcap_backend_add_multicast(&f.backend,group1));
     assert(f.filter_calls==2&&strstr(f.installed_filter,
         " or ether dst 01:00:5e:00:00:01"));
-    f.fail_filter_install=true;
+    f.fail_filter_install_call=f.filter_calls+1;
     assert(!virtio_npcap_backend_add_multicast(&f.backend,group2));
     assert(f.backend.filter.multicast_count==1);
     assert(!memcmp(f.backend.filter.multicast[0],group1,6));
-    assert(!virtio_npcap_backend_add_multicast(&f.backend,group1));
+    assert(f.backend.capture_filter_installed);
+    assert(f.filter_calls==4);
+    assert(strstr(f.installed_filter,"01:00:5e:00:00:01"));
+    f.fail_filter_install=true;
+    assert(!virtio_npcap_backend_add_multicast(&f.backend,group2));
+    assert(f.backend.filter.multicast_count==1);
+    assert(!f.backend.capture_filter_installed);
+    assert(virtio_npcap_backend_poll_rx(&f.backend,f.device)==VIRTIO_NPCAP_POLL_INVALID);
+    unsigned calls_before_duplicate=f.filter_calls;
+    assert(virtio_npcap_backend_add_multicast(&f.backend,group1));
+    assert(f.filter_calls==calls_before_duplicate);
     assert(f.backend.filter.multicast_count==1);
 
     struct ethernet_rx_filter invalid=f.backend.filter;

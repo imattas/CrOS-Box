@@ -11,7 +11,8 @@
 #define VIRTIO_NPCAP_BPF_FILTER_MAX 4096u
 
 /* The adapter must compile and install this filter on the active capture
- * handle. A false return must preserve the previously installed filter. */
+ * handle. A false return means the requested filter is not confirmed active;
+ * the backend will explicitly reinstall its prior filter or disable RX. */
 typedef bool (*virtio_npcap_filter_install_fn)(void *context,
                                                const char *expression);
 
