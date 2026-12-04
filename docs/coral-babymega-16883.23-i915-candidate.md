@@ -80,16 +80,51 @@ platform enforcement remain unverified.
 [Matching i915 VBT parser](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f1800042/drivers/gpu/drm/i915/display/intel_bios.c)
 
 The original Santa AP in this Beta is byte-identical to the AP audited from
-Stable. Santa's physical GPU identity remains unresolved. Babymega supplies a
-documented GPU match for a focused probe once an Apollo Lake graphics model is
-available. The repository now contains an identity-only PCI probe for the
-Babymega candidate. It exposes vendor/device `8086:5A85` and base class `0x03`
-at the documented `00:02.0` function. The pinned [i915 PCI ID source](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f1800042/drivers/gpu/drm/i915/i915_pciids.h)
-uses `INTEL_VGA_DEVICE`, which sets class `0x030000` with mask `0xff0000`, so it proves the base class only; the
+Stable. Santa's physical GPU identity remains unresolved. The repository has
+an identity-only PCI profile for Babymega. It exposes vendor/device
+`8086:5A85` and base class `0x03` at `00:02.0`. The pinned
+[i915 PCI ID source](https://chromium.googlesource.com/chromiumos/third_party/kernel/+/1588f1800042/drivers/gpu/drm/i915/i915_pciids.h)
+uses `INTEL_VGA_DEVICE`, whose class mask establishes only the base class; the
 subclass, programming interface, revision, BAR geometry, command-register
 behavior, and MMIO remain unsupported. The profile does not attach the VBT or
-claim a guest i915 probe. The exact Babymega AP/KERN-A
-signature pairing is now covered by
+claim i915 driver initialization.
+
+## Original guest PCI enumeration probe
+
+A read-only probe used the original Beta 16883.23 KERN-B and ROOT-A from the
+matching Coral image. The image SHA-256 was
+`3cc537e9288513d5c74e0884b36123ea79f15ba7275543624796022130fd0fcc`; KERN-B's
+extracted bzImage SHA-256 was
+`12fa7f4f63c60bb185f28ae7e1525cea08fd160900e79394ecbbd67f4b7faa62`. The
+original signed KERN-B command line and dm-verity table were retained, with
+`%U` bound to KERN-A GUID `0f525d91-28f5-9149-8018-9639a426a715`; diagnostic
+serial, `nokaslr`, `noapic`, and `pci=conf1` arguments were appended. The source
+recovery image was attached with `--disk` only; no writable target or guest
+files were used. The VMM was started with
+`--babymega-i915-identity-probe --run-seconds 15`.
+
+The guest's config reads reached the profile at BDF `00:02.0` in this order:
+
+| Offset | Width | Result |
+| --- | ---: | --- |
+| `0x00` | 2 | vendor `0x8086` |
+| `0x02` | 2 | device `0x5a85` |
+| `0x0a` | 2 | explicit unsupported stop |
+
+The third read requests the PCI subclass and base-class bytes together. The
+current evidence establishes only the base-class byte at `0x0b`, not the
+subclass at `0x0a`; the model therefore stopped during generic PCI resource
+enumeration instead of fabricating the missing byte. This is not evidence that
+the i915 driver's probe ran. The VM exited `1` at CPU RIP `0xffffffff81edd0fd`
+before mounting ROOT-A or starting init; the log reports zero NVMe commands
+and reads. DMI still identifies the virtual system as Gumboz. Log
+`logs/babymega-16883.23-i915-identity-guest.log` SHA-256:
+`75a2dd0ca3a93fb091a69738f2ca7408828c9f6db6f00b2677e15dae6d5ecd44`.
+
+The next dependency is authoritative or matching-hardware evidence for the
+Babymega PCI subclass/reset value and subsequent resource geometry. Until
+then, the unsupported stop remains. The exact Babymega AP/KERN-A signature
+pairing is now covered by
 [`test_recovery_kernel_verifier.py`](../tests/test_recovery_kernel_verifier.py)
 and the native Windows regression suite. It remains an offline signature
 check, not firmware-executed Verified Boot or a normal-mode guest boot.
