@@ -84,6 +84,14 @@ still unresolved. The wider board scan records the same delayed general-udev
 pattern across sampled recovery images in
 [`all-board-driver-loading.md`](all-board-driver-loading.md).
 
+A final isolated shell run invoked `udevadm test --action=add` on the VirtIO
+sysfs node and repeated the stock VirtIO-bus add trigger. Both returned 0 but
+neither loaded the module; an explicit `modprobe` afterward did. The diagnostic
+could not capture udev's rule/monitor output because the original shell's
+`/dev/kmsg` redirection rejected those writes, so this does not distinguish an
+incomplete diagnostic udev setup from the normal boot event path. It narrows
+the observed behavior but does not identify a VMM defect.
+
 Follow-up traces are stored under ignored `logs/`:
 
 | Artifact | SHA-256 |
@@ -91,6 +99,7 @@ Follow-up traces are stored under ignored `logs/`:
 | 95-second normal-init run | `bbb835d7a19aa044ef047b90b0f849d4d18e7cf0a504c8357fa11213bf5e49ad` |
 | 95-second udev-debug run | `7f2b0baab7bae3c63b374d29c97dcb731f60b72e7c8553614a310c70812e1d44` |
 | PCI class/modalias comparison | `80a1ee4f9cd2583ab04817f6f06f4259642e0188b4349edf11f83d1d6feaffef` |
+| udev test/trigger result | `2e7a7179a7580a416409fe46dd03fc21a7ddb5b0c80db8a27c9fd574db575ac9` |
 
 No guest image or VMM PCI class was modified. These runs do not prove automatic
 driver loading or graphical login.
