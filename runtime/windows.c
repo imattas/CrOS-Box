@@ -667,7 +667,7 @@ static HRESULT CALLBACK io_access(void *context,WHV_EMULATOR_IO_ACCESS_INFO *io)
         if(m->kbl_gpu_probe && (m->pci_address&0x80ffff00)==0x80001000) {
             bool ok;
             if(io->Direction)ok=kbl_gpu_pci_config_write(&m->kbl_gpu,offset,io->AccessSize,io->Data);
-            else {io->Data=kbl_gpu_pci_config_read(&m->kbl_gpu,offset,io->AccessSize);ok=true;}
+            else {uint32_t value=io->Data;ok=kbl_gpu_pci_config_read(&m->kbl_gpu,offset,io->AccessSize,&value);if(ok)io->Data=value;}
             if(m->gpu_config_logs++<128 || !ok)fprintf(stderr,"KBL GPU PCI %s offset=0x%x size=%u value=0x%x %s\n",
                 io->Direction?"write":"read",offset,io->AccessSize,io->Data,ok?"":"unsupported");
             if(offset==4 || offset==0x10 || offset==0x14 || offset==0x3c || offset==0x50)

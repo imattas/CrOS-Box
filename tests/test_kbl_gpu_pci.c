@@ -20,7 +20,7 @@ static void gt_irq(void *ctx,bool level) {
     assert(ctx==&gt_events);gt_events++;gt_level=level;
 }
 static void wr64(struct guest_memory *m,uint64_t a,uint64_t v){assert(a+8<=m->size);memcpy(m->data+a,&v,8);}
-static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){return kbl_gpu_pci_config_read(g,o,n);}
+static uint32_t rd(struct kbl_gpu_pci *g,unsigned o,unsigned n){uint32_t v=0;assert(kbl_gpu_pci_config_read(g,o,n,&v));return v;}
 static void wr(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v){assert(kbl_gpu_pci_config_write(g,o,n,v));}
 static bool mm(struct kbl_gpu_pci *g,uint64_t o,unsigned n,bool w,uint64_t *v){return kbl_gpu_pci_mmio(g,true,bar+o,n,w,v);}
 int main(void) {
@@ -39,7 +39,12 @@ int main(void) {
     assert(kbl_gpu_pci_bind_guest_memory(&g,&guest));
     assert(rd(&g,0,2)==0x8086 && rd(&g,2,2)==0x591e);
     assert((rd(&g,8,4)&255)==2 && ((rd(&g,8,4)>>24)&255)==3);
-    assert(rd(&g,0x50,2)==0x0300); /* BDW_GMCH_GGMS=3 => 8 MiB GGTT. */
+    assert(rd(&g,0x0a,2)==0x0300); /* Observed class tuple, independent of GGC. */
+    uint32_t unknown_ggc=UINT32_C(0xa5a5a5a5);
+    assert(!kbl_gpu_pci_config_read(&g,0x50,2,&unknown_ggc));
+    assert(unknown_ggc==UINT32_C(0xa5a5a5a5));
+    assert(!kbl_gpu_pci_config_read(&g,0x50,1,&unknown_ggc));
+    assert(!kbl_gpu_pci_config_read(&g,0x51,1,&unknown_ggc));
     assert(rd(&g,0x10,4)==((uint32_t)bar|4));
     assert(rd(&g,0x18,4)==0xc000000c); /* documented 256 MiB GMADR default */
     wr(&g,0x18,4,UINT32_MAX);assert(rd(&g,0x18,4)==0xf000000c);

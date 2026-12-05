@@ -1,5 +1,21 @@
 # Eve guest reset lifecycle evidence
 
+## Evidence correction: prior KBL guest traces are not authoritative
+
+The previous Kaby Lake PCI model returned `0x0300` at config offset `0x50`
+while describing it as an 8 MiB GGTT. That interpretation was wrong. The
+pinned Eve i915 source decodes GGMS from bits 7:6 and GMS from bits 15:8, so
+`0x0300` means GMS=3 and GGMS=0 (zero-sized GGTT). Every downstream Eve KBL
+guest observation below that synthetic read—including forcewake, PVINFO,
+fuse, reset, PAT, ioremap, and MMIO progression—used an invalid platform state
+and must be treated as historical debugging only. It does not demonstrate
+those interfaces or guest progression on a coherent Eve profile.
+
+The current Eve KBL path accepts the source-backed PCI identity/class fields,
+then explicitly stops when the unverified 16-bit GGC field at `0x50` is read.
+No original-driver initialization beyond that point is currently established.
+The correct GGC value remains unknown; do not substitute a plausible value.
+
 This note distinguishes the shared port-`0x64` reset mechanism from the guest
 conditions that trigger it. The reset handler remains unchanged.
 
@@ -21,7 +37,7 @@ VirtIO GPU completion. The module-probe command, image, and log hash are
 preserved in `logs/eve-virtio-driver.json` (`log_sha256`:
 `ca7cb590b05aaf6c54770f936de55555ff168fdd77ac5bb238f01c4036d7a42d`).
 
-## Kaby Lake inferred path
+## Historical Kaby Lake inferred path (invalidated by the GGC correction)
 
 The unchanged Eve guest with `--kbl-gpu-eve-inferred` reaches idle `GEN6_GDRST`
 completion, writes the documented private-PAT state, and then emits:
@@ -47,7 +63,7 @@ lifecycle experiments, so identical reset-port bytes do not imply identical
 causes. Future comparisons must record the full command line and classify PID-1
 exit, kernel panic, driver reset, and normal reboot separately.
 
-## Controlled PID-1 run
+## Historical controlled PID-1 run (invalidated by the GGC correction)
 
 An earlier controlled-run artifact used the wrong JSON argument index and is
 not valid guest evidence: it passed the literal `--disk` token as the kernel
@@ -69,7 +85,7 @@ with SHA-256
 This is the current guest-side i915 evidence boundary. No reset suppression,
 DRM completion, or graphical-login claim is made.
 
-## Valid i915 call-path boundary
+## Historical i915 call-path trace (invalidated by the GGC correction)
 
 The corrected serial trace shows the actual initialization path:
 
@@ -132,7 +148,7 @@ EU-disable and display/fuse inputs are board state; the status reads and
 source-backed causal link from this sequence to the PS/2 reset was found, so
 the reset boundary remains explicit.
 
-## WHP BAR/GGTT mapping audit
+## Historical WHP BAR/GGTT mapping audit (invalidated by the GGC correction)
 
 The WHP runtime uses the emulator memory-exit callback for the KBL BAR; it does
 not call `WHvMapGpaRange` for the MMIO BAR. The audit records the guest-visible
@@ -163,7 +179,7 @@ the valid contract at startup, then reached the same two RCS reset timeouts and
 request was observed before i915's `ioremap` failure, so no guest-visible
 mapping change is justified.
 
-## Platform resource diagnostics
+## Historical platform resource diagnostics (invalidated by the GGC correction)
 
 The guest-visible platform map from the same trace was compared with the
 GGTT range `0xd0000000-0xd07fffff`:
@@ -187,25 +203,26 @@ request observed.
 
 ## GGTT size discovery boundary
 
-The resource audit showed BAR0 correctly published as base `0xd0000000`,
-length `0x01000000`, non-prefetchable, and memory-enabled before the failure.
-The guest did not issue an upper-window access because i915 failed earlier.
-The pinned `gen8_get_total_gtt_size()` source decodes `BDW_GMCH_CTRL`/`SNB_GMCH_CTRL`
-bits 9:8: zero means a zero-length GGTT, while value 3 selects `1 << 3` MiB,
-or 8 MiB. The KBL profile now publishes the documented `0x0300` value at GPU
-config offset `0x50`, matching its existing 8 MiB private GSM backing. This is
-configuration discovery, not a fabricated MMIO completion or a widened WHP
-mapping.
+The pinned Gen8+ `gen8_get_total_gtt_size()` source decodes GGMS from bits 7:6
+of `BDW_GMCH_CTRL`/`SNB_GMCH_CTRL`: field 0 means a zero-size GGTT; fields 1,
+2, and 3 select 2, 4, and 8 MiB. GMS is a different field at bits 15:8. The
+KBL model previously returned `0x0300` and incorrectly treated bits 9:8 as
+GGMS. That word actually sets GMS=3 and GGMS=0 under the guest's decoder.
 
-The follow-up run `logs/eve-kbl-ggms-audit-20261201.log` (SHA-256
-`7e7a51ea1ff3c7b34581315057f473280252bdbbc43f176ec723d6cdd712f53c`) confirms
-the guest reads offset `0x50` as `0x0300` with BAR0 memory decoding enabled.
-The same run still reports the two RCS reset timeouts followed by
-`Failed to map the ggtt page table` and probe error `-12`; no upper GGTT GPA
-request occurs. Thus zero GGTT size is ruled out, while the remaining
-`ioremap_nocache()` failure is still unresolved and no BAR geometry is changed.
+The historical run `logs/eve-kbl-ggms-audit-20261201.log` (SHA-256
+`7e7a51ea1ff3c7b34581315057f473280252bdbbc43f176ec723d6cdd712f53c`) records
+the model's synthetic `0x0300`, followed by `Failed to map the ggtt page
+table`. It did not read physical hardware, and it cannot rule out zero GGTT
+size or explain the later mapping error. That earlier conclusion is withdrawn.
+The guest-visible KBL config read at `0x50` now stops explicitly. The internal
+8 MiB GGTT window remains a component layout backed by Intel PRM evidence; it
+does not establish the firmware-programmed GGC word.
 
-## x86 `ioremap` branch audit
+The remaining requirement is an exact Eve GGC read or matching firmware source
+trace that establishes GMS, GGMS, and lock state. No replacement value is
+exposed until that evidence is available.
+
+## Historical x86 `ioremap` branch audit (invalidated by the GGC correction)
 
 The exact pinned kernel source tree is not present in the repository, so no
 guest binary or kernel source was modified. The standard x86 implementation
@@ -223,7 +240,7 @@ cache, vmalloc, or page-table behavior is changed speculatively. The next
 authoritative step is obtaining the matching Eve kernel source/config or a
 kernel-supported tracepoint for the `ioremap` return path.
 
-## Public ChromiumOS source correlation
+## Historical public ChromiumOS source correlation (invalidated by the GGC correction)
 
 The public ChromiumOS kernel tag
 `v6.6.143` provides the matching base implementation at
@@ -249,7 +266,7 @@ configuration is not usable on this image because the attempted
 `arch/x86/mm/ioremap.c` dynamic-debug filter produced no records. No production
 configuration or device behavior was changed.
 
-## Symbol/configuration inventory
+## Historical symbol/configuration inventory (invalidated by the GGC correction)
 
 The local Eve artifacts contain `eve-kern-a-vmlinuz` and `eve-kern-b-vmlinuz`,
 but no matching `vmlinux`, `System.map`, DWARF data, kernel source tree, or

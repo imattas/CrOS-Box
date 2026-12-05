@@ -88,7 +88,17 @@ suite was not rerun because this change adds an analysis tool and evidence only.
 No original guest integration, TPM discovery, i915 initialization or desktop
 progress is claimed.
 
-Subsequent [register-model implementation](intel-idma-register-model.md) connects
-normal descriptor starts and actual completion to the interrupt bank. It rejects
-active cancellation; the delayed-disable contract above remains a required
-future implementation, not an implemented feature.
+The subsequent [register-model implementation](intel-idma-register-model.md)
+connects normal descriptor starts and actual completion to the interrupt bank.
+It now implements the documented global-disable pending state: while any channel
+is active, DMA_CFG still reads enabled; the model allows existing work to finish
+and clears the effective bit only after all channels terminate. New starts and
+re-enable requests are rejected during that pending interval.
+
+It also supports the pinned driver's channel-stop sequence only after SUSPEND
+and an actually empty FIFO. That stops the active descriptor without creating
+completion events. SUSPEND preserves buffered bytes; DRAIN with buffered data
+and CH_EN clear before quiescence remain explicit stops. The driver source probe
+shows that it issues CH_EN clear even after its 100-poll FIFO_EMPTY timeout, but
+that sequence does not establish how the hardware handles undrained data. The
+model therefore does not claim successful termination in that case.

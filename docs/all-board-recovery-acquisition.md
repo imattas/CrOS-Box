@@ -25,6 +25,15 @@ The Markdown register reads `logs/all-board-latest-recovery-downloads.json`.
 The earlier stable-first acquisition used `logs/all-board-recovery-downloads.json`,
 which remains the input for analyses tied to that snapshot.
 
+As of the 2026-12-04 Google release announcements, ChromeOS Stable is
+16868.37.0, Beta is 16883.23.0, and Dev is 16905.5.0. The announcements say
+these releases are rolling out to most devices; recovery availability is still
+board-specific. The generated coverage register therefore selects the highest
+Google-hosted recovery actually served for each board instead of assigning one
+channel version to every board. See [Stable](https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-chromeos.html),
+[Beta](https://chromereleases.googleblog.com/2026/12/beta-channel-update-for-chromeos.html),
+and [Dev](https://chromereleases.googleblog.com/2026/12/dev-channel-update-for-chromeos.html).
+
 Run the following to acquire the selected payloads into
 `images/all-board-recoveries/<board>/`.
 

@@ -68,17 +68,30 @@ recorded rather than inferred from the DAR page.
 
 FIFO_EMPTY is derived from actual buffered data, not written by software. The
 driver's CFG_LO read/modify/write may carry bit 9 back; the model ignores that
-read-only bit while applying supported writable controls. Empty suspension
-pauses execution without consuming descriptors or source data; clearing SUSPEND
-resumes. Nonempty suspend/drain is explicitly unsupported rather than dropping
-staged bytes or claiming that a partial destination word drained successfully.
+read-only bit while applying supported writable controls. SUSPEND pauses
+execution without consuming descriptors, source data, or buffered bytes;
+clearing SUSPEND resumes. DRAIN with a nonempty FIFO remains unsupported rather
+than dropping staged bytes or claiming a partial destination word drained
+successfully.
 
-Global disable and per-channel disable are accepted only once no targeted
-channel remains enabled. Active cancellation returns unsupported atomically.
-This limitation deliberately avoids acknowledging a disable request and then
-incorrectly reading back disabled before termination. The pending-disable
-hardware contract documented in `intel-idma-channel-controls.md` is **not yet
-implemented**. No successful cancellation is claimed.
+Global disable is asynchronous when channels are active. Intel 615146 rev 1.2
+specifies that `DmaCfgReg.DMA_EN` continues to read as one until all channel
+activity has terminated. The model records a pending request, rejects new
+channel starts and re-enable while pending, and continues to expose enabled
+state until each active chain either completes its real final destination
+transfer or is stopped through the supported empty-FIFO path. It then clears
+the effective enable state. A fault leaves the channel active and the global
+disable pending; no completion is fabricated.
+
+The pinned driver's stop path sets `CH_SUSP`, polls the read-only `FIFO_EMPTY`
+bit, and then clears `CH_EN`. The model accepts that channel stop only while
+suspended and with no buffered bytes. It stops the executor and clears
+`CH_EN`, without emitting transfer/block completion; already latched interrupt
+events remain intact. `CH_SUSP` pauses while retaining buffered bytes. DRAIN
+with a nonempty FIFO, and `CH_EN` clear while unsuspended or nonempty, remain
+explicit atomic stops because this implementation does not model their effect
+on partially delivered data. The source driver's 100-poll timeout does not
+turn a nonempty FIFO into an empty one or justify a successful completion.
 
 Object reset clears channel/control/interrupt state and deasserts the combined
 callback while retaining backend bindings. It does not undo previous external
@@ -91,16 +104,19 @@ not claim physical arbitration or cycle timing.
 `test_intel_idma.c` exercises both channels through register writes, real data
 movement, masked completion, unmask/ack, descriptor INT_EN gating, read/delivery
 separation, stalls, original control-sequence values, FIFO_EMPTY read/modify/write,
-atomic multi-channel enable failure, invalid accesses/configuration, explicit
-cancellation rejection, descriptor faults without completion, reset deassertion,
+atomic multi-channel enable failure, deferred global disable across both
+channels, rejection of re-enable while disable is pending, empty-FIFO channel
+stop without a completion event, buffered suspend/resume preservation, invalid
+drain/disable and multi-channel atomicity, descriptor faults without completion
+or false global shutdown, reset deassertion,
 and active versus disabled SAR/DAR readback, including unaligned byte addresses
 whose active readback must remain DWORD-aligned.
 The focused test passed after implementation. It is part of the native build.
 
 The next integration dependency is the SSP FIFO/peripheral handshake model and
 LPSS PCI/ACPI/interrupt routing, together with the unresolved GSPI capability
-field. Active cancellation/drain and additional DMA modes
-remain explicit model limitations. No original Google driver has used this
+field. Unsuspended or nonempty channel cancellation, nonempty DRAIN, and
+additional DMA modes remain explicit model limitations. No original Google driver has used this
 register model, and i915/graphical login remain unachieved.
 
 Existing source evidence is linked by the control, chain and interrupt documents.
@@ -117,3 +133,12 @@ STRAP0/ASF01 stops, persistent TPM, firmware and original-kernel regressions
 passed. An earlier suite run preceded the final SAR/alignment changes and is
 not the validation basis for this implementation. No original guest accessed
 the new IDMA register model in these runs.
+
+Focused validation after the deferred-disable update: Windows Clang builds and
+execution of `tests/test_intel_idma.c`, `tests/test_intel_idma_chain.c`,
+`tests/test_intel_idma_block.c`, and `tests/test_intel_idma_irq.c` all passed.
+The required full native Windows suite was then run from the repository root
+with `scripts/test-windows.ps1` and exited 0. It retained the original-kernel,
+NVRAM, source/target isolation, flash, and installed dm-verity checks. This
+validates the included regressions, not original LPSS guest integration or
+graphical login.

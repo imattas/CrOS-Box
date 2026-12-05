@@ -68,9 +68,16 @@ int main(void) {
     program(&d,1); write_reg(&d,0x3a0,0x303);
     assert(read_reg(&d,0x3a0)==3 && f.reads==0);
     assert(!intel_idma_mmio_write(&d,0x40,4,2)); /* fixed alignment while active */
-    assert(!intel_idma_mmio_write(&d,0x398,4,0)); /* no invented active cancellation */
-    assert(read_reg(&d,0x398)==1);
-    assert(!intel_idma_mmio_write(&d,0x3a0,4,0x100));
+    assert(intel_idma_mmio_write(&d,0x398,4,0)); /* request; active work owns completion */
+    assert(read_reg(&d,0x398)==1 && d.disable_pending);
+    assert(!intel_idma_mmio_write(&d,0x398,4,1)); /* cannot restart while off is pending */
+    for(unsigned i=0;i<32 && (read_reg(&d,0x3a0)&1);++i) intel_idma_step(&d,0);
+    assert(read_reg(&d,0x3a0)==2);
+    assert(!intel_idma_mmio_write(&d,0x3a0,4,0x101)); /* no new channel during drain */
+    for(unsigned i=0;i<32 && (read_reg(&d,0x3a0)&2);++i) intel_idma_step(&d,1);
+    assert(read_reg(&d,0x3a0)==0 && read_reg(&d,0x398)==0 && !d.disable_pending);
+    setup(&d,&f); program(&d,0); program(&d,1);
+    write_reg(&d,0x398,1); write_reg(&d,0x3a0,0x303);
     write_reg(&d,0x40,read_reg(&d,0x40)|0x500); /* empty suspend/drain */
     assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_WAIT && f.reads==0);
     write_reg(&d,0x40,3);
@@ -81,7 +88,17 @@ int main(void) {
     intel_idma_step(&d,0); /* source read: no transfer completion yet */
     assert(read_reg(&d,0x1c)==4 && read_reg(&d,0x2c0)==0);
     assert(read_reg(&d,0x40)==3 && !f.irq && f.writes==0);
-    assert(!intel_idma_mmio_write(&d,0x40,4,0x503));
+    assert(intel_idma_mmio_write(&d,0x40,4,0x103)); /* suspend retains partial word */
+    assert((read_reg(&d,0x40)&0x200)==0);
+    assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_WAIT);
+    struct intel_idma suspended=d;
+    assert(!intel_idma_mmio_write(&d,0x40,4,0x503)); /* drain with buffered data is unresolved */
+    assert(!memcmp(&d,&suspended,sizeof d));
+    assert(!intel_idma_mmio_write(&d,0x3a0,4,0x100)); /* cannot discard buffered bytes */
+    assert(!memcmp(&d,&suspended,sizeof d));
+    assert(!intel_idma_mmio_write(&d,0x3a0,4,0x300)); /* multi-channel stop is atomic */
+    assert(!memcmp(&d,&suspended,sizeof d));
+    write_reg(&d,0x40,3); /* resume without flushing the buffered byte */
     assert(read_reg(&d,0)==0xc0 && read_reg(&d,4)==1);
     f.stall=true;
     assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_WAIT);
@@ -115,8 +132,18 @@ int main(void) {
     assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_FETCH);
     assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_FAULT);
     assert(read_reg(&d,0x2c0)==0 && !f.irq && read_reg(&d,0x3a0)==1);
+    assert(intel_idma_mmio_write(&d,0x398,4,0));
+    assert(read_reg(&d,0x398)==1 && d.disable_pending && read_reg(&d,0x3a0)==1);
     intel_idma_reset(&d);
     assert(read_reg(&d,0x3a0)==0 && read_reg(&d,0x398)==0 && !f.irq);
+    /* Driver stop path: suspend, observe an actually empty FIFO, then clear
+     * CH_EN. Termination is not a successful transfer and makes no IRQ. */
+    setup(&d,&f); program(&d,0); write_reg(&d,0x398,1); write_reg(&d,0x3a0,0x101);
+    write_reg(&d,0x40,0x103);
+    assert((read_reg(&d,0x40)&0x200)!=0);
+    assert(intel_idma_mmio_write(&d,0x3a0,4,0x100));
+    assert(read_reg(&d,0x3a0)==0 && read_reg(&d,0x2c0)==0 && !f.irq);
+    assert(intel_idma_step(&d,0)==INTEL_IDMA_CHAIN_IDLE && f.reads==0 && f.writes==0);
     /* INT_EN qualifies event generation, not whether data is moved. */
     setup(&d,&f); put(&f,0x38,0x100120); program(&d,0);
     write_reg(&d,0x310,0x101); write_reg(&d,0x398,1); write_reg(&d,0x3a0,0x101);

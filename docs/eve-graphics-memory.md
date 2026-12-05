@@ -43,6 +43,10 @@ specifies a 16 MiB GTTMMADR allocation: 2 MiB MMIO, 6 MiB reserved,
 8 MiB GGTT alias. Thus GGTT begins at BAR base + 8 MiB. The same page
 requires PTE writes through that alias rather than direct writes to GSM.
 This independently supports the existing internal GGTT window's layout.
+It does not establish the firmware-programmed GGC value. The pinned Gen8+
+driver decodes GGMS from bits 7:6 of the 16-bit config word at `0x50`, while
+the BIOS also selects GMS at bits 15:8. The KBL guest model therefore leaves
+that read unsupported until the matching Eve value is evidenced.
 
 Source: [Intel-authored Memory Views PRM](https://kiwitree.net/~lina/intel-gfx-docs/prm/kbl/intel-gfx-prm-osrc-kbl-vol05-memory_views.pdf).
 The preserved PDF SHA-256 is

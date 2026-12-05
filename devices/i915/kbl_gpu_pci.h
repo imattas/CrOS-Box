@@ -146,7 +146,7 @@ bool kbl_gpu_pci_display_fetch_line(struct kbl_gpu_pci *,unsigned row,
     void *out,size_t capacity,gen9_gtt_allow,void *context);
 bool kbl_gpu_pci_gmadr_access(struct kbl_gpu_pci *,bool platform_ready,uint64_t,
     unsigned,bool,uint64_t *);
-uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned);
+bool kbl_gpu_pci_config_read(const struct kbl_gpu_pci *,unsigned,unsigned,uint32_t *);
 bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *,unsigned,unsigned,uint32_t);
 /* BAR-relative GGTT and documented flush only. Unknown i915 MMIO rejects. */
 bool kbl_gpu_pci_mmio(struct kbl_gpu_pci *,bool platform_ready,uint64_t,unsigned,bool,uint64_t *);

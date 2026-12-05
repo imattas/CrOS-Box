@@ -15,6 +15,11 @@ The identity and revision are supported by the pinned Eve i915 PCI tables and
 the documented revision-2 mapping in [the identity audit](eve-gpu-identity.md).
 The BAR0 layout and 8 MiB GGTT alias are supported by the Kaby Lake memory-views
 PRM evidence recorded in [the memory audit](eve-graphics-memory.md).
+The guest-visible GGC word at PCI config offset `0x50` is not configured by
+this profile: the original KBL driver decodes GGMS from bits 7:6 and the exact
+Eve firmware-programmed GMS/GGMS/lock state is not established. Consequently
+the guest read is an explicit stop; the internal 8 MiB component window is not
+used as evidence for a guest-visible register value.
 
 The native profile also exposes the matching Eve host bridge at `00:00.0` as
 Intel `8086:590c`, revision `02`, class `0x060000`. Its standard PCI header,
@@ -93,7 +98,18 @@ media `0xa270`/`0x0d88`. Masked request writes and acknowledgement reads retain
 the component's owner-driven readiness rules. No domain is marked ready by a
 guest write, and no power transition or GPU work completion is synthesized.
 
-## Original-guest result
+## Current original-guest result
+
+The current unchanged Eve probe establishes only the source-backed PCI
+identity/class reads before stopping at the unverified GGC word at config
+offset `0x50`. An earlier model reported `0x0300` as an 8 MiB GGTT, but the
+pinned driver decodes GGMS from bits 7:6; `0x0300` actually encodes GGMS=0 and
+GMS=3. That invalid state contaminated all downstream KBL guest traces. See
+the correction in [the reset lifecycle evidence](eve-reset-lifecycle.md).
+There is no current evidence of Eve i915 MMIO initialization, DRM, or desktop
+availability until a matching GGC value is established.
+
+## Historical original-guest result (invalidated by GGC correction)
 
 The exact, unmodified Eve kernel and recovery image were run with
 `--kbl-gpu-probe`. The original PCI probe reads the implemented vendor/device,

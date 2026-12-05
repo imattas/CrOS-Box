@@ -23,6 +23,12 @@ static bool decode(unsigned off,unsigned *channel,unsigned *reg) {
 static uint32_t enables(const struct intel_idma *d) {
     return (unsigned)d->channels[0].enabled | ((unsigned)d->channels[1].enabled<<1);
 }
+static void finish_global_disable(struct intel_idma *d) {
+    if(d->disable_pending && !enables(d)) {
+        d->enabled=false;
+        d->disable_pending=false;
+    }
+}
 bool intel_idma_mmio_read(struct intel_idma *d,unsigned off,unsigned width,uint32_t *v) {
     unsigned channel,reg;
     if(width!=4 || !v) return false;
@@ -54,8 +60,18 @@ static bool channel_enable(struct intel_idma *d,uint32_t v) {
         if(!(v&(0x100u<<i))) continue;
         bool requested=!!(v&(1u<<i));
         if(requested==next[i].enabled) continue;
-        /* Active termination is not silently mapped to successful completion. */
-        if(!requested) return false;
+        if(!requested) {
+            /* The pinned driver suspends and waits for FIFO_EMPTY before
+             * clearing CH_EN. Support that quiescent stop only; do not drop
+             * bytes or report completion for a nonempty/unsuspended channel. */
+            if(!(next[i].cfglo&0x100) || next[i].chain.block.buffered) return false;
+            intel_idma_chain_reset(&next[i].chain);
+            next[i].enabled=false;
+            next[i].loaded=false;
+            next[i].source_seen=next[i].destination_seen=false;
+            continue;
+        }
+        if(d->disable_pending) return false;
         if(next[i].cfghi!=1 || (next[i].regs[6]&0x18000000)!=0x18000000) return false;
         uint64_t pointer=next[i].regs[4]|((uint64_t)next[i].regs[5]<<32);
         if(!intel_idma_chain_start(&next[i].chain,pointer)) return false;
@@ -63,14 +79,27 @@ static bool channel_enable(struct intel_idma *d,uint32_t v) {
         next[i].source_seen=next[i].destination_seen=false;
     }
     memcpy(d->channels,next,sizeof next);
+    finish_global_disable(d);
     return true;
 }
 bool intel_idma_mmio_write(struct intel_idma *d,unsigned off,unsigned width,uint32_t v) {
     unsigned channel,reg;
     if(width!=4) return false;
     if(off==0x398) {
-        if(v>1 || (!v && enables(d))) return false;
-        d->enabled=v!=0; return true;
+        if(v>1) return false;
+        if(v) {
+            if(d->disable_pending) return false;
+            d->enabled=true;
+        } else if(enables(d)) {
+            /* DmaCfgReg continues to read as enabled until every active
+             * channel has actually terminated. Existing work may finish, but
+             * new channels cannot be started while the request is pending. */
+            d->disable_pending=true;
+        } else {
+            d->enabled=false;
+            d->disable_pending=false;
+        }
+        return true;
     }
     if(off==0x3a0) return channel_enable(d,v);
     if(!decode(off,&channel,&reg)) return intel_idma_irq_write(&d->interrupts,off,width,v);
@@ -78,7 +107,10 @@ bool intel_idma_mmio_write(struct intel_idma *d,unsigned off,unsigned width,uint
     if(reg==0x40) {
         if(v&~0x703u) return false;
         if(c->enabled && ((v^c->cfglo)&3)) return false;
-        if((v&0x100) && c->chain.block.buffered) return false;
+        /* SUSPEND pauses with buffered bytes intact. DRAIN is only implemented
+         * for the source driver's empty-FIFO sequence; a partial word has no
+         * evidence-backed drain behavior and remains an explicit stop. */
+        if((v&0x400) && (!(v&0x100) || c->chain.block.buffered)) return false;
         c->cfglo=v&~0x200u; /* FIFO_EMPTY is read-only, not a clear request. */
         return true;
     }
@@ -126,6 +158,7 @@ enum intel_idma_chain_state intel_idma_step(struct intel_idma *d,unsigned channe
             if(block) intel_idma_irq_latch(&d->interrupts,1,channel);
             if(complete) intel_idma_irq_latch(&d->interrupts,0,channel);
         }
+        finish_global_disable(d);
     }
     return result;
 }

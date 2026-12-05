@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 class EveKblGpu(unittest.TestCase):
-    def test_identity_and_pvinfo_boundary(self):
+    def test_identity_and_unknown_ggc_stop(self):
         meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
         image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
@@ -30,14 +30,11 @@ class EveKblGpu(unittest.TestCase):
                        b'KBL host bridge PCI read offset=0x2 size=2 value=0x590c',
                        b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
                        b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
-                       b'KBL GPU PCI read offset=0x8 size=4 value=0x3000002',
-                       b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x4776544776544776',
-                       b'KBL GPU MMIO read GPA=0xd0078008 size=2 value=0x1',
-                       b'KBL GPU MMIO read GPA=0xd0078010 size=4 value=0x1c',
-                       b'KBL GPU MMIO read GPA=0xd0042300 size=4 value=0x0',
-                       b'KBL GPU MMIO read GPA=0xd0009120 size=4 value=0x0 unsupported',
-                       b'MMIO emulation failed at GPA 0xd0009120: 0x8'):
+                       b'KBL GPU PCI read offset=0xa size=2 value=0x300',
+                       b'KBL GPU PCI read offset=0x50 size=2 value=0x0 unsupported',
+                       b'I/O emulation failed: 0x4'):
             self.assertIn(marker,raw)
+        self.assertNotIn(b'KBL GPU MMIO read',raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
     def test_native_profile_uses_reserved_mmio_semantics(self):
@@ -50,26 +47,20 @@ class EveKblGpu(unittest.TestCase):
         p=subprocess.run(command,capture_output=True,timeout=40,cwd=ROOT)
         raw=p.stdout+p.stderr
         (ROOT/'logs/eve-kbl-gpu-native-probe.log').write_bytes(raw)
-        # Forcewake now follows the pinned GVT immediate-ack contract, so the
-        # unmodified guest reaches the explicit Eve fuse boundary instead of
-        # spinning on an unready acknowledgement register.
+        # Native profile now stops at the unresolved GGC word before MMIO.
         self.assertEqual(p.returncode,1,raw[-5000:])
         for marker in (b'native PCI/display profile (PVINFO disabled)',
                        b'KBL host bridge PCI read offset=0x2 size=2 value=0x590c',
                        b'KBL GPU PCI read offset=0x0 size=2 value=0x8086',
                        b'KBL GPU PCI read offset=0x2 size=2 value=0x591e',
-                       b'KBL GPU MMIO read GPA=0xd0078000 size=8 value=0x0',
-                       b'KBL GPU MMIO write GPA=0xd000a278 size=4 value=0xffff0000',
-                       b'KBL GPU MMIO read GPA=0xd0042300 size=4 value=0x0',
-                       b'KBL GPU MMIO read GPA=0xd0130044 size=4 value=0x0',
-                       b'KBL GPU MMIO read GPA=0xd0130044 size=4 value=0x1',
-                       b'KBL GPU MMIO read GPA=0xd0009120 size=4 value=0x0 unsupported',
-                       b'MMIO emulation failed at GPA 0xd0009120: 0x8'):
+                       b'KBL GPU PCI read offset=0xa size=2 value=0x300',
+                       b'KBL GPU PCI read offset=0x50 size=2 value=0x0 unsupported',
+                       b'I/O emulation failed: 0x4'):
             self.assertIn(marker,raw)
-        self.assertNotIn(b'MMIO emulation failed at GPA 0xd0078000',raw)
+        self.assertNotIn(b'KBL GPU MMIO read',raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
-    def test_inferred_profile_reaches_reset_loop_without_unknown_mmio(self):
+    def test_inferred_profile_preserves_unknown_ggc_stop(self):
         meta=json.loads((ROOT/'docs/eve-installed-kernel-diagnostic.json').read_text())
         image=ROOT/'images/chromeos_15886.44.0_eve_recovery_stable-channel_mp-v5.bin'
         kernel=ROOT/'images/eve-kern-b-vmlinuz'
@@ -80,14 +71,13 @@ class EveKblGpu(unittest.TestCase):
         p=subprocess.run(command,capture_output=True,timeout=20,cwd=ROOT)
         raw=p.stdout+p.stderr
         (ROOT/'logs/eve-kbl-gpu-inferred-probe.log').write_bytes(raw)
-        self.assertEqual(p.returncode,0,raw[-5000:])
+        self.assertEqual(p.returncode,1,raw[-5000:])
         for marker in (b'explicit inferred Eve GT2 topology (not raw fuse evidence)',
-                       b'KBL GPU MMIO read GPA=0xd0009120 size=4 value=0x2000000',
-                       b'KBL GPU MMIO read GPA=0xd0004094 size=4 value=0x0',
-                       b'KBL GPU MMIO write GPA=0xd000941c size=4 value=0x1',
-                       b'Guest execution stopped at time limit'):
+                       b'KBL GPU PCI read offset=0xa size=2 value=0x300',
+                       b'KBL GPU PCI read offset=0x50 size=2 value=0x0 unsupported',
+                       b'I/O emulation failed: 0x4'):
             self.assertIn(marker,raw)
-        self.assertNotIn(b'MMIO emulation failed',raw)
+        self.assertNotIn(b'KBL GPU MMIO read',raw)
         self.assertNotIn(b'graphical login',raw.lower())
 
 if __name__=='__main__': unittest.main()

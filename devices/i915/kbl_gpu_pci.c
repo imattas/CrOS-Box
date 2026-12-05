@@ -256,32 +256,31 @@ bool kbl_gpu_pci_display_fetch_line(struct kbl_gpu_pci *g,unsigned row,
         kbl_display_domain_fetch(g->display,g->window,g->guest_memory,row,
                                  out,capacity,allow,context);
 }
-uint32_t kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n) {
-    if(!g||!width(o,n))return UINT32_MAX;
+bool kbl_gpu_pci_config_read(const struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t *out) {
+    if(!g||!out||!width(o,n))return false;
+    /* GGC/GMCH_CTRL determines actual stolen-memory and GGTT sizes. The
+     * KBL source profile has not established the firmware-programmed word. */
+    if(o<0x52 && o+n>0x50)return false;
     uint32_t v=0;
-    if(o<4) { uint32_t id=0x591e8086;memcpy(&v,(uint8_t *)&id+o,n);return v; }
-    if(o==4&&n<=2)return (uint32_t)g->command & mask(n);
-    if(o==8&&n==4)return 0x03000002;
-    /* Pinned i915 SNB_GMCH_CTRL/BDW_GMCH_CTRL: GGMS bits 9:8.  Value 3
-     * decodes through gen8_get_total_gtt_size() to an 8 MiB GGTT, matching
-     * this profile's documented private GSM backing. */
-    if(o==0x50&&n==2)return 0x0300;
+    if(o<4) { uint32_t id=0x591e8086;memcpy(&v,(uint8_t *)&id+o,n);*out=v;return true; }
+    if(o==4&&n<=2){*out=(uint32_t)g->command & mask(n);return true;}
+    if(o>=8 && o+n<=12){uint32_t class_revision=0x03000002;memcpy(&v,(uint8_t *)&class_revision+o-8,n);*out=v;return true;}
     if(o>=0x10&&o<0x18) {
-        if(o+n>0x18)return UINT32_MAX;
-        return pci_memory_bar_read(&g->bar,o-0x10,n,&v)?v:UINT32_MAX;
+        if(o+n>0x18 || !pci_memory_bar_read(&g->bar,o-0x10,n,&v))return false;
+        *out=v;return true;
     }
     if(o>=0x18&&o<0x20) {
-        if(o+n>0x20)return UINT32_MAX;
-        return pci_memory_bar_read(&g->gmadr,o-0x18,n,&v)?v:UINT32_MAX;
+        if(o+n>0x20 || !pci_memory_bar_read(&g->gmadr,o-0x18,n,&v))return false;
+        *out=v;return true;
     }
     /* BAR4 is not implemented by this integrated function. PCI requires an
      * absent BAR to read as zero and ignore sizing/address writes. */
-    if(o>=0x20&&o<0x28)return 0;
+    if(o>=0x20&&o<0x28){*out=0;return true;}
     /* No expansion ROM is exposed by this profile. */
-    if(o==0x30&&n==4)return 0;
-    if(o==0xfc&&n==4)return g->asls;
-    if(o==0x3c&&n==1)return 11;
-    return 0;
+    if(o==0x30&&n==4){*out=0;return true;}
+    if(o==0xfc&&n==4){*out=g->asls;return true;}
+    if(o==0x3c&&n==1){*out=11;return true;}
+    return false;
 }
 bool kbl_gpu_pci_config_write(struct kbl_gpu_pci *g,unsigned o,unsigned n,uint32_t v) {
     if(!g||!width(o,n)||v&~mask(n))return false;

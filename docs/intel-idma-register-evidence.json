@@ -12,8 +12,8 @@
   ],
   "test": "tests/test_intel_idma.c",
   "unsupported": [
-    "active cancellation and delayed-disable termination",
-    "nonempty suspend/drain",
+    "unsuspended or nonempty channel cancellation",
+    "nonempty FIFO drain",
     "additional burst/writeback/chaining modes",
     "PCI/WHP IRQ routing"
   ],

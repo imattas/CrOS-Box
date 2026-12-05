@@ -11,11 +11,12 @@ struct intel_idma_channel {
 struct intel_idma {
     struct intel_idma_channel channels[2];
     struct intel_idma_irq interrupts;
-    bool enabled;
+    bool enabled, disable_pending;
 };
 /* Internal IDMA device; no PCI identity, SSP routing or bus-master gate here.
  * Backends must enforce mapped RAM/endpoint bounds. Stepping is explicit and
- * does not claim hardware channel arbitration or cycle timing. */
+ * does not claim hardware channel arbitration or cycle timing. A global-off
+ * request remains pending/effectively enabled until active channels terminate. */
 void intel_idma_init(struct intel_idma *,intel_idma_read,intel_idma_write,void *,
                      void (*irq)(void *,bool),void *irq_context);
 void intel_idma_reset(struct intel_idma *);
