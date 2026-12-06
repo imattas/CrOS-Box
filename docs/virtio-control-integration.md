@@ -77,9 +77,11 @@ blob resources, context handling, or full GPU protocol conformance.
 `virtio_gpu_edid.c` builds a deterministic 128-byte EDID for this explicitly
 virtual 1024x768 output. The block uses the standard EDID header, a digital
 display descriptor, a 1024x768@60 standard timing, a 65 MHz detailed timing,
-the `CrOS-Box Virtual` monitor-name descriptor, and a valid checksum. The
-component test checks identity, timing fields, checksum and byte-for-byte
-repeatability.
+the `CrOS-Box Vir` monitor-name descriptor, and a valid checksum. In the
+18-byte EDID descriptor, the 13-byte text field holds 12 ASCII name bytes plus
+the required LF terminator; the following descriptor slot is marked unused.
+The component test checks the bounded text and terminator, following-slot tag,
+identity, timing fields, checksum and byte-for-byte repeatability.
 
 The GPU now advertises only the documented `VIRTIO_GPU_F_EDID` optional feature
 in addition to VERSION_1. After the original guest negotiates it, command

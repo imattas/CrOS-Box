@@ -33,6 +33,17 @@ class BoardManifestTests(unittest.TestCase):
         self.assertFalse(packaging["initramfs_module"])
         self.assertTrue(packaging["root_a_module"])
 
+    def test_gumboz_manifest_names_the_latest_guest_image_with_evidence(self):
+        board = json.loads((ROOT / "boards/gumboz/board.json").read_text(encoding="utf-8"))
+        image = board["guest_image"]
+        self.assertEqual(image["version"], "16883.23.0 beta")
+        self.assertEqual(image["channel"], "beta-channel")
+        self.assertEqual(
+            image["hash"],
+            "711a5ab6d7aa936294b8f24a4e4d0072c2d2f654bc3510cef036e6e8b0ad9aec",
+        )
+        self.assertIn("desktop-milestone.md", image["source"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,7 +8,12 @@
   "ec": {"profile": "amd-fch/cr50", "status": "component-tested"},
   "tpm": {"profile": "software-cr50", "status": "guest-integrated"},
   "firmware": {"profile": "picasso-interpreter", "status": "evidence-blocked"},
-  "guest_image": {"version": "16805.36.0", "hash": null},
+  "guest_image": {
+    "version": "16883.23.0 beta",
+    "channel": "beta-channel",
+    "hash": "711a5ab6d7aa936294b8f24a4e4d0072c2d2f654bc3510cef036e6e8b0ad9aec",
+    "source": "official Google Zork recovery image; installed normal-init serial boot documented in docs/desktop-milestone.md"
+  },
   "evidence_status": "guest-integrated",
   "unsupported_contracts": ["NBIO_STRAP0_0xD10034BC", "VRAM_MODE", "ASF01_0xFED80901"]
 }

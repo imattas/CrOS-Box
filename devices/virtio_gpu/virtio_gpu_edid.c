@@ -25,8 +25,12 @@ bool virtio_gpu_virtual_edid_1024x768(uint8_t out[128]) {
     out[72]=0x1a;
     /* Monitor-name descriptor. */
     out[90]=0; out[91]=0; out[92]=0; out[93]=0xfc; out[94]=0;
-    memcpy(out+95, "CrOS-Box Virtual", 16);
-    out[111]=0x0a;
+    /* EDID text descriptors have 13 bytes for text, including the LF
+     * terminator. Keep the name inside this 18-byte descriptor. */
+    memcpy(out+95, "CrOS-Box Vir", 12);
+    out[107]=0x0a;
+    /* The next descriptor slot is unused (tag 0x10). */
+    out[111]=0x10;
     out[126]=0;
     uint8_t sum=0; for (unsigned i=0;i<127;i++) sum=(uint8_t)(sum+out[i]);
     out[127]=(uint8_t)(0u-sum);
