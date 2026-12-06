@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shlex
 import subprocess
 import sys
@@ -29,6 +30,19 @@ def sha256_file(path: Path) -> str:
 
 
 class NamiVirtioNetGuest(unittest.TestCase):
+    def test_board_ledger_matches_the_pinned_guest_contract(self):
+        board = json.loads(
+            (ROOT / "boards/nami/board.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(board["board"], "nami")
+        self.assertEqual(board["guest_image"]["version"], "16883.23.0 beta")
+        self.assertEqual(board["guest_image"]["hash"], IMAGE_SHA256)
+        self.assertEqual(board["network"]["status"], "guest-integrated")
+        self.assertEqual(
+            board["network"]["device"], "Synthetic VirtIO-net 1af4:1041 at 00:05.0"
+        )
+        self.assertIn("No packet transmission or reception", board["network"]["limits"])
+
     def test_runtime_keeps_npcap_opt_in_and_rejects_conflicting_capture_profiles(self):
         runtime = ROOT / "build/cros-box.exe"
         self.assertTrue(runtime.is_file(), f"native Windows VMM missing: {runtime}")
@@ -105,6 +119,7 @@ class NamiVirtioNetGuest(unittest.TestCase):
         self.assertIn("device-mapper: ioctl: dm-0 (vroot) is ready", output)
         self.assertIn("VFS: Mounted root (ext2 filesystem) readonly", output)
         self.assertIn("virtio-pci 0000:00:05.0: enabling device", output)
+        self.assertIn("pci 0000:00:05.0: [1af4:1041] type 00 class 0x020000", output)
         self.assertIn('cmdline="/sbin/modprobe -v virtio_net"', output)
         self.assertRegex(output, r"MMIO write GPA=0xd2200014 size=1 value=0xf\b")
         for queue_register in ("0xd2200020", "0xd2200028", "0xd2200030"):

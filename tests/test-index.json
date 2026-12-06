@@ -19,6 +19,7 @@
     "guest": [
       "tests/test_installed_boot.py",
       "tests/test_fresh_installed.py",
+      "tests/test_nami_virtio_net_guest.py",
       "tests/test_guest_output.py"
     ],
     "tooling": [

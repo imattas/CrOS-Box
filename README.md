@@ -125,8 +125,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-windows.ps1
 
 Windows Hypervisor Platform and hardware virtualization must be available.
 They are already available on the development PC. No reboot or host feature
-change is performed by these scripts. The launcher opens the image read-only
-and runs for a bounded time. It shows a serial console, not a graphical desktop.
+change is performed by these scripts. The normal launcher writes to the
+separate installed-system target as ChromeOS starts; `-RecoveryDiagnostic`
+uses the preserved recovery image read-only. Both run for a bounded time and
+show a serial console, not a graphical desktop.
+`Start-CrOS-Box.ps1` now defaults to the installed Zork Beta 16883.23 image,
+using its original installed kernel and dm-verity configuration. Pass
+`-RecoveryDiagnostic` to run the older 16805.36 recovery image read-only.
 `--run-seconds` accepts 1 through 86400; the default executable runtime is 5 seconds.
 Use `--tpm-create NEW_FILE` for explicit first TPM creation, or `--tpm-state FILE`
 to reopen its persistent state. The diagnostic installed-system runner is

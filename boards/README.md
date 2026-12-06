@@ -12,3 +12,6 @@ These manifests are evidence ledgers, not a claim that every listed board is a
 bootable or complete profile. In particular, [Nautilus](nautilus/board.json)
 records its original kernel reaching the GVT-g probe and stopping at the
 unresolved Poppy `GEN8_FUSE2` value; it does not advertise a functional GPU.
+[Nami](nami/board.json) records the original kernel's read-only ROOT-A mount
+and synthetic VirtIO-net driver bind, while leaving packet delivery and physical
+hardware identity unresolved.

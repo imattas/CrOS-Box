@@ -205,10 +205,13 @@ targeted guest integration probe; it is not a normal ChromeOS startup.
 Observed guest evidence: dm-verity became ready and ROOT-A mounted read-only;
 Linux enabled `virtio-pci 0000:00:05.0`; LoadPin recorded the original module
 load; the guest read the MAC configuration, configured RX and TX split rings,
-and advanced device status through `0xf`. With the slot-5 ACPI route in place,
-the trace contained no `PCI INT A: no GSI` warning and no kernel panic. The run
-ended at its explicit time limit while the diagnostic sleep was active. The
-recovery image hash remained unchanged. Captured log SHA-256:
+and advanced device status through `0xf`. The regression now also locks the
+guest's `1af4:1041` PCI identity and cross-checks the Nami board evidence ledger
+at [`boards/nami/board.json`](../boards/nami/board.json). With the slot-5 ACPI
+route in place, the trace contained no `PCI INT A: no GSI` warning and no
+kernel panic. The run ended at its explicit time limit while the diagnostic
+sleep was active. The recovery image hash remained unchanged. Captured log
+SHA-256:
 `cb51b4830e0fc10aeb9dadcbab385839e616958a5ef3413ea7011b719779a47c1`.
 
 This proves original-driver discovery and queue initialization against the

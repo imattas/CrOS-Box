@@ -1,0 +1,65 @@
+{
+  "board": "nami",
+  "codename": "Nami / Kaby Lake",
+  "cpu": {
+    "profile": "WHP-hosted x86_64; original Linux guest",
+    "status": "guest-integrated",
+    "limits": "Original KERN-B reaches the verified ROOT-A and loads the Nami-matched virtio_net module; this does not establish physical CPU model or microcode behavior."
+  },
+  "pci": {
+    "devices": [
+      "NVMe controller",
+      "Synthetic VirtIO-net 1af4:1041 at 00:05.0",
+      "Synthetic e1000 8086:100e at 00:04.0",
+      "Synthetic VirtIO GPU 1af4:1050"
+    ],
+    "status": "guest-integrated",
+    "limits": "The network and display functions are CrOS-Box virtual devices, not claims about Nami physical hardware."
+  },
+  "storage": {
+    "controller": "NVMe",
+    "status": "guest-integrated",
+    "limits": "The original recovery KERN-B mounts verified ROOT-A read-only; this is not an installed-slot or installer result."
+  },
+  "network": {
+    "profile": "nami-virtio-net-guest-bind",
+    "device": "Synthetic VirtIO-net 1af4:1041 at 00:05.0",
+    "status": "guest-integrated",
+    "guest_observation": "Original 5.4.302 Nami virtio_net.ko loads under LoadPin, binds the PCI function, reads its MAC configuration, configures RX/TX queues, and advances status to 0xf.",
+    "limits": "No packet transmission or reception, interrupt completion from packet I/O, carrier, DHCP, or Internet access was demonstrated; the guest probe has no host packet backend."
+  },
+  "gpu": {
+    "profile": "nami-virtio-gpu-2d-diagnostic",
+    "status": "guest-integrated",
+    "limits": "The original module was manually loaded for frecon scanout. Normal startup did not auto-load it in the captured trace; no VirtIO Mesa renderer, Chrome login, or physical GPU identity is established."
+  },
+  "ec": {
+    "profile": "unresolved-nami-ec",
+    "status": "evidence-blocked"
+  },
+  "tpm": {
+    "profile": "unresolved-nami-tpm",
+    "status": "evidence-blocked"
+  },
+  "firmware": {
+    "profile": "nami-ap-evidence; not executed",
+    "status": "evidence-blocked",
+    "limits": "No original Nami firmware execution or verified-boot behavior is demonstrated."
+  },
+  "guest_image": {
+    "version": "16883.23.0 beta",
+    "channel": "beta-channel",
+    "hash": "61df07820402f72b49d4186c36b8ee0a9df8f289b09d4115b1b5dccc650ba24e",
+    "source": "Official Google Nami recovery image; see docs/virtio-net-milestone.md and docs/nami-virtio-display.md"
+  },
+  "evidence_status": "guest-integrated",
+  "unsupported_contracts": [
+    "VirtIO-net packet TX/RX completion and host backend behavior",
+    "VirtIO-net packet interrupt completion, carrier, DHCP, and Internet access",
+    "Nami physical PCI identities and hardware topology",
+    "automatic VirtIO GPU module loading, Mesa renderer, and Chrome login",
+    "Nami EC and TPM identity",
+    "original firmware execution and verified boot",
+    "complete installation"
+  ]
+}

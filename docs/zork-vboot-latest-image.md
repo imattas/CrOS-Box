@@ -8,6 +8,16 @@ The newest locally available Zork recovery image is Google Zork Beta
 installed `KERN-A` partition is SHA-256
 `8486974cac61c3d6a4b12b097a36bc964b973a42a88e7d8caca5046d4fd0817e`.
 
+Version selection was refreshed on 2026-12-06. Google announced Dev
+`16905.5.0` on Dec 3, but the matching recovery URLs for the tested Chromebook
+boards (Zork, Atlas, Nautilus, Hatch, Nami, and Volteer) returned HTTP 404.
+The refreshed Google recovery catalog lists Zork Stable `16868.37.0`, which is
+older than the available Beta `16883.23.0`; the Beta image remains the newest
+downloadable non-Flex Zork guest used here. The newer `16893.0.0` recovery
+artifact found by the board inventory is Reven/ChromeOS Flex and is not treated
+as a Chromebook board profile. Sources: [Google Dev release](https://chromereleases.googleblog.com/2026/12/dev-channel-update-for-chromeos.html),
+[Google recovery catalog](https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json).
+
 The vboot selector verifies that installed partition through the full offline
 signature chain using the Zork/Gumboz AP firmware package extracted from the
 official Zork Stable `16868.29.0` updater. That AP image is SHA-256
@@ -57,6 +67,27 @@ Boot: the host supplied the trust anchor and performed signature checking
 before launching the kernel. The trace's serial `Developer Console` text is
 not proof of the firmware boot mode. The UI failure remains a separate
 userspace/display blocker.
+
+## Default launcher validation (2026-12-06)
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File
+scripts/Start-CrOS-Box.ps1 -RunSeconds 35` now launches the installed Zork Beta
+16883.23 image by default. The runner verifies that the supplied extracted
+kernel equals KERN-A in that target, then passes the original KERN-A command
+line (including `/sbin/init` and the dm-verity root table) with serial-console
+arguments. It uses the installed target and its persistent TPM/NVRAM sidecars;
+the guest can write that separate target during startup. The older 16805.36
+read-only recovery path remains available with `-RecoveryDiagnostic`.
+
+The run mounted the original ROOT-A read-only through dm-verity, reported
+`TPM ready`, reached `localhost login:`, and stopped at the configured time
+limit. `frecon` reported no suitable DRM driver and ran headless. Log
+`logs/cros-box-installed-tpm.log` SHA-256:
+`444f0de6c0d8363b11447478146bd3d6f426e20ebe1cb57c1070bc0ba4bd52e1`.
+This validates the latest-image launcher and serial-init path only. The kernel
+is loaded directly by the host; the run does not execute firmware signature
+enforcement, prove non-developer-mode firmware state, reach a graphical login,
+or establish Google account sign-in.
 
 ## Live UI diagnostics from the installed Zork Beta
 
