@@ -87,6 +87,23 @@ placeholder, not a hardware read. The next actionable input is a matching
 Pixelbook Go raw config-space read or a firmware trace of the GGC write; until
 then, GGC remains an explicit stop and no GGTT size is inferred.
 
+### Matching Atlas AP source review
+
+The paired Atlas AP image was inspected read-only. Its COREBOOT CBFS metadata
+identifies coreboot `0c9b5127d7`; the paired FW_MAIN_A/B metadata identifies
+`fe2dc61b9a585bffa67025893f5c731d143548f0`. The matching public ChromiumOS
+coreboot source sets `InternalGfx=1` in Atlas's
+[`devicetree.cb`](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/fe2dc61b9a/src/mainboard/google/poppy/variants/atlas/devicetree.cb).
+Its Skylake `romstage_fsp20.c` sets `IgdDvmt50PreAlloc = 2`; the adjacent
+comment describes that selection as 64 MiB of stolen graphics memory. This
+establishes an FSP UPD input, not the complete 16-bit GGC word read by i915.
+The matching AP contains different FSP-M binaries for its A and B firmware
+stages, and the available source does not establish the final runtime GGC
+value produced by those opaque binaries. Therefore this additional source
+evidence does not justify changing the guest-visible stop or inferring GGTT
+size. Source reference:
+[`romstage_fsp20.c`](https://chromium.googlesource.com/chromiumos/third_party/coreboot/+/fe2dc61b9a/src/soc/intel/skylake/romstage/romstage_fsp20.c).
+
 ## Original installer attempt
 
 On 2026-12-06, the original installer runner was pointed at a new 64 GiB

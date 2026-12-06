@@ -315,7 +315,17 @@ handled by the model; there was no unsupported e1000 MMIO stop. The separate
 `cros_ec_lpcs: unsupported system` message remains a missing Nautilus EC
 profile boundary. The run ended at its configured time limit. It does not
 prove packet TX/RX, carrier, internet access, normal-startup autoload, sign-in,
-or desktop operation. The host packet backend is still absent.
+or desktop operation.
+
+The host packet plumbing exists separately from this guest probe. The opt-in
+`--e1000-npcap ADAPTER` path can send completed guest TX frames through the
+selected Npcap adapter and capture host frames. It does not yet deliver
+captured frames into guest RX DMA: the current provider does not establish
+Ethernet FCS provenance or hardware checksum status, and the e1000 RX path
+stops before guest completion when those inputs are unknown. The guest probe
+above used `--e1000-probe`, not `--e1000-npcap`, so it validates neither host
+packet transmission nor packet reception. Interface-up, carrier, DHCP, and
+internet access remain unproven.
 
 Focused test result: passed in 17.7 seconds. Captured regression log
 `logs/nautilus-16883.23-e1000-modprobe-regression.log` SHA-256:
@@ -360,9 +370,10 @@ does not attribute its aggregate interrupt count to e1000, so it is not
 evidence of a NIC interrupt; the output from `ifconfig` and the requested
 `operstate` read was not captured on serial. Thus this run does not establish
 that the interface reached `UP`, acquired carrier, exchanged packets, obtained
-DHCP, reached the internet, or enabled sign-in. The host packet backend is
-still absent, and the separate `cros_ec_lpcs: unsupported system` warning
-remains. Log `logs/nautilus-16883.23-e1000-link-state.log` SHA-256:
+DHCP, reached the internet, or enabled sign-in. The opt-in Npcap packet path is
+not connected to guest RX completion, and the separate
+`cros_ec_lpcs: unsupported system` warning remains. Log
+`logs/nautilus-16883.23-e1000-link-state.log` SHA-256:
 `78c4655f7d495f9cfb0e09e786ef5e6f4548b5cd1096c06b2de717fdaa3d7b71`.
 
 The shorter control run used the same guest setup and command ending in
