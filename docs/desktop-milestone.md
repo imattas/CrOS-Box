@@ -54,6 +54,34 @@ area. No Google sign-in attempt or successful login UI has been demonstrated.
 The exact logs are `logs/zork-16883.23-beta-normal-init.log` and
 `logs/zork-16868.29-stable-normal-init.log`.
 
+### Latest Zork kernel GPU configuration audit (2026-12-06)
+
+The refreshed Google recovery catalog still selects Zork Beta `16883.23.0`;
+the newer Dev recovery found in this scan is Reven `16893.0.0`, a ChromeOS Flex
+image. The full board-by-board result is recorded in
+[`all-board-coverage.md`](all-board-coverage.md). The Zork Beta recovery image
+hash is `711a5ab6d7aa936294b8f24a4e4d0072c2d2f654bc3510cef036e6e8b0ad9aec`.
+
+I fixed `tools/audit_kernel_gpu_config.py` to decode the Linux x86 XZ payload
+from its boot-protocol offset and accept only an exact XZ stream or the observed
+four-byte trailer matching the decoded ELF length. The tool now reads the
+matching ROOT-A `configs.ko` record and distinguishes kernel firmware request
+strings from files and build configuration. Its current audit records ROOT-A
+kernel config SHA-256
+`29b364fdc118f273a4c8e304ec52b148872855b3d168b31bb07077762530f109`,
+`CONFIG_DRM_AMDGPU=y`, and `CONFIG_EXTRA_FIRMWARE` entries for Picasso, Raven,
+and Raven2 firmware. Of 26 family-specific firmware request strings found in
+the decompressed kernel ELF, 24 are listed in that build config; the two
+Stoney UVD/VCE strings are not. The config is evidence of the kernel build
+setting, not a byte-for-byte audit of firmware payloads or proof that a guest
+GPU loaded them. This finding applies to this Zork image only and does not
+resolve which physical GPU profile is correct.
+
+The latest image still has no demonstrated AMDGPU probe, `/dev/dri`, or
+graphical login under CrOS-Box. Preserve the explicit stop at NBIO STRAP0
+`0xD10034BC`; the newly confirmed firmware build configuration does not
+establish the strap value, VRAM mapping, or later initialization state.
+
 The strongest recent display result is on original Nautilus: normal `/sbin/init`
 attaches the synthetic VirtIO PCI function but frecon starts headless because
 the stock `virtio_gpu` module is not in the initramfs and the early udev replay

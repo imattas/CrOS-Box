@@ -23,7 +23,8 @@
     ],
     "tooling": [
       "tests/test_recovery_firmware_inventory.py",
-      "tests/test_recovery_boot_binding.py"
+      "tests/test_recovery_boot_binding.py",
+      "tests/test_audit_kernel_gpu_config.py"
     ]
   },
   "commands": {

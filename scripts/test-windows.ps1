@@ -17,6 +17,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Initramfs inventory failure handling tests failed' }
     & .venv-tools/Scripts/python.exe tests/test_kernel_config_fallback.py
     if ($LASTEXITCODE -ne 0) { throw 'Read-only recovery kernel config fallback tests failed' }
+    & .venv-tools/Scripts/python.exe tests/test_audit_kernel_gpu_config.py
+    if ($LASTEXITCODE -ne 0) { throw 'Recovery GPU firmware-config audit tests failed' }
     $requiredImages = @(
         'chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin',
         'all-board-recoveries/zork/chromeos_16883.23.0_zork_recovery_beta-channel_ZorkMPKeys-v15.bin',

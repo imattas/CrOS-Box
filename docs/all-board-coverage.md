@@ -1,6 +1,6 @@
 # All-board recovery coverage register
 
-Checked 2026-12-06T19:12:50.671182+00:00 across 144 catalogued board identifiers. Google served the archive prefix for 144 of 144 boards (46 BETA, 1 DEV, 1 LTS, 96 STABLE). 21 have existing CrOS-Box evidence summarized here.
+Checked 2026-12-06T19:54:24.881294+00:00 across 144 catalogued board identifiers. Google served the archive prefix for 144 of 144 boards (46 BETA, 1 DEV, 1 LTS, 96 STABLE). 21 have existing CrOS-Box evidence summarized here.
 
 Each selected row shows the highest numeric platform build with a confirmed archive response among that board's catalogued Google recoveries across channels. A bounded request checks the archive prefix and length. Local hashes identify the exact selected artifact where available. The CrOS-Box evidence column describes board-specific work, which may use another build.
 
