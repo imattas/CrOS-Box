@@ -137,6 +137,89 @@ class KernelSelection(unittest.TestCase):
             self.assertEqual(result['evidence']['board_profile'], 'atlas')
             self.assertEqual(result['evidence']['firmware_slot'], 'B')
 
+    def test_large_kernel_partition_uses_bounded_prefix_and_records_scope(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'large-kern.img'
+            source.write_bytes(disk_fixture().getvalue())
+            partition={'index':2,'name':'KERN-A','type_guid':KERNEL_TYPE,'start':4,
+                       'sectors':8,'attributes':1<<48|1<<56}
+            limit=1024
+            prefix=bytearray(limit);struct.pack_into('<I',prefix,72,5)
+            original_read=selector.read_at
+            read_sizes=[]
+            verifier_inputs=[]
+            def bounded_read(stream,offset,count):
+                if offset==partition['start']*512:
+                    read_sizes.append(count)
+                    return bytes(prefix[:count])
+                return original_read(stream,offset,count)
+            def inspect_verifier(argv,**kwargs):
+                verifier_inputs.append(pathlib.Path(argv[4]).read_bytes())
+                return SimpleNamespace(returncode=0,stdout=b'',stderr=b'')
+            with patch.object(selector,'KERNEL_VERIFIER_INPUT_LIMIT',limit), \
+                 patch.object(selector,'candidates',return_value=[partition]), \
+                 patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector,'read_at',side_effect=bounded_read), \
+                 patch.object(selector.subprocess,'run',side_effect=inspect_verifier), \
+                 patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                result=select_kernel(source)
+            attempt=result['evidence']['attempts'][0]
+            self.assertEqual(read_sizes,[limit])
+            self.assertEqual(attempt['kernel_partition_bytes'],8*512)
+            self.assertEqual(attempt['kernel_bytes_supplied_to_verifier'],limit)
+            expected=__import__('hashlib').sha256(prefix).hexdigest()
+            self.assertEqual(attempt['kernel_verification_prefix_sha256'],expected)
+            self.assertEqual(result['evidence']['kernel_partition_bytes'],8*512)
+            self.assertEqual(result['evidence']['kernel_bytes_supplied_to_verifier'],limit)
+            self.assertEqual(result['evidence']['kernel_verification_prefix_sha256'],expected)
+            self.assertNotIn('kernel_partition_sha256',result['evidence'])
+            self.assertEqual(verifier_inputs,[bytes(prefix)])
+
+    def test_large_kernel_rejected_when_signed_body_exceeds_supplied_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'large-kern.img'
+            source.write_bytes(disk_fixture().getvalue())
+            partition={'index':2,'name':'KERN-A','type_guid':KERNEL_TYPE,'start':4,
+                       'sectors':8,'attributes':1<<48|1<<56}
+            limit=1024
+            prefix=bytearray(limit);struct.pack_into('<I',prefix,72,5)
+            original_read=selector.read_at
+            def bounded_read(stream,offset,count):
+                if offset==partition['start']*512: return bytes(prefix[:count])
+                return original_read(stream,offset,count)
+            with patch.object(selector,'KERNEL_VERIFIER_INPUT_LIMIT',limit), \
+                 patch.object(selector,'candidates',return_value=[partition]), \
+                 patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector,'read_at',side_effect=bounded_read), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(
+                     returncode=1,stdout=b'',stderr=b'signed body exceeds input')):
+                with self.assertRaisesRegex(RuntimeError,'No eligible kernel passed'):
+                    select_kernel(source)
+
+    def test_large_trial_kernel_does_not_update_source_without_state_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source=pathlib.Path(temporary)/'large-trial.img'
+            source.write_bytes(disk_fixture(attrs=(1<<48|1<<52,1<<48|1<<56)).getvalue())
+            original=source.read_bytes();original_stat=source.stat()
+            partition={'index':2,'name':'KERN-A','type_guid':KERNEL_TYPE,'start':4,
+                       'sectors':8,'attributes':1<<48|1<<52}
+            prefix=bytearray(1024);struct.pack_into('<I',prefix,72,5)
+            original_read=selector.read_at
+            def bounded_read(stream,offset,count):
+                if offset==partition['start']*512: return bytes(prefix[:count])
+                return original_read(stream,offset,count)
+            with patch.object(selector,'KERNEL_VERIFIER_INPUT_LIMIT',1024), \
+                 patch.object(selector,'candidates',return_value=[partition]), \
+                 patch.object(selector,'firmware_inputs',return_value=(b'root',b'vblock',b'body')), \
+                 patch.object(selector,'read_at',side_effect=bounded_read), \
+                 patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
+                 patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                with self.assertRaisesRegex(RuntimeError,'persistent private GPT state copy'):
+                    select_kernel(source)
+            self.assertEqual(source.read_bytes(),original)
+            self.assertEqual(source.stat().st_mtime_ns,original_stat.st_mtime_ns)
+            self.assertFalse(pathlib.Path(str(source)+'.cros-box-state.json').exists())
+
     def test_selected_bytes_live_until_launch_scope_exits(self):
         with tempfile.TemporaryDirectory() as temporary:
             asserted=pathlib.Path(temporary)/'asserted';asserted.write_bytes(b'selected bytes')

@@ -40,6 +40,24 @@ then verifies the correctly paired B chain and confirms that a changed KERN-B
 is rejected. The FMAP parser also checks that the entire area-descriptor table
 fits inside the AP image before reading any entries.
 
+The installed-kernel selector also supports KERN partitions larger than its
+64 MiB verifier input bound. It supplies the first `min(GPT partition size,
+64 MiB)` bytes to the pinned verifier. This is supported by the pinned vboot
+R154 implementation: `vb2_verify_data()` rejects the buffer if the signed
+body length (`sig->data_size`) exceeds the supplied size, then hashes exactly
+the signed body length. Therefore a successful check proves the signed body
+fit and verified; it does not verify padding or the rest of a larger KERN
+partition. Selection evidence reports the GPT partition byte length, supplied
+prefix length, and prefix SHA-256 separately. `kernel_partition_sha256` is
+reported only when the complete partition was supplied, so a prefix digest is
+never presented as a whole-partition digest. The source disk remains read-only;
+GPT attempt-state writes still require the separately requested state copy.
+
+Atlas recovery evidence records a 512 MiB KERN-A whose signature was checked
+from a 64 MiB prefix (`logs/atlas-16883.23-kernel-signature.json`). That
+recovery-image check is distinct from installed normal-slot selection and does
+not prove the Atlas guest boots or reaches userspace.
+
 Run the focused native test with:
 
 ```powershell

@@ -30,6 +30,7 @@ AP_HASH=FIRMWARE_PROFILES['gumboz']['ap_sha256']
 PRIORITY_MASK=0xF << 48
 TRIES_MASK=0xF << 52
 SUCCESSFUL_MASK=1 << 56
+KERNEL_VERIFIER_INPUT_LIMIT=64*1024*1024
 
 def candidates(parts):
     # vboot 1c0548d4: GptNextKernelEntry, descending priority, then entry order.
@@ -248,11 +249,18 @@ def select_kernel(disk,state_copy=None,profile='gumboz'):
             slot=kernel_slot(p)
             for path,data in zip(paths[:3],firmware_inputs(profile,slot)): path.write_bytes(data)
             length=p['sectors']*512
-            if length>64*1024*1024: raise ValueError('Kernel partition exceeds verifier bound')
-            data=read_at(stream,p['start']*512,length);paths[3].write_bytes(data)
+            # vboot's verifier consumes the signed body length from the
+            # kernel preamble. Large ChromeOS KERN partitions are padded well
+            # beyond that body, so supply a bounded prefix and let the pinned
+            # verifier reject any signed body that does not fit in it.
+            supplied=min(length,KERNEL_VERIFIER_INPUT_LIMIT)
+            data=read_at(stream,p['start']*512,supplied);paths[3].write_bytes(data)
             verified=subprocess.run([str(ROOT/'build/vboot-chain-verify.exe'),*map(str,paths)],
                                     capture_output=True,timeout=10)
             attempt={'index':p['index'],'name':p['name'],'slot':slot,'signature_returncode':verified.returncode,
+                     'kernel_partition_bytes':length,
+                     'kernel_bytes_supplied_to_verifier':len(data),
+                     'kernel_verification_prefix_sha256':hashlib.sha256(data).hexdigest(),
                      'verification_log':(verified.stdout+verified.stderr).decode(errors='replace')}
             evidence['attempts'].append(attempt)
             if verified.returncode==1:
@@ -283,7 +291,14 @@ def select_kernel(disk,state_copy=None,profile='gumboz'):
             if state_copy is not None and not (p['attributes']>>56)&1:
                 attempt['gpt_update']=update_entry_state(disk,p['index'],'try')
                 attempt['gpt_update']['timing']='Before diagnostic VM handoff, matching vboot R154 load-kernel path'
-            evidence.update(selected=p,firmware_slot=slot,kernel_partition_sha256=hashlib.sha256(data).hexdigest(),
+            evidence.update(selected=p,firmware_slot=slot,kernel_partition_bytes=length,
+                            kernel_bytes_supplied_to_verifier=len(data),
+                            kernel_verification_prefix_sha256=hashlib.sha256(data).hexdigest(),
                             extracted_kernel_sha256=hashlib.sha256(kernel).hexdigest(),keyblock_flags=flags)
+            # Keep the historical whole-partition digest only when the entire
+            # partition was supplied. A prefix digest must never be labeled as
+            # the digest of the full GPT partition.
+            if len(data)==length:
+                evidence['kernel_partition_sha256']=hashlib.sha256(data).hexdigest()
             return {'partition':p,'kernel':kernel,'config':config,'evidence':evidence,'state_disk':str(disk)}
     raise RuntimeError('No eligible kernel passed signature and supported boot-policy checks')
