@@ -58,3 +58,15 @@ the destructive installation on every test pass.
 The repeat-boot regression now also exercises the optional host-side GPT/signature
 gate; see [its scope and limitations](signature-verification.md). This adds a
 pre-launch check without changing the direct-loader nature of the experiment.
+
+## Selecting another board's installer inputs
+
+The installer runner accepts explicit `--recovery-image`, `--kernel`, and
+`--flash-image` inputs so the recovery disk, boot kernel, and read-only AP
+firmware can come from one board profile. `--flash-image` defaults to the
+historical Gumboz AP only for the existing Zork reproduction command. For a
+different board, supply its matching AP image explicitly and use a new target
+path; the runner rejects a target that aliases any preserved source. An Atlas
+installation, for example, must pair the Atlas Beta recovery, extracted Atlas
+KERN-A, and Atlas AP package. This enables a source-matched install attempt;
+it does not by itself execute firmware or establish normal-mode boot.

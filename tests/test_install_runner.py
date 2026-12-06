@@ -31,6 +31,20 @@ class InstallRunner(unittest.TestCase):
             self.assertEqual(args[args.index('--disk')+1],str(recovery.resolve()))
             self.assertEqual(args[args.index('--kernel')+1],str(kernel.resolve()))
 
+    def test_explicit_board_firmware_image_is_used(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory)
+            target=root/'target.img'; target.write_bytes(bytes(512))
+            firmware=root/'atlas-ap.bin'; firmware.write_bytes(b'ap')
+            args=command(target,60,flash_image=firmware)
+            self.assertEqual(args[args.index('--flash-readonly')+1],str(firmware.resolve()))
+
+    def test_explicit_firmware_image_cannot_alias_install_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target=pathlib.Path(directory)/'target.img'; target.write_bytes(bytes(512))
+            with self.assertRaisesRegex(ValueError,'aliases'):
+                command(target,60,flash_image=target)
+
     def test_explicit_recovery_source_cannot_be_install_target(self):
         with tempfile.TemporaryDirectory() as directory:
             target=pathlib.Path(directory)/'target.img'; target.write_bytes(bytes(512))

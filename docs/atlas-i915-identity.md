@@ -86,3 +86,16 @@ programmed. The `value=0x0` in the CrOS-Box stop log is an unchanged callback
 placeholder, not a hardware read. The next actionable input is a matching
 Pixelbook Go raw config-space read or a firmware trace of the GGC write; until
 then, GGC remains an explicit stop and no GGTT size is inferred.
+
+## Original installer attempt
+
+On 2026-12-06, the original installer runner was pointed at a new 64 GiB
+target using the exact Atlas Beta 16883.23 recovery image, extracted KERN-A,
+and matching Atlas AP image listed above. The runner did not observe the
+recovery shell's `job control` prompt within its 20-second startup window, so
+it sent no installer command. The target still has no valid primary GPT, and
+the three source hashes were rechecked after the attempt. The captured install
+log is empty; this run does not identify which guest boot step failed and is
+not evidence of an Atlas installation. The separate identity-probe trace
+still ends at the explicit GGC stop, but there is not enough output from this
+installer attempt to claim GGC caused it.

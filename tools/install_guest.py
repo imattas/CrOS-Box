@@ -15,11 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_RECOVERY = ROOT/'images/chromeos_16805.36.0_zork_recovery_stable-channel_ZorkMPKeys-v15.bin'
 DEFAULT_KERNEL = ROOT/'images/stock-recovery-vmlinuz'
+DEFAULT_FLASH = ROOT/'images/gumboz-stock-ap.bin'
 
-def command(target: Path, seconds: int, recovery_image: Path = None, kernel: Path = None):
+def command(target: Path, seconds: int, recovery_image: Path = None, kernel: Path = None,
+            flash_image: Path = None):
     target = target.resolve(strict=True)
     if not target.is_file(): raise ValueError('Target must be an existing image file')
-    flash = (ROOT/'images/gumboz-stock-ap.bin').resolve(strict=True)
+    flash = Path(flash_image).resolve(strict=True) if flash_image is not None else DEFAULT_FLASH.resolve(strict=True)
     recovery = Path(recovery_image).resolve(strict=True) if recovery_image is not None else DEFAULT_RECOVERY
     boot_kernel = Path(kernel).resolve(strict=True) if kernel is not None else DEFAULT_KERNEL
     if target.samefile(flash) or target.samefile(recovery) or target.samefile(boot_kernel):
@@ -31,9 +33,9 @@ def command(target: Path, seconds: int, recovery_image: Path = None, kernel: Pat
             'console=ttyS0,115200 nokaslr noapic pci=conf1 root=/dev/nvme0n1p3 ro rdinit=/bin/sh cros_secure=1',
             '--serial-stdin', '--run-seconds', str(seconds)]
 def install(target: Path, seconds: int, prefix: Path = ROOT/'logs/cros-box-install',
-            recovery_image: Path = None, kernel: Path = None):
+            recovery_image: Path = None, kernel: Path = None, flash_image: Path = None):
     target = target.resolve(strict=True)
-    args = command(target, seconds, recovery_image, kernel)
+    args = command(target, seconds, recovery_image, kernel, flash_image)
     log = Path(str(prefix)+'.log')
     outputs = [log, Path(str(prefix)+'-command.json'), Path(str(prefix)+'-commands.sh')]
     protected = [args[args.index(option)+1] for option in ('--kernel','--disk','--target','--nvram','--flash-readonly')]
@@ -96,8 +98,10 @@ if __name__ == '__main__':
                         help='recovery disk image; default preserves the original installer input')
     parser.add_argument('--kernel', type=Path,
                         help='kernel extracted from the selected recovery image; default preserves the original input')
+    parser.add_argument('--flash-image', type=Path,
+                        help='matching board AP firmware attached read-only; default preserves the original Gumboz input')
     args = parser.parse_args()
     if not 30 <= args.seconds <= 86400:
         parser.error('--seconds must be between 30 and 86400')
     raise SystemExit(install(args.target, args.seconds, args.log_prefix,
-                             args.recovery_image, args.kernel))
+                             args.recovery_image, args.kernel, args.flash_image))
