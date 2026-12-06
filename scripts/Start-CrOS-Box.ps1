@@ -25,10 +25,10 @@ foreach ($path in @($runner, $disk, $kernel)) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required file is missing: $path. See README.md." }
 }
 Write-Host 'Starting installed Zork 16883.23 Beta ChromeOS with its original kernel and dm-verity arguments.'
-Write-Host 'Serial console only; boot is direct-kernel, firmware Verified Boot and graphical login are not established.'
+Write-Host 'Host-side GPT/kernel signature selection is enabled; this is not firmware Verified Boot. Serial console only.'
 Push-Location $repoRoot
 try {
-    & $python $runner --disk $disk --kernel-file $kernel --seconds $RunSeconds
+    & $python $runner --disk $disk --kernel-file $kernel --verified-gpt --verified-gpt-profile gumboz --seconds $RunSeconds
     $runnerExitCode = $LASTEXITCODE
 }
 finally {
