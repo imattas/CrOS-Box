@@ -1,12 +1,12 @@
 # All-board recovery coverage register
 
-Checked 2026-12-05T01:04:30.574313+00:00 across 144 catalogued board identifiers. Google served the archive prefix for 144 of 144 boards (46 BETA, 1 DEV, 1 LTS, 96 STABLE). 21 have existing CrOS-Box evidence summarized here.
+Checked 2026-12-06T19:12:50.671182+00:00 across 144 catalogued board identifiers. Google served the archive prefix for 144 of 144 boards (46 BETA, 1 DEV, 1 LTS, 96 STABLE). 21 have existing CrOS-Box evidence summarized here.
 
 Each selected row shows the highest numeric platform build with a confirmed archive response among that board's catalogued Google recoveries across channels. A bounded request checks the archive prefix and length. Local hashes identify the exact selected artifact where available. The CrOS-Box evidence column describes board-specific work, which may use another build.
 
 Google's [Chrome Releases announcements](https://chromereleases.googleblog.com/) report OS rollouts. Per-board recovery archives can follow a different schedule.
 
-Sources include the [Google recovery catalog](https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json) (SHA-256 `fdc60bb5c29a752080f5fcf8aab405e401727d6de7b6016e72f38dada8328c4a`) and the [MercuryWorkshop historical catalog](https://github.com/MercuryWorkshop/chromeos-releases-data) (CC BY, [catalog JSON](https://cdn.jsdelivr.net/gh/MercuryWorkshop/chromeos-releases-data/data.json), SHA-256 `3f4b8b169d9ca49e30d23057f9e1a804dfbecd541096092d8ebeba26d4343653`).
+Sources include the [Google recovery catalog](https://dl.google.com/dl/edgedl/chromeos/recovery/recovery2.json) (SHA-256 `fdc60bb5c29a752080f5fcf8aab405e401727d6de7b6016e72f38dada8328c4a`) and the [MercuryWorkshop historical catalog](https://github.com/MercuryWorkshop/chromeos-releases-data) (CC BY, [catalog JSON](https://cdn.jsdelivr.net/gh/MercuryWorkshop/chromeos-releases-data/data.json), SHA-256 `469298f31160a3ffad6f4e775b4f3cd22da8f69958f715cbd228874cd4081481`).
 
 | Board | Listed products | Recovery records | Highest available catalogued recovery | Catalogued kernel version | Current CrOS-Box evidence |
 | --- | --- | ---: | --- | --- | --- |

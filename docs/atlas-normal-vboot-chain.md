@@ -9,6 +9,13 @@ verify the B kernel partition, using the pinned ChromiumOS vboot R154
 verification implementation in
 `downloads/vboot-r154/firmware/2lib`.
 
+The host selector's explicit `atlas` profile is pinned to this exact AP
+SHA-256. It uses the same-slot FMAP areas for a candidate and refuses AP hash,
+FMAP area, or KERN name/index mismatches. The Gumboz profile remains separate;
+cross-board kernel checks are required to fail. Selecting a profile chooses
+verifier inputs; it does not independently establish the recovery image's
+board identity or authenticate the AP hash against an external trust anchor.
+
 The source checkout is pinned to vboot commit
 `1c0548d4dbd7dd00c01d38e01dee7dd8840554b6`, which the focused PowerShell test
 checks before compiling the host harness. The harness calls upstream

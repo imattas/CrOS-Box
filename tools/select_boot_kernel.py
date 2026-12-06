@@ -16,7 +16,17 @@ from inspect_installed import gpt, read_at, extract_kernel
 
 ROOT=Path(__file__).resolve().parents[1]
 KERNEL_TYPE='fe3a2a5d-4f32-41a7-b725-accc3285a309'
-AP_HASH='84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec'
+FIRMWARE_PROFILES={
+    'gumboz': {
+        'ap_path': ROOT/'images/gumboz-stock-ap.bin',
+        'ap_sha256': '84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec',
+    },
+    'atlas': {
+        'ap_path': ROOT/'images/all-board-recovery-firmware/atlas-beta-16883.23/atlas/ap.bin',
+        'ap_sha256': '0e6630195345cfa0221d5e2b7da89b844de42d619f38b5eaa2faa1902aad3804',
+    },
+}
+AP_HASH=FIRMWARE_PROFILES['gumboz']['ap_sha256']
 PRIORITY_MASK=0xF << 48
 TRIES_MASK=0xF << 52
 SUCCESSFUL_MASK=1 << 56
@@ -150,42 +160,99 @@ def update_entry_state(disk,partition_index,update):
         validated_partitions(stream,size)
         return {'changed':True,'attributes':updated}
 
-def firmware_inputs():
-    ap=(ROOT/'images/gumboz-stock-ap.bin').read_bytes()
-    if hashlib.sha256(ap).hexdigest()!=AP_HASH: raise ValueError('Unpinned AP firmware')
+def firmware_profile_path(profile):
+    try: return FIRMWARE_PROFILES[profile]['ap_path']
+    except KeyError as error: raise ValueError(f'Unknown board profile: {profile}') from error
+
+def firmware_profile_inputs(profile,slot,ap_path=None):
+    """Load the hash-pinned AP trust chain and the firmware areas for one slot."""
+    try: config=FIRMWARE_PROFILES[profile]
+    except KeyError as error: raise ValueError(f'Unknown board profile: {profile}') from error
+    if slot not in ('A','B'): raise ValueError(f'Unsupported firmware slot: {slot}')
+    path=Path(ap_path) if ap_path is not None else config['ap_path']
+    try: ap=path.read_bytes()
+    except OSError as error: raise ValueError(f'Could not read {profile} AP firmware: {path}') from error
+    if hashlib.sha256(ap).hexdigest()!=config['ap_sha256']:
+        raise ValueError(f'{profile} AP firmware hash does not match its pinned profile')
+
     matches=[];start=0
     while (start:=ap.find(b'__FMAP__',start))>=0:
-        if start+56<=len(ap) and ap[start+8:start+10]==b'\1\1' and struct.unpack_from('<QI',ap,start+10)==(0xff000000,len(ap)) and ap[start+22:start+54].split(b'\0')[0]==b'FLASH':
+        if (start+56<=len(ap) and ap[start+8:start+10]==b'\1\1'
+                and struct.unpack_from('<QI',ap,start+10)==(0xff000000,len(ap))
+                and ap[start+22:start+54].split(b'\0')[0]==b'FLASH'):
             matches.append(start)
         start+=8
-    if len(matches)!=1: raise ValueError('Ambiguous pinned firmware map')
-    fmap=matches[0];count=struct.unpack_from('<H',ap,fmap+54)[0];areas={}
+    if len(matches)!=1: raise ValueError(f'{profile} AP has no unique full-flash FMAP')
+    fmap=matches[0];count=struct.unpack_from('<H',ap,fmap+54)[0]
+    descriptor_end=fmap+56+count*42
+    if descriptor_end>len(ap): raise ValueError('FMAP descriptor table outside AP image')
+    areas={};area_ranges={}
     for i in range(count):
-        offset,size,name,_=struct.unpack_from('<II32sH',ap,fmap+56+i*42)
-        if offset+size>len(ap): raise ValueError('Firmware area outside image')
-        areas[name.split(b'\0')[0].decode()]=ap[offset:offset+size]
-    gbb=areas['GBB'];offset,size=struct.unpack_from('<II',gbb,24)
-    if offset+size>len(gbb): raise ValueError('Root key outside GBB')
-    return gbb[offset:offset+size],areas['VBLOCK_A'],areas['FW_MAIN_A']
+        offset,size,raw_name,_=struct.unpack_from('<II32sH',ap,fmap+56+i*42)
+        if offset+size>len(ap): raise ValueError('FMAP area outside AP image')
+        try: name=raw_name.split(b'\0')[0].decode('ascii')
+        except UnicodeDecodeError as error: raise ValueError('FMAP area name is not ASCII') from error
+        if not name: raise ValueError('FMAP area has an empty name')
+        if name in areas: raise ValueError(f'Duplicate FMAP area: {name}')
+        areas[name]=ap[offset:offset+size]
+        area_ranges[name]=(offset,offset+size)
+    required=('GBB',f'VBLOCK_{slot}',f'FW_MAIN_{slot}')
+    missing=[name for name in required if name not in areas]
+    if missing: raise ValueError(f'{profile} AP is missing FMAP areas: {", ".join(missing)}')
+    gbb=areas['GBB']
+    if len(gbb)<32: raise ValueError('GBB is too short for its root-key descriptor')
+    offset,size=struct.unpack_from('<II',gbb,24)
+    if not size or offset+size>len(gbb): raise ValueError('Root key outside GBB')
+    if not areas[f'VBLOCK_{slot}'] or not areas[f'FW_MAIN_{slot}']:
+        raise ValueError(f'{profile} FMAP slot {slot} has an empty verification area')
+    required_ranges=sorted((area_ranges[name][0],area_ranges[name][1],name) for name in required)
+    for previous,current in zip(required_ranges,required_ranges[1:]):
+        if current[0]<previous[1]:
+            raise ValueError(f'Required FMAP areas overlap: {previous[2]} and {current[2]}')
+    return gbb[offset:offset+size],areas[f'VBLOCK_{slot}'],areas[f'FW_MAIN_{slot}']
 
-def select_kernel(disk,state_copy=None):
+def firmware_inputs(profile='gumboz',slot='A'):
+    """Compatibility name for loading an explicit profile and same-slot areas."""
+    return firmware_profile_inputs(profile,slot)
+
+def kernel_slot(partition):
+    """Return the A/B slot encoded by a ChromeOS KERN partition."""
+    by_name={'KERN-A':'A','KERN-B':'B'}
+    by_index={2:'A',4:'B'}
+    name=partition.get('name','')
+    name_slot=by_name.get(name)
+    index_slot=by_index.get(partition.get('index'))
+    if name_slot and partition.get('index') not in (None,2,4):
+        raise ValueError('ChromeOS KERN name and GPT index disagree')
+    if name_slot and index_slot and name_slot!=index_slot:
+        raise ValueError('ChromeOS KERN name and GPT index disagree')
+    if name_slot: return name_slot
+    if name.startswith('KERN-'):
+        raise ValueError(f'Unsupported ChromeOS KERN slot name: {name}')
+    if index_slot: return index_slot
+    raise ValueError('Cannot determine the ChromeOS KERN A/B slot')
+
+def select_kernel(disk,state_copy=None,profile='gumboz'):
+    if profile not in FIRMWARE_PROFILES: raise ValueError(f'Unknown board profile: {profile}')
     source=Path(disk).resolve(strict=True)
     disk=initialize_private_copy(source,state_copy) if state_copy is not None else source
     disk=Path(disk).resolve(strict=True)
-    evidence={'disk':str(source),'firmware_sha256':AP_HASH,'firmware_slot':'A','attempts':[],
+    evidence={'disk':str(source),'board_profile':profile,
+              'firmware_sha256':FIRMWARE_PROFILES[profile]['ap_sha256'],'firmware_slot':None,'attempts':[],
               'gpt_state_copy':str(disk) if state_copy is not None else None,
               'scope':'Host-side signature gate; optional private-copy GPT tries only; no firmware execution, rollback protection, PCRs, or protected trust anchor'}
     with disk.open('rb') as stream, tempfile.TemporaryDirectory() as temporary:
         size=disk.stat().st_size;parts=validated_partitions(stream,size)
         paths=[Path(temporary)/n for n in ('root','vblock','body','kernel')]
-        for path,data in zip(paths,firmware_inputs()): path.write_bytes(data)
         for p in candidates(parts):
+            slot=kernel_slot(p)
+            for path,data in zip(paths[:3],firmware_inputs(profile,slot)): path.write_bytes(data)
             length=p['sectors']*512
             if length>64*1024*1024: raise ValueError('Kernel partition exceeds verifier bound')
             data=read_at(stream,p['start']*512,length);paths[3].write_bytes(data)
             verified=subprocess.run([str(ROOT/'build/vboot-chain-verify.exe'),*map(str,paths)],
                                     capture_output=True,timeout=10)
-            attempt={'index':p['index'],'name':p['name'],'signature_returncode':verified.returncode,
+            attempt={'index':p['index'],'name':p['name'],'slot':slot,'signature_returncode':verified.returncode,
                      'verification_log':(verified.stdout+verified.stderr).decode(errors='replace')}
             evidence['attempts'].append(attempt)
             if verified.returncode==1:
@@ -216,7 +283,7 @@ def select_kernel(disk,state_copy=None):
             if state_copy is not None and not (p['attributes']>>56)&1:
                 attempt['gpt_update']=update_entry_state(disk,p['index'],'try')
                 attempt['gpt_update']['timing']='Before diagnostic VM handoff, matching vboot R154 load-kernel path'
-            evidence.update(selected=p,kernel_partition_sha256=hashlib.sha256(data).hexdigest(),
+            evidence.update(selected=p,firmware_slot=slot,kernel_partition_sha256=hashlib.sha256(data).hexdigest(),
                             extracted_kernel_sha256=hashlib.sha256(kernel).hexdigest(),keyblock_flags=flags)
             return {'partition':p,'kernel':kernel,'config':config,'evidence':evidence,'state_disk':str(disk)}
     raise RuntimeError('No eligible kernel passed signature and supported boot-policy checks')

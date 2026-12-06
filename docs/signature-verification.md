@@ -68,6 +68,35 @@ Both native and original-guest checks are part of `scripts/test-windows.ps1`.
 
 ## Optional host-side GPT/signature selection
 
+The host selector now has only two explicit AP trust profiles:
+
+| Profile | Pinned AP input | SHA-256 |
+| --- | --- | --- |
+| `gumboz` | `images/gumboz-stock-ap.bin` | `84af3e24d8220155ff398c5227f5fea9f934060f314df8c8210b5574fa5186ec` |
+| `atlas` | `images/all-board-recovery-firmware/atlas-beta-16883.23/atlas/ap.bin` | `0e6630195345cfa0221d5e2b7da89b844de42d619f38b5eaa2faa1902aad3804` |
+
+The selector refuses unknown profiles and a file whose bytes do not match that
+profile's pinned SHA-256. It parses one unique full-flash FMAP, validates the
+descriptor-table and area bounds, rejects duplicate names, and requires the
+profile's GBB, VBLOCK, and FW_MAIN areas for the candidate's same slot. The
+three required FMAP areas must be nonempty and non-overlapping. A KERN-A or
+KERN-B partition name must agree with standard GPT index 2 or 4 when that index
+is available; otherwise the standard index selects the slot. A KERN-A
+candidate is checked with VBLOCK_A/FW_MAIN_A; KERN-B uses VBLOCK_B/FW_MAIN_B.
+The root key and both firmware areas therefore come from the same exact AP
+image. Missing inputs, inconsistent names, or an unlisted board stop selection
+rather than falling back to another profile.
+
+The Gumboz profile remains the default for compatibility with the established
+Zork direct-boot check. Atlas can be selected explicitly with
+`--verified-gpt-profile atlas`; this only changes the pinned host-side trust
+bundle. This argument selects verifier inputs; it is not an independent check
+of the target recovery image's board identity. The candidate kernel must
+cryptographically verify against the selected AP bundle, and cross-board
+Gumboz/Atlas kernel tests fail as expected. The profile's AP hash is a
+reproducibility pin, not an independent trust anchor; the AP's embedded GBB
+key is still the verifier root for this offline check.
+
 `boot_installed_tpm.py --verified-gpt` uses `select_boot_kernel.py` to validate
 both GPT copies, counterpart pointers, shared header fields, metadata placement,
 partition usable ranges, overlaps, and unique partition GUIDs. ChromeOS-kernel
@@ -79,8 +108,8 @@ support Android slots.
 
 Each candidate is read into private host buffers. The native verifier checks the
 firmware-to-kernel signature chain before kernel extraction or VM launch. The
-AP image must match the preserved Gumboz SHA-256, and its firmware-A slot supplies
-the authenticated kernel signing key. Without a state copy, a failed signature
+AP image must match the hash for the selected board profile, and the candidate's
+same-slot firmware areas supply the authenticated kernel signing key. Without a state copy, a failed signature
 check advances to the next candidate without modifying disk metadata; with a
 state copy, the R154 BAD update below is persisted only there. Verified keyblock flags must
 permit developer-off and recovery-off modes. This is a limited permission check,
@@ -131,6 +160,13 @@ Example using the independently installed fresh target:
 
 ```powershell
 python tools/boot_installed_tpm.py --disk images/cros-box-fresh-20261117.img --verified-gpt --seconds 20 --log-prefix logs/fresh-verified-gpt-boot
+```
+
+Atlas-profile invocation (requires the exact pinned Atlas AP image listed
+above and a disk whose selected kernel verifies against that trust bundle):
+
+```powershell
+python tools/boot_installed_tpm.py --disk <atlas-installed-disk.img> --verified-gpt --verified-gpt-profile atlas --seconds 20 --log-prefix logs/atlas-verified-gpt-boot
 ```
 
 Trial-slot diagnostic example (attempt state is written only to this copy):

@@ -11,6 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from inspect_installed import gpt, read_at
+import select_boot_kernel as selector
 
 
 class NativeVboot(unittest.TestCase):
@@ -77,7 +78,9 @@ class NativeVboot(unittest.TestCase):
             paths = [Path(directory) / name for name in ('root', 'vblock', 'body', 'kernel')]
             # KERN-B is verified through slot B's VBLOCK and firmware body,
             # whose signed kernel subkey authenticates the kernel partition.
-            good_inputs = (root, areas['VBLOCK_B'], areas['FW_MAIN_B'], kernel)
+            profile_inputs = selector.firmware_profile_inputs('atlas', 'B')
+            self.assertEqual(profile_inputs, (root, areas['VBLOCK_B'], areas['FW_MAIN_B']))
+            good_inputs = (*profile_inputs, kernel)
             for path, data in zip(paths, good_inputs):
                 path.write_bytes(data)
             verified = subprocess.run([str(exe), *map(str, paths)], capture_output=True, timeout=10)
@@ -90,6 +93,42 @@ class NativeVboot(unittest.TestCase):
             rejected = subprocess.run([str(exe), *map(str, paths)], capture_output=True, timeout=10)
             self.assertEqual(rejected.returncode, 1,
                              (rejected.stdout + rejected.stderr).decode(errors='replace'))
+
+    def test_gumboz_and_atlas_trust_bundles_reject_cross_board_kernels(self):
+        """A board's pinned AP key must not authenticate the other board's KERN."""
+        exe = ROOT / 'build/vboot-chain-verify.exe'
+        atlas_image = ROOT / 'images/all-board-recoveries/atlas/chromeos_16883.23.0_atlas_recovery_beta-channel_AtlasMPKeys-v10.bin'
+        gumboz_disk = ROOT / 'images/cros-box-zork-16883.23-beta-install.img'
+        kernels = {}
+        for label, path, partition_name in (
+            ('atlas_b', atlas_image, 'KERN-B'),
+            ('gumboz_a', gumboz_disk, 'KERN-A'),
+        ):
+            with path.open('rb') as stream:
+                rows = [row for row in gpt(stream, path.stat().st_size, 1)
+                        if row['name'] == partition_name]
+                self.assertEqual(len(rows), 1)
+                row = rows[0]
+                kernels[label] = read_at(stream, row['start'] * 512, row['sectors'] * 512)
+
+        bundles = {
+            'gumboz_a': selector.firmware_profile_inputs('gumboz', 'A'),
+            'atlas_b': selector.firmware_profile_inputs('atlas', 'B'),
+        }
+        cases = (
+            ('Gumboz trust data against Atlas KERN-B', bundles['gumboz_a'], kernels['atlas_b']),
+            ('Atlas trust data against Gumboz KERN-A', bundles['atlas_b'], kernels['gumboz_a']),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / name for name in ('root', 'vblock', 'body', 'kernel')]
+            for label, bundle, kernel in cases:
+                with self.subTest(label=label):
+                    for path, data in zip(paths, (*bundle, kernel)):
+                        path.write_bytes(data)
+                    result = subprocess.run([str(exe), *map(str, paths)],
+                                            capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 1,
+                                     (result.stdout + result.stderr).decode(errors='replace'))
 
     def test_missing_verifier_input_is_operational_error_not_signature_rejection(self):
         exe = ROOT / 'build/vboot-chain-verify.exe'

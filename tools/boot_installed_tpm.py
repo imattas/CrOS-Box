@@ -8,7 +8,7 @@ import tempfile
 from contextlib import contextmanager, ExitStack
 from inspect_installed import extract_kernel, gpt, read_at
 from output_paths import validate_outputs
-from select_boot_kernel import select_kernel
+from select_boot_kernel import FIRMWARE_PROFILES, firmware_profile_path, select_kernel
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +39,8 @@ def run(resources):
     parser.add_argument('--kernel-file', type=Path, help='legacy loader input; with --verified-gpt, optional equality assertion only')
     parser.add_argument('--log-prefix', type=Path, help='separate command/log paths for an independent installation')
     parser.add_argument('--verified-gpt', action='store_true', help='host-side GPT/signature gate; not firmware execution or rollback protection')
+    parser.add_argument('--verified-gpt-profile', choices=sorted(FIRMWARE_PROFILES), default='gumboz',
+                        help='exact pinned AP trust bundle used with --verified-gpt (default: gumboz)')
     parser.add_argument('--verified-gpt-state-copy', type=Path, help='private writable disk copy for persistent GPT trial/bad-slot state; requires --verified-gpt')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 86400: parser.error('seconds must be 1..86400')
@@ -53,7 +55,8 @@ def run(resources):
     log_path = Path(str(args.log_prefix)+'.log') if args.log_prefix else logs/'cros-box-installed-tpm.log'
     selection_path = Path(str(args.log_prefix)+'-selection.json') if args.log_prefix else logs/'installed-tpm-selection.json'
     outputs=[command_path,log_path]+([selection_path] if args.verified_gpt else [])
-    protected=[disk,tpm_file,Path(str(disk)+'.nvram'),ROOT/'images/gumboz-stock-ap.bin']
+    profile_ap=firmware_profile_path(args.verified_gpt_profile)
+    protected=[disk,tpm_file,Path(str(disk)+'.nvram'),profile_ap]
     if args.kernel_file: protected.append(args.kernel_file)
     if args.verified_gpt_state_copy:
         state_copy=args.verified_gpt_state_copy.resolve()
@@ -62,7 +65,7 @@ def run(resources):
     # Reject aliases before initializing the private target copy or changing
     # its retry state.
     validate_outputs(outputs,protected)
-    selection = select_kernel(disk,args.verified_gpt_state_copy) if args.verified_gpt else None
+    selection = select_kernel(disk,args.verified_gpt_state_copy,args.verified_gpt_profile) if args.verified_gpt else None
     if selection:
         kern,kernel,config=selection['partition'],selection['kernel'],selection['config']
     else:
@@ -87,7 +90,7 @@ def run(resources):
     if args.gpu_probe: cmd.append('--gpu-probe')
     if args.reserve_top_mib is not None: cmd.extend(['--reserve-top-mib',str(args.reserve_top_mib)])
     logs.mkdir(exist_ok=True)
-    protected=[disk,image,tpm_file,Path(str(disk)+'.nvram'),ROOT/'images/gumboz-stock-ap.bin']
+    protected=[disk,image,tpm_file,Path(str(disk)+'.nvram'),profile_ap]
     if selection and args.verified_gpt_state_copy:
         protected.extend([target_disk,Path(str(target_disk)+'.cros-box-state.json')])
     if args.kernel_file: protected.append(args.kernel_file)

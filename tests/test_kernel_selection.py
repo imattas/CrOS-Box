@@ -8,7 +8,7 @@ import zlib
 import subprocess
 import tempfile
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'))
 import select_boot_kernel as selector
 from select_boot_kernel import candidates, KERNEL_TYPE, select_kernel, ROOT
@@ -20,10 +20,11 @@ def part(index,priority,tries=0,successful=False,kind=KERNEL_TYPE):
 def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=False,
                  attrs=(1<<48|1<<56,1<<48|1<<56)):
     data=bytearray(128*512);entries=bytearray(512)
-    for i,(start,end) in enumerate(((4,5),(5 if overlap else 6,7))):
-        offset=i*128;entries[offset:offset+16]=uuid.UUID(KERNEL_TYPE).bytes_le
+    for i,(row,(start,end)) in enumerate(zip((1,3),((4,5),(5 if overlap else 6,7)))):
+        offset=row*128;entries[offset:offset+16]=uuid.UUID(KERNEL_TYPE).bytes_le
         entries[offset+16:offset+32]=uuid.UUID(int=1 if duplicate else i+1).bytes_le
         struct.pack_into('<QQQ',entries,offset+32,start,end,attrs[i])
+        entries[offset+56:offset+68]=('KERN-A' if i==0 else 'KERN-B').encode('utf-16le')
     for current,other,table in ((1,127,2),(127,1,126)):
         header=bytearray(512);header[:8]=b'EFI PART'
         struct.pack_into('<IIII',header,8,0x10000,92,0,0)
@@ -37,6 +38,105 @@ def disk_fixture(overlap=False,duplicate=False,outside=False,bad_counterpart=Fal
     return io.BytesIO(data)
 
 class KernelSelection(unittest.TestCase):
+    def test_gumboz_and_atlas_profile_bundles_bind_exact_ap_and_slot(self):
+        self.assertTrue(callable(getattr(selector, 'firmware_profile_inputs', None)),
+                        'profile-bound trust bundle loader is missing')
+        gumboz = selector.firmware_profile_inputs('gumboz', 'A')
+        atlas = selector.firmware_profile_inputs('atlas', 'B')
+        self.assertEqual(len(gumboz), 3)
+        self.assertEqual(len(atlas), 3)
+        self.assertNotEqual(gumboz[0], atlas[0])
+        self.assertNotEqual(gumboz[1], atlas[1])
+
+    def test_trust_bundle_rejects_unpinned_ap_and_unknown_board(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            wrong_ap = pathlib.Path(temporary) / 'wrong-ap.bin'
+            wrong_ap.write_bytes(b'not the pinned AP')
+            with self.assertRaisesRegex(ValueError, 'AP firmware hash'):
+                selector.firmware_profile_inputs('atlas', 'B', wrong_ap)
+        with self.assertRaisesRegex(ValueError, 'Unknown board profile'):
+            selector.firmware_profile_inputs('not-a-board', 'A')
+
+    def test_trust_bundle_rejects_missing_slot_area_and_duplicate_fmap_names(self):
+        def make_ap(area_names, overlap=False):
+            data = bytearray(8192)
+            fmap = 128
+            struct.pack_into('<BBQI32sH', data, fmap + 8, 1, 1,
+                             0xff000000, len(data), b'FLASH', len(area_names))
+            data[fmap:fmap + 8] = b'__FMAP__'
+            gbb_offset = 4096
+            struct.pack_into('<II', data, gbb_offset + 24, 32, 4)
+            data[gbb_offset + 32:gbb_offset + 36] = b'root'
+            offsets = {'GBB': gbb_offset, 'VBLOCK_B': 5120, 'FW_MAIN_B': 6144}
+            if overlap:
+                offsets['FW_MAIN_B'] = offsets['VBLOCK_B'] + 8
+            for index, name in enumerate(area_names):
+                struct.pack_into('<II32sH', data, fmap + 56 + index * 42,
+                                 offsets[name], 64, name.encode().ljust(32, b'\0'), 0)
+            return bytes(data)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            ap_path = pathlib.Path(temporary) / 'ap.bin'
+            cases = (
+                (('GBB', 'VBLOCK_B'), False, 'missing FMAP areas: FW_MAIN_B'),
+                (('GBB', 'VBLOCK_B', 'GBB'), False, 'Duplicate FMAP area: GBB'),
+                (('GBB', 'VBLOCK_B', 'FW_MAIN_B'), True, '(?i)required FMAP areas overlap'),
+            )
+            for names, overlap, message in cases:
+                with self.subTest(names=names, overlap=overlap):
+                    data = make_ap(names, overlap)
+                    ap_path.write_bytes(data)
+                    config = {'ap_path': ap_path,
+                              'ap_sha256': __import__('hashlib').sha256(data).hexdigest()}
+                    with patch.dict(selector.FIRMWARE_PROFILES, {'fixture': config}):
+                        with self.assertRaisesRegex(ValueError, message):
+                            selector.firmware_profile_inputs('fixture', 'B')
+
+    def test_kernel_slot_requires_consistent_chromeos_partition_identity(self):
+        self.assertEqual(selector.kernel_slot({'name': 'KERN-A', 'index': 2}), 'A')
+        self.assertEqual(selector.kernel_slot({'name': 'KERN-B', 'index': 4}), 'B')
+        with self.assertRaisesRegex(ValueError, 'name and GPT index disagree'):
+            selector.kernel_slot({'name': 'KERN-A', 'index': 4})
+        with self.assertRaisesRegex(ValueError, 'name and GPT index disagree'):
+            selector.kernel_slot({'name': 'KERN-A', 'index': 3})
+        self.assertEqual(selector.kernel_slot({'name': 'ROOT-A', 'index': 2}), 'A')
+        with self.assertRaisesRegex(ValueError, 'Cannot determine'):
+            selector.kernel_slot({'name': 'ROOT-A', 'index': 3})
+
+    def test_selector_rejects_gumboz_disk_with_atlas_trust_profile(self):
+        disk = ROOT/'images/cros-box-zork-16883.23-beta-install.img'
+        before = disk.stat()
+        with self.assertRaisesRegex(RuntimeError, 'No eligible kernel passed'):
+            select_kernel(disk, profile='atlas')
+        after = disk.stat()
+        self.assertEqual((after.st_size, after.st_mtime_ns), (before.st_size, before.st_mtime_ns))
+
+    def test_selector_pairs_kern_b_with_atlas_slot_b_firmware(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = pathlib.Path(temporary) / 'disk.img'
+            source.write_bytes(disk_fixture().getvalue())
+            kernel = bytearray(512)
+            struct.pack_into('<I', kernel, 72, 5)
+            partition = {'index': 4, 'name': 'KERN-B', 'start': 20, 'sectors': 1,
+                         'attributes': 1 << 56}
+            firmware = Mock(return_value=(b'root', b'vblock-b', b'fw-b'))
+            original_read = selector.read_at
+            def read_kernel(stream, offset, count):
+                if offset == partition['start'] * 512:
+                    return bytes(kernel)
+                return original_read(stream, offset, count)
+            with patch.object(selector, 'candidates', return_value=[partition]), \
+                 patch.object(selector, 'firmware_inputs', firmware), \
+                 patch.object(selector, 'read_at', side_effect=read_kernel), \
+                 patch.object(selector.subprocess, 'run',
+                              return_value=SimpleNamespace(returncode=0, stdout=b'', stderr=b'')), \
+                 patch.object(selector, 'extract_kernel',
+                              return_value=(b'kernel', 'root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
+                result = select_kernel(source, profile='atlas')
+            firmware.assert_called_once_with('atlas', 'B')
+            self.assertEqual(result['evidence']['board_profile'], 'atlas')
+            self.assertEqual(result['evidence']['firmware_slot'], 'B')
+
     def test_selected_bytes_live_until_launch_scope_exits(self):
         with tempfile.TemporaryDirectory() as temporary:
             asserted=pathlib.Path(temporary)/'asserted';asserted.write_bytes(b'selected bytes')
@@ -141,7 +241,7 @@ class KernelSelection(unittest.TestCase):
             image.write_bytes(disk_fixture(attrs=(1<<48|2<<52,1<<48|1<<56)).getvalue())
             with image.open('rb') as stream:
                 before=selector.validated_partitions(stream,image.stat().st_size)
-            selector.update_entry_state(image,1,'try')
+            selector.update_entry_state(image,2,'try')
             with image.open('rb') as stream:
                 after=selector.validated_partitions(stream,image.stat().st_size)
                 primary=selector.read_at(stream,2*512,512)
@@ -160,7 +260,7 @@ class KernelSelection(unittest.TestCase):
                  patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
                  patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
                 first=select_kernel(source,state)
-                self.assertEqual(first['partition']['index'],1)
+                self.assertEqual(first['partition']['index'],2)
                 self.assertEqual(first['evidence']['attempts'][0]['gpt_update']['attributes'],1<<48|1<<52)
                 with state.open('rb') as stream: first_parts=selector.validated_partitions(stream,state.stat().st_size)
                 self.assertEqual(first_parts[0]['attributes'],1<<48|1<<52)
@@ -169,7 +269,7 @@ class KernelSelection(unittest.TestCase):
                 with state.open('rb') as stream: second_parts=selector.validated_partitions(stream,state.stat().st_size)
                 self.assertEqual(second_parts[0]['attributes'],0)
                 third=select_kernel(source,state)
-                self.assertEqual(third['partition']['index'],2)
+                self.assertEqual(third['partition']['index'],4)
             self.assertEqual(source.read_bytes(),original)
 
     def test_bad_signed_trial_is_persistently_invalidated_before_fallback(self):
@@ -181,7 +281,7 @@ class KernelSelection(unittest.TestCase):
                  patch.object(selector.subprocess,'run',side_effect=[SimpleNamespace(returncode=1,stdout=b'',stderr=b''),SimpleNamespace(returncode=0,stdout=b'',stderr=b'')]), \
                  patch.object(selector,'extract_kernel',return_value=(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')):
                 result=select_kernel(source,state)
-            self.assertEqual(result['partition']['index'],2)
+            self.assertEqual(result['partition']['index'],4)
             self.assertEqual(result['evidence']['attempts'][0]['gpt_update']['attributes'],0)
             with state.open('rb') as stream: parts=selector.validated_partitions(stream,state.stat().st_size)
             self.assertEqual(parts[0]['attributes'],0)
@@ -195,7 +295,7 @@ class KernelSelection(unittest.TestCase):
                  patch.object(selector.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'',stderr=b'')), \
                  patch.object(selector,'extract_kernel',side_effect=[ValueError('invalid test keyblock'),(b'kernel','root=/dev/dm-0 init=/sbin/init root_hexdigest=x')]):
                 result=select_kernel(source,state)
-            self.assertEqual(result['partition']['index'],2)
+            self.assertEqual(result['partition']['index'],4)
             self.assertEqual(result['evidence']['attempts'][0]['gpt_update']['attributes'],0)
             with state.open('rb') as stream: parts=selector.validated_partitions(stream,state.stat().st_size)
             self.assertEqual(parts[0]['attributes'],0)
@@ -215,12 +315,12 @@ class KernelSelection(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             image=pathlib.Path(temporary)/'state.img'
             image.write_bytes(disk_fixture(attrs=(1<<48|1<<52,1<<48|1<<56)).getvalue())
-            selector.update_entry_state(image,1,'try')
-            selector.update_entry_state(image,1,'try')
+            selector.update_entry_state(image,2,'try')
+            selector.update_entry_state(image,2,'try')
             with image.open('rb') as stream:
                 parts=selector.validated_partitions(stream,image.stat().st_size)
             self.assertEqual(parts[0]['attributes'],0)
-            selector.update_entry_state(image,2,'try')
+            selector.update_entry_state(image,4,'try')
             with image.open('rb') as stream:
                 parts=selector.validated_partitions(stream,image.stat().st_size)
             self.assertEqual(parts[1]['attributes'],1<<48|1<<56)
@@ -240,7 +340,7 @@ class KernelSelection(unittest.TestCase):
                 return original(stream,offset,data)
             with patch.object(selector,'_write_exact',side_effect=fail_second):
                 with self.assertRaisesRegex(OSError,'injected GPT write failure'):
-                    selector.update_entry_state(private,1,'try')
+                    selector.update_entry_state(private,2,'try')
             self.assertEqual(source.read_bytes(),source_before)
 
     def test_private_copy_is_source_identified_and_refuses_unmanaged_existing_file(self):
